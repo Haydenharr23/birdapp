@@ -3,7 +3,7 @@
 
 import { CELL_SIZE, CELL_GAP, COLORS, GAME_WIDTH } from "../config.js";
 import { shapeBounds } from "../logic/Combos.js";
-import { drawPiece } from "./PieceArt.js";
+import { createPieceSprite } from "./PieceArt.js";
 
 const STEP = CELL_SIZE + CELL_GAP;
 const MAX_TRAY_SCALE = 0.36;
@@ -43,8 +43,7 @@ export default class ComboTray {
 
     const container = this.scene.add.container(home.x, home.y).setScale(trayScale).setDepth(5);
     for (const cell of combo.cells) {
-      const g = this.scene.add.graphics();
-      drawPiece(g, cell.type, CELL_SIZE);
+      const g = createPieceSprite(this.scene, cell.type, CELL_SIZE);
       const local = this.cellLocal({ combo }, cell);
       g.setPosition(local.x, local.y);
       container.add(g);

@@ -1,50 +1,70 @@
-// Placeholder art for the four pieces. Each type has its own SHAPE and colour,
-// so they're distinguishable without relying on colour alone.
-// Replace this file when real artwork exists — nothing else depends on it.
+// Piece artwork. Each piece type uses one image from public/assets/pieces/:
+//   X → feathers, O → leaves, L → grass, V → sticks, T → rock
+// The images are all 256×256. BootScene turns each one into a rounded tile
+// texture ("piece-X", "piece-O", …) once at startup; pieces are then just
+// images of that texture, shown at the same size on screen.
 
-import { COLORS } from "../config.js";
+export const PIECE_IMAGES = {
+  X: "feathers",
+  O: "leaves",
+  L: "grass",
+  V: "sticks",
+  T: "rock",
+};
 
-/** Draw a piece of `type` centred at (0, 0) into a Phaser Graphics object. */
-export function drawPiece(g, type, size) {
-  const r = size * 0.32;
-  const color = COLORS.pieces[type];
-  g.clear();
+const TEXTURE_SIZE = 256;
 
-  // Tile behind the symbol
-  g.fillStyle(0x2a241b, 1);
-  g.fillRoundedRect(-size / 2, -size / 2, size, size, 10);
-
-  g.lineStyle(size * 0.13, color, 1);
-
-  switch (type) {
-    case "X":
-      g.lineBetween(-r, -r, r, r);
-      g.lineBetween(-r, r, r, -r);
-      break;
-    case "O":
-      g.strokeCircle(0, 0, r);
-      break;
-    case "L":
-      g.beginPath();
-      g.moveTo(-r * 0.6, -r);
-      g.lineTo(-r * 0.6, r);
-      g.lineTo(r, r);
-      g.strokePath();
-      break;
-    case "T":
-      // Anchored tile: a T on a slightly lighter tile with a ring, so it reads as "fixed"
-      g.lineStyle(3, color, 0.5);
-      g.strokeRoundedRect(-size / 2 + 4, -size / 2 + 4, size - 8, size - 8, 8);
-      g.lineStyle(size * 0.13, color, 1);
-      g.lineBetween(-r, -r * 0.8, r, -r * 0.8);
-      g.lineBetween(0, -r * 0.8, 0, r);
-      break;
-    case "V":
-      g.beginPath();
-      g.moveTo(-r, -r * 0.8);
-      g.lineTo(0, r);
-      g.lineTo(r, -r * 0.8);
-      g.strokePath();
-      break;
+/** Load the raw images (call from a scene's preload). */
+export function preloadPieceImages(scene) {
+  for (const name of Object.values(PIECE_IMAGES)) {
+    scene.load.image(name, `assets/pieces/${name}.png`);
   }
+}
+
+/**
+ * Build a rounded, outlined tile texture for every piece type
+ * (call once, after the images have loaded).
+ */
+export function buildPieceTextures(scene) {
+  const size = TEXTURE_SIZE;
+  const radius = size * 0.15;
+  const border = size * 0.035;
+
+  for (const [type, name] of Object.entries(PIECE_IMAGES)) {
+    const key = `piece-${type}`;
+    if (scene.textures.exists(key)) continue;
+
+    const tex = scene.textures.createCanvas(key, size, size);
+    const ctx = tex.getContext();
+    const img = scene.textures.get(name).getSourceImage();
+
+    // Clip to a rounded square and draw the image filling it
+    roundedRect(ctx, border / 2, border / 2, size - border, size - border, radius);
+    ctx.save();
+    ctx.clip();
+    ctx.drawImage(img, 0, 0, size, size);
+    ctx.restore();
+
+    // Dark outline so neighbouring tiles stay separate
+    ctx.lineWidth = border;
+    ctx.strokeStyle = "rgba(20, 16, 10, 0.85)";
+    ctx.stroke();
+
+    tex.refresh();
+  }
+}
+
+function roundedRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+/** A piece image of `type`, `size` pixels square, centred on its position. */
+export function createPieceSprite(scene, type, size) {
+  return scene.add.image(0, 0, `piece-${type}`).setDisplaySize(size, size);
 }

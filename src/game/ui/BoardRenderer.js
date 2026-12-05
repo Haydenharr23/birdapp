@@ -4,7 +4,7 @@
 import { CELL_SIZE, CELL_GAP, COLORS, MOVE_DURATION } from "../config.js";
 import { findPiece } from "../logic/Board.js";
 import { DIRECTIONS, getAffectedCells, getLineCells, getTargetCell } from "../logic/MovementRules.js";
-import { drawPiece } from "./PieceArt.js";
+import { createPieceSprite } from "./PieceArt.js";
 
 const STEP = CELL_SIZE + CELL_GAP;
 const ARROW_HIT_RADIUS = 26;
@@ -90,8 +90,7 @@ export default class BoardRenderer {
     for (let y = 0; y < board.size; y++) {
       for (let x = 0; x < board.size; x++) {
         const piece = board.cells[y][x];
-        const g = this.scene.add.graphics();
-        drawPiece(g, piece.type, CELL_SIZE);
+        const g = createPieceSprite(this.scene, piece.type, CELL_SIZE);
         const { sx, sy } = this.toScreen(x, y);
         g.setPosition(sx, sy);
         this.piecesLayer.add(g);
@@ -271,8 +270,7 @@ export default class BoardRenderer {
   /** Create sprites for new pieces, parked above the board (hidden by the mask). */
   spawnPieces(spawned) {
     for (const { piece, x, startY } of spawned) {
-      const g = this.scene.add.graphics();
-      drawPiece(g, piece.type, CELL_SIZE);
+      const g = createPieceSprite(this.scene, piece.type, CELL_SIZE);
       const { sx, sy } = this.toScreen(x, startY);
       g.setPosition(sx, sy);
       this.piecesLayer.add(g);

@@ -1,71 +1,71 @@
-// Score grid at the top of the screen: one square per point needed to win.
-// Squares fill in (with a little pop) as the player scores, until it's full.
+// Score bar at the top of the screen. Same size on every difficulty: it fills
+// by the fraction of the target reached, and its colour sweeps the whole
+// spectrum — red at the start, through orange, yellow, green, blue, to violet
+// at the finish.
 
+import Phaser from "phaser";
 import { COLORS } from "../config.js";
 
-const COLS = 25;
-const GAP = 2;
+const HEIGHT = 18;
+const HUE_END = 0.8; // 0 = red … 0.8 = violet (stops before wrapping back to red)
+
+/** Bar colour for progress 0 → 1. */
+export function spectrumColor(progress) {
+  const p = Phaser.Math.Clamp(progress, 0, 1);
+  return Phaser.Display.Color.HSVToRGB(p * HUE_END, 0.75, 0.95).color;
+}
 
 export default class NestMeter {
-  constructor(scene, x, y, width, target, color) {
+  constructor(scene, x, y, width, target) {
     this.scene = scene;
-    this.color = color;
-    this.filled = 0;
+    this.x = x;
+    this.y = y;
+    this.width = width;
+    this.target = target;
+    this.height = HEIGHT;
+    this.shown = 0; // progress currently drawn (animates toward the real value)
+    this.tween = null;
 
-    const size = (width - (COLS - 1) * GAP) / COLS;
-    const rows = Math.ceil(target / COLS);
-    this.height = rows * (size + GAP) - GAP;
+    this.bg = scene.add.graphics();
+    this.bg.fillStyle(COLORS.cell, 1);
+    this.bg.fillRoundedRect(x, y, width, HEIGHT, HEIGHT / 2);
 
-    this.squares = [];
-    this.lit = []; // is each square currently coloured in?
-    this.pending = []; // queued fill animations
-    for (let i = 0; i < target; i++) {
-      const col = i % COLS;
-      const row = Math.floor(i / COLS);
-      const sq = scene.add.rectangle(
-        x + col * (size + GAP) + size / 2,
-        y + row * (size + GAP) + size / 2,
-        size, size, COLORS.cell
-      );
-      this.squares.push(sq);
-      this.lit.push(false);
-    }
+    this.fill = scene.add.graphics();
+    this.outline = scene.add.graphics();
+    this.draw();
   }
 
-  /**
-   * Show `points` filled squares (extra points past the target are ignored).
-   * Going up fills squares one by one; going down (a penalty) empties them with a red flash.
-   */
+  draw() {
+    this.fill.clear();
+    if (this.shown <= 0) return;
+    const w = Math.max(this.width * this.shown, HEIGHT); // never thinner than its rounded ends
+    this.fill.fillStyle(spectrumColor(this.shown), 1);
+    this.fill.fillRoundedRect(this.x, this.y, w, HEIGHT, HEIGHT / 2);
+  }
+
+  /** Animate the bar to `points` out of the target. Losing points flashes the outline red. */
   setValue(points) {
-    const target = Math.max(0, Math.min(points, this.squares.length));
-    // Finish any fills still queued, so every "lit" square really is coloured
-    this.pending.forEach((e) => e.remove(true));
-    this.pending = [];
+    const progress = Phaser.Math.Clamp(points / this.target, 0, 1);
+    if (progress < this.shown) this.flash(COLORS.matchBad);
 
-    // Empty squares above the new value
-    for (let i = target; i < this.squares.length; i++) {
-      if (!this.lit[i]) continue;
-      this.lit[i] = false;
-      const sq = this.squares[i];
-      sq.setFillStyle(COLORS.matchBad);
-      this.scene.time.delayedCall(250, () => {
-        if (!this.lit[i]) sq.setFillStyle(COLORS.cell);
-      });
-    }
+    this.tween?.remove();
+    this.tween = this.scene.tweens.addCounter({
+      from: this.shown,
+      to: progress,
+      duration: 450,
+      ease: "Cubic.easeOut",
+      onUpdate: (t) => {
+        this.shown = t.getValue();
+        this.draw();
+      },
+    });
+  }
 
-    // Fill squares up to the new value, one after another
-    let delay = 0;
-    for (let i = 0; i < target; i++) {
-      if (this.lit[i]) continue;
-      this.lit[i] = true;
-      const sq = this.squares[i];
-      this.pending.push(this.scene.time.delayedCall(delay, () => {
-        sq.setFillStyle(this.color);
-        sq.setScale(1.7);
-        this.scene.tweens.add({ targets: sq, scale: 1, duration: 220, ease: "Back.easeOut" });
-      }));
-      delay += 45;
-    }
-    this.filled = target;
+  flash(color) {
+    this.outline.clear();
+    this.outline.lineStyle(3, color, 1);
+    this.outline.strokeRoundedRect(this.x - 2, this.y - 2, this.width + 4, HEIGHT + 4, HEIGHT / 2 + 2);
+    this.outline.setAlpha(1);
+    this.scene.tweens.add({ targets: this.outline, alpha: 0, duration: 500, delay: 150 });
   }
 }

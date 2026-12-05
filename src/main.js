@@ -1,7 +1,11 @@
 import Phaser from "phaser";
 import { GAME_WIDTH, GAME_HEIGHT, COLORS } from "./game/config.js";
+import BootScene from "./game/scenes/BootScene.js";
+import HomeScene from "./game/scenes/HomeScene.js";
 import MenuScene from "./game/scenes/MenuScene.js";
 import GameScene from "./game/scenes/GameScene.js";
+import SudokuScene from "./game/scenes/SudokuScene.js";
+import PairingScene from "./game/scenes/PairingScene.js";
 
 new Phaser.Game({
   type: Phaser.AUTO,
@@ -14,5 +18,6 @@ new Phaser.Game({
     mode: Phaser.Scale.FIT,
     autoCenter: Phaser.Scale.CENTER_BOTH,
   },
-  scene: [MenuScene, GameScene], // the first scene listed starts first
+  // The first scene listed starts first. HomeScene is the main screen.
+  scene: [BootScene, HomeScene, MenuScene, GameScene, SudokuScene, PairingScene],
 });

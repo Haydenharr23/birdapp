@@ -1,6 +1,17 @@
-# Nest (working title)
+# Bird games
 
-An original 2D puzzle game for iPhone, built with Phaser 3 + Vite and packaged with Capacitor later.
+A collection of three original puzzle games for iPhone, built with Phaser 3 + Vite. It will be packaged with Capacitor later.
+
+The app opens on a **home screen** with three games:
+- **Nest:** the main game, described in detail below. Tapping it opens the bird difficulty picker.
+- **Sudoku:** a classic 9×9 puzzle, newly generated every time with exactly one solution. Tap a square, then a number (⌫ erases). Numbers that clash turn red. Fill every square with no clashes to win. On desktop you can also use the number keys, Backspace and the arrow keys.
+- **Pairing:** a logic puzzle on a 7×7 grid. Put exactly one bird next to each cage: up, down, left or right. The numbers along the rows and columns say how many birds go in each line, and no two birds can touch, not even diagonally.
+  - **Double-tap** a square to place a bird. **Single-tap** to X a square out, and tap it again to undo the X.
+  - You get **3 hearts**. A bird in the wrong square costs a heart, shakes the screen, and leaves a permanent bold red X. Losing all 3 hearts ends the game and shows where the birds belonged.
+  - A row or column number turns green once its line has all its birds.
+  - The art is in `public/assets/pairing/`: the bird is `heather.png` and the cage is `cage.png`. Both are 256×256 with transparent backgrounds, trimmed and centered from the originals in the project folder. Every puzzle is generated so that it **can be solved with logic alone, without guessing**: the game only keeps a puzzle if its own deduction-only solver can finish it, which also guarantees there is exactly one answer.
+
+Every screen has a **‹ Home** button. If you'd lose progress, it asks first.
 
 ## Run it
 
@@ -10,17 +21,19 @@ npm run dev     # open the URL it prints (works on your phone over the same Wi-F
 npm test        # movement logic tests
 ```
 
-## Rules so far
+## Nest rules
 
 **Board:** a 5×5 grid that is always full. Every cell holds one of five pieces: four regular pieces plus T.
 
-| Piece | Moves |
-|---|---|
-| X | diagonally, all four ways (↖ ↗ ↙ ↘) |
-| O | vertically (↑ ↓) |
-| L | horizontally (← →) |
-| V | never on its own, only when shoved |
-| T | **never moves at all**, see below |
+| Piece | Looks like | Moves |
+|---|---|---|
+| X | feathers | diagonally, all four ways (↖ ↗ ↙ ↘) |
+| O | leaves | vertically (↑ ↓) |
+| L | grass | horizontally (← →) |
+| V | sticks | never on its own, only when shoved |
+| T | rock | **never moves at all**, see below |
+
+Piece art is in `public/assets/pieces/`. Each image is a 256×256 tile, cropped from the originals in the project folder. Which image goes with which piece is set by `PIECE_IMAGES` in `src/game/ui/PieceArt.js`.
 
 **A move:** drag a piece in an allowed direction, or tap it and then tap an arrow. There are two modes, and you can switch between them with the button in the top-right corner:
 - **Swap (default):** the piece trades places with its neighbor. Nothing wraps, so a piece on the edge can't move off the board.
@@ -41,7 +54,7 @@ npm test        # movement logic tests
 | Cockatiel | Hard | 75 | 1 point per square |
 | Macaw | Hardcore | 100 | 1 point per combo, no board highlights, no wind toggle (the wind is always on), and −2 points for dropping a combo in the wrong spot on the board |
 
-Every bird also gets +1 bonus point for each T a combo covers. The **score grid** at the top has one square per point needed and fills as you score. The **‹ Home** button in the top-left corner always takes you back to the picker. During a game it asks you to confirm first, and the wind pauses while it asks. When a game ends, **Play again** keeps the same bird, and **Home** goes back to the picker. The difficulties are listed in `DIFFICULTIES` in `src/game/config.js`.
+Every bird also gets +1 bonus point for each T a combo covers. The **score bar** at the top is the same size for every bird. It fills toward your target, and its color moves through the whole spectrum as you get closer: red, orange, yellow, green, blue, then violet. The **‹ Home** button in the top-left corner always takes you back to the picker. During a game it asks you to confirm first, and the wind pauses while it asks. When a game ends, **Play again** keeps the same bird, and **Home** goes back to the picker. The difficulties are listed in `DIFFICULTIES` in `src/game/config.js`.
 
 **Head start:** when a game begins, 2–5 of the tray's combos are already formed on the board, without overlapping, so you can match them right away. You build the rest.
 

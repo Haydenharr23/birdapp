@@ -20,6 +20,8 @@ const COMMIT_FRACTION = 0.35; // drag at least this much of a cell to make the m
 const FONT = "system-ui, sans-serif";
 
 const MOVE_NAMES = { X: "diagonally", O: "up and down", L: "left and right" };
+// What each piece type looks like (matches PIECE_IMAGES in PieceArt.js)
+const PIECE_NAMES = { X: "Feathers", O: "Leaves", L: "Grass", V: "Sticks", T: "Rock" };
 
 export default class GameScene extends Phaser.Scene {
   constructor() {
@@ -49,13 +51,12 @@ export default class GameScene extends Phaser.Scene {
     const originX = (GAME_WIDTH - span) / 2 + CELL_SIZE / 2;
     const originY = boardTop + CELL_SIZE / 2;
 
-    // HUD: score grid (one square per point needed), then status + hint
-    const { target, color } = this.state.difficulty;
-    this.meter = new NestMeter(this, 16, 52, GAME_WIDTH - 32, target, color);
-    this.statusText = this.add.text(GAME_WIDTH / 2, 124, "", {
+    // HUD: score bar (fills toward the target), then status + hint
+    this.meter = new NestMeter(this, 16, 60, GAME_WIDTH - 32, this.state.difficulty.target);
+    this.statusText = this.add.text(GAME_WIDTH / 2, 104, "", {
       fontFamily: FONT, fontSize: "17px", color: COLORS.text,
     }).setOrigin(0.5);
-    this.hintText = this.add.text(GAME_WIDTH / 2, 142, "", {
+    this.hintText = this.add.text(GAME_WIDTH / 2, 126, "", {
       fontFamily: FONT, fontSize: "15px", color: COLORS.muted,
       align: "center", wordWrap: { width: GAME_WIDTH - 40 },
     }).setOrigin(0.5, 0);
@@ -215,12 +216,12 @@ export default class GameScene extends Phaser.Scene {
   explainPiece(cell) {
     const { board, moveMode } = this.state;
     const type = getPiece(board, cell.x, cell.y).type;
-    if (type === "T") return this.updateHud("T never moves — but it counts as any piece in a combo, and each T is +1 point.");
-    if (type === "V") return this.updateHud("V can't move on its own — another piece has to move into it.");
+    if (type === "T") return this.updateHud("Rock never moves — but it counts as any piece in a combo, and each rock is +1 point.");
+    if (type === "V") return this.updateHud("Sticks can't move on their own — another piece has to move into them.");
     if (getRuleDirections(type).length && getAvailableMoves(board, cell.x, cell.y, moveMode).length === 0) {
-      return this.updateHud(`${type} is blocked — it can't move off the board or past a T.`);
+      return this.updateHud(`${PIECE_NAMES[type]} is blocked — it can't move off the board or past a rock.`);
     }
-    this.updateHud(`${type} only moves ${MOVE_NAMES[type]}.`);
+    this.updateHud(`${PIECE_NAMES[type]} only moves ${MOVE_NAMES[type]}.`);
   }
 
   select(cell) {
@@ -233,7 +234,7 @@ export default class GameScene extends Phaser.Scene {
     const dirs = getAvailableMoves(board, cell.x, cell.y, moveMode);
     this.renderer.showSelection(board, cell, dirs, moveMode);
     const type = getPiece(board, cell.x, cell.y).type;
-    this.updateHud(`${type} selected — tap an arrow, or drag the piece.`);
+    this.updateHud(`${PIECE_NAMES[type]} selected — tap an arrow, or drag it.`);
   }
 
   /** Make a move and animate it. Returns true if the move happened. */
@@ -371,7 +372,7 @@ export default class GameScene extends Phaser.Scene {
       this.meter.setValue(this.state.score);
       this.tray.replace(item, result.replacement, result.slot);
       this.renderer.removePieces(result.removed);
-      const bonus = result.tBonus ? ` (${result.tBonus} T bonus)` : "";
+      const bonus = result.tBonus ? ` (${result.tBonus} rock bonus)` : "";
       this.updateHud(this.state.status === "won"
         ? `You reached ${this.state.difficulty.target} points!`
         : `Match! +${result.points} point${result.points > 1 ? "s" : ""}${bonus}. The wind calms down.`);
@@ -516,7 +517,7 @@ export default class GameScene extends Phaser.Scene {
 
   goHome() {
     this.stopShaking();
-    this.scene.start("MenuScene");
+    this.scene.start("HomeScene");
   }
 
   showEnd(title, subtitle) {

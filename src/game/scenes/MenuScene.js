@@ -1,7 +1,8 @@
-// Difficulty chooser — shown when the game opens. Each difficulty is a bird.
+// Nest difficulty chooser — opened from the home screen. Each difficulty is a bird.
 
 import Phaser from "phaser";
 import { COLORS, DIFFICULTIES, GAME_WIDTH } from "../config.js";
+import { addHomeButton } from "../ui/Common.js";
 
 const FONT = "system-ui, sans-serif";
 const CARD_W = GAME_WIDTH - 48;
@@ -15,6 +16,7 @@ export default class MenuScene extends Phaser.Scene {
 
   create() {
     const cx = GAME_WIDTH / 2;
+    addHomeButton(this, () => this.scene.start("HomeScene"));
 
     this.add.text(cx, 80, "NEST", {
       fontFamily: FONT, fontSize: "44px", fontStyle: "bold", color: COLORS.text,
