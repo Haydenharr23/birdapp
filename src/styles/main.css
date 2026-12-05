@@ -1,0 +1,16 @@
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: #1d1a14;
+  overflow: hidden;
+  /* stop iOS from highlighting / selecting on tap */
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  touch-action: none;
+}
+
+#game {
+  width: 100%;
+  height: 100%;
+}
