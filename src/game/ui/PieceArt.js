@@ -1,4 +1,4 @@
-// Piece artwork. Each piece type uses one image from public/assets/images/nest/:
+// Piece artwork. Each piece type uses one image from public/assets/images/nest-building/:
 //   X → feathers, O → leaves, L → grass, V → sticks, T → rock
 // The images are all 256×256. BootScene turns each one into a rounded tile
 // texture ("piece-X", "piece-O", …) once at startup; pieces are then just
@@ -17,7 +17,7 @@ const TEXTURE_SIZE = 256;
 /** Load the raw images (call from a scene's preload). */
 export function preloadPieceImages(scene) {
   for (const name of Object.values(PIECE_IMAGES)) {
-    scene.load.image(name, `assets/images/nest/${name}.png`);
+    scene.load.image(name, `assets/images/nest-building/${name}.png`);
   }
 }
 

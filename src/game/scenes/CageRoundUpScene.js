@@ -1,0 +1,355 @@
+// Cage Round Up — tap (or Space) to flap Heather home to her cage.
+// The rules and physics live in logic/CageRoundUp.js; this scene draws them.
+//
+// Losing a heart: angry Heather in the corner — bigger with every heart lost —
+// while the game keeps running; Heather pops back up and blinks while she can't be hurt.
+// Out of hearts: "you've angered her..." + hateful Heather, then Try again.
+
+import Phaser from "phaser";
+import { COLORS, GAME_WIDTH, GAME_HEIGHT } from "../config.js";
+import { TUNING as T, LEVELS, branchRects, createRun, flap, getLevel, progress, stepRun } from "../logic/CageRoundUp.js";
+import { FONT, addHomeButton, showDialog } from "../ui/Common.js";
+import { Hearts, feedbackCorrect, feedbackWrong } from "../ui/Feedback.js";
+import { playJumpscare } from "../ui/Jumpscare.js";
+import { addPastelBackdrop, currentBackdropColor } from "../ui/Backdrop.js";
+import { getSettings, setSetting } from "../ui/Settings.js";
+import { startQuickGame } from "../ui/QuickGame.js";
+
+const BIRD_SIZE = 84; // Heather's picture, px
+const CAGE_SIZE = 170;
+const ANGRY_START = 140; // angry Heather's size on the first heart lost…
+const ANGRY_GROWTH = 55; // …and how much bigger she gets with each one after
+
+// Perch colours (smooth wooden dowels, like the perches in a bird cage)
+const WOOD = 0xd9b07c;
+const WOOD_LIGHT = 0xecc995;
+const WOOD_DARK = 0x9c6b3c;
+const WOOD_OUTLINE = 0x5a3a1e;
+
+export default class CageRoundUpScene extends Phaser.Scene {
+  constructor() {
+    super("CageRoundUpScene");
+  }
+
+  init(data) {
+    this.levelId = getLevel(data?.level ?? getSettings().roundupLevel).id;
+    this.quick = data?.quick ?? null;
+  }
+
+  create() {
+    addPastelBackdrop(this); // shows around the game on wide screens
+    // Background picture: fills the screen's height and pans sideways with progress
+    this.bg = this.add.image(0, 0, "cage-round-up-bg").setOrigin(0, 0);
+    this.bg.setDisplaySize(this.bg.width * (GAME_HEIGHT / this.bg.height), GAME_HEIGHT);
+    this.run = createRun(this.levelId);
+    this.level = this.run.settings;
+    this.ended = false;
+
+    // Drifting feathers in the background
+    this.feathers = Array.from({ length: 9 }, () => ({
+      x: Math.random() * GAME_WIDTH,
+      y: Math.random() * T.groundY,
+      speed: 18 + Math.random() * 22,
+      sway: Math.random() * Math.PI * 2,
+      size: 6 + Math.random() * 6,
+    }));
+    this.featherLayer = this.add.graphics();
+
+    this.branchLayer = this.add.graphics();
+    this.cage = this.add.image(-200, T.cageY, "cage").setDisplaySize(CAGE_SIZE, CAGE_SIZE).setVisible(false);
+    this.bird = this.add.image(T.birdX, T.birdStartY, "heather").setDisplaySize(BIRD_SIZE, BIRD_SIZE).setDepth(5);
+    this.birdScale = this.bird.scale;
+
+    // Macaw distractions: gust streaks + a flurry of big leaves in front
+    this.gustLayer = this.add.graphics().setDepth(7);
+    this.flurryLayer = this.add.graphics().setDepth(8);
+    this.flurry = this.level.distractions
+      ? Array.from({ length: 7 }, (_, k) => ({
+        x: GAME_WIDTH + k * 120, y: 140 + Math.random() * 560,
+        speed: 70 + Math.random() * 60, spin: Math.random() * 6, size: 18 + Math.random() * 16,
+        color: [0x6aa84f, 0xd98c3a, 0xc9a227, 0x8cc66d][k % 4],
+      }))
+      : [];
+
+    // HUD
+    addHomeButton(this, () => this.scene.start("HomeScene"));
+    this.add.text(GAME_WIDTH / 2, 28, `${this.quick ? "⚡ " : ""}${this.level.bird} · ${this.level.level}`, {
+      fontFamily: FONT, fontSize: "18px", fontStyle: "bold", color: COLORS.ink,
+    }).setOrigin(0.5).setDepth(10);
+    this.progressLayer = this.add.graphics().setDepth(10);
+    this.progressBird = this.add.image(0, 70, "heather").setDisplaySize(28, 28).setDepth(11);
+    this.add.image(GAME_WIDTH - 30, 68, "cage").setDisplaySize(30, 30).setDepth(11);
+    // (Always reset: this scene object is reused between runs, and a Macaw run
+    // must never touch the hearts left over from a previous level — that froze the game.)
+    this.hearts = null;
+    if (this.level.lives > 0) {
+      this.hearts = new Hearts(this, GAME_WIDTH / 2, 104, this.level.lives);
+      this.hearts.icons.forEach((h) => h.setDepth(10));
+    } else {
+      this.add.text(GAME_WIDTH / 2, 104, "No hearts — one crash and it's over", {
+        fontFamily: FONT, fontSize: "13px", fontStyle: "bold", color: COLORS.ink,
+      }).setOrigin(0.5).setDepth(10);
+    }
+    this.countText = this.add.text(GAME_WIDTH / 2, 134, "", {
+      fontFamily: FONT, fontSize: "14px", color: COLORS.inkSoft,
+    }).setOrigin(0.5).setDepth(10);
+    this.message = this.add.text(GAME_WIDTH / 2, 300, "Tap to round Heather up\nand fly her home", {
+      fontFamily: FONT, fontSize: "21px", fontStyle: "bold", color: COLORS.ink,
+      align: "center", backgroundColor: "rgba(255,255,255,0.55)", padding: { x: 16, y: 10 },
+    }).setOrigin(0.5).setDepth(12);
+
+    // One button: tap anywhere (except the Home button) or press Space
+    this.input.on("pointerdown", (p) => {
+      if (p.y < 50 && p.x < 110) return; // Home button area
+      this.onTap();
+    });
+    this.input.keyboard?.on("keydown-SPACE", () => this.onTap());
+
+    this.updateHud();
+  }
+
+  onTap() {
+    if (this.run.status !== "ready" && this.run.status !== "playing") return;
+    if (flap(this.run)) {
+      this.message.setVisible(false);
+      // Wing-flap feedback: a quick squash and stretch
+      this.tweens.add({
+        targets: this.bird, scaleY: this.birdScale * 0.85, scaleX: this.birdScale * 1.1,
+        duration: 60, yoyo: true,
+        onComplete: () => this.bird.setScale(this.birdScale),
+      });
+    }
+  }
+
+  update(time, delta) {
+    const dt = Math.min(delta, 50) / 1000; // don't jump if the tab was in the background
+    const run = this.run;
+
+    if (run.status === "ready") {
+      this.bird.y = T.birdStartY + Math.sin(time / 250) * 8; // gentle hover until the first tap
+    } else if (run.status === "playing") {
+      const event = stepRun(run, dt);
+      if (event === "passed") this.clearedGap();
+      if (event === "hit") this.loseHeart();
+      if (event === "crashed") this.gameOver();
+      if (event === "won") this.win();
+    } else if (run.status === "crashed") {
+      // Tumble to the ground
+      run.bird.vy = Math.min(run.bird.vy + T.gravity * dt, T.maxFallSpeed);
+      run.bird.y = Math.min(T.groundY - T.birdRadius, run.bird.y + run.bird.vy * dt);
+    }
+
+    if (run.status !== "ready" && run.status !== "won") {
+      this.bird.y = run.bird.y;
+      // Tilt with speed: nose up on a flap, nose down in a dive
+      const angle = run.status === "crashed" ? 90 : Phaser.Math.Clamp(run.bird.vy * 0.07, -25, 75);
+      this.bird.setAngle(Phaser.Math.Linear(this.bird.angle, angle, 0.3));
+      // Blink while she can't be hurt
+      this.bird.setAlpha(run.invulnerable > 0 && Math.floor(time / 90) % 2 ? 0.3 : 1);
+    }
+
+    this.drawFeathers(dt);
+    this.drawBranches();
+    this.drawCage();
+    this.drawDistractions(dt, time);
+    this.bg.x = -progress(run) * (this.bg.displayWidth - GAME_WIDTH);
+    this.updateHud();
+  }
+
+  // ---------- drawing ----------
+
+  drawFeathers(dt) {
+    const g = this.featherLayer;
+    g.clear();
+    for (const f of this.feathers) {
+      f.y += f.speed * dt;
+      f.sway += dt * 1.5;
+      if (f.y > T.groundY) {
+        f.y = -10;
+        f.x = Math.random() * GAME_WIDTH;
+      }
+      const x = f.x + Math.sin(f.sway) * 14;
+      g.fillStyle(0xffffff, 0.55);
+      g.fillEllipse(x, f.y, f.size * 0.45, f.size * 1.6);
+      g.lineStyle(1, 0xffffff, 0.8);
+      g.lineBetween(x, f.y - f.size * 0.8, x, f.y + f.size * 0.8);
+    }
+  }
+
+  /**
+   * Perches: an upright wooden stick from the top and from the ground, each
+   * ending in a crossbar at the gap — like the perches in a bird cage. Drawn
+   * from the same shapes the game uses for collisions, so what you see is
+   * exactly what you hit.
+   */
+  drawBranches() {
+    const g = this.branchLayer;
+    g.clear();
+    for (const b of this.run.branches) {
+      const [topStick, topBar, bottomStick, bottomBar] = branchRects(b);
+      for (const stick of [topStick, bottomStick]) this.drawStick(g, stick);
+      for (const bar of [topBar, bottomBar]) this.drawCrossbar(g, bar);
+    }
+  }
+
+  /** An upright dowel with a highlight down one side and a few grain marks. */
+  drawStick(g, r) {
+    const top = r.y - 12;
+    const h = r.h + 24; // runs off the screen edge / into the ground
+    g.fillStyle(WOOD, 1);
+    g.fillRoundedRect(r.x, top, r.w, h, r.w / 2);
+    g.fillStyle(WOOD_LIGHT, 1);
+    g.fillRoundedRect(r.x + 5, top + 6, 6, h - 12, 3);
+    g.lineStyle(2, WOOD_DARK, 0.55);
+    for (let y = r.y + 30; y < r.y + r.h - 20; y += 70) {
+      g.lineBetween(r.x + r.w * 0.55, y, r.x + r.w * 0.55, y + 22);
+      g.lineBetween(r.x + r.w * 0.75, y + 34, r.x + r.w * 0.75, y + 48);
+    }
+    g.lineStyle(3, WOOD_OUTLINE, 1);
+    g.strokeRoundedRect(r.x, top, r.w, h, r.w / 2);
+  }
+
+  /** The perch crossbar: a rounded bar with knobbed ends. */
+  drawCrossbar(g, r) {
+    const knob = r.h * 0.75;
+    g.fillStyle(WOOD, 1);
+    g.fillRoundedRect(r.x, r.y, r.w, r.h, r.h / 2);
+    g.fillStyle(WOOD_LIGHT, 1);
+    g.fillRoundedRect(r.x + 6, r.y + 3, r.w - 12, 4, 2);
+    g.lineStyle(3, WOOD_OUTLINE, 1);
+    g.strokeRoundedRect(r.x, r.y, r.w, r.h, r.h / 2);
+    g.fillStyle(WOOD_DARK, 1);
+    g.fillCircle(r.x + knob * 0.7, r.y + r.h / 2, knob * 0.55);
+    g.fillCircle(r.x + r.w - knob * 0.7, r.y + r.h / 2, knob * 0.55);
+  }
+
+  drawCage() {
+    const c = this.run.cage;
+    if (!c) return;
+    this.cage.setVisible(true).setPosition(c.x, c.y);
+  }
+
+  /** Macaw only: gust streaks showing which way the wind pushes, and a leaf flurry. */
+  drawDistractions(dt, time) {
+    if (!this.level.distractions) return;
+    const gust = this.run.gust;
+    const gl = this.gustLayer;
+    gl.clear();
+    if (gust.left > 0 && this.run.status === "playing") {
+      gl.lineStyle(3, 0xffffff, 0.7);
+      for (let k = 0; k < 7; k++) {
+        const x = 30 + k * 55;
+        const y = ((time * 0.6 * gust.dir + k * 97) % 700 + 700) % 700 + 100;
+        gl.lineBetween(x, y, x, y + 46 * gust.dir);
+        // chevron pointing the way the wind blows
+        gl.lineBetween(x, y + 46 * gust.dir, x - 7, y + 34 * gust.dir);
+        gl.lineBetween(x, y + 46 * gust.dir, x + 7, y + 34 * gust.dir);
+      }
+    }
+    const fl = this.flurryLayer;
+    fl.clear();
+    for (const leaf of this.flurry) {
+      leaf.x -= leaf.speed * dt;
+      leaf.spin += dt * 2;
+      if (leaf.x < -40) {
+        leaf.x = GAME_WIDTH + 40 + Math.random() * 200;
+        leaf.y = 140 + Math.random() * 560;
+      }
+      const y = leaf.y + Math.sin(leaf.spin) * 20;
+      fl.fillStyle(leaf.color, 0.85);
+      fl.fillEllipse(leaf.x, y, leaf.size * (0.6 + 0.4 * Math.abs(Math.cos(leaf.spin))), leaf.size * 0.55);
+    }
+  }
+
+  updateHud() {
+    const p = progress(this.run);
+    const left = 40;
+    const right = GAME_WIDTH - 54;
+    const g = this.progressLayer;
+    g.clear();
+    g.fillStyle(0xffffff, 0.6);
+    g.fillRoundedRect(left, 64, right - left, 10, 5);
+    g.fillStyle(0x3d3529, 1);
+    g.fillRoundedRect(left, 64, Math.max(10, (right - left) * p), 10, 5);
+    g.lineStyle(1.5, 0x000000, 0.6);
+    g.strokeRoundedRect(left, 64, right - left, 10, 5);
+    this.progressBird.setX(left + (right - left) * p);
+    this.countText.setText(`${Math.min(this.run.passed, this.level.branches)} / ${this.level.branches} branches`);
+  }
+
+  // ---------- clearing a gap ----------
+
+  /** Made it through a gap: screech + a star in the current background colour. */
+  clearedGap() {
+    feedbackCorrect(this);
+    const x = T.birdX + 34;
+    const y = this.run.bird.y - 34;
+    const star = this.add.graphics({ x, y }).setDepth(9);
+    const points = (outer, inner) => Array.from({ length: 10 }, (_, k) => {
+      const a = -Math.PI / 2 + (k * Math.PI) / 5;
+      const r = k % 2 === 0 ? outer : inner;
+      return new Phaser.Geom.Point(Math.cos(a) * r, Math.sin(a) * r);
+    });
+    // Filled with the background colour; dark outline + white shine so it stands out against it
+    star.fillStyle(currentBackdropColor(), 1);
+    star.fillPoints(points(22, 9), true);
+    star.lineStyle(3, 0x3d3529, 1);
+    star.strokePoints(points(22, 9), true);
+    star.fillStyle(0xffffff, 0.85);
+    star.fillCircle(-5, -6, 3.5);
+    star.setScale(0.3);
+    this.tweens.add({ targets: star, scale: 1.15, duration: 180, ease: "Back.easeOut" });
+    this.tweens.add({
+      targets: star, y: y - 80, angle: 40, alpha: 0, duration: 900, delay: 150, ease: "Quad.easeIn",
+      onComplete: () => star.destroy(),
+    });
+  }
+
+  // ---------- hearts and the end of a run ----------
+
+  /** Lost a heart but still flying: angry Heather in the corner — bigger each time — and the game keeps going. */
+  loseHeart() {
+    const lost = this.level.lives - this.run.hearts; // 1 on the first heart lost, 2 on the second…
+    feedbackWrong(this, { subtle: true, size: ANGRY_START + (lost - 1) * ANGRY_GROWTH });
+    this.hearts?.set(this.run.hearts);
+  }
+
+  gameOver() {
+    if (this.ended) return;
+    this.ended = true;
+    this.hearts?.set(0);
+    this.cameras.main.shake(160, 0.008);
+    // Hateful Heather, then "Try again" (same bird) or "Return to home"
+    this.time.delayedCall(600, () => playJumpscare(this, {
+      onRetry: () => this.scene.restart({ level: this.levelId, quick: this.quick }),
+    }));
+  }
+
+  win() {
+    if (this.ended) return;
+    this.ended = true;
+    feedbackCorrect(this);
+    const c = this.run.cage;
+    this.bird.setAlpha(1);
+    // Heather settles inside the cage
+    this.tweens.add({
+      targets: this.bird, x: c.x, y: c.y + 18, angle: 0, scale: this.birdScale * 0.75,
+      duration: 450, ease: "Quad.easeOut",
+    });
+    const index = LEVELS.findIndex((l) => l.id === this.levelId);
+    const next = LEVELS[index + 1];
+    this.time.delayedCall(900, () => {
+      showDialog(this, {
+        title: "Home Sweet Home!",
+        message: `Heather is back in her cage on ${this.level.bird}.`,
+        primary: this.quick
+          ? { label: "Next level ⚡", onPress: () => startQuickGame(this, this.quick) }
+          : next
+            ? { label: `Try ${next.bird} →`, onPress: () => { setSetting("roundupLevel", next.id); this.scene.restart({ level: next.id }); } }
+            : { label: "Play again", onPress: () => this.scene.restart({ level: this.levelId }) },
+        secondary: { label: "Home", onPress: () => this.scene.start("HomeScene") },
+        depth: 20,
+      });
+    });
+  }
+}

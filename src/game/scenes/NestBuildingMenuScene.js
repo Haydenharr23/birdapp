@@ -11,9 +11,9 @@ const CARD_W = GAME_WIDTH - 48;
 const CARD_H = 104;
 const CARD_GAP = 16;
 
-export default class MenuScene extends Phaser.Scene {
+export default class NestBuildingMenuScene extends Phaser.Scene {
   constructor() {
-    super("MenuScene");
+    super("NestBuildingMenuScene");
   }
 
   create() {
@@ -76,7 +76,7 @@ export default class MenuScene extends Phaser.Scene {
       .on("pointerout", () => draw(false))
       .on("pointerup", () => {
         this.registry.set("difficulty", d.id);
-        this.scene.start("GameScene", { difficulty: d.id });
+        this.scene.start("NestBuildingScene", { difficulty: d.id });
       });
   }
 }

@@ -209,7 +209,7 @@ export default class BirddokuScene extends Phaser.Scene {
     if (!result) return;
 
     if (result === "correct") {
-      const bird = this.add.image(this.cx(i), this.cy(i), "pairing-bird").setDisplaySize(this.cell * 0.84, this.cell * 0.84);
+      const bird = this.add.image(this.cx(i), this.cy(i), "heather").setDisplaySize(this.cell * 0.84, this.cell * 0.84);
       const s = bird.scale;
       bird.setScale(s * 1.4);
       this.tweens.add({ targets: bird, scale: s, duration: 200, ease: "Back.easeOut" });
@@ -309,17 +309,12 @@ export default class BirddokuScene extends Phaser.Scene {
     solution.forEach((c, r) => {
       const i = r * size + c;
       if (!this.birdImages.has(i)) {
-        this.add.image(this.cx(i), this.cy(i), "pairing-bird").setDisplaySize(this.cell * 0.84, this.cell * 0.84).setAlpha(0.45);
+        this.add.image(this.cx(i), this.cy(i), "heather").setDisplaySize(this.cell * 0.84, this.cell * 0.84).setAlpha(0.45);
       }
     });
-    this.time.delayedCall(900, () => playJumpscare(this, () => {
-      showDialog(this, {
-        title: "Out of hearts",
-        message: "The faded birds show where they belonged.",
-        primary: { label: this.quick ? "Next level ⚡" : "New puzzle", onPress: () => this.next() },
-        secondary: { label: "Home", onPress: () => this.scene.start("HomeScene") },
-        depth: 20,
-      });
+    // Hateful Heather, then "Try again" (same size) or "Return to home"
+    this.time.delayedCall(900, () => playJumpscare(this, {
+      onRetry: () => this.scene.restart({ size: this.size, quick: this.quick }),
     }));
   }
 

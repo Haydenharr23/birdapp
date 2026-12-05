@@ -1,0 +1,123 @@
+// The Settings pop-up, shared by the title screen and the game menu:
+// sound effects on/off, music on/off, and the background colour
+// (↻ rotate + 20 pastels — the background changes live behind it).
+
+import { COLORS, GAME_WIDTH, GAME_HEIGHT } from "../config.js";
+import { FONT, addButton } from "./Common.js";
+import { getSettings, setSetting } from "./Settings.js";
+import { isMusicOn, setMusicOn } from "./Music.js";
+import { BACKDROP_COLORS, getBackdropChoice, setBackdropChoice } from "./Backdrop.js";
+
+/**
+ * Settings pop-up: sound effects on/off, music on/off, and the background
+ * colour (↻ rotate + 20 pastels — the background changes live behind it).
+ */
+export function openSettingsPanel(scene) {
+  if (scene.__settingsBox?.scene) return; // already open (a destroyed panel from an old screen doesn't count)
+  const cx = GAME_WIDTH / 2;
+  const box = scene.add.container(0, 0).setDepth(30);
+  // Light dimming only, so you can see the background change behind the panel
+  box.add(scene.add.rectangle(cx, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, 0x000000, 0.25).setInteractive());
+  const panelTop = 120;
+  const panelH = 590;
+  const panel = scene.add.graphics();
+  panel.fillStyle(0xfbf8f2, 1);
+  panel.fillRoundedRect(16, panelTop, GAME_WIDTH - 32, panelH, 20);
+  panel.lineStyle(3, 0x000000, 1);
+  panel.strokeRoundedRect(16, panelTop, GAME_WIDTH - 32, panelH, 20);
+  box.add(panel);
+  box.add(scene.add.text(cx, panelTop + 34, "Settings", {
+    fontFamily: FONT, fontSize: "24px", fontStyle: "bold", color: COLORS.ink,
+  }).setOrigin(0.5));
+
+  // Sound switches
+  addSwitch(scene, box, "Sound effects", panelTop + 92, () => getSettings().sfx, (on) => setSetting("sfx", on));
+  addSwitch(scene, box, "Music", panelTop + 146, isMusicOn, setMusicOn);
+
+  // Background colour
+  box.add(scene.add.text(cx, panelTop + 206, "Background color", {
+    fontFamily: FONT, fontSize: "17px", fontStyle: "bold", color: COLORS.ink,
+  }).setOrigin(0.5));
+  const options = ["rotate", ...BACKDROP_COLORS.map((_, k) => k)];
+  const cols = 7;
+  const r = 17;
+  const gap = 10;
+  const startX = cx - ((cols - 1) * (2 * r + gap)) / 2;
+  const startY = panelTop + 252;
+  const pos = (k) => ({ x: startX + (k % cols) * (2 * r + gap), y: startY + Math.floor(k / cols) * (2 * r + gap + 4) });
+
+  options.forEach((opt, k) => {
+    const { x, y } = pos(k);
+    const g = scene.add.graphics();
+    if (opt === "rotate") {
+      // A little pie of every colour = "rotate through them all"
+      const n = BACKDROP_COLORS.length;
+      BACKDROP_COLORS.forEach((c, j) => {
+        g.fillStyle(c.color, 1);
+        g.beginPath();
+        g.slice(x, y, r, (j / n) * Math.PI * 2 - Math.PI / 2, ((j + 1) / n) * Math.PI * 2 - Math.PI / 2, false);
+        g.fillPath();
+      });
+    } else {
+      g.fillStyle(BACKDROP_COLORS[opt].color, 1);
+      g.fillCircle(x, y, r);
+    }
+    g.lineStyle(1.5, 0x3d3529, 0.4);
+    g.strokeCircle(x, y, r);
+    box.add(g);
+    if (opt === "rotate") {
+      box.add(scene.add.text(x, y, "↻", { fontFamily: FONT, fontSize: "18px", fontStyle: "bold", color: COLORS.ink }).setOrigin(0.5));
+    }
+    box.add(scene.add.zone(x, y, 2 * r + 6, 2 * r + 6).setInteractive({ useHandCursor: true })
+      .on("pointerup", () => { setBackdropChoice(opt); paint(); }));
+  });
+
+  const ring = scene.add.graphics();
+  const label = scene.add.text(cx, panelTop + 392, "", {
+    fontFamily: FONT, fontSize: "14px", color: COLORS.inkSoft,
+  }).setOrigin(0.5);
+  box.add([ring, label]);
+  const paint = () => {
+    const current = getBackdropChoice();
+    const { x, y } = pos(Math.max(0, options.indexOf(current)));
+    ring.clear();
+    ring.lineStyle(3, 0x3d3529, 1);
+    ring.strokeCircle(x, y, r + 5);
+    label.setText(current === "rotate" ? "Rotating through all 20 colors" : BACKDROP_COLORS[current]?.name ?? "");
+  };
+  paint();
+
+  box.add(addButton(scene, cx, panelTop + panelH - 52, "Done", () => { box.destroy(); scene.__settingsBox = null; }, { primary: true }));
+  scene.__settingsBox = box;
+}
+
+/** A labelled on/off switch row inside the settings panel. */
+function addSwitch(scene, box, labelText, y, getOn, setOn) {
+  box.add(scene.add.text(44, y, labelText, {
+    fontFamily: FONT, fontSize: "18px", fontStyle: "bold", color: COLORS.ink,
+  }).setOrigin(0, 0.5));
+  const w = 60;
+  const h = 32;
+  const x = GAME_WIDTH - 44 - w;
+  const g = scene.add.graphics();
+  const state = scene.add.text(x - 10, y, "", {
+    fontFamily: FONT, fontSize: "14px", color: COLORS.inkSoft,
+  }).setOrigin(1, 0.5);
+  box.add([g, state]);
+  const paint = () => {
+    const on = getOn();
+    g.clear();
+    g.fillStyle(on ? 0x6aa84f : 0xc9c2b4, 1);
+    g.fillRoundedRect(x, y - h / 2, w, h, h / 2);
+    g.lineStyle(2, 0x000000, 0.8);
+    g.strokeRoundedRect(x, y - h / 2, w, h, h / 2);
+    g.fillStyle(0xffffff, 1);
+    g.fillCircle(on ? x + w - h / 2 : x + h / 2, y, h / 2 - 4);
+    g.lineStyle(1.5, 0x000000, 0.5);
+    g.strokeCircle(on ? x + w - h / 2 : x + h / 2, y, h / 2 - 4);
+    state.setText(on ? "On" : "Off");
+  };
+  box.add(scene.add.zone(x + w / 2 - 20, y, w + 80, h + 12).setInteractive({ useHandCursor: true })
+    .on("pointerup", () => { setOn(!getOn()); paint(); }));
+  paint();
+}

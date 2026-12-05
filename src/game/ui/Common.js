@@ -4,9 +4,9 @@ import { COLORS, GAME_WIDTH, GAME_HEIGHT } from "../config.js";
 
 export const FONT = "system-ui, sans-serif";
 
-/** "‹ Home" button in the top-left corner. */
-export function addHomeButton(scene, onPress) {
-  return scene.add.text(14, 14, "‹ Home", {
+/** "‹ Home" button in the top-left corner (label can be changed). */
+export function addHomeButton(scene, onPress, label = "‹ Home") {
+  return scene.add.text(14, 14, label, {
     fontFamily: FONT, fontSize: "13px", fontStyle: "bold", color: COLORS.text,
     backgroundColor: "#3a3226", padding: { x: 10, y: 6 },
   }).setOrigin(0, 0).setDepth(10).setInteractive({ useHandCursor: true })

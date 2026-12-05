@@ -4,22 +4,25 @@
 //   2. After just enough time to read it, the text vanishes and the video
 //      slams in (no fade — it's a jumpscare) with the scream. The whole
 //      video is shown, as big as fits, and everything around it is black.
-//   3. When the video ends (or the player taps to skip), it fades out and
-//      onDone() runs — that's where the game-over dialog appears.
+//   3. Two seconds after she pops up, two buttons appear: "Try again" and
+//      "Return to home" (so you don't have to sit through the whole scream).
+//      Tapping anywhere else does nothing — the buttons are the only way out.
+//      Pressing one stops the scream and the video straight away.
 //
 // It's an HTML overlay rather than part of the Phaser canvas, so it covers
 // the entire screen, including any bars around the game.
 // The text uses the Creepster font (src/styles/main.css).
 
 import { SOUND_WRONG } from "./Feedback.js";
+import { getSettings } from "./Settings.js";
+import { duckMusic } from "./Music.js";
 
 const VIDEO_SRC = "assets/video/hateful-heather.mp4";
 export const SOUND_SCREAM = "sfx-scream";
 
 const DIM_MS = 250; // fade to half-black
 const READ_MS = 1400; // from start until she pops up — enough to read the text
-const SKIP_AFTER_MS = 900; // the player can tap to skip once she's been up this long
-const SAFETY_MS = 8000; // close even if the video never reports that it ended
+const BUTTONS_AFTER_MS = 2000; // how long after she pops up the buttons appear
 
 let els = null;
 
@@ -75,32 +78,63 @@ function ensureElements() {
     opacity: "0", backgroundColor: "#000",
   });
 
-  root.append(text, video);
+  // "Try again" + "Return to home" — appear when the video is over; the only way out
+  const buttons = document.createElement("div");
+  Object.assign(buttons.style, {
+    position: "absolute", left: "0", right: "0", bottom: "max(48px, env(safe-area-inset-bottom))",
+    display: "none", justifyContent: "center", gap: "14px", padding: "0 16px", zIndex: "1",
+  });
+  const makeButton = (label, primary) => {
+    const b = document.createElement("button");
+    b.textContent = label;
+    Object.assign(b.style, {
+      padding: "14px 22px", fontSize: "18px", fontWeight: "bold", fontFamily: "system-ui, sans-serif",
+      color: primary ? "#1d1a14" : "#ffffff", background: primary ? "#f2d16b" : "#3a3226",
+      border: "3px solid #000", borderRadius: "999px", cursor: "pointer", whiteSpace: "nowrap",
+    });
+    return b;
+  };
+  const retry = makeButton("Try again", true);
+  const home = makeButton("Return to home", false);
+  buttons.append(retry, home);
+
+  root.append(text, video, buttons);
   document.body.appendChild(root);
   video.load();
 
-  els = { root, text, video };
+  els = { root, text, video, buttons, retry, home };
   return els;
 }
 
-function playSound(scene, key, volume) {
+/** Start a sound and return it (so it can be stopped), or null if it can't play. */
+function startSound(scene, key, volume) {
+  if (!getSettings().sfx) return null; // sound effects switched off in Settings
   try {
     if (scene.cache.audio.exists(key)) {
-      scene.sound.play(key, { volume });
-      return true;
+      const sound = scene.sound.add(key, { volume });
+      sound.play();
+      return sound;
     }
   } catch {
     /* ignore */
   }
-  return false;
+  return null;
 }
 
-/** Run the whole sequence, then call onDone. */
-export function playJumpscare(scene, onDone) {
-  const { root, text, video } = ensureElements();
-  let finished = false;
-  let canSkip = false;
+/**
+ * Run the whole sequence. When it's over, "Try again" and "Return to home"
+ * appear; pressing one hides everything and calls onRetry / onHome.
+ *   onHome  — default: go to the home screen
+ *   onRetry — default: restart the current scene
+ */
+export function playJumpscare(scene, {
+  onHome = () => scene.scene.start("HomeScene"),
+  onRetry = () => scene.scene.restart(),
+} = {}) {
+  const { root, text, video, buttons, retry, home } = ensureElements();
+  duckMusic(true); // the music fades out for the scare…
   const timers = [];
+  let scream = null;
 
   // 1. Dim + text
   root.style.display = "block";
@@ -114,21 +148,28 @@ export function playJumpscare(scene, onDone) {
   root.style.backgroundColor = "rgba(0,0,0,0.5)";
   setTimeout(() => (text.style.opacity = "1"), 80);
 
-  const finish = () => {
-    if (finished) return;
-    finished = true;
+  // Either button: silence everything, fade the overlay out, then go where it says
+  const leave = (then) => () => {
     timers.forEach(clearTimeout);
-    root.onpointerdown = null;
+    buttons.style.display = "none";
+    retry.onclick = null;
+    home.onclick = null;
     video.onended = null;
-    root.style.transition = "opacity 350ms ease-in";
+    video.pause();
+    try { scream?.stop(); scream?.destroy(); } catch { /* already gone */ }
+    scream = null;
+    root.style.transition = "opacity 300ms ease-in";
     root.style.opacity = "0";
+    duckMusic(false); // …and comes back afterwards
     setTimeout(() => {
-      video.pause();
       root.style.display = "none";
       video.style.opacity = "0";
-      onDone?.();
-    }, 360);
+      then();
+    }, 310);
   };
+  retry.onclick = leave(onRetry);
+  home.onclick = leave(onHome);
+  buttons.style.display = "none";
 
   // 2. Jumpscare
   timers.push(setTimeout(() => {
@@ -139,14 +180,10 @@ export function playJumpscare(scene, onDone) {
     video.currentTime = 0;
     video.style.opacity = "1";
     video.play().catch(() => { /* still shows the first frame */ });
-    if (!playSound(scene, SOUND_SCREAM, 1)) playSound(scene, SOUND_WRONG, 1);
-    video.onended = finish;
-    timers.push(setTimeout(() => (canSkip = true), SKIP_AFTER_MS));
-    timers.push(setTimeout(finish, SAFETY_MS));
+    scream = startSound(scene, SOUND_SCREAM, 1) ?? startSound(scene, SOUND_WRONG, 1);
+    // When the video ends, hold on her last frame
+    video.onended = () => video.pause();
+    // The way out appears a couple of seconds in
+    timers.push(setTimeout(() => (buttons.style.display = "flex"), BUTTONS_AFTER_MS));
   }, READ_MS));
-
-  // 3. Tap to skip (once she's been up for a moment)
-  root.onpointerdown = () => {
-    if (canSkip) finish();
-  };
 }

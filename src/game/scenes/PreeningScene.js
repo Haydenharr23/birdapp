@@ -18,7 +18,7 @@ import { Hearts, feedbackCorrect, feedbackWrong } from "../ui/Feedback.js";
 import { playJumpscare } from "../ui/Jumpscare.js";
 import { getSettings } from "../ui/Settings.js";
 import { startQuickGame } from "../ui/QuickGame.js";
-import { SHADES, addPastelBackdrop, currentBackdropColor, shade } from "../ui/Backdrop.js";
+import { SHADES, addPastelBackdrop, currentBackdropColor, tone } from "../ui/Backdrop.js";
 
 const CLUE = 30; // width of the row-number column / height of the column-number row
 const TOP = 196;
@@ -79,7 +79,7 @@ export default class PreeningScene extends Phaser.Scene {
     this.lastBackdrop = null;
     this.drawGround(currentBackdropColor());
     for (let i = 0; i < this.size * this.size; i++) {
-      if (cages[i]) this.add.image(this.cx(i), this.cy(i), "pairing-cage").setDisplaySize(this.art, this.art);
+      if (cages[i]) this.add.image(this.cx(i), this.cy(i), "cage").setDisplaySize(this.art, this.art);
     }
     this.xLayer = this.add.graphics();
 
@@ -125,7 +125,7 @@ export default class PreeningScene extends Phaser.Scene {
     this.lastBackdrop = bg;
     const g = this.ground;
     g.clear();
-    g.fillStyle(shade(bg, SHADES.card), 1);
+    g.fillStyle(tone(bg, SHADES.card), 1);
     for (let i = 0; i < this.size * this.size; i++) {
       g.fillRect(this.left + (i % this.size) * this.cell + 1, TOP + Math.floor(i / this.size) * this.cell + 1, this.cell - 2, this.cell - 2);
     }
@@ -177,7 +177,7 @@ export default class PreeningScene extends Phaser.Scene {
     if (!result) return;
 
     if (result === "correct") {
-      const bird = this.add.image(this.cx(i), this.cy(i), "pairing-bird").setDisplaySize(this.art, this.art);
+      const bird = this.add.image(this.cx(i), this.cy(i), "heather").setDisplaySize(this.art, this.art);
       const s = bird.scale;
       bird.setScale(s * 1.4);
       this.tweens.add({ targets: bird, scale: s, duration: 200, ease: "Back.easeOut" });
@@ -255,17 +255,12 @@ export default class PreeningScene extends Phaser.Scene {
     // Show where the remaining birds were, then hateful Heather, then the dialog
     this.game_.puzzle.solution.forEach((isBird, i) => {
       if (isBird && !this.birdImages.has(i)) {
-        this.add.image(this.cx(i), this.cy(i), "pairing-bird").setDisplaySize(this.art, this.art).setAlpha(0.45);
+        this.add.image(this.cx(i), this.cy(i), "heather").setDisplaySize(this.art, this.art).setAlpha(0.45);
       }
     });
-    this.time.delayedCall(900, () => playJumpscare(this, () => {
-      showDialog(this, {
-        title: "Out of hearts",
-        message: "The faded birds show where they belonged.",
-        primary: { label: this.quick ? "Next level ⚡" : "New puzzle", onPress: () => this.next() },
-        secondary: { label: "Home", onPress: () => this.scene.start("HomeScene") },
-        depth: 20,
-      });
+    // Hateful Heather, then "Try again" (same size) or "Return to home"
+    this.time.delayedCall(900, () => playJumpscare(this, {
+      onRetry: () => this.scene.restart({ size: this.size, quick: this.quick }),
     }));
   }
 

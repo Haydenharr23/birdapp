@@ -1,9 +1,10 @@
-// Loads the artwork, prepares the piece textures, then opens the home screen.
+// Loads the artwork, prepares the piece textures, then opens the title screen.
 
 import Phaser from "phaser";
 import { buildPieceTextures, preloadPieceImages } from "../ui/PieceArt.js";
 import { preloadFeedback } from "../ui/Feedback.js";
 import { preloadJumpscare } from "../ui/Jumpscare.js";
+import { initMusic } from "../ui/Music.js";
 
 export default class BootScene extends Phaser.Scene {
   constructor() {
@@ -13,12 +14,15 @@ export default class BootScene extends Phaser.Scene {
   preload() {
     preloadPieceImages(this);
     // Bird + cage art (256×256, transparent background) — used by Preening, Birddoku and the home screen
-    this.load.image("pairing-bird", "assets/images/pairing/heather.png");
-    this.load.image("pairing-cage", "assets/images/pairing/cage.png");
+    this.load.image("heather", "assets/images/preening/heather.png");
+    this.load.image("cage", "assets/images/preening/cage.png");
     // Home screen game icons (256×256, rounded corners)
-    this.load.image("icon-nest", "assets/images/icons/nest.png");
+    this.load.image("icon-nest-building", "assets/images/icons/nest-building.png");
     this.load.image("icon-birddoku", "assets/images/icons/birddoku.png");
     this.load.image("icon-preening", "assets/images/icons/preening.png");
+    this.load.image("icon-cage-round-up", "assets/images/icons/cage-round-up.png");
+    // Cage Round Up background (1500×844 — pans sideways as Heather flies)
+    this.load.image("cage-round-up-bg", "assets/images/cage-round-up/background.png");
     // Right/wrong sounds + angry Heather, used by every game
     preloadFeedback(this);
     // Losing a game: "you've angered her..." + hateful Heather video + scream
@@ -27,6 +31,7 @@ export default class BootScene extends Phaser.Scene {
 
   create() {
     buildPieceTextures(this);
-    this.scene.start("HomeScene");
+    initMusic(this.sound); // original background music (respects the Music setting)
+    this.scene.start("TitleScene");
   }
 }

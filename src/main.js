@@ -1,13 +1,16 @@
 import Phaser from "phaser";
 import { GAME_WIDTH, GAME_HEIGHT, COLORS } from "./game/config.js";
 import BootScene from "./game/scenes/BootScene.js";
+import TitleScene from "./game/scenes/TitleScene.js";
+import { featherTransition } from "./game/ui/FeatherTransition.js";
 import HomeScene from "./game/scenes/HomeScene.js";
-import MenuScene from "./game/scenes/MenuScene.js";
-import GameScene from "./game/scenes/GameScene.js";
+import NestBuildingMenuScene from "./game/scenes/NestBuildingMenuScene.js";
+import NestBuildingScene from "./game/scenes/NestBuildingScene.js";
 import BirddokuScene from "./game/scenes/BirddokuScene.js";
 import PreeningScene from "./game/scenes/PreeningScene.js";
+import CageRoundUpScene from "./game/scenes/CageRoundUpScene.js";
 
-new Phaser.Game({
+const game = new Phaser.Game({
   type: Phaser.AUTO,
   parent: "game",
   width: GAME_WIDTH,
@@ -18,6 +21,25 @@ new Phaser.Game({
     mode: Phaser.Scale.FIT,
     autoCenter: Phaser.Scale.CENTER_BOTH,
   },
-  // The first scene listed starts first. HomeScene is the main screen.
-  scene: [BootScene, HomeScene, MenuScene, GameScene, BirddokuScene, PreeningScene],
+  // The first scene listed starts first. TitleScene is the start-up screen; HomeScene is the game menu.
+  scene: [BootScene, TitleScene, HomeScene, NestBuildingMenuScene, NestBuildingScene, BirddokuScene, PreeningScene, CageRoundUpScene],
 });
+
+// Every screen change (start or restart, from anywhere in the app) plays the
+// falling-feathers transition, and the screen switches behind the feathers.
+// The very first switch, from the loading screen, happens straight away.
+const ScenePlugin = Phaser.Scenes.ScenePlugin.prototype;
+const startScene = ScenePlugin.start;
+const restartScene = ScenePlugin.restart;
+ScenePlugin.start = function (key, data) {
+  if (this.key === "BootScene") return startScene.call(this, key, data);
+  featherTransition(() => startScene.call(this, key, data));
+  return this;
+};
+ScenePlugin.restart = function (data) {
+  featherTransition(() => restartScene.call(this, data));
+  return this;
+};
+
+// Development only: lets automated tests look at the running game (stripped from real builds)
+if (import.meta.env.DEV) window.__fallingFeathers = game;

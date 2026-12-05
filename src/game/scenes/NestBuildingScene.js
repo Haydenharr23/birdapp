@@ -27,9 +27,9 @@ const MOVE_NAMES = { X: "diagonally", O: "up and down", L: "left and right" };
 // What each piece type looks like (matches PIECE_IMAGES in PieceArt.js)
 const PIECE_NAMES = { X: "Feathers", O: "Leaves", L: "Grass", V: "Sticks", T: "Rock" };
 
-export default class GameScene extends Phaser.Scene {
+export default class NestBuildingScene extends Phaser.Scene {
   constructor() {
-    super("GameScene");
+    super("NestBuildingScene");
   }
 
   /** Phaser passes the data from scene.start / scene.restart here. */
@@ -417,7 +417,14 @@ export default class GameScene extends Phaser.Scene {
     if (event === "blown") {
       this.stopShaking();
       this.cancelInteractions();
-      playJumpscare(this, () => this.showEnd("The wind took the nest", `You scored ${this.state.score} points.`));
+      // Hateful Heather, then "Try again" (same bird) or "Return to home"
+      playJumpscare(this, {
+        onHome: () => this.goHome(),
+        onRetry: () => {
+          this.stopShaking();
+          this.scene.restart({ difficulty: this.state.difficulty.id, quick: this.quick });
+        },
+      });
     }
 
     if (status === "playing" && windEnabled && wind.phase === "shaking" && !this.confirmBox) {

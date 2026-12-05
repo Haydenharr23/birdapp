@@ -5,6 +5,7 @@
 
 import { getSettings, setSetting } from "./Settings.js";
 
+// 20 light pastels — all light enough that dark text stays readable on them
 export const BACKDROP_COLORS = [
   { name: "Sage green", color: 0xc5d6b0 },
   { name: "Sky blue", color: 0xbcd9ee },
@@ -12,6 +13,20 @@ export const BACKDROP_COLORS = [
   { name: "Mint", color: 0xb5e2cf },
   { name: "Peach", color: 0xf7cdb0 },
   { name: "Periwinkle", color: 0xc3c6f0 },
+  { name: "Butter yellow", color: 0xf4e4a1 },
+  { name: "Dusty rose", color: 0xe6b8bc },
+  { name: "Bubblegum pink", color: 0xf5bfd9 },
+  { name: "Soft coral", color: 0xf2b3a2 },
+  { name: "Pale aqua", color: 0xbde6e6 },
+  { name: "Lavender grey", color: 0xd3cde0 },
+  { name: "Apricot", color: 0xf9d3a5 },
+  { name: "Seafoam", color: 0xb8e0c4 },
+  { name: "Ice blue", color: 0xd4e9f7 },
+  { name: "Lemon chiffon", color: 0xf6f0b0 },
+  { name: "Blush", color: 0xf3c9c9 },
+  { name: "Pistachio", color: 0xd3e4b4 },
+  { name: "Wisteria", color: 0xcbbbe6 },
+  { name: "Sand", color: 0xead9bf },
 ];
 const COLORS = BACKDROP_COLORS.map((c) => c.color);
 
@@ -26,8 +41,8 @@ export function setBackdropChoice(value) {
   choice = value;
   setSetting("backdrop", value);
 }
-const HOLD_MS = 3500; // stay on each colour…
-const FADE_MS = 4500; // …then blend into the next
+const HOLD_MS = 2500; // stay on each colour…
+const FADE_MS = 3500; // …then blend into the next (20 colours ≈ a 2-minute loop)
 
 function mix(a, b, t) {
   const ch = (shift) => Math.round(((a >> shift) & 255) + ((((b >> shift) & 255) - ((a >> shift) & 255)) * t));
@@ -52,14 +67,26 @@ export function currentBackdropColor() {
   return choice === "rotate" || COLORS[choice] === undefined ? backdropColor() : COLORS[choice];
 }
 
-// How dark the home screen cards (and boards that match them) are, as a
-// multiple of the background colour showing right now.
+// How dark the home screen cards (and boards that match them) are. These are
+// target BRIGHTNESSES (0 = black, 1 = white), not multipliers: tone() darkens
+// any background colour to the same brightness, so a pale yellow and a lilac
+// give equally dark cards and white text reads well on every colour.
 export const SHADES = {
-  card: 0.62,
-  cardHover: 0.7,
-  strip: 0.48,
-  chip: 0.36,
+  card: 0.5,
+  cardHover: 0.57,
+  strip: 0.39,
+  chip: 0.3,
 };
+
+/** Perceived brightness of a colour, 0 (black) … 1 (white). */
+export function brightness(color) {
+  return (0.299 * ((color >> 16) & 255) + 0.587 * ((color >> 8) & 255) + 0.114 * (color & 255)) / 255;
+}
+
+/** The same hue as `color`, darkened (or lightened) to a target brightness. */
+export function tone(color, target) {
+  return shade(color, target / Math.max(0.01, brightness(color)));
+}
 
 /** A darker (f < 1) or lighter (f > 1) version of a colour. */
 export function shade(color, f) {

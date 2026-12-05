@@ -3,21 +3,24 @@
 //   Nest Building — the four birds (tap one to start that bird directly)
 //   Birddoku — board size 7×7 … 12×12
 //   Preening — board size 7×7 … 12×12
+//   Cage Round Up — the four bird levels (tap one to start it directly)
 // Every strip ends with a ⚡ button: a Quick game that shuffles just that game.
-// Below the cards: Quick game, and the background colour picker.
+// Below the cards: Quick game, and ⚙ Settings (sound effects, music, background colour).
 // The cards are a darker shade of whatever the background is showing (so they
 // follow it as it rotates), with a black outline.
 
 import Phaser from "phaser";
-import { COLORS, DIFFICULTIES, GAME_WIDTH } from "../config.js";
-import { FONT, addButton } from "../ui/Common.js";
+import { COLORS, DIFFICULTIES, GAME_WIDTH, GAME_HEIGHT } from "../config.js";
+import { FONT, addButton, addHomeButton } from "../ui/Common.js";
 import { PUZZLE_SIZES, getSettings, setSetting } from "../ui/Settings.js";
+import { LEVELS as ROUNDUP_LEVELS } from "../logic/CageRoundUp.js";
 import { startQuickGame } from "../ui/QuickGame.js";
+import { openSettingsPanel } from "../ui/SettingsPanel.js";
 import {
-  BACKDROP_COLORS, SHADES, addPastelBackdrop, currentBackdropColor, getBackdropChoice, setBackdropChoice, shade,
+  SHADES, addPastelBackdrop, currentBackdropColor, tone,
 } from "../ui/Backdrop.js";
 
-// Card colours, as multiples of the current background colour (shared with the Preening board)
+// Card colours: target brightnesses for the current background colour (shared with the Preening board)
 const HEADER_SHADE = SHADES.card;
 const HEADER_HOVER = SHADES.cardHover;
 const STRIP_SHADE = SHADES.strip;
@@ -26,16 +29,23 @@ const ON_CARD = "#ffffff"; // text on the cards
 const ON_CARD_SOFT = "#f1ece2";
 
 const CARD_W = GAME_WIDTH - 40;
-const HEADER_H = 100; // title + picture
-const STRIP_H = 52; // settings strip
+const HEADER_H = 84; // title + picture
+const STRIP_H = 46; // settings strip
 const CARD_H = HEADER_H + STRIP_H;
-const CARD_GAP = 12;
+const CARD_GAP = 10;
+const ICON = 66;
 const LEFT = (GAME_WIDTH - CARD_W) / 2;
 
+const sizeChips = (key) => ({ label: "Size", key, values: PUZZLE_SIZES, text: (n) => `${n}×${n}` });
+
 const GAMES = [
-  { id: "nest", scene: "MenuScene", title: "Nest Building", blurb: "Move pieces, build combos,\nand keep the wind away.", color: 0x8cc66d },
-  { id: "birddoku", scene: "BirddokuScene", title: "Birddoku", blurb: "One bird in every row,\ncolumn and color.", color: 0x6fb3d9, sizeKey: "birddokuSize" },
-  { id: "preening", scene: "PreeningScene", title: "Preening", blurb: "Put one bird by every cage.\nNo two birds can touch.", color: 0xe0735a, sizeKey: "preeningSize" },
+  { id: "nest", icon: "icon-nest-building", scene: "NestBuildingMenuScene", title: "Nest Building", blurb: "Move pieces, build combos,\nand keep the wind away.", birds: DIFFICULTIES },
+  { id: "birddoku", icon: "icon-birddoku", scene: "BirddokuScene", title: "Birddoku", blurb: "One bird in every row,\ncolumn and color.", chips: sizeChips("birddokuSize") },
+  { id: "preening", icon: "icon-preening", scene: "PreeningScene", title: "Preening", blurb: "Put one bird by every cage.\nNo two birds can touch.", chips: sizeChips("preeningSize") },
+  {
+    id: "roundup", icon: "icon-cage-round-up", scene: "CageRoundUpScene", title: "Cage Round Up", blurb: "Tap to flap Heather through\nthe branches, home to her cage.",
+    birds: ROUNDUP_LEVELS,
+  },
 ];
 
 export default class HomeScene extends Phaser.Scene {
@@ -46,25 +56,26 @@ export default class HomeScene extends Phaser.Scene {
   create() {
     const cx = GAME_WIDTH / 2;
     addPastelBackdrop(this);
+    addHomeButton(this, () => this.scene.start("TitleScene"), "‹ Title");
     this.repaints = []; // card / chip painters that depend on the background colour
     this.lastBackdrop = null;
-    this.add.text(cx, 40, "Falling Feathers", {
-      fontFamily: FONT, fontSize: "32px", fontStyle: "bold", color: COLORS.ink,
+    this.add.text(cx, 38, "Falling Feathers", {
+      fontFamily: FONT, fontSize: "27px", fontStyle: "bold", color: COLORS.ink,
     }).setOrigin(0.5);
-    this.add.text(cx, 74, "Choose a game", {
-      fontFamily: FONT, fontSize: "15px", color: COLORS.inkSoft,
+    this.add.text(cx, 66, "Choose a game", {
+      fontFamily: FONT, fontSize: "14px", color: COLORS.inkSoft,
     }).setOrigin(0.5);
 
-    const top = 98;
+    const top = 92;
     GAMES.forEach((g, i) => this.addCard(g, top + i * (CARD_H + CARD_GAP)));
 
     const below = top + GAMES.length * (CARD_H + CARD_GAP) + 22;
     addButton(this, cx, below, "⚡ Quick game", () => startQuickGame(this, "all"), { primary: true, fontSize: 20 });
-    this.add.text(cx, below + 38, "Random levels from all three games, back to back", {
+    this.add.text(cx, below + 34, "Random levels from all four games, back to back", {
       fontFamily: FONT, fontSize: "13px", color: COLORS.inkSoft,
     }).setOrigin(0.5);
 
-    this.addBackdropPicker(below + 88);
+    this.addSettingsButton(below + 74);
   }
 
   // ---------- game cards ----------
@@ -75,10 +86,10 @@ export default class HomeScene extends Phaser.Scene {
     const draw = (bg) => {
       card.clear();
       // Header (tap to play) — a darker shade of the background
-      card.fillStyle(shade(bg, hover ? HEADER_HOVER : HEADER_SHADE), 1);
+      card.fillStyle(tone(bg, hover ? HEADER_HOVER : HEADER_SHADE), 1);
       card.fillRoundedRect(LEFT, top, CARD_W, CARD_H, 18);
       // Settings strip: darker still, along the bottom
-      card.fillStyle(shade(bg, STRIP_SHADE), 1);
+      card.fillStyle(tone(bg, STRIP_SHADE), 1);
       card.fillRoundedRect(LEFT, top + HEADER_H, CARD_W, STRIP_H, { tl: 0, tr: 0, bl: 18, br: 18 });
       card.lineStyle(1.5, 0x000000, 0.35);
       card.lineBetween(LEFT, top + HEADER_H, LEFT + CARD_W, top + HEADER_H);
@@ -89,12 +100,12 @@ export default class HomeScene extends Phaser.Scene {
     this.repaints.push(draw);
 
     const midY = top + HEADER_H / 2;
-    this.add.image(LEFT + 56, midY, `icon-${game.id}`).setDisplaySize(80, 80);
-    this.add.text(LEFT + 110, midY - 22, game.title, {
-      fontFamily: FONT, fontSize: "25px", fontStyle: "bold", color: ON_CARD,
+    this.addIcon(game.icon, LEFT + 12 + ICON / 2, midY);
+    this.add.text(LEFT + 92, midY - 19, game.title, {
+      fontFamily: FONT, fontSize: game.title.length > 14 ? "19px" : "22px", fontStyle: "bold", color: ON_CARD,
     }).setOrigin(0, 0.5);
-    this.add.text(LEFT + 110, midY + 16, game.blurb, {
-      fontFamily: FONT, fontSize: "14px", color: ON_CARD_SOFT, lineSpacing: 3,
+    this.add.text(LEFT + 92, midY + 13, game.blurb, {
+      fontFamily: FONT, fontSize: "13px", color: ON_CARD_SOFT, lineSpacing: 2,
     }).setOrigin(0, 0.5);
 
     // Only the header starts the game, so the strip's buttons don't
@@ -104,9 +115,26 @@ export default class HomeScene extends Phaser.Scene {
       .on("pointerup", () => this.scene.start(game.scene));
 
     const stripY = top + HEADER_H + STRIP_H / 2;
-    if (game.sizeKey) this.addSizeChips(game.sizeKey, stripY);
-    else this.addBirdChips(stripY);
+    if (game.chips) this.addChoiceChips(game.chips, stripY);
+    else this.addBirdChips(game, stripY);
     this.addQuickChip(game.id, stripY);
+  }
+
+  /** The game's icon (art/Icons) — or, if it's missing, a drawn placeholder. */
+  addIcon(key, x, y) {
+    if (this.textures.exists(key)) {
+      this.add.image(x, y, key).setDisplaySize(ICON, ICON);
+      return;
+    }
+    const g = this.add.graphics();
+    g.fillStyle(0xbcd9ee, 1);
+    g.fillRoundedRect(x - ICON / 2, y - ICON / 2, ICON, ICON, 14);
+    g.fillStyle(0x7a5230, 1);
+    g.fillRect(x + 12, y - ICON / 2, 9, 18); // a branch
+    g.fillStyle(0x6aa84f, 1);
+    g.fillCircle(x + 16, y - ICON / 2 + 20, 8);
+    this.add.image(x + 15, y + 12, "cage").setDisplaySize(34, 34);
+    this.add.image(x - 12, y - 4, "heather").setDisplaySize(40, 40).setAngle(-12);
   }
 
   /** ⚡ at the end of the strip: Quick game for just this game. */
@@ -123,18 +151,19 @@ export default class HomeScene extends Phaser.Scene {
       .on("pointerup", () => startQuickGame(this, pool));
   }
 
-  /** "Size" + chips 7×7 … 12×12; tapping one saves it as that game's board size. */
-  addSizeChips(key, y) {
-    this.add.text(LEFT + 12, y, "Size", {
+  /** A labelled row of chips (board sizes, stages…); tapping one saves it. */
+  addChoiceChips({ label, key, values, text }, y) {
+    this.add.text(LEFT + 12, y, label, {
       fontFamily: FONT, fontSize: "13px", fontStyle: "bold", color: ON_CARD_SOFT,
     }).setOrigin(0, 0.5);
-    const chipW = 38;
+    const startX = LEFT + 56;
+    const room = LEFT + CARD_W - 12 - 36 - 6 - startX; // up to the ⚡ button
     const gap = 4;
-    const startX = LEFT + 52;
-    const chips = PUZZLE_SIZES.map((size, k) => {
+    const chipW = Math.min(46, (room - gap * (values.length - 1)) / values.length);
+    const chips = values.map((size, k) => {
       const x = startX + k * (chipW + gap) + chipW / 2;
       const g = this.add.graphics();
-      const t = this.add.text(x, y, `${size}×${size}`, {
+      const t = this.add.text(x, y, text(size), {
         fontFamily: FONT, fontSize: "12px", fontStyle: "bold", color: ON_CARD,
       }).setOrigin(0.5);
       const zone = this.add.zone(x, y, chipW, 34).setInteractive({ useHandCursor: true });
@@ -147,7 +176,7 @@ export default class HomeScene extends Phaser.Scene {
       for (const c of chips) {
         const on = c.size === current;
         c.g.clear();
-        c.g.fillStyle(on ? 0xf2d16b : shade(bg, CHIP_SHADE), 1);
+        c.g.fillStyle(on ? 0xf2d16b : tone(bg, CHIP_SHADE), 1);
         c.g.fillRoundedRect(c.x - chipW / 2, y - 15, chipW, 30, 10);
         c.g.lineStyle(1.5, 0x000000, on ? 0.9 : 0.4);
         c.g.strokeRoundedRect(c.x - chipW / 2, y - 15, chipW, 30, 10);
@@ -158,17 +187,18 @@ export default class HomeScene extends Phaser.Scene {
     this.repaints.push(paint);
   }
 
-  /** The four Nest birds; tapping one starts that bird straight away. */
-  addBirdChips(y) {
+  /** The four bird levels (Nest Building / Cage Round Up); tapping one starts it straight away. */
+  addBirdChips(game, y) {
+    const birds = game.birds;
     const gap = 6;
     const room = CARD_W - 24 - 36 - gap; // leave space for the ⚡ button
-    const chipW = (room - gap * (DIFFICULTIES.length - 1)) / DIFFICULTIES.length;
-    DIFFICULTIES.forEach((d, k) => {
+    const chipW = (room - gap * (birds.length - 1)) / birds.length;
+    birds.forEach((d, k) => {
       const x = LEFT + 12 + k * (chipW + gap) + chipW / 2;
       const g = this.add.graphics();
       this.repaints.push((bg) => {
         g.clear();
-        g.fillStyle(shade(bg, CHIP_SHADE), 1);
+        g.fillStyle(tone(bg, CHIP_SHADE), 1);
         g.fillRoundedRect(x - chipW / 2, y - 15, chipW, 30, 10);
         g.lineStyle(2, d.color, 1);
         g.strokeRoundedRect(x - chipW / 2, y - 15, chipW, 30, 10);
@@ -178,67 +208,22 @@ export default class HomeScene extends Phaser.Scene {
       }).setOrigin(0.5);
       this.add.zone(x, y, chipW, 34).setInteractive({ useHandCursor: true })
         .on("pointerup", () => {
-          this.registry.set("difficulty", d.id);
-          this.scene.start("GameScene", { difficulty: d.id });
+          if (game.id === "nest") {
+            this.registry.set("difficulty", d.id);
+            this.scene.start("NestBuildingScene", { difficulty: d.id });
+          } else {
+            setSetting("roundupLevel", d.id);
+            this.scene.start("CageRoundUpScene", { level: d.id });
+          }
         });
     });
   }
 
-  // ---------- background picker ----------
+  // ---------- settings ----------
 
-  /** Swatches: "rotate" (default) plus each pastel as a fixed colour. */
-  addBackdropPicker(y) {
-    const cx = GAME_WIDTH / 2;
-    this.add.text(cx, y, "Background", {
-      fontFamily: FONT, fontSize: "14px", fontStyle: "bold", color: COLORS.ink,
-    }).setOrigin(0.5);
-
-    const options = ["rotate", ...BACKDROP_COLORS.map((_, k) => k)];
-    const r = 17;
-    const gap = 12;
-    const startX = cx - ((options.length - 1) * (2 * r + gap)) / 2;
-    const rowY = y + 36;
-    const xOf = (k) => startX + k * (2 * r + gap);
-
-    options.forEach((opt, k) => {
-      const x = xOf(k);
-      const g = this.add.graphics();
-      if (opt === "rotate") {
-        // A little pie of every colour = "rotate through them all"
-        const n = BACKDROP_COLORS.length;
-        BACKDROP_COLORS.forEach((c, j) => {
-          g.fillStyle(c.color, 1);
-          g.beginPath();
-          g.slice(x, rowY, r, (j / n) * Math.PI * 2 - Math.PI / 2, ((j + 1) / n) * Math.PI * 2 - Math.PI / 2, false);
-          g.fillPath();
-        });
-      } else {
-        g.fillStyle(BACKDROP_COLORS[opt].color, 1);
-        g.fillCircle(x, rowY, r);
-      }
-      g.lineStyle(1.5, 0x3d3529, 0.35);
-      g.strokeCircle(x, rowY, r);
-      if (opt === "rotate") {
-        this.add.text(x, rowY, "↻", { fontFamily: FONT, fontSize: "18px", fontStyle: "bold", color: COLORS.ink }).setOrigin(0.5);
-      }
-      this.add.zone(x, rowY, 2 * r + 6, 2 * r + 6).setInteractive({ useHandCursor: true })
-        .on("pointerup", () => { setBackdropChoice(opt); paint(); });
-    });
-
-    const ring = this.add.graphics();
-    const label = this.add.text(cx, rowY + 32, "", {
-      fontFamily: FONT, fontSize: "12px", color: COLORS.inkSoft,
-    }).setOrigin(0.5);
-
-    const paint = () => {
-      const current = getBackdropChoice();
-      const k = Math.max(0, options.indexOf(current));
-      ring.clear();
-      ring.lineStyle(3, 0x3d3529, 1);
-      ring.strokeCircle(xOf(k), rowY, r + 5);
-      label.setText(current === "rotate" ? "Rotating through all colors" : BACKDROP_COLORS[current]?.name ?? "");
-    };
-    paint();
+  /** "⚙ Settings" button under Quick game. */
+  addSettingsButton(y) {
+    addButton(this, GAME_WIDTH / 2, y + 8, "⚙ Settings", () => openSettingsPanel(this), { fontSize: 17 });
   }
 
   /** Repaint the cards whenever the background colour changes. */

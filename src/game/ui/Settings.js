@@ -7,7 +7,10 @@ export const PUZZLE_SIZES = [7, 8, 9, 10, 11, 12];
 const DEFAULTS = {
   birddokuSize: 7,
   preeningSize: 7,
+  roundupLevel: "parakeet", // Cage Round Up bird level
   backdrop: "rotate", // "rotate", or the index of one fixed backdrop colour
+  sfx: true, // sound effects (screech, hiss, scream)
+  music: true, // background music
 };
 
 export function getSettings() {

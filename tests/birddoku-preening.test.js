@@ -265,10 +265,29 @@ for (const size of [8, 10, 12]) {
 test("background: rotates through the pastels and blends smoothly between them", async () => {
   const { backdropColor, BACKDROP_COLORS } = await import("../src/game/ui/Backdrop.js");
   const colors = BACKDROP_COLORS.map((c) => c.color);
+  const step = 2500 + 3500; // hold + blend
   assert.equal(backdropColor(0), colors[0]); // holding the first colour
-  assert.equal(backdropColor(8000), colors[1]); // one full step later: the next colour
-  const mid = backdropColor(3500 + 2250); // halfway through the first blend
+  assert.equal(backdropColor(step), colors[1]); // one full step later: the next colour
+  assert.equal(backdropColor(step * colors.length), colors[0]); // and it loops
+  const mid = backdropColor(2500 + 1750); // halfway through the first blend
   assert.ok(!colors.includes(mid)); // a mix, not a jump
+});
+
+test("background: 20 different colours, all light enough for dark text", async () => {
+  const { BACKDROP_COLORS, brightness } = await import("../src/game/ui/Backdrop.js");
+  assert.equal(BACKDROP_COLORS.length, 20);
+  assert.equal(new Set(BACKDROP_COLORS.map((c) => c.color)).size, 20);
+  assert.equal(new Set(BACKDROP_COLORS.map((c) => c.name)).size, 20);
+  for (const c of BACKDROP_COLORS) assert.ok(brightness(c.color) >= 0.72, `${c.name} is too dark`);
+});
+
+test("background: cards come out equally dark on every colour (white text stays readable)", async () => {
+  const { BACKDROP_COLORS, SHADES, brightness, tone } = await import("../src/game/ui/Backdrop.js");
+  for (const c of BACKDROP_COLORS) {
+    for (const target of [SHADES.card, SHADES.strip, SHADES.chip]) {
+      assert.ok(Math.abs(brightness(tone(c.color, target)) - target) < 0.02, `${c.name} @ ${target}`);
+    }
+  }
 });
 
 test("settings: background defaults to rotate", async () => {
@@ -291,7 +310,7 @@ function fakeScene() {
 test("quick game: each game's ⚡ shuffles only that game", async () => {
   const { startQuickGame } = await import("../src/game/ui/QuickGame.js");
   const { PUZZLE_SIZES } = await import("../src/game/ui/Settings.js");
-  const expected = { nest: "GameScene", birddoku: "BirddokuScene", preening: "PreeningScene" };
+  const expected = { nest: "NestBuildingScene", birddoku: "BirddokuScene", preening: "PreeningScene" };
   for (const pool of Object.keys(expected)) {
     const s = fakeScene();
     for (let k = 0; k < 10; k++) startQuickGame(s, pool);
@@ -313,5 +332,11 @@ test("quick game: the master button never repeats a game twice in a row", async 
   for (let k = 0; k < 30; k++) startQuickGame(s, "all");
   const keys = s.started.map((x) => x.key);
   for (let k = 1; k < keys.length; k++) assert.notEqual(keys[k], keys[k - 1]);
-  assert.equal(new Set(keys).size, 3);
+  assert.equal(new Set(keys).size, 4); // all four games show up
+});
+
+test("settings: sound effects and music default to on", async () => {
+  const { getSettings } = await import("../src/game/ui/Settings.js");
+  assert.equal(getSettings().sfx, true);
+  assert.equal(getSettings().music, true);
 });
