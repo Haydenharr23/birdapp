@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as Birddoku from "../src/game/logic/Birddoku.js";
-import { BIRD, MARK_BIRD, MARK_NONE, MARK_WRONG, MARK_X, createPreeningGame, placeBird, toggleX, generatePuzzle, randomLayout, isSolved as preeningSolved, lineCells, neighbors4, neighbors8, solveLogically, touchingBirds } from "../src/game/logic/Preening.js";
+import { BIRD, MARK_AUTO, MARK_BIRD, MARK_NONE, MARK_WRONG, MARK_X, autoCross as preeningAutoCross, swipeMark as preeningSwipe, createPreeningGame, placeBird, toggleX, generatePuzzle, randomLayout, isSolved as preeningSolved, lineCells, neighbors4, neighbors8, solveLogically, touchingBirds } from "../src/game/logic/Preening.js";
 
 // ---------- Preening ----------
 
@@ -99,6 +99,7 @@ test("preening: player's board is only solved when it matches the answer", () =>
 test("preening: single tap X's a square out, and tapping again undoes it", () => {
   const p = generatePuzzle({ size: 7 });
   const game = createPreeningGame(p);
+  game.marks.fill(MARK_NONE); // clear auto-crosses: this test is about tapping
   const free = p.cages.findIndex((c) => !c);
   assert.ok(toggleX(game, free));
   assert.equal(game.marks[free], MARK_X);
@@ -110,7 +111,7 @@ test("preening: single tap X's a square out, and tapping again undoes it", () =>
 test("preening: a wrong bird costs a heart and leaves a permanent X", () => {
   const p = generatePuzzle({ size: 7 });
   const game = createPreeningGame(p);
-  const wrong = p.solution.findIndex((b, i) => !b && !p.cages[i]);
+  const wrong = p.solution.findIndex((b, i) => !b && !p.cages[i] && game.marks[i] === MARK_NONE); // an open (not auto-crossed) wrong square
   assert.equal(placeBird(game, wrong), "wrong");
   assert.equal(game.hearts, 2);
   assert.equal(game.marks[wrong], MARK_WRONG);
@@ -134,7 +135,8 @@ test("preening: a right bird stays; placing every bird wins", () => {
 test("preening: losing all 3 hearts ends the game", () => {
   const p = generatePuzzle({ size: 7 });
   const game = createPreeningGame(p);
-  const wrongs = p.solution.flatMap((b, i) => (!b && !p.cages[i] ? [i] : [])).slice(0, 3);
+  game.marks.fill(MARK_NONE); // clear auto-crosses: this test is about hearts (auto-cross can leave < 3 open wrong squares)
+  const wrongs = p.solution.flatMap((b, i) => (!b && !p.cages[i] && game.marks[i] === MARK_NONE ? [i] : [])).slice(0, 3);
   wrongs.forEach((i) => placeBird(game, i));
   assert.equal(game.hearts, 0);
   assert.equal(game.status, "lost");
@@ -214,7 +216,7 @@ test("birddoku: right bird stays, wrong bird costs a heart + permanent X, 3 wron
   assert.equal(Birddoku.placeBird(game, right), "correct");
   assert.equal(game.marks[right], Birddoku.MARK_BIRD);
   const wrongs = [];
-  for (let i = 5; i < 25 && wrongs.length < 2; i++) if (p.solution[Math.floor(i / 5)] !== i % 5) wrongs.push(i);
+  for (let i = 5; i < 25 && wrongs.length < 2; i++) if (p.solution[Math.floor(i / 5)] !== i % 5 && game.marks[i] === Birddoku.MARK_NONE) wrongs.push(i); // still open after auto-cross
   wrongs.forEach((i) => Birddoku.placeBird(game, i));
   assert.equal(game.status, "lost");
 });
@@ -339,4 +341,98 @@ test("settings: sound effects and music default to on", async () => {
   const { getSettings } = await import("../src/game/ui/Settings.js");
   assert.equal(getSettings().sfx, true);
   assert.equal(getSettings().music, true);
+});
+
+// ---------- Auto-cross + swipe marking ----------
+
+function shuffled(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+
+test("preening: auto-cross never crosses off a square where a bird belongs", () => {
+  for (let k = 0; k < 40; k++) {
+    const p = generatePuzzle({ size: 7 + (k % 6) });
+    const game = createPreeningGame(p);
+    const birds = shuffled(p.solution.flatMap((b, i) => (b ? [i] : [])));
+    for (const i of birds) {
+      for (let j = 0; j < p.solution.length; j++) if (p.solution[j]) assert.notEqual(game.marks[j], MARK_AUTO);
+      assert.equal(placeBird(game, i), "correct");
+    }
+    assert.equal(game.status, "won");
+  }
+});
+
+test("preening: squares with no cage beside them are crossed off from the start", () => {
+  const p = generatePuzzle({ size: 8 });
+  const game = createPreeningGame(p);
+  for (let i = 0; i < p.solution.length; i++) {
+    if (p.cages[i]) continue;
+    const besideCage = neighbors4(8, i).some((j) => p.cages[j]);
+    if (!besideCage) assert.equal(game.marks[i], MARK_AUTO);
+  }
+});
+
+test("preening: a bird crosses off its 8 neighbours, and a finished row crosses off the rest", () => {
+  const p = generatePuzzle({ size: 7 });
+  const game = createPreeningGame(p);
+  const bird = p.solution.indexOf(true);
+  placeBird(game, bird);
+  for (const j of neighbors8(7, bird)) if (!p.cages[j]) assert.equal(game.marks[j], MARK_AUTO);
+  const r = Math.floor(bird / 7);
+  if (p.rowCounts[r] === 1) {
+    for (const j of lineCells(7, r, true)) if (j !== bird && !p.cages[j]) assert.equal(game.marks[j], MARK_AUTO);
+  }
+});
+
+test("birddoku: auto-cross never crosses off a square where a bird belongs", () => {
+  for (let k = 0; k < 30; k++) {
+    const size = [7, 8, 9][k % 3];
+    const p = Birddoku.generatePuzzle({ size });
+    const game = Birddoku.createBirddokuGame(p);
+    for (const r of shuffled([...Array(size).keys()])) {
+      p.solution.forEach((c, rr) => assert.notEqual(game.marks[rr * size + c], Birddoku.MARK_AUTO));
+      assert.equal(Birddoku.placeBird(game, r * size + p.solution[r]), "correct");
+    }
+    assert.equal(game.status, "won");
+  }
+});
+
+test("birddoku: a bird crosses off its row, column, colour region and neighbours", () => {
+  const p = Birddoku.generatePuzzle({ size: 7 });
+  const game = Birddoku.createBirddokuGame(p);
+  const b = 0 * 7 + p.solution[0];
+  Birddoku.placeBird(game, b);
+  for (let i = 0; i < 49; i++) {
+    if (i === b) continue;
+    const sameLine = Math.floor(i / 7) === 0 || i % 7 === p.solution[0];
+    const sameRegion = p.regionOf[i] === p.regionOf[b];
+    const touching = Math.abs(Math.floor(i / 7) - 0) <= 1 && Math.abs((i % 7) - p.solution[0]) <= 1;
+    assert.equal(game.marks[i] === Birddoku.MARK_AUTO, sameLine || sameRegion || touching, `square ${i}`);
+  }
+});
+
+test("auto-crossed squares are locked: no bird, no tap, no swipe", () => {
+  const p = Birddoku.generatePuzzle({ size: 7 });
+  const game = Birddoku.createBirddokuGame(p);
+  Birddoku.placeBird(game, p.solution[0]); // row 0
+  const crossed = game.marks.findIndex((m) => m === Birddoku.MARK_AUTO);
+  assert.equal(Birddoku.placeBird(game, crossed), null);
+  assert.equal(game.hearts, 3); // didn't cost a heart
+  assert.equal(Birddoku.toggleX(game, crossed), false);
+  assert.equal(Birddoku.swipeMark(game, crossed, true), false);
+  assert.equal(game.marks[crossed], Birddoku.MARK_AUTO);
+});
+
+test("swipe marking: X's empty squares, or erases the player's own X's (never permanent ones)", () => {
+  const game = createPreeningGame(generatePuzzle({ size: 7 }));
+  const open = game.marks.findIndex((m, i) => m === MARK_NONE && !game.puzzle.cages[i]);
+  assert.ok(preeningSwipe(game, open, false));
+  assert.equal(game.marks[open], MARK_X);
+  assert.equal(preeningSwipe(game, open, false), false); // already X'd
+  assert.ok(preeningSwipe(game, open, true));
+  assert.equal(game.marks[open], MARK_NONE);
+  const auto = game.marks.indexOf(MARK_AUTO);
+  if (auto >= 0) assert.equal(preeningSwipe(game, auto, true), false); // auto-crosses stay
 });

@@ -261,16 +261,51 @@ export const MARK_NONE = 0;
 export const MARK_BIRD = 1; // a correctly placed bird (stays for good)
 export const MARK_X = 2; // the player's own "no bird here" — can be undone
 export const MARK_WRONG = 3; // a bird tried in the wrong square — bold X, permanent
+export const MARK_AUTO = 4; // crossed off automatically: the rules rule this square out (locked)
 
 export const START_HEARTS = 3;
 
+/**
+ * Cross off every square the rules rule out (they can never hold a bird, so
+ * they're locked):
+ *  - squares with no cage beside them (up, down, left or right)
+ *  - the 8 squares around every placed bird
+ *  - the rest of any row or column that already has all its birds
+ * Returns how many squares were crossed off.
+ */
+export function autoCross(game) {
+  const { size, cages, rowCounts, colCounts } = game.puzzle;
+  const birds = game.marks.map((m) => m === MARK_BIRD);
+  const rowHas = Array(size).fill(0);
+  const colHas = Array(size).fill(0);
+  birds.forEach((b, i) => { if (b) { rowHas[Math.floor(i / size)]++; colHas[i % size]++; } });
+  let changed = 0;
+  for (let i = 0; i < size * size; i++) {
+    if (cages[i] || (game.marks[i] !== MARK_NONE && game.marks[i] !== MARK_X)) continue;
+    const r = Math.floor(i / size);
+    const c = i % size;
+    const ruledOut =
+      !neighbors4(size, i).some((j) => cages[j]) ||
+      neighbors8(size, i).some((j) => birds[j]) ||
+      rowHas[r] >= rowCounts[r] ||
+      colHas[c] >= colCounts[c];
+    if (ruledOut) {
+      game.marks[i] = MARK_AUTO;
+      changed += 1;
+    }
+  }
+  return changed;
+}
+
 export function createPreeningGame(puzzle, hearts = START_HEARTS) {
-  return {
+  const game = {
     puzzle,
     marks: Array(puzzle.size * puzzle.size).fill(MARK_NONE),
     hearts,
     status: "playing", // "playing" | "won" | "lost"
   };
+  autoCross(game); // squares with no cage beside them are crossed off from the start
+  return game;
 }
 
 /**
@@ -294,10 +329,12 @@ export function toggleX(game, i) {
  */
 export function placeBird(game, i) {
   if (game.status !== "playing" || game.puzzle.cages[i]) return null;
-  if (game.marks[i] === MARK_BIRD || game.marks[i] === MARK_WRONG) return null;
+  // Birds, wrong guesses and auto-crossed squares (which the rules rule out) can't take a bird
+  if (game.marks[i] === MARK_BIRD || game.marks[i] === MARK_WRONG || game.marks[i] === MARK_AUTO) return null;
 
   if (game.puzzle.solution[i]) {
     game.marks[i] = MARK_BIRD;
+    autoCross(game);
     const done = game.puzzle.solution.every((isBird, k) => !isBird || game.marks[k] === MARK_BIRD);
     if (done) game.status = "won";
     return "correct";
@@ -307,4 +344,16 @@ export function placeBird(game, i) {
   game.hearts -= 1;
   if (game.hearts <= 0) game.status = "lost";
   return "wrong";
+}
+
+/**
+ * Swipe marking: `erase` false → X out an empty square; true → remove the
+ * player's own X. Auto-crossed squares, birds and wrong guesses are untouched.
+ * Returns true if anything changed.
+ */
+export function swipeMark(game, i, erase) {
+  if (game.status !== "playing") return false;
+  if (!erase && game.marks[i] === MARK_NONE) { game.marks[i] = MARK_X; return true; }
+  if (erase && game.marks[i] === MARK_X) { game.marks[i] = MARK_NONE; return true; }
+  return false;
 }

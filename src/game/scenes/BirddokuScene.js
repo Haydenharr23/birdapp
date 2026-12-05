@@ -9,8 +9,8 @@
 import Phaser from "phaser";
 import { GAME_WIDTH } from "../config.js";
 import {
-  MARK_BIRD, MARK_WRONG, MARK_X, PALETTE, START_HEARTS,
-  createBirddokuGame, generatePuzzle, placeBird, toggleX,
+  MARK_AUTO, MARK_BIRD, MARK_WRONG, MARK_X, PALETTE, START_HEARTS,
+  createBirddokuGame, generatePuzzle, placeBird, swipeMark, toggleX,
 } from "../logic/Birddoku.js";
 import { FONT, addHomeButton, confirmLeave, formatTime, showDialog } from "../ui/Common.js";
 import { Hearts, feedbackCorrect, feedbackWrong } from "../ui/Feedback.js";
@@ -92,18 +92,19 @@ export default class BirddokuScene extends Phaser.Scene {
     this.marksLayer = this.add.graphics();
     this.indicators = this.add.graphics();
 
+    // Board input: tap (X), double tap (bird), or swipe across squares to X them out
+    this.press = null;
     this.add.zone(this.left + this.grid / 2, TOP + this.grid / 2, this.grid, this.grid).setInteractive()
-      .on("pointerup", (p) => {
-        const c = Math.floor((p.x - this.left) / this.cell);
-        const r = Math.floor((p.y - TOP) / this.cell);
-        if (c >= 0 && c < this.size && r >= 0 && r < this.size) this.onCellTap(r * this.size + c);
-      });
+      .on("pointerdown", (p) => this.onBoardDown(p));
+    this.input.on("pointermove", (p) => this.onBoardMove(p));
+    this.input.on("pointerup", () => this.onBoardUp());
+    this.input.on("pointerupoutside", () => this.onBoardUp());
 
     const below = TOP + this.grid + 26;
     this.add.text(GAME_WIDTH / 2, below, [
       "One bird in every row, column and color.",
       "Birds can't touch — not even diagonally.",
-      "Double-tap to place a bird · tap to X a square out",
+      "Double-tap to place a bird · tap or swipe to X squares out",
     ].join("\n"), {
       fontFamily: FONT, fontSize: "13px", color: T.inkSoft, align: "center", lineSpacing: 5,
     }).setOrigin(0.5, 0);
@@ -177,6 +178,53 @@ export default class BirddokuScene extends Phaser.Scene {
 
   // ---------- input ----------
 
+  /** The board square under a pointer, or -1. */
+  cellAt(p) {
+    const c = Math.floor((p.x - this.left) / this.cell);
+    const r = Math.floor((p.y - TOP) / this.cell);
+    return c >= 0 && c < this.size && r >= 0 && r < this.size ? r * this.size + c : -1;
+  }
+
+  /** Finger down on the board: could become a tap or a swipe. */
+  onBoardDown(p) {
+    if (this.game_.status !== "playing" || this.dialog) return;
+    const i = this.cellAt(p);
+    if (i < 0) return;
+    // Starting on one of your own X's erases; otherwise the swipe X's squares out
+    this.press = { start: i, last: i, swiping: false, erase: this.game_.marks[i] === MARK_X };
+  }
+
+  /** Dragging across squares: X them out (or erase X's), never permanent. */
+  onBoardMove(p) {
+    const press = this.press;
+    if (!press) return;
+    const i = this.cellAt(p);
+    if (i < 0 || i === press.last) return;
+    if (!press.swiping) {
+      press.swiping = true;
+      this.started = true;
+      // A tap still waiting to see if it's a double tap counts as a single tap now
+      if (this.pendingTap) {
+        const earlier = this.pendingTap;
+        earlier.timer.remove(false);
+        this.pendingTap = null;
+        if (earlier.i !== press.start) this.doX(earlier.i);
+      }
+      swipeMark(this.game_, press.start, press.erase);
+    }
+    swipeMark(this.game_, i, press.erase);
+    press.last = i;
+    this.redraw();
+  }
+
+  /** Finger up: if it never moved to another square, it was a tap. */
+  onBoardUp() {
+    const press = this.press;
+    this.press = null;
+    if (press && !press.swiping) this.onCellTap(press.start);
+  }
+
+
   onCellTap(i) {
     if (this.game_.status !== "playing" || this.dialog) return;
     this.started = true;
@@ -234,10 +282,11 @@ export default class BirddokuScene extends Phaser.Scene {
     g.clear();
 
     for (let i = 0; i < marks.length; i++) {
-      if (marks[i] !== MARK_X && marks[i] !== MARK_WRONG) continue;
+      if (marks[i] !== MARK_X && marks[i] !== MARK_WRONG && marks[i] !== MARK_AUTO) continue;
       const wrong = marks[i] === MARK_WRONG;
-      const r = this.cell * (wrong ? 0.28 : 0.18);
-      g.lineStyle(wrong ? Math.max(4, this.cell * 0.1) : 2, wrong ? T.wrong : T.x, wrong ? 1 : 0.55);
+      const auto = marks[i] === MARK_AUTO; // crossed off by the rules: lighter and thinner than your own X's
+      const r = this.cell * (wrong ? 0.28 : auto ? 0.14 : 0.18);
+      g.lineStyle(wrong ? Math.max(4, this.cell * 0.1) : auto ? 1.5 : 2, wrong ? T.wrong : T.x, wrong ? 1 : auto ? 0.28 : 0.6);
       g.lineBetween(this.cx(i) - r, this.cy(i) - r, this.cx(i) + r, this.cy(i) + r);
       g.lineBetween(this.cx(i) - r, this.cy(i) + r, this.cx(i) + r, this.cy(i) - r);
     }

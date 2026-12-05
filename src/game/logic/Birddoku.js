@@ -366,8 +366,35 @@ export const MARK_NONE = 0;
 export const MARK_BIRD = 1; // a correctly placed bird (stays for good)
 export const MARK_X = 2; // the player's own "no bird here" — can be undone
 export const MARK_WRONG = 3; // a bird tried in the wrong square — bold X, permanent
+export const MARK_AUTO = 4; // crossed off automatically: the rules rule this square out (locked)
 
 export const START_HEARTS = 3;
+
+/**
+ * Cross off every square the placed birds rule out: the rest of each bird's
+ * row, column and colour region, and the 8 squares around it. (These can never
+ * hold a bird, so they're locked.) Returns how many squares were crossed off.
+ */
+export function autoCross(game) {
+  const { size, regionOf } = game.puzzle;
+  const birds = game.marks.flatMap((m, i) => (m === MARK_BIRD ? [i] : []));
+  let changed = 0;
+  for (let i = 0; i < size * size; i++) {
+    if (game.marks[i] !== MARK_NONE && game.marks[i] !== MARK_X) continue;
+    const r = Math.floor(i / size);
+    const c = i % size;
+    const ruledOut = birds.some((b) => {
+      const br = Math.floor(b / size);
+      const bc = b % size;
+      return br === r || bc === c || regionOf[b] === regionOf[i] || (Math.abs(br - r) <= 1 && Math.abs(bc - c) <= 1);
+    });
+    if (ruledOut) {
+      game.marks[i] = MARK_AUTO;
+      changed += 1;
+    }
+  }
+  return changed;
+}
 
 export function createBirddokuGame(puzzle, hearts = START_HEARTS) {
   return {
@@ -394,13 +421,15 @@ export function toggleX(game, i) {
  */
 export function placeBird(game, i) {
   if (game.status !== "playing") return null;
-  if (game.marks[i] === MARK_BIRD || game.marks[i] === MARK_WRONG) return null;
+  // Birds, wrong guesses and auto-crossed squares (which the rules rule out) can't take a bird
+  if (game.marks[i] === MARK_BIRD || game.marks[i] === MARK_WRONG || game.marks[i] === MARK_AUTO) return null;
   const { size, solution } = game.puzzle;
   const r = Math.floor(i / size);
   const c = i % size;
 
   if (solution[r] === c) {
     game.marks[i] = MARK_BIRD;
+    autoCross(game);
     if (game.marks.filter((m) => m === MARK_BIRD).length === size) game.status = "won";
     return "correct";
   }
@@ -408,4 +437,16 @@ export function placeBird(game, i) {
   game.hearts -= 1;
   if (game.hearts <= 0) game.status = "lost";
   return "wrong";
+}
+
+/**
+ * Swipe marking: `erase` false → X out an empty square; true → remove the
+ * player's own X. Auto-crossed squares, birds and wrong guesses are untouched.
+ * Returns true if anything changed.
+ */
+export function swipeMark(game, i, erase) {
+  if (game.status !== "playing") return false;
+  if (!erase && game.marks[i] === MARK_NONE) { game.marks[i] = MARK_X; return true; }
+  if (erase && game.marks[i] === MARK_X) { game.marks[i] = MARK_NONE; return true; }
+  return false;
 }
