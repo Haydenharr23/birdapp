@@ -14,6 +14,8 @@ import {
   createPairingGame, generatePuzzle, lineCells, placeBird, toggleX,
 } from "../logic/Pairing.js";
 import { FONT, addHomeButton, confirmLeave, formatTime, showDialog } from "../ui/Common.js";
+import { Hearts, feedbackCorrect, feedbackWrong } from "../ui/Feedback.js";
+import { playJumpscare } from "../ui/Jumpscare.js";
 
 const SIZE = 7;
 const CELL = 44;
@@ -31,8 +33,6 @@ const C = {
   wrong: 0xc0392b,
   clue: "#efe6d2",
   clueDone: "#8cc66d",
-  heart: "#e0485a",
-  heartLost: "#564a38",
 };
 
 export default class PairingScene extends Phaser.Scene {
@@ -53,12 +53,7 @@ export default class PairingScene extends Phaser.Scene {
       fontFamily: FONT, fontSize: "30px", fontStyle: "bold", color: COLORS.text,
     }).setOrigin(0.5);
 
-    // Hearts
-    this.hearts = Array.from({ length: START_HEARTS }, (_, k) =>
-      this.add.text(GAME_WIDTH / 2 + (k - (START_HEARTS - 1) / 2) * 38, 98, "♥", {
-        fontFamily: FONT, fontSize: "32px", color: C.heart,
-      }).setOrigin(0.5)
-    );
+    this.hearts = new Hearts(this, GAME_WIDTH / 2, 98, START_HEARTS);
 
     this.statusText = this.add.text(GAME_WIDTH / 2, 136, "", {
       fontFamily: FONT, fontSize: "16px", color: COLORS.muted,
@@ -163,33 +158,15 @@ export default class PairingScene extends Phaser.Scene {
       bird.setScale(s * 1.4);
       this.tweens.add({ targets: bird, scale: s, duration: 200, ease: "Back.easeOut" });
       this.birdImages.set(i, bird);
+      feedbackCorrect(this);
     } else {
-      this.cameras.main.shake(180, 0.006);
-      this.flashAngry();
-      const heart = this.hearts[this.game_.hearts];
-      heart.setColor(C.heartLost);
-      this.tweens.add({ targets: heart, scale: 1.5, duration: 120, yoyo: true });
+      feedbackWrong(this, { y: TOP + GRID / 2 });
+      this.hearts.set(this.game_.hearts);
     }
     this.redraw();
 
     if (this.game_.status === "won") this.win();
     if (this.game_.status === "lost") this.lose();
-  }
-
-  /** Angry Heather pops up over the board, tinted red, then fades away. */
-  flashAngry() {
-    const img = this.add.image(GAME_WIDTH / 2, TOP + GRID / 2, "pairing-angry")
-      .setDepth(15)
-      .setTint(0xff4d4d)
-      .setDisplaySize(260, 260);
-    const full = img.scale;
-    img.setScale(full * 0.6).setAlpha(0);
-    this.tweens.add({
-      targets: img, scale: full, alpha: 1, duration: 150, ease: "Back.easeOut",
-      onComplete: () => {
-        this.tweens.add({ targets: img, alpha: 0, duration: 350, delay: 450, onComplete: () => img.destroy() });
-      },
-    });
   }
 
   // ---------- drawing ----------
@@ -247,13 +224,13 @@ export default class PairingScene extends Phaser.Scene {
   }
 
   lose() {
-    // Show where the remaining birds were, then the dialog
+    // Show where the remaining birds were, then hateful Heather, then the dialog
     this.game_.puzzle.solution.forEach((isBird, i) => {
       if (isBird && !this.birdImages.has(i)) {
         this.add.image(this.cx(i), this.cy(i), "pairing-bird").setDisplaySize(ART, ART).setAlpha(0.45);
       }
     });
-    this.time.delayedCall(1600, () => {
+    this.time.delayedCall(900, () => playJumpscare(this, () => {
       showDialog(this, {
         title: "Out of hearts",
         message: "The faded birds show where they belonged.",
@@ -261,7 +238,7 @@ export default class PairingScene extends Phaser.Scene {
         secondary: { label: "Home", onPress: () => this.scene.start("HomeScene") },
         depth: 20,
       });
-    });
+    }));
   }
 
   askNew() {

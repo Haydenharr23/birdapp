@@ -12,6 +12,8 @@ import { windProgress } from "../logic/WindSystem.js";
 import BoardRenderer from "../ui/BoardRenderer.js";
 import ComboTray from "../ui/ComboTray.js";
 import NestMeter from "../ui/NestMeter.js";
+import { feedbackCorrect, feedbackWrong } from "../ui/Feedback.js";
+import { playJumpscare } from "../ui/Jumpscare.js";
 
 const DEFAULT_HINT = "Drag a piece to move it (or tap it, then an arrow). Drag a combo onto matching pieces.";
 const LIFT = 50; // dragged combos float above the finger so you can see them
@@ -369,6 +371,7 @@ export default class GameScene extends Phaser.Scene {
       // and swap a new combo into the tray slot
       this.locked = true;
       this.renderer.flashCells(result.cells);
+      feedbackCorrect(this);
       this.meter.setValue(this.state.score);
       this.tray.replace(item, result.replacement, result.slot);
       this.renderer.removePieces(result.removed);
@@ -391,12 +394,13 @@ export default class GameScene extends Phaser.Scene {
       this.tray.returnHome(item);
       if (!anchor) return this.updateHud(DEFAULT_HINT);
 
-      // Dropped on the board in the wrong spot — some birds lose points for that
+      // Dropped on the board in the wrong spot: angry Heather for everyone,
+      // and some birds (Macaw) lose points too
+      this.renderer.flashCells(item.combo.cells.map((c) => ({ x: anchor.x + c.dx, y: anchor.y + c.dy })), COLORS.matchBad);
+      feedbackWrong(this, { y: this.renderer.originY + 2 * (CELL_SIZE + CELL_GAP) });
       const lost = missCombo(this.state);
       if (lost > 0) {
-        this.renderer.flashCells(item.combo.cells.map((c) => ({ x: anchor.x + c.dx, y: anchor.y + c.dy })), COLORS.matchBad);
         this.meter.setValue(this.state.score);
-        this.cameras.main.shake(120, 0.004);
         this.updateHud(`Wrong spot! −${lost} points.`);
       } else if (this.state.difficulty.missPenalty) {
         this.updateHud("Wrong spot! (No points left to lose.)");
@@ -429,7 +433,7 @@ export default class GameScene extends Phaser.Scene {
     if (event === "blown") {
       this.stopShaking();
       this.cancelInteractions();
-      this.showEnd("The wind took the nest", `You scored ${this.state.score} points.`);
+      playJumpscare(this, () => this.showEnd("The wind took the nest", `You scored ${this.state.score} points.`));
     }
 
     if (status === "playing" && windEnabled && wind.phase === "shaking" && !this.confirmBox) {

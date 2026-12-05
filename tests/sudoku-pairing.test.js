@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { countSolutions, findConflicts, generateSolved, isSolved, makePuzzle, PEERS } from "../src/game/logic/Sudoku.js";
+import { countSolutions, createSudokuGame, enterNumber, findConflicts, generateSolved, isSolved, makePuzzle, PEERS } from "../src/game/logic/Sudoku.js";
 import { BIRD, MARK_BIRD, MARK_NONE, MARK_WRONG, MARK_X, createPairingGame, placeBird, toggleX, generatePuzzle, randomLayout, isSolved as pairingSolved, lineCells, neighbors4, neighbors8, solveLogically, touchingBirds } from "../src/game/logic/Pairing.js";
 
 // ---------- Sudoku ----------
@@ -177,4 +177,42 @@ test("pairing: losing all 3 hearts ends the game", () => {
   assert.equal(game.status, "lost");
   const right = p.solution.indexOf(true);
   assert.equal(placeBird(game, right), null); // no more moves after losing
+});
+
+// ---------- Sudoku: hearts ----------
+
+test("sudoku: right numbers lock in; filling the board wins", () => {
+  const p = makePuzzle();
+  const game = createSudokuGame(p);
+  const empties = game.grid.flatMap((n, i) => (n === 0 ? [i] : []));
+  empties.forEach((i, k) => {
+    assert.equal(enterNumber(game, i, p.solution[i]), "correct");
+    assert.equal(game.status, k === empties.length - 1 ? "won" : "playing");
+  });
+  assert.equal(game.hearts, 3);
+});
+
+test("sudoku: a wrong number costs a heart and isn't placed; 3 wrong = lost", () => {
+  const p = makePuzzle();
+  const game = createSudokuGame(p);
+  const i = game.grid.indexOf(0);
+  const wrong = (p.solution[i] % 9) + 1;
+  assert.equal(enterNumber(game, i, wrong), "wrong");
+  assert.equal(game.grid[i], 0);
+  assert.equal(game.hearts, 2);
+  enterNumber(game, i, wrong);
+  enterNumber(game, i, wrong);
+  assert.equal(game.status, "lost");
+  assert.equal(enterNumber(game, i, p.solution[i]), null); // game over
+});
+
+test("sudoku: given and solved squares can't be changed", () => {
+  const p = makePuzzle();
+  const game = createSudokuGame(p);
+  const given = game.given.indexOf(true);
+  assert.equal(enterNumber(game, given, 1), null);
+  const i = game.grid.indexOf(0);
+  enterNumber(game, i, p.solution[i]);
+  assert.equal(enterNumber(game, i, p.solution[i]), null);
+  assert.equal(game.hearts, 3);
 });

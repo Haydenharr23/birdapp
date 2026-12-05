@@ -1,15 +1,19 @@
-// Sudoku: tap a square, then tap a number. Clashing numbers turn red.
-// Fill every square with no clashes to win.
+// Sudoku: tap a square, then tap a number. Every number is checked right away:
+//   right → it locks in (screech)
+//   wrong → costs a heart, angry Heather + hiss, and the number flashes red
+// 3 hearts per puzzle.
 
 import Phaser from "phaser";
 import { COLORS, GAME_WIDTH } from "../config.js";
-import { PEERS, colOf, findConflicts, isSolved, makePuzzle, rowOf } from "../logic/Sudoku.js";
-import { FONT, addButton, addHomeButton, confirmLeave, formatTime, showDialog } from "../ui/Common.js";
+import { PEERS, START_HEARTS, colOf, createSudokuGame, enterNumber, makePuzzle, rowOf } from "../logic/Sudoku.js";
+import { FONT, addHomeButton, confirmLeave, formatTime, showDialog } from "../ui/Common.js";
+import { Hearts, feedbackCorrect, feedbackWrong } from "../ui/Feedback.js";
+import { playJumpscare } from "../ui/Jumpscare.js";
 
 const CELL = 40;
 const GRID = CELL * 9;
 const LEFT = (GAME_WIDTH - GRID) / 2;
-const TOP = 140;
+const TOP = 158;
 
 const C = {
   paper: 0xefe6d2,
@@ -20,7 +24,8 @@ const C = {
   thick: 0x2a241b,
   given: "#2a241b",
   entered: "#2b5d80",
-  conflict: "#c0392b",
+  wrong: "#c0392b",
+  revealed: "#9a8f78",
 };
 
 export default class SudokuScene extends Phaser.Scene {
@@ -29,26 +34,26 @@ export default class SudokuScene extends Phaser.Scene {
   }
 
   create() {
-    const { puzzle } = makePuzzle();
-    this.grid = puzzle.slice();
-    this.given = puzzle.map((n) => n !== 0);
+    this.game_ = createSudokuGame(makePuzzle());
     this.selected = null;
     this.elapsed = 0;
-    this.done = false;
+    this.started = false;
     this.dialog = null;
+    this.revealed = new Set(); // squares filled in after losing
 
     addHomeButton(this, () => this.askHome());
-    this.add.text(GAME_WIDTH / 2, 62, "SUDOKU", {
+    this.add.text(GAME_WIDTH / 2, 56, "SUDOKU", {
       fontFamily: FONT, fontSize: "30px", fontStyle: "bold", color: COLORS.text,
     }).setOrigin(0.5);
-    this.timeText = this.add.text(GAME_WIDTH / 2, 102, "", {
-      fontFamily: FONT, fontSize: "17px", color: COLORS.muted,
+    this.hearts = new Hearts(this, GAME_WIDTH / 2, 96, START_HEARTS);
+    this.timeText = this.add.text(GAME_WIDTH / 2, 130, "", {
+      fontFamily: FONT, fontSize: "16px", color: COLORS.muted,
     }).setOrigin(0.5);
 
     // Board: paper, highlights, numbers, then grid lines on top
     this.add.rectangle(LEFT + GRID / 2, TOP + GRID / 2, GRID + 8, GRID + 8, C.thick);
     this.cellsLayer = this.add.graphics();
-    this.numbers = this.grid.map((_, i) =>
+    this.numbers = this.game_.grid.map((_, i) =>
       this.add.text(LEFT + colOf(i) * CELL + CELL / 2, TOP + rowOf(i) * CELL + CELL / 2, "", {
         fontFamily: FONT, fontSize: "24px",
       }).setOrigin(0.5)
@@ -62,9 +67,9 @@ export default class SudokuScene extends Phaser.Scene {
         if (c >= 0 && c < 9 && r >= 0 && r < 9) this.select(r * 9 + c);
       });
 
-    this.buildNumberPad(TOP + GRID + 30);
+    this.buildNumberPad(TOP + GRID + 26);
 
-    // Keyboard on desktop: digits, Backspace/Delete, arrow keys
+    // Keyboard on desktop: digits and arrow keys
     this.input.keyboard?.on("keydown", (e) => this.onKey(e));
 
     this.redraw();
@@ -74,11 +79,13 @@ export default class SudokuScene extends Phaser.Scene {
     const w = 62;
     const h = 56;
     const gap = 8;
-    const left = (GAME_WIDTH - (5 * w + 4 * gap)) / 2;
-    const keys = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0];
-    keys.forEach((n, k) => {
-      const x = left + (k % 5) * (w + gap) + w / 2;
-      const y = top + Math.floor(k / 5) * (h + gap) + h / 2;
+    for (let n = 1; n <= 9; n++) {
+      const row = n <= 5 ? 0 : 1;
+      const inRow = row === 0 ? 5 : 4;
+      const k = row === 0 ? n - 1 : n - 6;
+      const left = (GAME_WIDTH - (inRow * w + (inRow - 1) * gap)) / 2;
+      const x = left + k * (w + gap) + w / 2;
+      const y = top + row * (h + gap) + h / 2;
       const bg = this.add.rectangle(x, y, w, h, COLORS.boardBg).setStrokeStyle(2, 0x564a38)
         .setInteractive({ useHandCursor: true })
         .on("pointerdown", () => bg.setFillStyle(0x564a38))
@@ -87,14 +94,14 @@ export default class SudokuScene extends Phaser.Scene {
           bg.setFillStyle(COLORS.boardBg);
           this.enter(n);
         });
-      this.add.text(x, y, n === 0 ? "⌫" : String(n), {
+      this.add.text(x, y, String(n), {
         fontFamily: FONT, fontSize: "26px", fontStyle: "bold", color: COLORS.text,
       }).setOrigin(0.5);
-    });
+    }
 
-    this.hintText = this.add.text(GAME_WIDTH / 2, top + 2 * (h + gap) + 26, "Tap a square, then a number.", {
-      fontFamily: FONT, fontSize: "15px", color: COLORS.muted,
-    }).setOrigin(0.5);
+    this.hintText = this.add.text(GAME_WIDTH / 2, top + 2 * (h + gap) + 22, "Tap a square, then a number. A wrong number costs a heart.", {
+      fontFamily: FONT, fontSize: "13px", color: COLORS.muted, align: "center", wordWrap: { width: GAME_WIDTH - 40 },
+    }).setOrigin(0.5, 0);
   }
 
   drawGridLines() {
@@ -108,27 +115,45 @@ export default class SudokuScene extends Phaser.Scene {
   }
 
   select(i) {
-    if (this.done || this.dialog) return;
+    if (this.game_.status !== "playing" || this.dialog) return;
     this.selected = i;
     this.redraw();
   }
 
-  /** Put number n (0 = erase) in the selected square. */
+  /** Try number n in the selected square. */
   enter(n) {
-    if (this.done || this.dialog || this.selected === null) return;
-    if (this.given[this.selected]) {
-      this.hintText.setText("That number is part of the puzzle — it can't be changed.");
+    if (this.game_.status !== "playing" || this.dialog || this.selected === null) return;
+    const i = this.selected;
+    if (this.game_.grid[i] !== 0) {
+      this.hintText.setText(this.game_.given[i] ? "That number is part of the puzzle." : "That square is already solved.");
       return;
     }
-    this.grid[this.selected] = n;
-    this.hintText.setText(n === 0 ? "Erased." : "Tap a square, then a number.");
-    this.redraw();
-    if (isSolved(this.grid)) this.win();
+    this.started = true;
+    const result = enterNumber(this.game_, i, n);
+
+    if (result === "correct") {
+      feedbackCorrect(this);
+      this.hintText.setText("Correct!");
+      this.redraw();
+      const t = this.numbers[i];
+      t.setScale(1.5);
+      this.tweens.add({ targets: t, scale: 1, duration: 200, ease: "Back.easeOut" });
+    } else if (result === "wrong") {
+      feedbackWrong(this, { y: TOP + GRID / 2 });
+      this.hearts.set(this.game_.hearts);
+      this.hintText.setText(`${n} doesn't go there.`);
+      // Flash the wrong number in red, then clear it
+      const t = this.numbers[i];
+      t.setText(String(n)).setColor(C.wrong).setFontStyle("bold");
+      this.time.delayedCall(700, () => this.redraw());
+    }
+
+    if (this.game_.status === "won") this.win();
+    if (this.game_.status === "lost") this.lose();
   }
 
   onKey(e) {
     if (e.key >= "1" && e.key <= "9") return this.enter(Number(e.key));
-    if (e.key === "Backspace" || e.key === "Delete" || e.key === "0") return this.enter(0);
     const moves = { ArrowUp: -9, ArrowDown: 9, ArrowLeft: -1, ArrowRight: 1 };
     if (moves[e.key] !== undefined) {
       const next = (this.selected ?? 40) + moves[e.key];
@@ -139,40 +164,42 @@ export default class SudokuScene extends Phaser.Scene {
   redraw() {
     const g = this.cellsLayer;
     g.clear();
-    const conflicts = findConflicts(this.grid);
+    const { grid, given, solution } = this.game_;
     const sel = this.selected;
-    const selValue = sel !== null ? this.grid[sel] : 0;
+    const selValue = sel !== null ? grid[sel] : 0;
     const peers = sel !== null ? new Set(PEERS[sel]) : new Set();
 
     for (let i = 0; i < 81; i++) {
       let color = C.paper;
       if (peers.has(i)) color = C.peer;
-      if (selValue && this.grid[i] === selValue) color = C.same;
+      if (selValue && grid[i] === selValue) color = C.same;
       if (i === sel) color = C.selected;
       g.fillStyle(color, 1);
       g.fillRect(LEFT + colOf(i) * CELL, TOP + rowOf(i) * CELL, CELL, CELL);
 
-      const n = this.grid[i];
       const text = this.numbers[i];
-      text.setText(n ? String(n) : "");
-      text.setColor(conflicts.has(i) ? C.conflict : this.given[i] ? C.given : C.entered);
-      text.setFontStyle(this.given[i] ? "bold" : "normal");
+      if (this.revealed.has(i)) {
+        text.setText(String(solution[i])).setColor(C.revealed).setFontStyle("normal");
+      } else {
+        text.setText(grid[i] ? String(grid[i]) : "");
+        text.setColor(given[i] ? C.given : C.entered);
+        text.setFontStyle(given[i] ? "bold" : "normal");
+      }
     }
   }
 
   update(_t, delta) {
-    if (!this.done && !this.dialog) this.elapsed += delta;
+    if (this.started && this.game_.status === "playing" && !this.dialog) this.elapsed += delta;
     this.timeText.setText(`Time ${formatTime(this.elapsed)}`);
   }
 
   win() {
-    this.done = true;
     this.selected = null;
     this.redraw();
-    this.time.delayedCall(300, () => {
+    this.time.delayedCall(400, () => {
       showDialog(this, {
         title: "Solved!",
-        message: `You finished the puzzle in ${formatTime(this.elapsed)}.`,
+        message: `You finished the puzzle in ${formatTime(this.elapsed)} with ${this.game_.hearts} ♥ left.`,
         primary: { label: "New puzzle", onPress: () => this.scene.restart() },
         secondary: { label: "Home", onPress: () => this.scene.start("HomeScene") },
         depth: 20,
@@ -180,13 +207,27 @@ export default class SudokuScene extends Phaser.Scene {
     });
   }
 
+  lose() {
+    // Fill in the answer in grey, then the dialog
+    this.selected = null;
+    this.game_.grid.forEach((n, i) => { if (n === 0) this.revealed.add(i); });
+    this.time.delayedCall(800, () => this.redraw());
+    this.time.delayedCall(900, () => playJumpscare(this, () => {
+      showDialog(this, {
+        title: "Out of hearts",
+        message: "The grey numbers show the answer.",
+        primary: { label: "New puzzle", onPress: () => this.scene.restart() },
+        secondary: { label: "Home", onPress: () => this.scene.start("HomeScene") },
+        depth: 20,
+      });
+    }));
+  }
+
   askHome() {
-    const started = this.grid.some((n, i) => n !== 0 && !this.given[i]);
-    if (this.done || !started) return this.scene.start("HomeScene");
+    if (this.game_.status !== "playing" || !this.started) return this.scene.start("HomeScene");
     if (this.dialog) return;
     this.dialog = confirmLeave(this, "Your progress on this puzzle will be lost.",
       () => { this.dialog = null; },
       () => this.scene.start("HomeScene"));
   }
 }
-

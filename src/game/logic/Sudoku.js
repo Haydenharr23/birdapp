@@ -128,3 +128,33 @@ export function findConflicts(grid) {
 export function isSolved(grid) {
   return grid.every((n) => n !== 0) && findConflicts(grid).size === 0;
 }
+
+// ---------- Playing a puzzle (with hearts) ----------
+// Every number is checked against the answer as it's entered:
+//   right → it stays (locked in)
+//   wrong → it isn't placed, and costs a heart; no hearts left = game over
+
+export const START_HEARTS = 3;
+
+export function createSudokuGame({ puzzle, solution }, hearts = START_HEARTS) {
+  return {
+    grid: puzzle.slice(),
+    given: puzzle.map((n) => n !== 0),
+    solution,
+    hearts,
+    status: "playing", // "playing" | "won" | "lost"
+  };
+}
+
+/** Try number n in square i. Returns "correct", "wrong", or null if the square is already filled. */
+export function enterNumber(game, i, n) {
+  if (game.status !== "playing" || game.grid[i] !== 0 || n < 1 || n > 9) return null;
+  if (game.solution[i] === n) {
+    game.grid[i] = n;
+    if (game.grid.every((v, k) => v === game.solution[k])) game.status = "won";
+    return "correct";
+  }
+  game.hearts -= 1;
+  if (game.hearts <= 0) game.status = "lost";
+  return "wrong";
+}

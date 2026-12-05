@@ -1,3 +1,10 @@
+/* Scary font for the losing screen (Creepster, SIL Open Font License — see public/assets/fonts/) */
+@font-face {
+  font-family: "Creepster";
+  src: url("/assets/fonts/Creepster-Regular.ttf") format("truetype");
+  font-display: block;
+}
+
 html,
 body {
   margin: 0;

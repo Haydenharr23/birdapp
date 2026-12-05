@@ -4,14 +4,32 @@ A collection of three original puzzle games for iPhone, built with Phaser 3 + Vi
 
 The app opens on a **home screen** with three games:
 - **Nest:** the main game, described in detail below. Tapping it opens the bird difficulty picker.
-- **Sudoku:** a classic 9×9 puzzle, newly generated every time with exactly one solution. Tap a square, then a number (⌫ erases). Numbers that clash turn red. Fill every square with no clashes to win. On desktop you can also use the number keys, Backspace and the arrow keys.
+- **Sudoku:** a classic 9×9 puzzle, newly generated every time with exactly one solution. Tap a square, then a number. Every number is checked right away: a right one locks in, and a wrong one costs one of your **3 hearts** and flashes red before clearing. Losing all 3 hearts ends the game and fills in the answer in grey. On desktop you can also use the number keys and the arrow keys.
 - **Pairing:** a logic puzzle on a 7×7 grid. Put exactly one bird next to each cage: up, down, left or right. The numbers along the rows and columns say how many birds go in each line, and no two birds can touch, not even diagonally.
   - **Double-tap** a square to place a bird. **Single-tap** to X a square out, and tap it again to undo the X.
-  - You get **3 hearts**. A bird in the wrong square costs a heart, shakes the screen, flashes an angry Heather tinted red, and leaves a permanent bold red X. Losing all 3 hearts ends the game and shows where the birds belonged.
+  - You get **3 hearts**. A bird in the wrong square costs a heart, brings up angry Heather, and leaves a permanent bold red X. Losing all 3 hearts ends the game and shows where the birds belonged.
   - A row or column number turns green once its line has all its birds.
-  - The art is in `public/assets/pairing/`: the bird is `heather.png` (made from `new heather.png`), the cage is `cage.png`, and the wrong-guess flash is `heather-angry.png` (made from `angry heather.png`, at 512×512 so it stays sharp when shown large). All have transparent backgrounds and were trimmed and centered from the originals in the project folder. The bird and cage are 256×256. Every puzzle is generated so that it **can be solved with logic alone, without guessing**: the game only keeps a puzzle if its own deduction-only solver can finish it, which also guarantees there is exactly one answer.
+  - The art is in `public/assets/images/pairing/`: the bird is `heather.png` (made from `new heather.png`), the cage is `cage.png`, and the wrong-guess flash is `heather-angry.png` (made from `angry heather.png`, at 512×512 so it stays sharp when shown large). All have transparent backgrounds and were trimmed and centered from the originals in `art/pairing/`. The bird and cage are 256×256. Every puzzle is generated so that it **can be solved with logic alone, without guessing**: the game only keeps a puzzle if its own deduction-only solver can finish it, which also guarantees there is exactly one answer.
 
 Every screen has a **‹ Home** button. If you'd lose progress, it asks first.
+
+**Right and wrong moves (all three games):** a right move plays the screech sound. A wrong move dims the screen, pops up an over-exposed, red-tinted angry Heather, plays the hiss sound and shakes the screen. A right move is a correct bird in Pairing, a correct number in Sudoku, or a matched combo in Nest. A wrong move is a bird or number in the wrong square, or a combo dropped on the board where it doesn't match. The shared code is in `src/game/ui/Feedback.js`.
+
+**Losing a game (all three):** the whole screen fades to about 50% black and "you've angered her..." appears in a scary font (Creepster, in `public/assets/fonts/`), black with a 2px white outline. Then hateful Heather jumps in with the scream. The whole video is shown, as large as fits the screen, with everything around it black. The video plays once (about 6 seconds, or tap to skip after the first second), and then the game-over screen appears. In Pairing and Sudoku you lose by running out of hearts; in Nest, the wind takes the nest. The sound is `public/assets/sounds/scream.mp3`; if that file is missing, the hiss plays instead at full volume. The code is in `src/game/ui/Jumpscare.js`.
+
+## Files
+
+```
+art/                      original artwork (not loaded by the game)
+  nest/                   feathers, grass, leaves, rock, sticks
+  pairing/                cage, new heather, angry heather, hateful heather (gif)
+  design/                 roughsketch.jpg (the original design sketch)
+public/assets/            what the game actually loads
+  images/nest/            256×256 piece tiles
+  images/pairing/         bird and cage (256×256), angry Heather (512×512)
+  sounds/                 hiss.mp3 (wrong), screach.mp3 (right), scream.mp3 (losing)
+  video/                  hateful-heather.mp4 (losing), converted from art/pairing/hateful heather.gif
+```
 
 ## Run it
 
@@ -33,7 +51,7 @@ npm test        # movement logic tests
 | V | sticks | never on its own, only when shoved |
 | T | rock | **never moves at all**, see below |
 
-Piece art is in `public/assets/pieces/`. Each image is a 256×256 tile, cropped from the originals in the project folder. Which image goes with which piece is set by `PIECE_IMAGES` in `src/game/ui/PieceArt.js`.
+Piece art is in `public/assets/images/nest/`. Each image is a 256×256 tile, cropped from the originals in `art/nest/`. Which image goes with which piece is set by `PIECE_IMAGES` in `src/game/ui/PieceArt.js`.
 
 **A move:** drag a piece in an allowed direction, or tap it and then tap an arrow. There are two modes, and you can switch between them with the button in the top-right corner:
 - **Swap (default):** the piece trades places with its neighbor. Nothing wraps, so a piece on the edge can't move off the board.
