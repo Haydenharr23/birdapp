@@ -98,11 +98,18 @@ function ensureElements() {
   const home = makeButton("Return to home", false);
   buttons.append(retry, home);
 
-  root.append(text, video, buttons);
+  // Red filter for the easter egg (hidden normally)
+  const redTint = document.createElement("div");
+  Object.assign(redTint.style, {
+    position: "absolute", inset: "0", background: "rgba(220, 0, 0, 0.45)",
+    mixBlendMode: "multiply", pointerEvents: "none", display: "none",
+  });
+
+  root.append(text, video, redTint, buttons);
   document.body.appendChild(root);
   video.load();
 
-  els = { root, text, video, buttons, retry, home };
+  els = { root, text, video, redTint, buttons, retry, home };
   return els;
 }
 
@@ -131,7 +138,11 @@ export function playJumpscare(scene, {
   onHome = () => scene.scene.start("HomeScene"),
   onRetry = () => scene.scene.restart(),
 } = {}) {
-  const { root, text, video, buttons, retry, home } = ensureElements();
+  const { root, text, video, redTint, buttons, retry, home } = ensureElements();
+  hideHatefulHeatherEgg(); // just in case
+  video.loop = false;
+  video.style.filter = "";
+  redTint.style.display = "none";
   duckMusic(true); // the music fades out for the scare…
   const timers = [];
   let scream = null;
@@ -186,4 +197,79 @@ export function playJumpscare(scene, {
     // The way out appears a couple of seconds in
     timers.push(setTimeout(() => (buttons.style.display = "flex"), BUTTONS_AFTER_MS));
   }, READ_MS));
+}
+
+// ---------- Easter egg: hold Space on the game menu for 5 seconds ----------
+// Hateful Heather appears straight away (no warning text), looping, with a red
+// filter over her and the scream — and vanishes the moment Space is let go.
+// The screen shakes the whole time, harder the longer she's there.
+
+const RED_FILTER = "grayscale(1) sepia(1) saturate(7) hue-rotate(-38deg) brightness(0.85) contrast(1.2)";
+const SHAKE_START = 3; // px of shake when she appears…
+const SHAKE_GROWTH = 7; // …plus this much more every second she stays…
+const SHAKE_MAX = 45; // …up to this
+let eggActive = false;
+let eggSound = null;
+let eggShake = null; // requestAnimationFrame id
+
+/** Shake her (and the red filter) harder and harder until stopped. */
+function startEggShake(video, redTint) {
+  const t0 = performance.now();
+  const frame = (now) => {
+    const seconds = (now - t0) / 1000;
+    const amp = Math.min(SHAKE_MAX, SHAKE_START + SHAKE_GROWTH * seconds);
+    const x = (Math.random() * 2 - 1) * amp;
+    const y = (Math.random() * 2 - 1) * amp;
+    const turn = (Math.random() * 2 - 1) * amp * 0.08; // a little rotation too, degrees
+    const transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${turn.toFixed(2)}deg) scale(${1 + amp / 400})`;
+    video.style.transform = transform;
+    redTint.style.transform = transform;
+    eggShake = requestAnimationFrame(frame);
+  };
+  eggShake = requestAnimationFrame(frame);
+}
+
+function stopEggShake(video, redTint) {
+  if (eggShake !== null) cancelAnimationFrame(eggShake);
+  eggShake = null;
+  video.style.transform = "";
+  redTint.style.transform = "";
+}
+
+export function showHatefulHeatherEgg(scene) {
+  const { root, text, video, redTint, buttons } = ensureElements();
+  if (eggActive || root.style.display === "block") return false; // a real jumpscare is already showing
+  eggActive = true;
+  root.style.transition = "none";
+  root.style.opacity = "1";
+  root.style.backgroundColor = "#000";
+  root.style.display = "block";
+  text.style.opacity = "0";
+  buttons.style.display = "none";
+  video.style.filter = RED_FILTER;
+  video.loop = true;
+  video.currentTime = 0;
+  video.style.opacity = "1";
+  video.play().catch(() => { /* still shows a frame */ });
+  redTint.style.display = "block";
+  startEggShake(video, redTint);
+  eggSound = startSound(scene, SOUND_SCREAM, 1) ?? startSound(scene, SOUND_WRONG, 1);
+  duckMusic(true);
+  return true;
+}
+
+export function hideHatefulHeatherEgg() {
+  if (!eggActive) return;
+  eggActive = false;
+  const { root, video, redTint } = ensureElements();
+  try { eggSound?.stop(); eggSound?.destroy(); } catch { /* already gone */ }
+  eggSound = null;
+  stopEggShake(video, redTint);
+  video.pause();
+  video.loop = false;
+  video.style.filter = "";
+  video.style.opacity = "0";
+  redTint.style.display = "none";
+  root.style.display = "none";
+  duckMusic(false);
 }

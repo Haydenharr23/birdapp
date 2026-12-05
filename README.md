@@ -74,6 +74,8 @@ src/game/logic/             the rules, with no drawing code, so they can be test
 tests/                      nest-building-*, birddoku-preening, cage-round-up
 ```
 
+**Easter egg (desktop):** on the title screen, hold the **space bar for 5 seconds**. Hateful Heather appears full screen with a red filter over her, looping, with the scream (if sound effects are on), and the screen shakes harder the longer she's there. She vanishes the moment you let go. Switching windows or leaving the title screen also ends it.
+
 ## Run it
 
 ```bash
