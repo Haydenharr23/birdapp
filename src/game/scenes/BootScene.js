@@ -5,6 +5,8 @@ import { buildPieceTextures, preloadPieceImages } from "../ui/PieceArt.js";
 import { preloadFeedback } from "../ui/Feedback.js";
 import { preloadJumpscare } from "../ui/Jumpscare.js";
 import { initMusic } from "../ui/Music.js";
+import { initSfx } from "../ui/Sfx.js";
+import { buildSeedTextures } from "../ui/SeedArt.js";
 
 export default class BootScene extends Phaser.Scene {
   constructor() {
@@ -32,6 +34,8 @@ export default class BootScene extends Phaser.Scene {
   create() {
     buildPieceTextures(this);
     initMusic(this.sound); // original background music (respects the Music setting)
+    initSfx(this.sound); // Seed Rush's synthesized chirps and pops
+    buildSeedTextures(this); // Seed Rush's six treats + special markings, drawn in code
     // The title screen draws text in Pacifico and Creepster: wait until both
     // are loaded (or 2.5 s at most), so it never shows a plain fallback font
     const fonts = document.fonts

@@ -4,6 +4,7 @@
 //   Birddoku — board size 7×7 … 12×12
 //   Preening — board size 7×7 … 12×12
 //   Cage Round Up — the four bird levels (tap one to start it directly)
+//   Seed Rush — level 1 … 3
 // Every strip ends with a ⚡ button: a Quick game that shuffles just that game.
 // Below the cards: Quick game, and ⚙ Settings (sound effects, music, background colour).
 // The cards are a darker shade of whatever the background is showing (so they
@@ -14,6 +15,7 @@ import { COLORS, DIFFICULTIES, GAME_WIDTH, GAME_HEIGHT } from "../config.js";
 import { FONT, addButton, addHomeButton } from "../ui/Common.js";
 import { PUZZLE_SIZES, getSettings, setSetting } from "../ui/Settings.js";
 import { LEVELS as ROUNDUP_LEVELS } from "../logic/CageRoundUp.js";
+import { LEVELS as SEED_RUSH_LEVELS } from "../logic/SeedRush.js";
 import { startQuickGame } from "../ui/QuickGame.js";
 import { openSettingsPanel } from "../ui/SettingsPanel.js";
 import {
@@ -29,11 +31,11 @@ const ON_CARD = "#ffffff"; // text on the cards
 const ON_CARD_SOFT = "#f1ece2";
 
 const CARD_W = GAME_WIDTH - 40;
-const HEADER_H = 84; // title + picture
-const STRIP_H = 46; // settings strip
+const HEADER_H = 70; // title + picture
+const STRIP_H = 40; // settings strip
 const CARD_H = HEADER_H + STRIP_H;
-const CARD_GAP = 10;
-const ICON = 66;
+const CARD_GAP = 8;
+const ICON = 54;
 const LEFT = (GAME_WIDTH - CARD_W) / 2;
 
 const sizeChips = (key) => ({ label: "Size", key, values: PUZZLE_SIZES, text: (n) => `${n}×${n}` });
@@ -45,6 +47,10 @@ const GAMES = [
   {
     id: "roundup", icon: "icon-cage-round-up", scene: "CageRoundUpScene", title: "Cage Round Up", blurb: "Tap to flap Heather through\nthe branches, home to her cage.",
     birds: ROUNDUP_LEVELS,
+  },
+  {
+    id: "seedrush", icon: "icon-seed-rush", scene: "SeedRushScene", title: "Seed Rush", blurb: "Swap treats to line up 3 or more.\nCascades, shredders and bombs!",
+    chips: { label: "Level", key: "seedRushLevel", values: SEED_RUSH_LEVELS.map((l) => l.level), text: (n) => String(n) },
   },
 ];
 
@@ -59,23 +65,23 @@ export default class HomeScene extends Phaser.Scene {
     addHomeButton(this, () => this.scene.start("TitleScene"), "‹ Title");
     this.repaints = []; // card / chip painters that depend on the background colour
     this.lastBackdrop = null;
-    this.add.text(cx, 38, "Falling Feathers", {
-      fontFamily: FONT, fontSize: "27px", fontStyle: "bold", color: COLORS.ink,
+    this.add.text(cx, 36, "Falling Feathers", {
+      fontFamily: FONT, fontSize: "26px", fontStyle: "bold", color: COLORS.ink,
     }).setOrigin(0.5);
-    this.add.text(cx, 66, "Choose a game", {
+    this.add.text(cx, 62, "Choose a game", {
       fontFamily: FONT, fontSize: "14px", color: COLORS.inkSoft,
     }).setOrigin(0.5);
 
-    const top = 92;
+    const top = 84;
     GAMES.forEach((g, i) => this.addCard(g, top + i * (CARD_H + CARD_GAP)));
 
-    const below = top + GAMES.length * (CARD_H + CARD_GAP) + 22;
+    const below = top + GAMES.length * (CARD_H + CARD_GAP) + 18;
     addButton(this, cx, below, "⚡ Quick game", () => startQuickGame(this, "all"), { primary: true, fontSize: 20 });
-    this.add.text(cx, below + 34, "Random levels from all four games, back to back", {
+    this.add.text(cx, below + 34, "Random levels from all five games, back to back", {
       fontFamily: FONT, fontSize: "13px", color: COLORS.inkSoft,
     }).setOrigin(0.5);
 
-    this.addSettingsButton(below + 74);
+    this.addSettingsButton(below + 62);
   }
 
   // ---------- game cards ----------
@@ -101,11 +107,11 @@ export default class HomeScene extends Phaser.Scene {
 
     const midY = top + HEADER_H / 2;
     this.addIcon(game.icon, LEFT + 12 + ICON / 2, midY);
-    this.add.text(LEFT + 92, midY - 19, game.title, {
-      fontFamily: FONT, fontSize: game.title.length > 14 ? "19px" : "22px", fontStyle: "bold", color: ON_CARD,
+    this.add.text(LEFT + 80, midY - 16, game.title, {
+      fontFamily: FONT, fontSize: game.title.length > 14 ? "18px" : "20px", fontStyle: "bold", color: ON_CARD,
     }).setOrigin(0, 0.5);
-    this.add.text(LEFT + 92, midY + 13, game.blurb, {
-      fontFamily: FONT, fontSize: "13px", color: ON_CARD_SOFT, lineSpacing: 2,
+    this.add.text(LEFT + 80, midY + 12, game.blurb, {
+      fontFamily: FONT, fontSize: "12px", color: ON_CARD_SOFT, lineSpacing: 1,
     }).setOrigin(0, 0.5);
 
     // Only the header starts the game, so the strip's buttons don't
@@ -124,6 +130,18 @@ export default class HomeScene extends Phaser.Scene {
   addIcon(key, x, y) {
     if (this.textures.exists(key)) {
       this.add.image(x, y, key).setDisplaySize(ICON, ICON);
+      return;
+    }
+    if (key === "icon-seed-rush") {
+      // Four Seed Rush treats on a wooden tile
+      const g = this.add.graphics();
+      g.fillStyle(0x6e4524, 1);
+      g.fillRoundedRect(x - ICON / 2, y - ICON / 2, ICON, ICON, 10);
+      g.fillStyle(0xeed6a6, 1);
+      g.fillRoundedRect(x - ICON / 2 + 4, y - ICON / 2 + 4, ICON - 8, ICON - 8, 7);
+      [0, 4, 1, 2].forEach((kind, k) => {
+        this.add.image(x - 12 + (k % 2) * 24, y - 12 + Math.floor(k / 2) * 24, `seed-${kind}`).setDisplaySize(22, 22);
+      });
       return;
     }
     const g = this.add.graphics();

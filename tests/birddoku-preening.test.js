@@ -334,7 +334,7 @@ test("quick game: the master button never repeats a game twice in a row", async 
   for (let k = 0; k < 30; k++) startQuickGame(s, "all");
   const keys = s.started.map((x) => x.key);
   for (let k = 1; k < keys.length; k++) assert.notEqual(keys[k], keys[k - 1]);
-  assert.equal(new Set(keys).size, 4); // all four games show up
+  assert.equal(new Set(keys).size, 5); // all five games show up
 });
 
 test("settings: sound effects and music default to on", async () => {
@@ -435,4 +435,14 @@ test("swipe marking: X's empty squares, or erases the player's own X's (never pe
   assert.equal(game.marks[open], MARK_NONE);
   const auto = game.marks.indexOf(MARK_AUTO);
   if (auto >= 0) assert.equal(preeningSwipe(game, auto, true), false); // auto-crosses stay
+});
+
+test("quick game: Seed Rush's ⚡ shuffles only Seed Rush, a different level each time", async () => {
+  const { startQuickGame } = await import("../src/game/ui/QuickGame.js");
+  const s = fakeScene();
+  for (let k = 0; k < 10; k++) startQuickGame(s, "seedrush");
+  assert.ok(s.started.every((x) => x.key === "SeedRushScene" && x.data.quick === "seedrush"));
+  const levels = s.started.map((x) => x.data.level);
+  assert.ok(levels.every((n) => [1, 2, 3].includes(n)));
+  for (let k = 1; k < levels.length; k++) assert.notEqual(levels[k], levels[k - 1]);
 });

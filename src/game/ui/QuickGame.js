@@ -1,16 +1,18 @@
 // Quick game: jump straight into a random level, then keep shuffling.
-//   pool "all"      — any of the four games (never the same game twice in a
+//   pool "all"      — any of the five games (never the same game twice in a
 //                     row); Birddoku / Preening use the sizes chosen on the home screen
 //   pool "nest"     — Nest Building only, a random bird each level
 //   pool "birddoku" — Birddoku only, a random board size (7×7 … 12×12) each level
 //   pool "preening" — Preening only, a random board size each level
 //   pool "roundup"  — Cage Round Up only, a random bird level each level
+//   pool "seedrush" — Seed Rush only, a random level (1–3) each level
 
 import { DIFFICULTIES } from "../config.js";
 import { PUZZLE_SIZES, getSettings } from "./Settings.js";
 import { LEVELS as ROUNDUP_LEVELS } from "../logic/CageRoundUp.js";
+import { LEVELS as SEED_RUSH_LEVELS } from "../logic/SeedRush.js";
 
-const GAMES = ["nest", "birddoku", "preening", "roundup"];
+const GAMES = ["nest", "birddoku", "preening", "roundup", "seedrush"];
 const SCENES = { birddoku: "BirddokuScene", preening: "PreeningScene" };
 
 function pickDifferent(list, last) {
@@ -27,6 +29,16 @@ export function startQuickGame(scene, pool = "all") {
     const bird = pickDifferent(DIFFICULTIES.map((d) => d.id), registry.get("quickLastBird"));
     registry.set("quickLastBird", bird);
     scene.scene.start("NestBuildingScene", { difficulty: bird, quick: pool });
+    return;
+  }
+
+  if (game === "seedrush") {
+    let level = getSettings().seedRushLevel;
+    if (pool !== "all") {
+      level = pickDifferent(SEED_RUSH_LEVELS.map((l) => l.level), registry.get("quickLastSeedRush"));
+      registry.set("quickLastSeedRush", level);
+    }
+    scene.scene.start("SeedRushScene", { level, quick: pool });
     return;
   }
 

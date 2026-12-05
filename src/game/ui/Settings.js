@@ -8,6 +8,7 @@ const DEFAULTS = {
   birddokuSize: 7,
   preeningSize: 7,
   roundupLevel: "parakeet", // Cage Round Up bird level
+  seedRushLevel: 1, // Seed Rush level (1–3)
   backdrop: "rotate", // "rotate", or the index of one fixed backdrop colour
   sfx: true, // sound effects (screech, hiss, scream)
   music: true, // background music

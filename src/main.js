@@ -11,6 +11,7 @@ import NestBuildingScene from "./game/scenes/NestBuildingScene.js";
 import BirddokuScene from "./game/scenes/BirddokuScene.js";
 import PreeningScene from "./game/scenes/PreeningScene.js";
 import CageRoundUpScene from "./game/scenes/CageRoundUpScene.js";
+import SeedRushScene from "./game/scenes/SeedRushScene.js";
 
 const game = new Phaser.Game({
   type: Phaser.AUTO,
@@ -24,7 +25,7 @@ const game = new Phaser.Game({
     autoCenter: Phaser.Scale.CENTER_BOTH,
   },
   // The first scene listed starts first. TitleScene is the start-up screen; HomeScene is the game menu.
-  scene: [BootScene, TitleScene, HomeScene, NestBuildingMenuScene, NestBuildingScene, BirddokuScene, PreeningScene, CageRoundUpScene],
+  scene: [BootScene, TitleScene, HomeScene, NestBuildingMenuScene, NestBuildingScene, BirddokuScene, PreeningScene, CageRoundUpScene, SeedRushScene],
 });
 
 // Reliable taps: buttons need the finger to go down AND up on them (see ui/Tap.js)
