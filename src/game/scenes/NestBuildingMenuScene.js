@@ -63,8 +63,8 @@ export default class NestBuildingMenuScene extends Phaser.Scene {
     this.add.text(left + 88, cy + 4, d.hints ? d.level : `${d.level} · no hints`, {
       fontFamily: FONT, fontSize: "16px", color: Phaser.Display.Color.IntegerToColor(d.color).rgba,
     }).setOrigin(0, 0.5);
-    const rule = d.missPenalty
-      ? `${d.boardSize}×${d.boardSize} · Reach ${d.target} · 1/combo · −${d.missPenalty}/miss`
+    const rule = d.endOnMistake
+      ? `${d.boardSize}×${d.boardSize} · Reach ${d.target} · 1/combo · 1 mistake ends it`
       : `${d.boardSize}×${d.boardSize} board · Reach ${d.target} · 1 point/square`;
     this.add.text(left + 88, cy + 28, rule, {
       fontFamily: FONT, fontSize: "14px", color: COLORS.muted,

@@ -32,6 +32,12 @@ export default class BootScene extends Phaser.Scene {
   create() {
     buildPieceTextures(this);
     initMusic(this.sound); // original background music (respects the Music setting)
-    this.scene.start("TitleScene");
+    // The title screen draws text in Pacifico and Creepster: wait until both
+    // are loaded (or 2.5 s at most), so it never shows a plain fallback font
+    const fonts = document.fonts
+      ? Promise.all([document.fonts.load('40px "Pacifico"'), document.fonts.load('40px "Creepster"')])
+      : Promise.resolve();
+    const timeout = new Promise((resolve) => setTimeout(resolve, 2500));
+    Promise.race([fonts, timeout]).catch(() => {}).finally(() => this.scene.start("TitleScene"));
   }
 }

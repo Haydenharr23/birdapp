@@ -2,7 +2,7 @@
 
 **Falling Feathers** is a collection of four original bird-themed games for iPhone, built with Phaser 3 + Vite. It will be packaged with Capacitor later.
 
-The app opens on a **title screen**: "Falling Feathers", with Heather bobbing, feathers drifting down, and three buttons: **▶ Play** (opens the game menu), **⚡ Quick shuffle** (random levels from all four games, back to back) and **⚙ Settings**. The game menu has a **‹ Title** button to go back.
+The app opens on a **title screen**: "Falling Feathers", with "With Happy Heather" underneath in a script font (Pacifico), Heather bobbing, feathers drifting down, and three buttons: **▶ Play** (opens the game menu), **⚡ Quick shuffle** (random levels from all four games, back to back) and **⚙ Settings**. Every so often (at a random moment 8–20 seconds apart), Heather suddenly flickers into a **red-filtered angry Heather** for about 2 seconds, "Happy" turns into a red **HATEFUL** in the scary font, and the music turns scary. Then everything switches back as if nothing happened. The game menu has a **‹ Title** button to go back.
 
 **Every screen change** (opening a game, going home, Try again, Next level…) plays a **falling-feathers transition**: a flurry of pastel feathers tumbles down, the screen switches behind them, and they fall away. It's in `src/game/ui/FeatherTransition.js`, and `src/main.js` routes every scene change through it, so new screens get it automatically.
 
@@ -38,7 +38,7 @@ Every screen has a **‹ Home** button. If you'd lose progress, it asks first.
 
 **⚙ Settings** (on the title screen and below the menu's cards) opens a panel with:
 - **Sound effects** on/off: the screech, hiss and scream.
-- **Music** on/off: an original, gentle background tune generated live in code (`src/game/ui/Music.js`), so it has no licensing questions. It has soft chords, a quiet bass and a wandering bell-like melody over a C–Am–F–G loop at 80 BPM, and it fades out during the jumpscare.
+- **Music** on/off: an original, gentle background tune generated live in code (`src/game/ui/Music.js`), so it has no licensing questions. It has soft chords, a quiet bass and a wandering bell-like melody over a C–Am–F–G loop at 80 BPM. **When she turns hateful** (the losing jumpscare, the easter egg and the title screen's angry flash), it turns scary: a low, detuned drone on a tritone with a trembling volume and a sweeping filter, a heartbeat, and the odd eerie high clash. It goes back to normal when she's gone.
 - **Background color:** 20 pastels plus ↻ rotate, the default, which cycles through all of them. The background changes live behind the panel. The cards and the Preening board are darkened to the same brightness whatever the color, so white text stays readable.
 
 All settings are remembered on the device.
@@ -68,7 +68,7 @@ public/assets/              what the game actually loads
   images/cage-round-up/     the background (1500×844)
   sounds/                   hiss.mp3 (wrong), screach.mp3 (right), scream.mp3 (losing)
   video/                    hateful-heather.mp4 (losing), made from the gif
-  fonts/                    Creepster (the losing-screen font) + its license
+  fonts/                    Creepster (scary font) and Pacifico (script font) + their licenses
 src/game/scenes/            one file per screen: Home, NestBuilding(Menu), Birddoku, Preening, CageRoundUp
 src/game/logic/             the rules, with no drawing code, so they can be tested
 tests/                      nest-building-*, birddoku-preening, cage-round-up
@@ -115,7 +115,7 @@ Piece art is in `public/assets/images/nest/`. Each image is a 256×256 tile, cro
 | Parakeet | Easy | 5×5 | 25 | 1 point per square |
 | Conure | Normal | 6×6 | 50 | 1 point per square |
 | Cockatiel | Hard | 7×7 | 75 | 1 point per square |
-| Macaw | Hardcore | 8×8 | 100 | 1 point per combo, no board highlights, no wind toggle (the wind is always on), and −2 points for dropping a combo in the wrong spot on the board |
+| Macaw | Hardcore | 8×8 | 100 | 1 point per combo, no board highlights, no wind toggle (the wind is always on), and **one mistake ends it**: the first combo dropped in a wrong spot on the board ends the game |
 
 Every bird also gets +1 bonus point for each T a combo covers. The **score bar** at the top is the same size for every bird. It fills toward your target, and its color moves through the whole spectrum as you get closer: red, orange, yellow, green, blue, then violet. The **‹ Home** button in the top-left corner always takes you back to the picker. During a game it asks you to confirm first, and the wind pauses while it asks. When a game ends, **Play again** keeps the same bird, and **Home** goes back to the picker. The difficulties are listed in `DIFFICULTIES` in `src/game/config.js`.
 

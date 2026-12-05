@@ -378,16 +378,23 @@ export default class NestBuildingScene extends Phaser.Scene {
       this.tray.returnHome(item);
       if (!anchor) return this.updateHud(DEFAULT_HINT);
 
-      // Dropped on the board in the wrong spot: angry Heather for everyone,
-      // and some birds (Macaw) lose points too
+      // Dropped on the board in the wrong spot: angry Heather for everyone —
+      // and on hardcore (Macaw) that first mistake ends the game
       this.renderer.flashCells(item.combo.cells.map((c) => ({ x: anchor.x + c.dx, y: anchor.y + c.dy })), COLORS.matchBad);
       feedbackWrong(this, { y: this.renderer.originY + ((this.state.board.size - 1) / 2) * (this.cell + CELL_GAP) });
       const lost = missCombo(this.state);
-      if (lost > 0) {
+      if (this.state.status === "lost") {
+        this.updateHud("Wrong spot — and on Macaw, one mistake is all it takes.");
+        this.stopShaking();
+        this.cancelInteractions();
+        // Let angry Heather finish, then hateful Heather
+        this.time.delayedCall(1100, () => playJumpscare(this, {
+          onHome: () => this.goHome(),
+          onRetry: () => this.scene.restart({ difficulty: this.state.difficulty.id, quick: this.quick }),
+        }));
+      } else if (lost > 0) {
         this.meter.setValue(this.state.score);
         this.updateHud(`Wrong spot! −${lost} points.`);
-      } else if (this.state.difficulty.missPenalty) {
-        this.updateHud("Wrong spot! (No points left to lose.)");
       } else {
         this.updateHud("Those pieces don't match that combo — move some pieces and try again.");
       }

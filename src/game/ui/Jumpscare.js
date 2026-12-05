@@ -15,7 +15,7 @@
 
 import { SOUND_WRONG } from "./Feedback.js";
 import { getSettings } from "./Settings.js";
-import { duckMusic } from "./Music.js";
+import { scaryMusic } from "./Music.js";
 
 const VIDEO_SRC = "assets/video/hateful-heather.mp4";
 export const SOUND_SCREAM = "sfx-scream";
@@ -143,7 +143,7 @@ export function playJumpscare(scene, {
   video.loop = false;
   video.style.filter = "";
   redTint.style.display = "none";
-  duckMusic(true); // the music fades out for the scare…
+  scaryMusic(true, "jumpscare"); // the music turns scary for the scare…
   const timers = [];
   let scream = null;
 
@@ -171,7 +171,7 @@ export function playJumpscare(scene, {
     scream = null;
     root.style.transition = "opacity 300ms ease-in";
     root.style.opacity = "0";
-    duckMusic(false); // …and comes back afterwards
+    scaryMusic(false, "jumpscare"); // …and goes back to normal afterwards
     setTimeout(() => {
       root.style.display = "none";
       video.style.opacity = "0";
@@ -254,7 +254,7 @@ export function showHatefulHeatherEgg(scene) {
   redTint.style.display = "block";
   startEggShake(video, redTint);
   eggSound = startSound(scene, SOUND_SCREAM, 1) ?? startSound(scene, SOUND_WRONG, 1);
-  duckMusic(true);
+  scaryMusic(true, "egg");
   return true;
 }
 
@@ -271,5 +271,5 @@ export function hideHatefulHeatherEgg() {
   video.style.opacity = "0";
   redTint.style.display = "none";
   root.style.display = "none";
-  duckMusic(false);
+  scaryMusic(false, "egg");
 }

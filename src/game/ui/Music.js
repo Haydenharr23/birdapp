@@ -8,6 +8,10 @@
 //
 // Uses the game's own Web Audio context, so it starts as soon as the browser
 // allows sound (after the first tap) and respects the Music setting.
+//
+// scaryMusic(true) swaps the tune for something unsettling while hateful
+// Heather is on screen: a low detuned drone on a tritone, a trembling,
+// slowly-sweeping filter, a heartbeat, and the odd high clashing note.
 
 import { getSettings, setSetting } from "./Settings.js";
 
@@ -131,4 +135,147 @@ export function duckMusic(on) {
   master.gain.cancelScheduledValues(ctx.currentTime);
   master.gain.setValueAtTime(master.gain.value, ctx.currentTime);
   master.gain.linearRampToValueAtTime(on ? 0.0001 : VOLUME, ctx.currentTime + (on ? 0.3 : 1.2));
+}
+
+// ---------- Scary mode (while hateful Heather is on screen) ----------
+
+let scary = null; // { gain, oscs, timer }
+
+/** A short, low thump (one half of a heartbeat). */
+function thump(out, t, strength) {
+  const osc = ctx.createOscillator();
+  const env = ctx.createGain();
+  osc.type = "sine";
+  osc.frequency.setValueAtTime(70, t);
+  osc.frequency.exponentialRampToValueAtTime(38, t + 0.18);
+  env.gain.setValueAtTime(0.0001, t);
+  env.gain.exponentialRampToValueAtTime(strength, t + 0.012);
+  env.gain.exponentialRampToValueAtTime(0.0001, t + 0.25);
+  osc.connect(env).connect(out);
+  osc.start(t);
+  osc.stop(t + 0.3);
+}
+
+/** Two high notes a half-step apart, swelling in and out — an eerie clash. */
+function sting(out, t) {
+  const base = 880 + Math.random() * 260;
+  for (const f of [base, base * 1.06]) {
+    const osc = ctx.createOscillator();
+    const env = ctx.createGain();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(f, t);
+    osc.frequency.linearRampToValueAtTime(f * 0.97, t + 1.4); // slight sag in pitch
+    env.gain.setValueAtTime(0.0001, t);
+    env.gain.linearRampToValueAtTime(0.03, t + 0.5);
+    env.gain.exponentialRampToValueAtTime(0.0001, t + 1.5);
+    osc.connect(env).connect(out);
+    osc.start(t);
+    osc.stop(t + 1.6);
+  }
+}
+
+// Several things can want the scary music at once (the jumpscare, the easter
+// egg, the title screen's angry flash). It stays on while ANY of them still
+// wants it, so one ending can't cut it off under another.
+const scaryWanted = new Set();
+let scaryOn = false;
+
+/**
+ * Ask for the scary music (on) or let it go (off). `source` names who's asking:
+ * "jumpscare", "egg", "flash"…
+ */
+export function scaryMusic(on, source = "jumpscare") {
+  if (on) scaryWanted.add(source);
+  else scaryWanted.delete(source);
+  const want = scaryWanted.size > 0;
+  if (want === scaryOn) return;
+  scaryOn = want;
+  setScary(want);
+}
+
+/** Actually switch between the normal tune and the scary sound. */
+function setScary(on) {
+  if (!ctx) return;
+  if (on) {
+    if (scary) return;
+    duckMusic(true); // the normal tune fades out underneath
+    if (!getSettings().music) return; // Music off in Settings → just silence
+    const now = ctx.currentTime;
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(0.5, now + 0.35);
+
+    // Drone → trembling volume → slowly sweeping low-pass → out
+    const filter = ctx.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.frequency.value = 700;
+    filter.Q.value = 6;
+    const tremolo = ctx.createGain();
+    tremolo.gain.value = 0.7;
+    tremolo.connect(filter).connect(gain).connect(ctx.destination);
+
+    const oscs = [];
+    const drone = (type, freq, detune, level) => {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = type;
+      o.frequency.value = freq;
+      o.detune.value = detune;
+      g.gain.value = level;
+      o.connect(g).connect(tremolo);
+      o.start(now);
+      oscs.push(o);
+    };
+    drone("sawtooth", 55, -12, 0.22); // A1
+    drone("sawtooth", 77.78, 9, 0.18); // E♭2 — a tritone above: the "devil's interval"
+    drone("sine", 27.5, 0, 0.35); // deep sub
+    drone("sawtooth", 110.5, 0, 0.06); // a slightly-off octave, for beating
+
+    // Tremolo (volume wobble) and filter sweep, driven by slow oscillators
+    const lfo = (freq, depth, target) => {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.frequency.value = freq;
+      g.gain.value = depth;
+      o.connect(g).connect(target);
+      o.start(now);
+      oscs.push(o);
+    };
+    lfo(5.5, 0.3, tremolo.gain);
+    lfo(0.18, 450, filter.frequency);
+
+    // Heartbeat + the occasional eerie sting
+    let nextBeat = now + 0.2;
+    let nextSting = now + 1 + Math.random();
+    const timer = setInterval(() => {
+      while (nextBeat < ctx.currentTime + 0.4) {
+        thump(gain, nextBeat, 0.9);
+        thump(gain, nextBeat + 0.22, 0.6);
+        nextBeat += 1.3;
+      }
+      if (nextSting < ctx.currentTime + 0.4) {
+        sting(gain, nextSting);
+        nextSting += 1.6 + Math.random() * 2.2;
+      }
+    }, 100);
+
+    scary = { gain, oscs, timer };
+  } else {
+    if (scary) {
+      const { gain, oscs, timer } = scary;
+      scary = null;
+      clearInterval(timer);
+      const now = ctx.currentTime;
+      gain.gain.cancelScheduledValues(now);
+      gain.gain.setValueAtTime(gain.gain.value, now);
+      gain.gain.linearRampToValueAtTime(0.0001, now + 0.5);
+      for (const o of oscs) o.stop(now + 0.6);
+    }
+    duckMusic(false); // the normal tune comes back
+  }
+}
+
+/** What the music is doing right now (for checks/debugging). */
+export function musicState() {
+  return { context: ctx?.state ?? "none", tunePlaying: !!timer, ducked, scary: !!scary };
 }

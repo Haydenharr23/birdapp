@@ -101,11 +101,16 @@ export function placeCombo(state, comboId, x, y) {
 
 /**
  * The player dropped a combo on the board where it doesn't match.
- * Costs the difficulty's missPenalty (score never goes below 0).
+ * Costs the difficulty's missPenalty (score never goes below 0) — or, on a
+ * hardcore bird (endOnMistake), ends the game right there.
  * Returns how many points were actually lost.
  */
 export function missCombo(state) {
   if (state.status !== "playing") return 0;
+  if (state.difficulty.endOnMistake) {
+    state.status = "lost";
+    return 0;
+  }
   const lost = Math.min(state.difficulty.missPenalty ?? 0, state.score);
   state.score -= lost;
   return lost;

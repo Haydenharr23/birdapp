@@ -116,16 +116,14 @@ test("the other birds score 1 point per square", () => {
   }
 });
 
-test("Macaw: a wrong drop costs 2 points, never going below 0", () => {
+test("Macaw (hardcore): the first wrong drop ends the game", () => {
   const state = createGameState(BOARD, [structuredClone(L_SHAPE)], Math.random, "macaw");
   state.score = 5;
-  assert.equal(missCombo(state), 2);
-  assert.equal(state.score, 3);
-  state.score = 1;
-  assert.equal(missCombo(state), 1);
-  assert.equal(state.score, 0);
-  assert.equal(missCombo(state), 0);
-  assert.equal(state.score, 0);
+  assert.equal(state.status, "playing");
+  missCombo(state);
+  assert.equal(state.status, "lost");
+  assert.equal(state.score, 5); // no points taken — it's simply over
+  assert.equal(placeCombo(state, "L", 1, 0), null); // nothing more can be played
 });
 
 test("other birds don't lose points for a wrong drop", () => {

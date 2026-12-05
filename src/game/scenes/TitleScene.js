@@ -1,6 +1,7 @@
 // The start-up title screen: "Falling Feathers", Heather, and three buttons —
 // Play (the game menu), Quick shuffle (all four games) and Settings.
 // Easter egg: hold Space here for 5 seconds.
+// Every so often, Heather flashes into a red-filtered angry Heather for a moment.
 
 import Phaser from "phaser";
 import { COLORS, GAME_WIDTH, GAME_HEIGHT } from "../config.js";
@@ -9,8 +10,25 @@ import { BACKDROP_COLORS, addPastelBackdrop, currentBackdropColor, tone } from "
 import { openSettingsPanel } from "../ui/SettingsPanel.js";
 import { startQuickGame } from "../ui/QuickGame.js";
 import { hideHatefulHeatherEgg, showHatefulHeatherEgg } from "../ui/Jumpscare.js";
+import { scaryMusic } from "../ui/Music.js";
 
 const EGG_HOLD_MS = 5000; // hold Space this long for the easter egg
+
+// Angry flash: at a random moment, Heather swaps to angry Heather (red) for a moment
+const FLASH_EVERY_MIN = 8000; // ms between flashes: at least…
+const FLASH_EVERY_RANGE = 12000; // …plus up to this much more
+const FLASH_LENGTH = 2000; // how long she stays angry
+const HEATHER_SIZE = 170;
+
+// "With Happy Heather": fancy but readable script (Pacifico); "HATEFUL" in the scary font
+const SCRIPT_STYLE = {
+  fontFamily: '"Pacifico", cursive', fontSize: "26px", color: COLORS.ink,
+  stroke: "#ffffff", strokeThickness: 5, padding: { x: 6, y: 8 },
+};
+const HATEFUL_STYLE = {
+  fontFamily: '"Creepster", fantasy', fontSize: "34px", color: "#c4121a",
+  stroke: "#000000", strokeThickness: 4, padding: { x: 6, y: 6 },
+};
 
 export default class TitleScene extends Phaser.Scene {
   constructor() {
@@ -37,12 +55,24 @@ export default class TitleScene extends Phaser.Scene {
       fontFamily: FONT, fontSize: "56px", fontStyle: "bold", color: COLORS.ink,
       align: "center", lineSpacing: -6, stroke: "#ffffff", strokeThickness: 8,
     }).setOrigin(0.5);
-    this.add.text(cx, 262, "Four little bird games", {
-      fontFamily: FONT, fontSize: "17px", color: COLORS.inkSoft,
-    }).setOrigin(0.5);
+    // "With Happy Heather" — during an angry flash, "Happy" becomes a red, scary "HATEFUL"
+    this.subtitle = {
+      left: this.add.text(0, 266, "With", SCRIPT_STYLE).setOrigin(0, 0.5),
+      word: this.add.text(0, 266, "Happy", SCRIPT_STYLE).setOrigin(0, 0.5),
+      right: this.add.text(0, 266, "Heather", SCRIPT_STYLE).setOrigin(0, 0.5),
+    };
+    this.setSubtitleWord(false);
 
     // Heather, bobbing gently
-    this.heather = this.add.image(cx, 400, "heather").setDisplaySize(170, 170);
+    this.heather = this.add.image(cx, 400, "heather").setDisplaySize(HEATHER_SIZE, HEATHER_SIZE);
+
+    // …and the angry Heather she sometimes flashes into: red-tinted, with an
+    // additive copy on top for a blown-out, over-exposed look
+    this.angry = this.add.container(cx, 400).setVisible(false);
+    this.angry.add(this.add.image(0, 0, "angry-heather").setDisplaySize(HEATHER_SIZE * 1.15, HEATHER_SIZE * 1.15).setTint(0xff2020));
+    this.angry.add(this.add.image(0, 0, "angry-heather").setDisplaySize(HEATHER_SIZE * 1.15, HEATHER_SIZE * 1.15)
+      .setTint(0xff7070).setBlendMode("ADD").setAlpha(0.55));
+    this.scheduleAngryFlash();
 
     // Buttons
     addButton(this, cx, 560, "▶  Play", () => this.scene.start("HomeScene"), { primary: true, fontSize: 26 });
@@ -52,6 +82,47 @@ export default class TitleScene extends Phaser.Scene {
     }).setOrigin(0.5);
     addButton(this, cx, 736, "⚙ Settings", () => openSettingsPanel(this), { fontSize: 17 });
     this.setUpEasterEgg();
+    // Leaving mid-flash: let go of the scary music
+    this.events.once("shutdown", () => scaryMusic(false, "flash"));
+  }
+
+  // ---------- angry flash ----------
+
+  scheduleAngryFlash() {
+    this.time.delayedCall(FLASH_EVERY_MIN + Math.random() * FLASH_EVERY_RANGE, () => this.angryFlash());
+  }
+
+  /** Swap to angry Heather for a moment — with a couple of flickers in and out — then back. The music turns scary while she's there. */
+  angryFlash() {
+    scaryMusic(true, "flash");
+    const show = (angry) => {
+      this.angry.setVisible(angry);
+      this.heather.setVisible(!angry);
+      this.setSubtitleWord(angry);
+    };
+    // flicker in: angry, normal, angry…
+    const steps = [[0, true], [70, false], [140, true]];
+    // …hold, then flicker out: normal, angry, normal
+    const end = FLASH_LENGTH;
+    steps.push([end - 140, false], [end - 70, true], [end, false]);
+    for (const [at, angry] of steps) this.time.delayedCall(at, () => show(angry));
+    this.time.delayedCall(end, () => scaryMusic(false, "flash"));
+    this.time.delayedCall(end + 10, () => this.scheduleAngryFlash());
+  }
+
+  /** "Happy" (script) normally; "HATEFUL" (red, scary font) while she's angry. Keeps the line centred. */
+  setSubtitleWord(hateful) {
+    const { left, word, right } = this.subtitle;
+    if (hateful) word.setText("HATEFUL").setStyle(HATEFUL_STYLE);
+    else word.setText("Happy").setStyle(SCRIPT_STYLE);
+    const gap = 5; // small, since each word already has a little padding (and script letters lean)
+    const total = left.width + gap + word.width + gap + right.width;
+    let x = GAME_WIDTH / 2 - total / 2;
+    left.setX(x);
+    x += left.width + gap;
+    word.setX(x);
+    x += word.width + gap;
+    right.setX(x);
   }
 
   update(time, delta) {
@@ -63,6 +134,9 @@ export default class TitleScene extends Phaser.Scene {
     const dt = Math.min(delta, 50) / 1000;
     this.heather.y = 400 + Math.sin(time / 600) * 10;
     this.heather.setAngle(Math.sin(time / 900) * 4);
+    // Angry Heather follows the same bob, with a nervous jitter
+    this.angry.setPosition(this.heather.x + (Math.random() * 2 - 1) * 3, this.heather.y + (Math.random() * 2 - 1) * 3);
+    this.angry.setAngle(this.heather.angle + (Math.random() * 2 - 1) * 2);
 
     // Feathers (one that matches the background colour exactly is drawn darker, so it still shows)
     const g = this.featherLayer;

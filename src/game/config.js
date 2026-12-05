@@ -20,12 +20,13 @@ export const MOVE_DURATION = 220; // ms for one shove animation
 //   hints — highlight where a grabbed combo already matches on the board
 //   windToggle — show the "Wind: On/Off" test button (if false, wind is always on)
 //   missPenalty — points lost for dropping a combo on the board where it doesn't match
+//   endOnMistake — hardcore: the first wrong drop on the board ends the game
 //   boardSize — the board is boardSize × boardSize
 export const DIFFICULTIES = [
   { id: "parakeet", bird: "Parakeet", level: "Easy", target: 25, boardSize: 5, scoring: "perSquare", hints: true, windToggle: true, missPenalty: 0, color: 0x8cc66d },
   { id: "conure", bird: "Conure", level: "Normal", target: 50, boardSize: 6, scoring: "perSquare", hints: true, windToggle: true, missPenalty: 0, color: 0xf2a93b },
   { id: "cockatiel", bird: "Cockatiel", level: "Hard", target: 75, boardSize: 7, scoring: "perSquare", hints: true, windToggle: true, missPenalty: 0, color: 0xf2d16b },
-  { id: "macaw", bird: "Macaw", level: "Hardcore", target: 100, boardSize: 8, scoring: "perCombo", hints: false, windToggle: false, missPenalty: 2, color: 0xe0735a },
+  { id: "macaw", bird: "Macaw", level: "Hardcore", target: 100, boardSize: 8, scoring: "perCombo", hints: false, windToggle: false, missPenalty: 0, endOnMistake: true, color: 0xe0735a },
 ];
 export const DEFAULT_DIFFICULTY = "conure";
 

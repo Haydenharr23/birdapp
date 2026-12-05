@@ -1,3 +1,10 @@
+/* Fancy script font for "With Happy Heather" (Pacifico, SIL Open Font License — see public/assets/fonts/) */
+@font-face {
+  font-family: "Pacifico";
+  src: url("/assets/fonts/Pacifico-Regular.ttf") format("truetype");
+  font-display: block;
+}
+
 /* Scary font for the losing screen (Creepster, SIL Open Font License — see public/assets/fonts/) */
 @font-face {
   font-family: "Creepster";

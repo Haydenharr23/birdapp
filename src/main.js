@@ -3,6 +3,7 @@ import { GAME_WIDTH, GAME_HEIGHT, COLORS } from "./game/config.js";
 import BootScene from "./game/scenes/BootScene.js";
 import TitleScene from "./game/scenes/TitleScene.js";
 import { featherTransition } from "./game/ui/FeatherTransition.js";
+import { musicState } from "./game/ui/Music.js";
 import HomeScene from "./game/scenes/HomeScene.js";
 import NestBuildingMenuScene from "./game/scenes/NestBuildingMenuScene.js";
 import NestBuildingScene from "./game/scenes/NestBuildingScene.js";
@@ -42,4 +43,7 @@ ScenePlugin.restart = function (data) {
 };
 
 // Development only: lets automated tests look at the running game (stripped from real builds)
-if (import.meta.env.DEV) window.__fallingFeathers = game;
+if (import.meta.env.DEV) {
+  window.__fallingFeathers = game;
+  window.__musicState = musicState;
+}
