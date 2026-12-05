@@ -4,7 +4,8 @@
 // Controls:
 //   single tap  — X a square out (tap again to undo)
 //   double tap  — place a bird. A wrong square costs a heart, shakes the
-//                 screen, and gets a permanent bold X. 3 hearts per puzzle.
+//                 screen, flashes an angry (red-tinted) Heather, and gets a
+//                 permanent bold X. 3 hearts per puzzle.
 
 import Phaser from "phaser";
 import { COLORS, GAME_WIDTH } from "../config.js";
@@ -164,6 +165,7 @@ export default class PairingScene extends Phaser.Scene {
       this.birdImages.set(i, bird);
     } else {
       this.cameras.main.shake(180, 0.006);
+      this.flashAngry();
       const heart = this.hearts[this.game_.hearts];
       heart.setColor(C.heartLost);
       this.tweens.add({ targets: heart, scale: 1.5, duration: 120, yoyo: true });
@@ -172,6 +174,22 @@ export default class PairingScene extends Phaser.Scene {
 
     if (this.game_.status === "won") this.win();
     if (this.game_.status === "lost") this.lose();
+  }
+
+  /** Angry Heather pops up over the board, tinted red, then fades away. */
+  flashAngry() {
+    const img = this.add.image(GAME_WIDTH / 2, TOP + GRID / 2, "pairing-angry")
+      .setDepth(15)
+      .setTint(0xff4d4d)
+      .setDisplaySize(260, 260);
+    const full = img.scale;
+    img.setScale(full * 0.6).setAlpha(0);
+    this.tweens.add({
+      targets: img, scale: full, alpha: 1, duration: 150, ease: "Back.easeOut",
+      onComplete: () => {
+        this.tweens.add({ targets: img, alpha: 0, duration: 350, delay: 450, onComplete: () => img.destroy() });
+      },
+    });
   }
 
   // ---------- drawing ----------

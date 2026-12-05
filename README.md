@@ -7,9 +7,9 @@ The app opens on a **home screen** with three games:
 - **Sudoku:** a classic 9×9 puzzle, newly generated every time with exactly one solution. Tap a square, then a number (⌫ erases). Numbers that clash turn red. Fill every square with no clashes to win. On desktop you can also use the number keys, Backspace and the arrow keys.
 - **Pairing:** a logic puzzle on a 7×7 grid. Put exactly one bird next to each cage: up, down, left or right. The numbers along the rows and columns say how many birds go in each line, and no two birds can touch, not even diagonally.
   - **Double-tap** a square to place a bird. **Single-tap** to X a square out, and tap it again to undo the X.
-  - You get **3 hearts**. A bird in the wrong square costs a heart, shakes the screen, and leaves a permanent bold red X. Losing all 3 hearts ends the game and shows where the birds belonged.
+  - You get **3 hearts**. A bird in the wrong square costs a heart, shakes the screen, flashes an angry Heather tinted red, and leaves a permanent bold red X. Losing all 3 hearts ends the game and shows where the birds belonged.
   - A row or column number turns green once its line has all its birds.
-  - The art is in `public/assets/pairing/`: the bird is `heather.png` and the cage is `cage.png`. Both are 256×256 with transparent backgrounds, trimmed and centered from the originals in the project folder. Every puzzle is generated so that it **can be solved with logic alone, without guessing**: the game only keeps a puzzle if its own deduction-only solver can finish it, which also guarantees there is exactly one answer.
+  - The art is in `public/assets/pairing/`: the bird is `heather.png` (made from `new heather.png`), the cage is `cage.png`, and the wrong-guess flash is `heather-angry.png` (made from `angry heather.png`, at 512×512 so it stays sharp when shown large). All have transparent backgrounds and were trimmed and centered from the originals in the project folder. The bird and cage are 256×256. Every puzzle is generated so that it **can be solved with logic alone, without guessing**: the game only keeps a puzzle if its own deduction-only solver can finish it, which also guarantees there is exactly one answer.
 
 Every screen has a **‹ Home** button. If you'd lose progress, it asks first.
 

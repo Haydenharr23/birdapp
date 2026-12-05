@@ -13,6 +13,7 @@ export default class BootScene extends Phaser.Scene {
     // Pairing art (256×256, transparent background)
     this.load.image("pairing-bird", "assets/pairing/heather.png");
     this.load.image("pairing-cage", "assets/pairing/cage.png");
+    this.load.image("pairing-angry", "assets/pairing/heather-angry.png"); // 512×512, flashed on a wrong guess
   }
 
   create() {
