@@ -16,6 +16,8 @@ import BubbleBirdPopScene from "./game/scenes/BubbleBirdPopScene.js";
 import RetreatScene from "./game/scenes/RetreatScene.js";
 import FlockingScene from "./game/scenes/FlockingScene.js";
 import ColorFlockScene from "./game/scenes/ColorFlockScene.js";
+import HouseTourScene from "./game/scenes/HouseTourScene.js";
+import BirdinationScene from "./game/scenes/BirdinationScene.js";
 import BirditaireScene from "./game/scenes/BirditaireScene.js";
 
 const game = new Phaser.Game({
@@ -30,7 +32,7 @@ const game = new Phaser.Game({
     autoCenter: Phaser.Scale.CENTER_BOTH,
   },
   // The first scene listed starts first. TitleScene is the start-up screen; HomeScene is the game menu.
-  scene: [BootScene, TitleScene, HomeScene, NestBuildingMenuScene, NestBuildingScene, BirddokuScene, PreeningScene, CageRoundUpScene, SeedRushScene, BubbleBirdPopScene, RetreatScene, FlockingScene, ColorFlockScene, BirditaireScene],
+  scene: [BootScene, TitleScene, HomeScene, NestBuildingMenuScene, NestBuildingScene, BirddokuScene, PreeningScene, CageRoundUpScene, SeedRushScene, BubbleBirdPopScene, RetreatScene, FlockingScene, ColorFlockScene, HouseTourScene, BirdinationScene, BirditaireScene],
 });
 
 // Reliable taps: buttons need the finger to go down AND up on them (see ui/Tap.js)

@@ -10,6 +10,8 @@
 //   pool "retreat"  — Retreat's Story Run, again and again
 //   pool "flocking" — Flocking, from round 1
 //   pool "colorflock" — Color Flock, from wave 1
+//   pool "housetour"  — House Tour, from round 1
+//   pool "birdination" — Birdination, a fresh quiz
 //   pool "birditaire" — Birditaire only
 
 import { DIFFICULTIES } from "../config.js";
@@ -18,7 +20,7 @@ import { LEVELS as ROUNDUP_LEVELS } from "../logic/CageRoundUp.js";
 import { LEVELS as SEED_RUSH_LEVELS } from "../logic/SeedRush.js";
 import { LEVELS as BUBBLE_LEVELS } from "../logic/BubbleBirdPop.js";
 
-export const GAMES = ["nest", "birddoku", "preening", "roundup", "seedrush", "bubble", "retreat", "flocking", "colorflock", "birditaire"];
+export const GAMES = ["nest", "birddoku", "preening", "roundup", "seedrush", "bubble", "retreat", "flocking", "colorflock", "housetour", "birdination", "birditaire"];
 
 // Games with numbered levels: the scene, its settings key, and its levels
 const LEVEL_GAMES = {
@@ -41,6 +43,16 @@ export function startQuickGame(scene, pool = "all") {
     const bird = pickDifferent(DIFFICULTIES.map((d) => d.id), registry.get("quickLastBird"));
     registry.set("quickLastBird", bird);
     scene.scene.start("NestBuildingScene", { difficulty: bird, quick: pool });
+    return;
+  }
+
+  if (game === "birdination") {
+    scene.scene.start("BirdinationScene", { quick: pool });
+    return;
+  }
+
+  if (game === "housetour") {
+    scene.scene.start("HouseTourScene", { quick: pool });
     return;
   }
 

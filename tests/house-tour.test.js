@@ -1,0 +1,91 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import * as H from "../src/game/logic/HouseTour.js";
+
+function seeded(seed) {
+  let x = seed >>> 0;
+  return () => ((x = (x * 1664525 + 1013904223) >>> 0) / 2 ** 32);
+}
+
+test("house tour: six rooms that don't overlap, each with hiding spots inside it", () => {
+  assert.equal(H.ROOMS.length, 6);
+  for (const [i, a] of H.ROOMS.entries()) {
+    assert.ok(a.spots.length >= 3);
+    for (const s of a.spots) assert.ok(s.x > 0 && s.x < 1 && s.y > 0 && s.y < 1);
+    for (const b of H.ROOMS.slice(i + 1)) {
+      const A = a.rect, B = b.rect;
+      assert.ok(A.x + A.w <= B.x || B.x + B.w <= A.x || A.y + A.h <= B.y || B.y + B.h <= A.y, `${a.id} overlaps ${b.id}`);
+    }
+    const c = { x: a.rect.x + a.rect.w / 2, y: a.rect.y + a.rect.h / 2 };
+    assert.equal(H.roomAt(c.x, c.y), i);
+  }
+  assert.equal(H.roomAt(-5, -5), -1);
+});
+
+test("house tour: the bird is always inside the room it's hiding in", () => {
+  for (let s = 1; s <= 50; s++) {
+    const st = H.createGame({ random: seeded(s) });
+    const b = H.birdPosition(st);
+    assert.equal(H.roomAt(b.x, b.y), st.hide.room);
+  }
+});
+
+test("house tour: tapping the bird in its room catches it, with a time bonus", () => {
+  const st = H.createGame({ random: seeded(2) });
+  const b = H.birdPosition(st);
+  const wrongRoom = (st.hide.room + 1) % 6;
+  assert.equal(H.tapAt(st, wrongRoom, b.x, b.y, 10).caught, false); // must be zoomed into its room
+  assert.equal(H.tapAt(st, st.hide.room, b.x + 30, b.y, 10).caught, false); // a miss
+  H.tickTime(st, 15);
+  const res = H.tapAt(st, st.hide.room, b.x + 3, b.y - 2, 10);
+  assert.ok(res.caught);
+  assert.equal(res.points, 100 + 300);
+  assert.equal(st.score, 400);
+});
+
+test("house tour: the round timer running out loses", () => {
+  const st = H.createGame({ random: seeded(3) });
+  assert.equal(H.tickTime(st, 44), false);
+  assert.equal(H.tickTime(st, 2), true);
+  assert.equal(st.status, "lost");
+  assert.equal(H.tapAt(st, st.hide.room, H.birdPosition(st).x, H.birdPosition(st).y, 10).caught, false);
+});
+
+test("house tour: later rounds hide better, and from round 4 the bird moves after a few wrong zooms", () => {
+  const a = H.roundConfig(1), b = H.roundConfig(7);
+  assert.ok(b.size < a.size && b.cover > a.cover && b.blend > a.blend);
+  const st = H.createGame({ random: seeded(4) });
+  H.startRound(st, 2);
+  const wrong = (st.hide.room + 1) % 6;
+  for (let k = 0; k < 6; k++) assert.equal(H.zoomInto(st, wrong).moved, false); // early rounds: it stays put
+  H.startRound(st, 5);
+  const before = st.hide.room;
+  const other = (before + 1) % 6;
+  const r1 = H.zoomInto(st, other), r2 = H.zoomInto(st, other), r3 = H.zoomInto(st, other);
+  assert.ok(!r1.moved && !r2.moved && r3.moved);
+  assert.notEqual(st.hide.room, before);
+});
+
+test("house tour: early rounds rustle when you zoom into the right room", () => {
+  const st = H.createGame({ random: seeded(5) });
+  assert.equal(H.zoomInto(st, st.hide.room).rustle, true);
+  assert.equal(H.zoomInto(st, (st.hide.room + 1) % 6).rustle, false);
+});
+
+test("house tour: the chirp hint works once per round and pans toward the bird", () => {
+  const st = H.createGame({ random: seeded(6) });
+  const h = H.useHint(st);
+  assert.equal(h.room, st.hide.room);
+  assert.ok(h.pan >= -1 && h.pan <= 1);
+  assert.equal(H.useHint(st), null);
+  H.startRound(st, 2);
+  assert.ok(H.useHint(st));
+});
+
+test("house tour: catching the bird on the last round wins", () => {
+  const st = H.createGame({ random: seeded(7) });
+  H.startRound(st, H.ROUNDS_TO_WIN);
+  const b = H.birdPosition(st);
+  H.tapAt(st, st.hide.room, b.x, b.y, 5);
+  assert.equal(st.status, "won");
+});

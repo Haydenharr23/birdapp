@@ -1,0 +1,67 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import * as B from "../src/game/logic/Birdination.js";
+
+function seeded(seed) {
+  let x = seed >>> 0;
+  return () => ((x = (x * 1664525 + 1013904223) >>> 0) / 2 ** 32);
+}
+
+test("birdination: at least 12 birds, each with a focal point inside its picture and a fun fact", () => {
+  assert.ok(B.BIRDS.length >= 12);
+  assert.equal(new Set(B.BIRDS.map((b) => b.id)).size, B.BIRDS.length);
+  for (const b of B.BIRDS) {
+    const { x, y, r } = b.focal;
+    assert.ok(x - r >= 0 && y - r >= 0 && x + r <= B.ART_SIZE && y + r <= B.ART_SIZE, b.id);
+    assert.ok(b.fact.length > 20 && b.name);
+  }
+});
+
+test("birdination: every round has 4 different choices including the answer; each bird comes up once", () => {
+  const st = B.createGame({ random: seeded(1) });
+  const seen = [];
+  do {
+    const q = st.question;
+    assert.equal(q.choices.length, 4);
+    assert.equal(new Set(q.choices).size, 4);
+    assert.ok(q.choices.includes(q.id));
+    seen.push(q.id);
+    B.answer(st, q.id, 3);
+  } while (st.status === "playing" && B.nextQuestion(st));
+  assert.equal(new Set(seen).size, B.TOTAL_ROUNDS);
+  assert.equal(st.status, "won");
+});
+
+test("birdination: faster answers and streaks score more", () => {
+  assert.ok(B.pointsFor(4.5, 0) > B.pointsFor(1, 0));
+  assert.ok(B.pointsFor(2, 4) > B.pointsFor(2, 0));
+  const st = B.createGame({ random: seeded(2) });
+  const r = B.answer(st, st.question.id, 5);
+  assert.ok(r.correct);
+  assert.equal(r.points, 250);
+  assert.equal(st.streak, 1);
+  assert.equal(B.answer(st, st.question.id, 5).points, 0); // can't answer twice
+});
+
+test("birdination: wrong answers and timeouts cost lives; three ends the game", () => {
+  const st = B.createGame({ random: seeded(3) });
+  st.streak = 3;
+  const wrong = st.question.choices.find((c) => c !== st.question.id);
+  assert.equal(B.answer(st, wrong, 4).correct, false);
+  assert.equal(st.streak, 0);
+  assert.equal(st.lives, 2);
+  B.nextQuestion(st);
+  B.answer(st, null, 0); // time ran out
+  B.nextQuestion(st);
+  const r = B.answer(st, null, 0);
+  assert.ok(r.lost);
+  assert.equal(st.status, "lost");
+});
+
+test("birdination: the spotlight widens and drifts a little as time passes", () => {
+  const bird = B.birdById("toucan");
+  const a = B.spotlightAt(bird, 0), b = B.spotlightAt(bird, 5);
+  assert.equal(a.r, bird.focal.r);
+  assert.ok(b.r > a.r * 1.3);
+  assert.ok(Math.hypot(b.x - bird.focal.x, b.y - bird.focal.y) < 12);
+});

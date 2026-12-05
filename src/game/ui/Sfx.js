@@ -151,3 +151,19 @@ export function whoosh() {
   noise({ dur: 0.55, gain: 0.16, freq: 800, q: 0.7, type: "lowpass" });
   tone({ type: "sine", from: 500, to: 90, dur: 0.5, gain: 0.08 });
 }
+
+/** A chirp from one side (pan −1 = left … 1 = right) — House Tour's hint. */
+export function chirpAt(pan = 0) {
+  if (!ready()) return;
+  const panner = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+  const dest = out;
+  if (panner) {
+    panner.pan.value = Math.max(-1, Math.min(1, pan));
+    panner.connect(out);
+    out = panner; // route the next tones through the panner
+  }
+  tone({ type: "sine", from: 2600, to: 3600, dur: 0.07, gain: 0.12 });
+  tone({ type: "sine", from: 2800, to: 4000, start: 0.1, dur: 0.07, gain: 0.11 });
+  tone({ type: "sine", from: 2400, to: 3400, start: 0.22, dur: 0.09, gain: 0.1 });
+  out = dest;
+}

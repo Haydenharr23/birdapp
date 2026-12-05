@@ -12,6 +12,7 @@ import { prepareRetreatArt } from "./RetreatScene.js";
 import { buildFlockingTextures } from "./FlockingScene.js";
 import { buildColorFlockTextures } from "./ColorFlockScene.js";
 import { buildCardTextures } from "../ui/CardArt.js";
+import { buildBirdinationTextures } from "../ui/BirdArt.js";
 
 export default class BootScene extends Phaser.Scene {
   constructor() {
@@ -46,6 +47,7 @@ export default class BootScene extends Phaser.Scene {
     buildFlockingTextures(this); // Flocking's bush and empty nest
     buildColorFlockTextures(this); // Color Flock's six patterned tiles
     buildCardTextures(this); // Birditaire's 52 cards + back
+    buildBirdinationTextures(this); // Birdination's 12 birds + spotlight
     // The title screen draws text in Pacifico and Creepster: wait until both
     // are loaded (or 2.5 s at most), so it never shows a plain fallback font
     const fonts = document.fonts

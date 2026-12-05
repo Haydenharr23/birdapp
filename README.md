@@ -1,6 +1,6 @@
 # Falling Feathers
 
-**Falling Feathers** is a collection of ten original bird-themed games built with Phaser 3 + Vite. Every game is laid out for a phone screen, and also plays with a mouse and keyboard.
+**Falling Feathers** is a collection of twelve original bird-themed games built with Phaser 3 + Vite. Every game is laid out for a phone screen, and also plays with a mouse and keyboard.
 
 The app opens on a **title screen**: "Falling Feathers", with "With Happy Heather" underneath in a script font (Pacifico), Heather bobbing, feathers drifting down, and three buttons: **▶ Play** (opens the game menu), **⚡ Quick shuffle** (random games back to back) and **⚙ Settings**. Every so often (at a random moment 8–20 seconds apart), Heather suddenly flickers into a **red-filtered angry Heather** for about 2 seconds, "Happy" turns into a red **HATEFUL** in the scary font, and the music turns scary. Then everything switches back as if nothing happened. The game menu has a **‹ Title** button to go back.
 
@@ -73,6 +73,36 @@ The **game menu** has seven games:
   - **Getting harder:** waves 1–3 have 10 seconds and plenty of safe tiles. Waves 4–6 have fewer safe tiles, plus wind gusts that nudge her. From wave 7 the timer shrinks by a second each wave, down to 5 seconds, and the safe tiles come in small, scattered clusters. Surviving wave 12 wins ("Still Standing!"). The best wave shows on the home card.
   - **Sound:** a tick-tock countdown, a chime for each new color, a whoosh as the floor drops and a happy chirp when she survives, with a 🔊/🔇 toggle. The rules are in `src/game/logic/ColorFlock.js`. A simulated player that walks to the nearest safe tile survives all 12 waves.
 
+- **House Tour:** a hidden-object hunt in an original pastel cutaway dollhouse with six themed rooms, all drawn in code:
+  - mint kitchen: retro fridge, teapot, window herbs
+  - blush living room: velvet sofa, bookshelf, framed art
+  - lavender music studio: guitar, records, mic stand, amp
+  - sky-blue bedroom: canopy bed, vanity mirror, pillows
+  - yellow attic loft: trunks, fairy lights, round window
+  - peach sunroom: hanging ferns, birdbath, cushioned bench
+
+  A little bird hides in one room each round, partly tucked behind furniture or leaves. Tap a room to zoom into it for 4 seconds, with **🔍 Zoom Out Now** to leave early. The wide sunroom zooms into the half you tapped. Tap the bird to catch it: it hops out chirping, and you score 100 plus 10 for every second left. Each round has a 45-second timer, and running out brings the hateful Heather jumpscare. Find the bird in all 8 rounds to win.
+  - **🐦 Chirp Hint** (once per round) plays a chirp from the bird's side of the house, through the left or right speaker, and ripples the room it's in.
+  - **Getting harder:** the bird gets smaller, more tucked away and closer to the room's colors. In rounds 1–3 a soft rustle plays when you zoom into the right room. From round 4 the bird flies to another room after 3 zooms that miss it.
+  - The rules (rooms, hiding spots, timers) are in `src/game/logic/HouseTour.js`. The best score shows on the home card.
+
+- **Birdination:** a spotlight bird-identification quiz. Red velvet curtains part on a pitch-black stage, and a narrow, soft-edged spotlight shows one signature feature of a bird for 5 seconds. It slowly widens and drifts a little the longer you wait. Pick the species from 4 buttons. The faster you answer, the more points (100 plus up to 150 for speed), plus a streak bonus for answers in a row.
+  - After each answer the whole bird is lit up, with its name, the feature that was spotlit and a fun fact. A wrong pick or running out of time costs one of 3 hearts, with the small angry Heather. Losing all 3 brings the hateful Heather jumpscare. Name all 12 birds to win ("Bird Expert!").
+  - **The 12 birds,** all drawn in code in `src/game/ui/BirdArt.js` with exact spotlight focal points:
+    - Cockatiel: yellow crest and orange cheek
+    - Blue Jay: barred blue-and-black wing
+    - Toco Toucan: huge orange beak
+    - Flamingo: bent black-tipped bill
+    - Snowy Owl: golden eyes and speckled face
+    - Budgerigar: wavy black-and-yellow back
+    - Northern Cardinal: red crest and black mask
+    - Atlantic Puffin: striped triangular beak
+    - Peacock: tail eye-spot
+    - Emperor Penguin: golden neck patch
+    - Ruby-throated Hummingbird: red throat
+    - Bald Eagle: white head and hooked beak
+  - The bird data (names, focal points, facts) and the rules are in `src/game/logic/Birdination.js`. The best score shows on the home card.
+
 Every screen has a **‹ Home** button. If you'd lose progress, it asks first.
 
 **Home screen:** each game is a card showing its icon (from `art/Icons/`, resized to 256×256 with transparent rounded corners in `public/assets/images/icons/`). The cards are a darker shade of whatever the background is showing, so they follow it as it rotates, with a black outline. Tap the top part to play. The strip underneath holds that game's settings:
@@ -98,7 +128,7 @@ All settings are remembered on the device.
 
 **Right and wrong moves (every game):** a right move plays the screech sound. A wrong move dims the screen, pops up an over-exposed, red-tinted angry Heather, plays the hiss sound and shakes the screen. A right move is a correctly placed bird (Preening and Birddoku) or a matched combo (Nest). A wrong move is a bird in the wrong square, or a combo dropped on the board where it doesn't match. The shared code is in `src/game/ui/Feedback.js`.
 
-**Losing a game (every game):** the whole screen fades to about 50% black and "you've angered her..." appears in a scary font (Creepster, in `public/assets/fonts/`), black with a 2px white outline. Then hateful Heather jumps in with the scream. The whole video is shown, as large as fits the screen, with everything around it black. Tapping elsewhere doesn't dismiss it. Two seconds after she pops up, **Try again** (same level, size or bird) and **Return to home** appear, so you don't have to sit through the whole scream. Those buttons are the only way out, and pressing one stops the scream and the video immediately. In Preening, Birddoku and Cage Round Up you lose by running out of hearts; in Seed Rush, by running out of moves; in Bubble Bird Pop, by running out of shots or crossing the danger perch; in Retreat, by losing all 3 feathers; in Flocking, by losing all 3 hearts; in Color Flock, by standing on the wrong color when the floor drops; in Nest Building, the wind takes the nest. The sound is `public/assets/sounds/scream.mp3`; if that file is missing, the hiss plays instead at full volume. The code is in `src/game/ui/Jumpscare.js`.
+**Losing a game (every game):** the whole screen fades to about 50% black and "you've angered her..." appears in a scary font (Creepster, in `public/assets/fonts/`), black with a 2px white outline. Then hateful Heather jumps in with the scream. The whole video is shown, as large as fits the screen, with everything around it black. Tapping elsewhere doesn't dismiss it. Two seconds after she pops up, **Try again** (same level, size or bird) and **Return to home** appear, so you don't have to sit through the whole scream. Those buttons are the only way out, and pressing one stops the scream and the video immediately. In Preening, Birddoku and Cage Round Up you lose by running out of hearts; in Seed Rush, by running out of moves; in Bubble Bird Pop, by running out of shots or crossing the danger perch; in Retreat, by losing all 3 feathers; in Flocking, by losing all 3 hearts; in Color Flock, by standing on the wrong color when the floor drops; in House Tour, when the round timer runs out; in Birdination, by losing all 3 hearts; in Nest Building, the wind takes the nest. The sound is `public/assets/sounds/scream.mp3`; if that file is missing, the hiss plays instead at full volume. The code is in `src/game/ui/Jumpscare.js`.
 
 ## Files
 

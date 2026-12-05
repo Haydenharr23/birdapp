@@ -9,6 +9,8 @@
 //   Retreat — Story Run or Endless
 //   Flocking — (no settings; shows the best streak)
 //   Color Flock — (no settings; shows the best wave)
+//   House Tour — (no settings; shows the best score)
+//   Birdination — (no settings; shows the best score)
 //   Birditaire — Draw-1 or Draw-3 Klondike
 // The list scrolls (drag, or mouse wheel) once there are more cards than fit.
 // Every strip ends with a ⚡ button: a Quick game that shuffles just that game.
@@ -75,6 +77,14 @@ const GAMES = [
   {
     id: "colorflock", icon: "icon-color-flock", scene: "ColorFlockScene", title: "Color Flock", blurb: "Hop onto the called colour\nbefore the floor drops away!",
     info: () => `${WAVES_TO_WIN_CF} waves to survive · Best wave ${getSettings().colorFlockBest}`,
+  },
+  {
+    id: "housetour", icon: "icon-house-tour", scene: "HouseTourScene", title: "House Tour", blurb: "Zoom into the dollhouse rooms\nand spot the hiding bird.",
+    info: () => `8 rounds · 45 s each · Best ${getSettings().houseTourBest.toLocaleString()}`,
+  },
+  {
+    id: "birdination", icon: "icon-birdination", scene: "BirdinationScene", title: "Birdination", blurb: "A spotlight shows one feature.\nCan you name the bird?",
+    info: () => `12 birds · 3 lives · Best ${getSettings().birdinationBest.toLocaleString()}`,
   },
   {
     id: "birditaire", icon: "icon-birditaire", scene: "BirditaireScene", title: "Birditaire", blurb: "Classic Klondike, with a flock\nof custom bird-suit cards.",
@@ -229,6 +239,40 @@ export default class HomeScene extends Phaser.Scene {
       [0, 4, 1, 2].forEach((kind, k) => {
         this.add.image(x - 12 + (k % 2) * 24, y - 12 + Math.floor(k / 2) * 24, `seed-${kind}`).setDisplaySize(22, 22);
       });
+      return;
+    }
+    if (key === "icon-birdination") {
+      // A toucan's beak in a spotlight on a dark stage
+      const g = this.add.graphics();
+      g.fillStyle(0x9a1a2a, 1);
+      g.fillRoundedRect(x - ICON / 2, y - ICON / 2, ICON, ICON, 12);
+      g.fillStyle(0x000000, 1);
+      g.fillRect(x - ICON / 2 + 7, y - ICON / 2 + 4, ICON - 14, ICON - 8);
+      const img = this.add.image(x - 48, y - 26, "bn-toucan").setOrigin(0).setDisplaySize(70, 70); // beak under the spotlight
+      const m = this.make.graphics({ add: false });
+      m.fillStyle(0xffffff); m.fillCircle(x + 2, y + 2, 15);
+      img.setMask(m.createGeometryMask());
+      return;
+    }
+    if (key === "icon-house-tour") {
+      // A tiny pastel dollhouse
+      const g = this.add.graphics();
+      g.fillStyle(0xd6f0ff, 1);
+      g.fillRoundedRect(x - ICON / 2, y - ICON / 2, ICON, ICON, 12);
+      g.fillStyle(0xf2a7c3, 1);
+      g.fillTriangle(x, y - 24, x - 22, y - 6, x + 22, y - 6);
+      g.fillStyle(0xfff6ee, 1);
+      g.fillRect(x - 18, y - 6, 36, 28);
+      [[0xbfe1f7, -16, -4], [0xd9c6f2, 1, -4], [0xf7c6d0, -16, 6], [0xc4ecd6, 1, 6]].forEach(([c, dx, dy]) => {
+        g.fillStyle(c, 1);
+        g.fillRect(x + dx, y + dy, 15, 9);
+      });
+      g.fillStyle(0xffd4b8, 1);
+      g.fillRect(x - 16, y + 16, 32, 5);
+      g.lineStyle(1.5, 0x3d2a3a, 1);
+      g.strokeRect(x - 18, y - 6, 36, 28);
+      g.fillStyle(0x4fc3c8, 1);
+      g.fillCircle(x + 9, y + 10, 2.5); // the hiding bird
       return;
     }
     if (key === "icon-color-flock") {
