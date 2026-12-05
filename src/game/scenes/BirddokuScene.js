@@ -126,7 +126,7 @@ export default class BirddokuScene extends Phaser.Scene {
     this.add.text(x, y, label, {
       fontFamily: FONT, fontSize: "14px", fontStyle: "bold", color: active ? "#ffffff" : T.ink, align: "center",
     }).setOrigin(0.5);
-    this.add.zone(x, y, w, h).setInteractive({ useHandCursor: true }).on("pointerup", onPress);
+    this.add.zone(x, y, w, h).setInteractive({ useHandCursor: true }).onTap(onPress);
   }
 
   drawBoard() {

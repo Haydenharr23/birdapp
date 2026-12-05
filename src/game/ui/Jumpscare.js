@@ -16,6 +16,7 @@
 import { SOUND_WRONG } from "./Feedback.js";
 import { getSettings } from "./Settings.js";
 import { scaryMusic } from "./Music.js";
+import { resetTouch } from "./Tap.js";
 
 const VIDEO_SRC = "assets/video/hateful-heather.mp4";
 export const SOUND_SCREAM = "sfx-scream";
@@ -159,8 +160,12 @@ export function playJumpscare(scene, {
   root.style.backgroundColor = "rgba(0,0,0,0.5)";
   setTimeout(() => (text.style.opacity = "1"), 80);
 
-  // Either button: silence everything, fade the overlay out, then go where it says
+  // Either button: silence everything, fade the overlay out, then go where it says.
+  // Presses in the first moment after the buttons appear are ignored, so a tap
+  // already in progress can't press one by accident.
+  let buttonsShownAt = Infinity;
   const leave = (then) => () => {
+    if (performance.now() - buttonsShownAt < 500) return;
     timers.forEach(clearTimeout);
     buttons.style.display = "none";
     retry.onclick = null;
@@ -175,6 +180,7 @@ export function playJumpscare(scene, {
     setTimeout(() => {
       root.style.display = "none";
       video.style.opacity = "0";
+      resetTouch(); // touches made over the overlay never reached the game
       then();
     }, 310);
   };
@@ -195,7 +201,10 @@ export function playJumpscare(scene, {
     // When the video ends, hold on her last frame
     video.onended = () => video.pause();
     // The way out appears a couple of seconds in
-    timers.push(setTimeout(() => (buttons.style.display = "flex"), BUTTONS_AFTER_MS));
+    timers.push(setTimeout(() => {
+      buttons.style.display = "flex";
+      buttonsShownAt = performance.now();
+    }, BUTTONS_AFTER_MS));
   }, READ_MS));
 }
 
@@ -271,5 +280,6 @@ export function hideHatefulHeatherEgg() {
   video.style.opacity = "0";
   redTint.style.display = "none";
   root.style.display = "none";
+  resetTouch();
   scaryMusic(false, "egg");
 }

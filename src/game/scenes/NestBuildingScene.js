@@ -16,6 +16,7 @@ import { feedbackCorrect, feedbackWrong } from "../ui/Feedback.js";
 import { playJumpscare } from "../ui/Jumpscare.js";
 import { startQuickGame } from "../ui/QuickGame.js";
 import { addPastelBackdrop } from "../ui/Backdrop.js";
+import { POPUP_ARM_MS } from "../ui/Common.js";
 
 const DEFAULT_HINT = "Drag a piece to move it (or tap it, then an arrow). Drag a combo onto matching pieces.";
 const LIFT = 50; // dragged combos float above the finger so you can see them
@@ -25,7 +26,7 @@ const FONT = "system-ui, sans-serif";
 
 const MOVE_NAMES = { X: "diagonally", O: "up and down", L: "left and right" };
 // What each piece type looks like (matches PIECE_IMAGES in PieceArt.js)
-const PIECE_NAMES = { X: "Feathers", O: "Leaves", L: "Grass", V: "Sticks", T: "Rock" };
+const PIECE_NAMES = { X: "Feathers", O: "Paper", L: "Straw", V: "Sticks", T: "Seeds" };
 
 export default class NestBuildingScene extends Phaser.Scene {
   constructor() {
@@ -77,7 +78,7 @@ export default class NestBuildingScene extends Phaser.Scene {
       fontFamily: FONT, fontSize: "13px", color: COLORS.text,
       backgroundColor: "#3a3226", padding: { x: 10, y: 6 },
     }).setOrigin(1, 0).setInteractive({ useHandCursor: true })
-      .on("pointerup", () => this.toggleMode());
+      .onTap(() => this.toggleMode());
     this.updateModeButton();
 
     // Home button — always available, top-left
@@ -85,7 +86,7 @@ export default class NestBuildingScene extends Phaser.Scene {
       fontFamily: FONT, fontSize: "13px", fontStyle: "bold", color: COLORS.text,
       backgroundColor: "#3a3226", padding: { x: 10, y: 6 },
     }).setOrigin(0, 0).setDepth(10).setInteractive({ useHandCursor: true })
-      .on("pointerup", () => this.askHome());
+      .onTap(() => this.askHome());
 
     // Play-test toggle for the wind timer (not offered on every bird)
     this.windButton = null;
@@ -94,7 +95,7 @@ export default class NestBuildingScene extends Phaser.Scene {
         fontFamily: FONT, fontSize: "13px", color: COLORS.text,
         backgroundColor: "#3a3226", padding: { x: 10, y: 6 },
       }).setOrigin(0, 0).setInteractive({ useHandCursor: true })
-        .on("pointerup", () => this.toggleWind());
+        .onTap(() => this.toggleWind());
       this.updateWindButton();
     }
 
@@ -227,10 +228,10 @@ export default class NestBuildingScene extends Phaser.Scene {
   explainPiece(cell) {
     const { board, moveMode } = this.state;
     const type = getPiece(board, cell.x, cell.y).type;
-    if (type === "T") return this.updateHud("Rock never moves — but it counts as any piece in a combo, and each rock is +1 point.");
+    if (type === "T") return this.updateHud("Seeds never move — but they count as any piece in a combo, and each seed tile is +1 point.");
     if (type === "V") return this.updateHud("Sticks can't move on their own — another piece has to move into them.");
     if (getRuleDirections(type).length && getAvailableMoves(board, cell.x, cell.y, moveMode).length === 0) {
-      return this.updateHud(`${PIECE_NAMES[type]} is blocked — it can't move off the board or past a rock.`);
+      return this.updateHud(`${PIECE_NAMES[type]} is blocked — it can't move off the board or past seeds.`);
     }
     this.updateHud(`${PIECE_NAMES[type]} only moves ${MOVE_NAMES[type]}.`);
   }
@@ -359,7 +360,7 @@ export default class NestBuildingScene extends Phaser.Scene {
       this.meter.setValue(this.state.score);
       this.tray.replace(item, result.replacement, result.slot);
       this.renderer.removePieces(result.removed);
-      const bonus = result.tBonus ? ` (${result.tBonus} rock bonus)` : "";
+      const bonus = result.tBonus ? ` (${result.tBonus} seed bonus)` : "";
       this.updateHud(this.state.status === "won"
         ? `You reached ${this.state.difficulty.target} points!`
         : `Match! +${result.points} point${result.points > 1 ? "s" : ""}${bonus}. The wind calms down.`);
@@ -504,11 +505,11 @@ export default class NestBuildingScene extends Phaser.Scene {
     box.add(this.add.text(cx, cy + 36, "Keep playing", {
       fontFamily: FONT, fontSize: "19px", fontStyle: "bold", color: "#1d1a14",
       backgroundColor: "#f2d16b", padding: { x: 22, y: 12 },
-    }).setOrigin(0.5).setInteractive({ useHandCursor: true }).on("pointerup", () => this.closeConfirm()));
+    }).setOrigin(0.5).setInteractive({ useHandCursor: true }).onTap(() => this.closeConfirm(), { armDelay: POPUP_ARM_MS }));
     box.add(this.add.text(cx, cy + 98, "Leave", {
       fontFamily: FONT, fontSize: "17px", color: COLORS.text,
       backgroundColor: "#3a3226", padding: { x: 18, y: 10 },
-    }).setOrigin(0.5).setInteractive({ useHandCursor: true }).on("pointerup", () => this.goHome()));
+    }).setOrigin(0.5).setInteractive({ useHandCursor: true }).onTap(() => this.goHome(), { armDelay: POPUP_ARM_MS }));
     this.confirmBox = box;
   }
 
@@ -539,14 +540,14 @@ export default class NestBuildingScene extends Phaser.Scene {
       backgroundColor: "#f2d16b", padding: { x: 22, y: 12 },
     }).setOrigin(0.5).setDepth(21)
       .setInteractive({ useHandCursor: true })
-      .on("pointerup", () => (this.quick
+      .onTap(() => (this.quick
         ? startQuickGame(this, this.quick)
-        : this.scene.restart({ difficulty: this.state.difficulty.id })));
+        : this.scene.restart({ difficulty: this.state.difficulty.id })), { armDelay: POPUP_ARM_MS });
     this.add.text(cx, cy + 112, "Home", {
       fontFamily: FONT, fontSize: "17px", color: COLORS.text,
       backgroundColor: "#3a3226", padding: { x: 18, y: 10 },
     }).setOrigin(0.5).setDepth(21)
       .setInteractive({ useHandCursor: true })
-      .on("pointerup", () => this.goHome());
+      .onTap(() => this.goHome(), { armDelay: POPUP_ARM_MS });
   }
 }

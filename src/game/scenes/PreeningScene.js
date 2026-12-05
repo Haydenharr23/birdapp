@@ -116,7 +116,7 @@ export default class PreeningScene extends Phaser.Scene {
     this.add.text(GAME_WIDTH / 2, TOP + this.grid + 160, this.quick ? "Skip ⚡" : "New puzzle", {
       fontFamily: FONT, fontSize: "16px", color: COLORS.text,
       backgroundColor: "#3a3226", padding: { x: 18, y: 10 },
-    }).setOrigin(0.5).setInteractive({ useHandCursor: true }).on("pointerup", () => this.askNew());
+    }).setOrigin(0.5).setInteractive({ useHandCursor: true }).onTap(() => this.askNew());
 
     this.redraw();
   }

@@ -69,7 +69,7 @@ export function openSettingsPanel(scene) {
       box.add(scene.add.text(x, y, "↻", { fontFamily: FONT, fontSize: "18px", fontStyle: "bold", color: COLORS.ink }).setOrigin(0.5));
     }
     box.add(scene.add.zone(x, y, 2 * r + 6, 2 * r + 6).setInteractive({ useHandCursor: true })
-      .on("pointerup", () => { setBackdropChoice(opt); paint(); }));
+      .onTap(() => { setBackdropChoice(opt); paint(); }));
   });
 
   const ring = scene.add.graphics();
@@ -118,6 +118,6 @@ function addSwitch(scene, box, labelText, y, getOn, setOn) {
     state.setText(on ? "On" : "Off");
   };
   box.add(scene.add.zone(x + w / 2 - 20, y, w + 80, h + 12).setInteractive({ useHandCursor: true })
-    .on("pointerup", () => { setOn(!getOn()); paint(); }));
+    .onTap(() => { setOn(!getOn()); paint(); }));
   paint();
 }

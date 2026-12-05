@@ -57,7 +57,7 @@ All settings are remembered on the device.
 ```
 art/                        original artwork (not loaded by the game)
   Icons/                    game icons: nest building, birddoku, preening, cage round up
-  nest-building/            feathers, grass, leaves, rock, sticks
+  nest-building/            feathers, paper, seeds, sticks, straw
   preening/                 cage, new heather, angry heather, hateful heather (gif)
   cage-round-up/            background.png
   design/                   roughsketch.jpg (the original design sketch)
@@ -91,10 +91,10 @@ npm test        # movement logic tests
 | Piece | Looks like | Moves |
 |---|---|---|
 | X | feathers | diagonally, all four ways (↖ ↗ ↙ ↘) |
-| O | leaves | vertically (↑ ↓) |
-| L | grass | horizontally (← →) |
+| O | paper | vertically (↑ ↓) |
+| L | straw | horizontally (← →) |
 | V | sticks | never on its own, only when shoved |
-| T | rock | **never moves at all**, see below |
+| T | seeds | **never moves at all**, see below |
 
 Piece art is in `public/assets/images/nest/`. Each image is a 256×256 tile, cropped from the originals in `art/nest/`. Which image goes with which piece is set by `PIECE_IMAGES` in `src/game/ui/PieceArt.js`.
 

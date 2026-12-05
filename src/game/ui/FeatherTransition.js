@@ -7,12 +7,13 @@
 // is replaced by the new one. Taps are blocked while it runs.
 
 import { BACKDROP_COLORS, currentBackdropColor } from "./Backdrop.js";
+import { resetTouch } from "./Tap.js";
 
 const DURATION = 1100; // ms, whole transition
 const SWAP_AT = 480; // ms, when the screen actually changes (feathers are thickest)
 const FEATHERS = 46;
 
-let running = false;
+let active = null; // the transition in progress: { swap, swapped }
 
 const hex = (c) => `#${c.toString(16).padStart(6, "0")}`;
 
@@ -44,11 +45,19 @@ function drawFeather(ctx, f) {
 
 /**
  * Play the transition and call `swap` when the screen should change.
- * Returns false (and does nothing) if a transition is already running.
+ * While a transition is running:
+ *  - before its screen change has happened, a new request REPLACES it, so
+ *    there's still exactly one change — to wherever was asked for last;
+ *  - after the change, requests are leftovers from the old screen and are
+ *    ignored (they must never switch you away from the screen you just reached).
  */
 export function featherTransition(swap) {
-  if (running) return false;
-  running = true;
+  if (active) {
+    if (!active.swapped) active.swap = swap;
+    return false;
+  }
+  const me = { swap, swapped: false };
+  active = me;
 
   const W = window.innerWidth;
   const H = window.innerHeight;
@@ -80,7 +89,22 @@ export function featherTransition(swap) {
   const veil = hex(currentBackdropColor());
 
   const t0 = performance.now();
-  let swapped = false;
+  let finished = false;
+  const doSwap = () => {
+    if (me.swapped) return;
+    me.swapped = true;
+    try { me.swap(); } catch (e) { console.error(e); }
+  };
+  const finish = () => {
+    if (finished) return;
+    finished = true;
+    doSwap();
+    canvas.remove();
+    active = null;
+    resetTouch(); // a finger lifted while the feathers covered the game never reached it
+  };
+  // Safety net: if animation frames stall (e.g. the tab was hidden), still finish
+  setTimeout(finish, DURATION + 600);
   const frame = (now) => {
     const t = now - t0;
     ctx.clearRect(0, 0, W, H);
@@ -99,16 +123,10 @@ export function featherTransition(swap) {
       drawFeather(ctx, { ...f, x: f.x + Math.sin(f.sway + t * 0.004) * f.swayAmp });
     }
 
-    if (!swapped && t >= SWAP_AT) {
-      swapped = true;
-      try { swap(); } catch (e) { console.error(e); }
-    }
-    if (t < DURATION) {
-      requestAnimationFrame(frame);
-    } else {
-      canvas.remove();
-      running = false;
-    }
+    if (t >= SWAP_AT) doSwap();
+    if (finished) return;
+    if (t < DURATION) requestAnimationFrame(frame);
+    else finish();
   };
   requestAnimationFrame(frame);
   return true;

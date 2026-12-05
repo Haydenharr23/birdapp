@@ -4,23 +4,26 @@ import { COLORS, GAME_WIDTH, GAME_HEIGHT } from "../config.js";
 
 export const FONT = "system-ui, sans-serif";
 
+/** How long a pop-up's buttons ignore touches after it appears (ms). */
+export const POPUP_ARM_MS = 700;
+
 /** "‹ Home" button in the top-left corner (label can be changed). */
 export function addHomeButton(scene, onPress, label = "‹ Home") {
   return scene.add.text(14, 14, label, {
     fontFamily: FONT, fontSize: "13px", fontStyle: "bold", color: COLORS.text,
     backgroundColor: "#3a3226", padding: { x: 10, y: 6 },
   }).setOrigin(0, 0).setDepth(10).setInteractive({ useHandCursor: true })
-    .on("pointerup", onPress);
+    .onTap(onPress);
 }
 
-/** A text button. `primary` = yellow, otherwise dark. */
-export function addButton(scene, x, y, label, onPress, { primary = false, fontSize = 18 } = {}) {
+/** A text button. `primary` = yellow, otherwise dark. `armDelay` (ms): ignore touches right after it appears. */
+export function addButton(scene, x, y, label, onPress, { primary = false, fontSize = 18, armDelay = 0 } = {}) {
   return scene.add.text(x, y, label, {
     fontFamily: FONT, fontSize: `${fontSize}px`, fontStyle: primary ? "bold" : "normal",
     color: primary ? "#1d1a14" : COLORS.text,
     backgroundColor: primary ? "#f2d16b" : "#3a3226",
     padding: { x: 20, y: 11 },
-  }).setOrigin(0.5).setInteractive({ useHandCursor: true }).on("pointerup", onPress);
+  }).setOrigin(0.5).setInteractive({ useHandCursor: true }).onTap(onPress, { armDelay });
 }
 
 /**
@@ -40,8 +43,9 @@ export function showDialog(scene, { title, message, primary, secondary, depth = 
     fontFamily: FONT, fontSize: "16px", color: COLORS.muted,
     align: "center", wordWrap: { width: GAME_WIDTH - 40 },
   }).setOrigin(0.5));
-  if (primary) box.add(addButton(scene, cx, cy + 44, primary.label, primary.onPress, { primary: true }));
-  if (secondary) box.add(addButton(scene, cx, cy + 108, secondary.label, secondary.onPress, { fontSize: 17 }));
+  // Pop-up buttons ignore touches for a moment, so a tap already in progress can't press them
+  if (primary) box.add(addButton(scene, cx, cy + 44, primary.label, primary.onPress, { primary: true, armDelay: POPUP_ARM_MS }));
+  if (secondary) box.add(addButton(scene, cx, cy + 108, secondary.label, secondary.onPress, { fontSize: 17, armDelay: POPUP_ARM_MS }));
   return box;
 }
 

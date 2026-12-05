@@ -1,15 +1,15 @@
 // Piece artwork. Each piece type uses one image from public/assets/images/nest-building/:
-//   X → feathers, O → leaves, L → grass, V → sticks, T → rock
+//   X → feathers, O → paper, L → straw, V → sticks, T → seeds
 // The images are all 256×256. BootScene turns each one into a rounded tile
 // texture ("piece-X", "piece-O", …) once at startup; pieces are then just
 // images of that texture, shown at the same size on screen.
 
 export const PIECE_IMAGES = {
   X: "feathers",
-  O: "leaves",
-  L: "grass",
+  O: "paper",
+  L: "straw",
   V: "sticks",
-  T: "rock",
+  T: "seeds",
 };
 
 const TEXTURE_SIZE = 256;

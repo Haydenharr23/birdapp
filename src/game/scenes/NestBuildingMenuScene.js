@@ -74,7 +74,7 @@ export default class NestBuildingMenuScene extends Phaser.Scene {
     this.add.zone(cx, cy, CARD_W, CARD_H).setInteractive({ useHandCursor: true })
       .on("pointerover", () => draw(true))
       .on("pointerout", () => draw(false))
-      .on("pointerup", () => {
+      .onTap(() => {
         this.registry.set("difficulty", d.id);
         this.scene.start("NestBuildingScene", { difficulty: d.id });
       });

@@ -112,7 +112,7 @@ export default class HomeScene extends Phaser.Scene {
     this.add.zone(LEFT + CARD_W / 2, midY, CARD_W, HEADER_H).setInteractive({ useHandCursor: true })
       .on("pointerover", () => { hover = true; draw(currentBackdropColor()); })
       .on("pointerout", () => { hover = false; draw(currentBackdropColor()); })
-      .on("pointerup", () => this.scene.start(game.scene));
+      .onTap(() => this.scene.start(game.scene));
 
     const stripY = top + HEADER_H + STRIP_H / 2;
     if (game.chips) this.addChoiceChips(game.chips, stripY);
@@ -148,7 +148,7 @@ export default class HomeScene extends Phaser.Scene {
     g.strokeRoundedRect(x - w / 2, y - 15, w, 30, 10);
     this.add.text(x, y, "⚡", { fontFamily: FONT, fontSize: "16px" }).setOrigin(0.5);
     this.add.zone(x, y, w + 4, 34).setInteractive({ useHandCursor: true })
-      .on("pointerup", () => startQuickGame(this, pool));
+      .onTap(() => startQuickGame(this, pool));
   }
 
   /** A labelled row of chips (board sizes, stages…); tapping one saves it. */
@@ -183,7 +183,7 @@ export default class HomeScene extends Phaser.Scene {
         c.t.setColor(on ? "#1d1a14" : ON_CARD);
       }
     };
-    chips.forEach((c) => c.zone.on("pointerup", () => { setSetting(key, c.size); paint(); }));
+    chips.forEach((c) => c.zone.onTap(() => { setSetting(key, c.size); paint(); }));
     this.repaints.push(paint);
   }
 
@@ -207,7 +207,7 @@ export default class HomeScene extends Phaser.Scene {
         fontFamily: FONT, fontSize: "12px", fontStyle: "bold", color: ON_CARD,
       }).setOrigin(0.5);
       this.add.zone(x, y, chipW, 34).setInteractive({ useHandCursor: true })
-        .on("pointerup", () => {
+        .onTap(() => {
           if (game.id === "nest") {
             this.registry.set("difficulty", d.id);
             this.scene.start("NestBuildingScene", { difficulty: d.id });
