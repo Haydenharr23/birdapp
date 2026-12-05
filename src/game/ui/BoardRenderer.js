@@ -2,11 +2,12 @@
 // It never decides what's legal — it only displays what the logic says.
 
 import { CELL_SIZE, CELL_GAP, COLORS, MOVE_DURATION } from "../config.js";
+
+// Cell size varies with the board (bigger boards = smaller cells); CELL_SIZE is the 5×5 default.
 import { findPiece } from "../logic/Board.js";
 import { DIRECTIONS, getAffectedCells, getLineCells, getTargetCell } from "../logic/MovementRules.js";
 import { createPieceSprite } from "./PieceArt.js";
 
-const STEP = CELL_SIZE + CELL_GAP;
 const ARROW_HIT_RADIUS = 26;
 
 // Arrow angle (radians) for each direction; arrows are drawn pointing right.
@@ -22,17 +23,19 @@ const ARROW_ANGLE = {
 };
 
 export default class BoardRenderer {
-  constructor(scene, size, originX, originY) {
+  constructor(scene, size, originX, originY, cell = CELL_SIZE) {
     this.scene = scene;
+    this.cell = cell; // width of one square in px
+    this.step = cell + CELL_GAP; // distance from one square to the next
     this.size = size;
     this.originX = originX; // screen position of cell (0, 0)'s centre
     this.originY = originY;
     this.sprites = new Map(); // piece id → Graphics
     this.displaced = []; // sprites moved by an in-progress drag: { g, home }
 
-    const span = size * STEP - CELL_GAP;
-    const left = originX - CELL_SIZE / 2;
-    const top = originY - CELL_SIZE / 2;
+    const span = size * this.step - CELL_GAP;
+    const left = originX - this.cell / 2;
+    const top = originY - this.cell / 2;
 
     // Board background + empty cell slots
     this.bg = scene.add.graphics();
@@ -44,7 +47,7 @@ export default class BoardRenderer {
     for (let y = 0; y < size; y++) {
       for (let x = 0; x < size; x++) {
         const { sx, sy } = this.toScreen(x, y);
-        this.cellsLayer.fillRoundedRect(sx - CELL_SIZE / 2, sy - CELL_SIZE / 2, CELL_SIZE, CELL_SIZE, 10);
+        this.cellsLayer.fillRoundedRect(sx - this.cell / 2, sy - this.cell / 2, this.cell, this.cell, 10);
       }
     }
 
@@ -63,16 +66,16 @@ export default class BoardRenderer {
   }
 
   toScreen(x, y) {
-    return { sx: this.originX + x * STEP, sy: this.originY + y * STEP };
+    return { sx: this.originX + x * this.step, sy: this.originY + y * this.step };
   }
 
   /** Convert a screen point to a cell, or null if outside the board. */
   toCell(px, py) {
-    const x = Math.round((px - this.originX) / STEP);
-    const y = Math.round((py - this.originY) / STEP);
+    const x = Math.round((px - this.originX) / this.step);
+    const y = Math.round((py - this.originY) / this.step);
     if (x < 0 || y < 0 || x >= this.size || y >= this.size) return null;
     const { sx, sy } = this.toScreen(x, y);
-    if (Math.abs(px - sx) > CELL_SIZE / 2 + CELL_GAP || Math.abs(py - sy) > CELL_SIZE / 2 + CELL_GAP) return null;
+    if (Math.abs(px - sx) > this.cell / 2 + CELL_GAP || Math.abs(py - sy) > this.cell / 2 + CELL_GAP) return null;
     return { x, y };
   }
 
@@ -80,7 +83,7 @@ export default class BoardRenderer {
   unit(dir) {
     const { dx, dy } = DIRECTIONS[dir];
     const len = Math.hypot(dx, dy);
-    return { ux: dx / len, uy: dy / len, dist: STEP * len };
+    return { ux: dx / len, uy: dy / len, dist: this.step * len };
   }
 
   /** Create sprites for every piece and place them instantly. */
@@ -90,7 +93,7 @@ export default class BoardRenderer {
     for (let y = 0; y < board.size; y++) {
       for (let x = 0; x < board.size; x++) {
         const piece = board.cells[y][x];
-        const g = createPieceSprite(this.scene, piece.type, CELL_SIZE);
+        const g = createPieceSprite(this.scene, piece.type, this.cell);
         const { sx, sy } = this.toScreen(x, y);
         g.setPosition(sx, sy);
         this.piecesLayer.add(g);
@@ -105,7 +108,7 @@ export default class BoardRenderer {
   arrowPoint(cell, dir) {
     const { dx, dy } = DIRECTIONS[dir];
     const { sx, sy } = this.toScreen(cell.x, cell.y);
-    return { ax: sx + dx * CELL_SIZE * 0.62, ay: sy + dy * CELL_SIZE * 0.62 };
+    return { ax: sx + dx * this.cell * 0.62, ay: sy + dy * this.cell * 0.62 };
   }
 
   /** The direction whose arrow is under (px, py), or null. */
@@ -126,13 +129,13 @@ export default class BoardRenderer {
     for (const dir of directions) {
       for (const c of getAffectedCells(board, selected.x, selected.y, dir, mode)) {
         const { sx, sy } = this.toScreen(c.x, c.y);
-        this.highlight.fillRoundedRect(sx - CELL_SIZE / 2, sy - CELL_SIZE / 2, CELL_SIZE, CELL_SIZE, 10);
+        this.highlight.fillRoundedRect(sx - this.cell / 2, sy - this.cell / 2, this.cell, this.cell, 10);
       }
     }
 
     const { sx, sy } = this.toScreen(selected.x, selected.y);
     this.overlay.lineStyle(4, COLORS.selected, 1);
-    this.overlay.strokeRoundedRect(sx - CELL_SIZE / 2 - 2, sy - CELL_SIZE / 2 - 2, CELL_SIZE + 4, CELL_SIZE + 4, 12);
+    this.overlay.strokeRoundedRect(sx - this.cell / 2 - 2, sy - this.cell / 2 - 2, this.cell + 4, this.cell + 4, 12);
 
     for (const dir of directions) {
       const { ax, ay } = this.arrowPoint(selected, dir);
@@ -212,7 +215,7 @@ export default class BoardRenderer {
     this.previewLayer.lineStyle(4, valid ? COLORS.matchGood : COLORS.matchBad, 1);
     for (const c of cells) {
       const { sx, sy } = this.toScreen(c.x, c.y);
-      this.previewLayer.strokeRoundedRect(sx - CELL_SIZE / 2, sy - CELL_SIZE / 2, CELL_SIZE, CELL_SIZE, 10);
+      this.previewLayer.strokeRoundedRect(sx - this.cell / 2, sy - this.cell / 2, this.cell, this.cell, 10);
     }
   }
 
@@ -227,9 +230,9 @@ export default class BoardRenderer {
       for (const c of cells) {
         const { sx, sy } = this.toScreen(c.x, c.y);
         this.hintLayer.fillStyle(COLORS.matchGood, 0.3);
-        this.hintLayer.fillRoundedRect(sx - CELL_SIZE / 2, sy - CELL_SIZE / 2, CELL_SIZE, CELL_SIZE, 10);
+        this.hintLayer.fillRoundedRect(sx - this.cell / 2, sy - this.cell / 2, this.cell, this.cell, 10);
         this.hintLayer.lineStyle(3, COLORS.matchGood, 1);
-        this.hintLayer.strokeRoundedRect(sx - CELL_SIZE / 2 + 2, sy - CELL_SIZE / 2 + 2, CELL_SIZE - 4, CELL_SIZE - 4, 9);
+        this.hintLayer.strokeRoundedRect(sx - this.cell / 2 + 2, sy - this.cell / 2 + 2, this.cell - 4, this.cell - 4, 9);
       }
     }
     this.hintLayer.setAlpha(1);
@@ -250,7 +253,7 @@ export default class BoardRenderer {
     g.fillStyle(color, 0.75);
     for (const c of cells) {
       const { sx, sy } = this.toScreen(c.x, c.y);
-      g.fillRoundedRect(sx - CELL_SIZE / 2, sy - CELL_SIZE / 2, CELL_SIZE, CELL_SIZE, 10);
+      g.fillRoundedRect(sx - this.cell / 2, sy - this.cell / 2, this.cell, this.cell, 10);
     }
     this.scene.tweens.add({ targets: g, alpha: 0, duration: 700, ease: "Quad.easeIn", onComplete: () => g.destroy() });
   }
@@ -270,7 +273,7 @@ export default class BoardRenderer {
   /** Create sprites for new pieces, parked above the board (hidden by the mask). */
   spawnPieces(spawned) {
     for (const { piece, x, startY } of spawned) {
-      const g = createPieceSprite(this.scene, piece.type, CELL_SIZE);
+      const g = createPieceSprite(this.scene, piece.type, this.cell);
       const { sx, sy } = this.toScreen(x, startY);
       g.setPosition(sx, sy);
       this.piecesLayer.add(g);
@@ -297,7 +300,7 @@ export default class BoardRenderer {
       const { sx, sy } = this.toScreen(pos.x, pos.y);
       if (g.x === sx && g.y === sy) continue;
       remaining += 1;
-      const cellsToFall = Math.abs(sy - g.y) / STEP;
+      const cellsToFall = Math.abs(sy - g.y) / this.step;
       this.scene.tweens.add({
         targets: g, x: sx, y: sy,
         duration: 220 + 70 * cellsToFall,

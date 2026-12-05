@@ -136,3 +136,25 @@ test("other birds don't lose points for a wrong drop", () => {
     assert.equal(state.score, 10);
   }
 });
+
+test("Nest boards: Parakeet 5×5, Conure 6×6, Cockatiel 7×7, Macaw 8×8", () => {
+  const sizes = Object.fromEntries(DIFFICULTIES.map((d) => [d.id, d.boardSize]));
+  assert.deepEqual(sizes, { parakeet: 5, conure: 6, cockatiel: 7, macaw: 8 });
+});
+
+test("Nest: bigger boards start with proportionally more rocks", () => {
+  for (const d of DIFFICULTIES) {
+    const board = createRandomBoard(d.boardSize);
+    assert.equal(board.size, d.boardSize);
+    assert.ok(isBoardFull(board));
+    assert.equal(countType(board, "T"), Math.round(2 * (d.boardSize ** 2) / 25));
+  }
+});
+
+test("Nest: moves and combos work on an 8×8 board", () => {
+  const board = createRandomBoard(8);
+  const state = createGameState(board, generateCombos(board), Math.random, "macaw");
+  assert.equal(state.board.size, 8);
+  assert.ok(state.combos.length > 0);
+  assert.ok(isBoardFull(state.board));
+});

@@ -5,13 +5,14 @@ import { CELL_SIZE, CELL_GAP, COLORS, GAME_WIDTH } from "../config.js";
 import { shapeBounds } from "../logic/Combos.js";
 import { createPieceSprite } from "./PieceArt.js";
 
-const STEP = CELL_SIZE + CELL_GAP;
 const MAX_TRAY_SCALE = 0.36;
 const MARGIN = 16;
 
 export default class ComboTray {
-  constructor(scene, combos, top, height) {
+  constructor(scene, combos, top, height, cell = CELL_SIZE) {
     this.scene = scene;
+    this.cell = cell; // dragged combos are drawn at the board's cell size
+    this.step = cell + CELL_GAP;
     this.items = new Map(); // combo id → { combo, container, home, slot, trayScale }
 
     const bg = scene.add.graphics();
@@ -39,11 +40,11 @@ export default class ComboTray {
     const home = { x: slot.x + slot.w / 2, y: slot.y + slot.h / 2 };
     const { w, h } = shapeBounds(combo);
     // Shrink big shapes so they fit their slot
-    const trayScale = Math.min(MAX_TRAY_SCALE, (slot.w - 14) / (w * STEP), (slot.h - 14) / (h * STEP));
+    const trayScale = Math.min(MAX_TRAY_SCALE, (slot.w - 14) / (w * this.step), (slot.h - 14) / (h * this.step));
 
     const container = this.scene.add.container(home.x, home.y).setScale(trayScale).setDepth(5);
     for (const cell of combo.cells) {
-      const g = createPieceSprite(this.scene, cell.type, CELL_SIZE);
+      const g = createPieceSprite(this.scene, cell.type, this.cell);
       const local = this.cellLocal({ combo }, cell);
       g.setPosition(local.x, local.y);
       container.add(g);
@@ -66,7 +67,7 @@ export default class ComboTray {
   /** Position of a block inside its combo's container, at full size. */
   cellLocal(item, cell) {
     const { w, h } = shapeBounds(item.combo);
-    return { x: (cell.dx - (w - 1) / 2) * STEP, y: (cell.dy - (h - 1) / 2) * STEP };
+    return { x: (cell.dx - (w - 1) / 2) * this.step, y: (cell.dy - (h - 1) / 2) * this.step };
   }
 
   /** The block of the combo closest to a screen point (the one the finger grabbed). */

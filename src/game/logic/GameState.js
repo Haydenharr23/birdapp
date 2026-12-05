@@ -4,7 +4,7 @@ import { FIXED_TYPE, PIECE_TYPES, clearAndRefill, countType, createRandomBoard, 
 import { applyMove } from "./MovementRules.js";
 import { countTsCovered, generateBuildCombo, generateCombos, matchesAt, scoreMatch } from "./Combos.js";
 import { createWind, tickWind, windOnCombo, windOnMove } from "./WindSystem.js";
-import { DEFAULT_MOVE_MODE, MAX_T_ON_BOARD, T_SPAWN_CHANCE, WIND_ENABLED, getDifficulty } from "../config.js";
+import { DEFAULT_MOVE_MODE, T_SPAWN_CHANCE, WIND_ENABLED, getDifficulty, tLimits } from "../config.js";
 
 export function createGameState(
   board = createRandomBoard(),
@@ -73,11 +73,12 @@ export function placeCombo(state, comboId, x, y) {
   const tBonus = countTsCovered(state.board, combo, x, y);
   const cells = combo.cells.map((c) => ({ x: x + c.dx, y: y + c.dy }));
 
-  // New pieces: occasionally a T, but never more than MAX_T_ON_BOARD at once
+  // New pieces: occasionally a T, but never more than the board's T limit at once
+  const maxT = tLimits(state.board.size).max;
   let tOnBoard = countType(state.board, FIXED_TYPE) - tBonus; // T's left after clearing
   const makePiece = () => {
     let type = PIECE_TYPES[Math.floor(state.random() * PIECE_TYPES.length)];
-    if (tOnBoard < MAX_T_ON_BOARD && state.random() < T_SPAWN_CHANCE) {
+    if (tOnBoard < maxT && state.random() < T_SPAWN_CHANCE) {
       type = FIXED_TYPE;
       tOnBoard += 1;
     }

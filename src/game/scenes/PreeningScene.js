@@ -1,4 +1,4 @@
-// Pairing: put one bird next to each cage. Row/column numbers say how many
+// Preening: put one bird next to each cage. Row/column numbers say how many
 // birds go in each line. Birds can't touch, not even diagonally.
 //
 // Controls:
@@ -11,37 +11,47 @@ import Phaser from "phaser";
 import { COLORS, GAME_WIDTH } from "../config.js";
 import {
   MARK_BIRD, MARK_WRONG, MARK_X, START_HEARTS,
-  createPairingGame, generatePuzzle, lineCells, placeBird, toggleX,
-} from "../logic/Pairing.js";
+  createPreeningGame, generatePuzzle, lineCells, placeBird, toggleX,
+} from "../logic/Preening.js";
 import { FONT, addHomeButton, confirmLeave, formatTime, showDialog } from "../ui/Common.js";
 import { Hearts, feedbackCorrect, feedbackWrong } from "../ui/Feedback.js";
 import { playJumpscare } from "../ui/Jumpscare.js";
+import { getSettings } from "../ui/Settings.js";
+import { startQuickGame } from "../ui/QuickGame.js";
+import { SHADES, addPastelBackdrop, currentBackdropColor, shade } from "../ui/Backdrop.js";
 
-const SIZE = 7;
-const CELL = 44;
 const CLUE = 30; // width of the row-number column / height of the column-number row
-const GRID = CELL * SIZE;
-const LEFT = (GAME_WIDTH - (GRID + CLUE)) / 2 + CLUE;
 const TOP = 196;
 const DOUBLE_TAP_MS = 280; // second tap within this time = double tap
-const ART = CELL - 4; // bird / cage image size inside a square
 
 const C = {
-  ground: 0xd9cfa8,
-  line: 0x5e5340,
-  x: 0x7d7259,
-  wrong: 0xc0392b,
-  clue: "#efe6d2",
-  clueDone: "#8cc66d",
+  // Board squares are a darker shade of the background (like the home screen
+  // cards), separated by black lines — see drawGround()
+  line: 0x000000,
+  x: 0xf1ece2, // light X so it shows on the darker squares
+  wrong: 0xff5a5a,
+  clue: COLORS.ink,
+  clueDone: "#2e7d32", // dark green — readable on every pastel
 };
 
-export default class PairingScene extends Phaser.Scene {
+export default class PreeningScene extends Phaser.Scene {
   constructor() {
-    super("PairingScene");
+    super("PreeningScene");
+  }
+
+  init(data) {
+    // Board size: from Quick game, otherwise the one chosen in Settings (7×7 – 12×12)
+    this.size = data?.size ?? getSettings().preeningSize;
+    this.quick = data?.quick ?? null;
+    this.cell = Math.min(48, Math.floor((GAME_WIDTH - 24 - CLUE) / this.size));
+    this.grid = this.cell * this.size;
+    this.left = (GAME_WIDTH - (this.grid + CLUE)) / 2 + CLUE;
+    this.art = this.cell - 4; // bird / cage image size inside a square
   }
 
   create() {
-    this.game_ = createPairingGame(generatePuzzle({ size: SIZE }));
+    addPastelBackdrop(this);
+    this.game_ = createPreeningGame(generatePuzzle({ size: this.size }));
     this.elapsed = 0;
     this.started = false;
     this.dialog = null;
@@ -49,57 +59,60 @@ export default class PairingScene extends Phaser.Scene {
     this.birdImages = new Map(); // square → bird image
 
     addHomeButton(this, () => this.askHome());
-    this.add.text(GAME_WIDTH / 2, 56, "PAIRING", {
-      fontFamily: FONT, fontSize: "30px", fontStyle: "bold", color: COLORS.text,
+    this.add.text(GAME_WIDTH / 2, 56, "PREENING", {
+      fontFamily: FONT, fontSize: "30px", fontStyle: "bold", color: COLORS.ink,
     }).setOrigin(0.5);
 
-    this.hearts = new Hearts(this, GAME_WIDTH / 2, 98, START_HEARTS);
+    this.add.text(GAME_WIDTH / 2, 86, `${this.quick ? "⚡ Quick game · " : ""}${this.size}×${this.size}`, {
+      fontFamily: FONT, fontSize: "13px", color: COLORS.inkSoft,
+    }).setOrigin(0.5);
+    this.hearts = new Hearts(this, GAME_WIDTH / 2, 116, START_HEARTS);
 
-    this.statusText = this.add.text(GAME_WIDTH / 2, 136, "", {
-      fontFamily: FONT, fontSize: "16px", color: COLORS.muted,
+    this.statusText = this.add.text(GAME_WIDTH / 2, 150, "", {
+      fontFamily: FONT, fontSize: "16px", color: COLORS.inkSoft,
     }).setOrigin(0.5);
 
     // Board
     const { cages, rowCounts, colCounts } = this.game_.puzzle;
-    this.add.rectangle(LEFT + GRID / 2, TOP + GRID / 2, GRID + 6, GRID + 6, C.line);
-    const ground = this.add.graphics();
-    ground.fillStyle(C.ground, 1);
-    for (let i = 0; i < SIZE * SIZE; i++) {
-      ground.fillRect(LEFT + (i % SIZE) * CELL + 1, TOP + Math.floor(i / SIZE) * CELL + 1, CELL - 2, CELL - 2);
-      if (cages[i]) this.add.image(this.cx(i), this.cy(i), "pairing-cage").setDisplaySize(ART, ART);
+    this.add.rectangle(this.left + this.grid / 2, TOP + this.grid / 2, this.grid + 6, this.grid + 6, C.line);
+    this.ground = this.add.graphics();
+    this.lastBackdrop = null;
+    this.drawGround(currentBackdropColor());
+    for (let i = 0; i < this.size * this.size; i++) {
+      if (cages[i]) this.add.image(this.cx(i), this.cy(i), "pairing-cage").setDisplaySize(this.art, this.art);
     }
     this.xLayer = this.add.graphics();
 
     // Clue numbers
     this.rowClues = rowCounts.map((n, r) =>
-      this.add.text(LEFT - CLUE / 2 - 2, TOP + r * CELL + CELL / 2, String(n), {
-        fontFamily: FONT, fontSize: "20px", fontStyle: "bold", color: C.clue,
+      this.add.text(this.left - CLUE / 2 - 2, TOP + r * this.cell + this.cell / 2, String(n), {
+        fontFamily: FONT, fontSize: `${Math.max(13, Math.min(20, Math.round(this.cell * 0.45)))}px`, fontStyle: "bold", color: C.clue,
       }).setOrigin(0.5)
     );
     this.colClues = colCounts.map((n, c) =>
-      this.add.text(LEFT + c * CELL + CELL / 2, TOP - CLUE / 2 - 2, String(n), {
-        fontFamily: FONT, fontSize: "20px", fontStyle: "bold", color: C.clue,
+      this.add.text(this.left + c * this.cell + this.cell / 2, TOP - CLUE / 2 - 2, String(n), {
+        fontFamily: FONT, fontSize: `${Math.max(13, Math.min(20, Math.round(this.cell * 0.45)))}px`, fontStyle: "bold", color: C.clue,
       }).setOrigin(0.5)
     );
 
-    this.add.zone(LEFT + GRID / 2, TOP + GRID / 2, GRID, GRID).setInteractive()
+    this.add.zone(this.left + this.grid / 2, TOP + this.grid / 2, this.grid, this.grid).setInteractive()
       .on("pointerup", (p) => {
-        const c = Math.floor((p.x - LEFT) / CELL);
-        const r = Math.floor((p.y - TOP) / CELL);
-        if (c >= 0 && c < SIZE && r >= 0 && r < SIZE) this.onCellTap(r * SIZE + c);
+        const c = Math.floor((p.x - this.left) / this.cell);
+        const r = Math.floor((p.y - TOP) / this.cell);
+        if (c >= 0 && c < this.size && r >= 0 && r < this.size) this.onCellTap(r * this.size + c);
       });
 
-    this.add.text(GAME_WIDTH / 2, TOP + GRID + 24, [
+    this.add.text(GAME_WIDTH / 2, TOP + this.grid + 24, [
       "Double-tap to place a bird. Tap to X a square out.",
       "One bird next to each cage — up, down, left or right.",
       "Numbers show how many birds are in each row and column.",
       "Birds can't touch, not even diagonally.",
       "A wrong bird costs a heart.",
     ].join("\n"), {
-      fontFamily: FONT, fontSize: "13px", color: COLORS.muted, align: "center", lineSpacing: 5,
+      fontFamily: FONT, fontSize: "13px", color: COLORS.inkSoft, align: "center", lineSpacing: 5,
     }).setOrigin(0.5, 0);
 
-    this.add.text(GAME_WIDTH / 2, TOP + GRID + 160, "New puzzle", {
+    this.add.text(GAME_WIDTH / 2, TOP + this.grid + 160, this.quick ? "Skip ⚡" : "New puzzle", {
       fontFamily: FONT, fontSize: "16px", color: COLORS.text,
       backgroundColor: "#3a3226", padding: { x: 18, y: 10 },
     }).setOrigin(0.5).setInteractive({ useHandCursor: true }).on("pointerup", () => this.askNew());
@@ -107,12 +120,23 @@ export default class PairingScene extends Phaser.Scene {
     this.redraw();
   }
 
+  /** Board squares in a darker shade of the background colour showing now. */
+  drawGround(bg) {
+    this.lastBackdrop = bg;
+    const g = this.ground;
+    g.clear();
+    g.fillStyle(shade(bg, SHADES.card), 1);
+    for (let i = 0; i < this.size * this.size; i++) {
+      g.fillRect(this.left + (i % this.size) * this.cell + 1, TOP + Math.floor(i / this.size) * this.cell + 1, this.cell - 2, this.cell - 2);
+    }
+  }
+
   cx(i) {
-    return LEFT + (i % SIZE) * CELL + CELL / 2;
+    return this.left + (i % this.size) * this.cell + this.cell / 2;
   }
 
   cy(i) {
-    return TOP + Math.floor(i / SIZE) * CELL + CELL / 2;
+    return TOP + Math.floor(i / this.size) * this.cell + this.cell / 2;
   }
 
   // ---------- input ----------
@@ -153,14 +177,14 @@ export default class PairingScene extends Phaser.Scene {
     if (!result) return;
 
     if (result === "correct") {
-      const bird = this.add.image(this.cx(i), this.cy(i), "pairing-bird").setDisplaySize(ART, ART);
+      const bird = this.add.image(this.cx(i), this.cy(i), "pairing-bird").setDisplaySize(this.art, this.art);
       const s = bird.scale;
       bird.setScale(s * 1.4);
       this.tweens.add({ targets: bird, scale: s, duration: 200, ease: "Back.easeOut" });
       this.birdImages.set(i, bird);
       feedbackCorrect(this);
     } else {
-      feedbackWrong(this, { y: TOP + GRID / 2 });
+      feedbackWrong(this, { y: TOP + this.grid / 2 });
       this.hearts.set(this.game_.hearts);
     }
     this.redraw();
@@ -179,17 +203,17 @@ export default class PairingScene extends Phaser.Scene {
     for (let i = 0; i < marks.length; i++) {
       if (marks[i] !== MARK_X && marks[i] !== MARK_WRONG) continue;
       const wrong = marks[i] === MARK_WRONG;
-      const r = wrong ? CELL * 0.3 : CELL * 0.2;
-      g.lineStyle(wrong ? 6 : 2.5, wrong ? C.wrong : C.x, 1);
+      const r = wrong ? this.cell * 0.3 : this.cell * 0.2;
+      g.lineStyle(wrong ? Math.max(3.5, this.cell * 0.13) : 2.5, wrong ? C.wrong : C.x, 1);
       g.lineBetween(this.cx(i) - r, this.cy(i) - r, this.cx(i) + r, this.cy(i) + r);
       g.lineBetween(this.cx(i) - r, this.cy(i) + r, this.cx(i) + r, this.cy(i) - r);
     }
 
     // Clue turns green once its line has all its birds
     const birds = marks.map((m) => m === MARK_BIRD);
-    for (let k = 0; k < SIZE; k++) {
-      const inRow = lineCells(SIZE, k, true).filter((i) => birds[i]).length;
-      const inCol = lineCells(SIZE, k, false).filter((i) => birds[i]).length;
+    for (let k = 0; k < this.size; k++) {
+      const inRow = lineCells(this.size, k, true).filter((i) => birds[i]).length;
+      const inCol = lineCells(this.size, k, false).filter((i) => birds[i]).length;
       this.rowClues[k].setColor(inRow === puzzle.rowCounts[k] ? C.clueDone : C.clue);
       this.colClues[k].setColor(inCol === puzzle.colCounts[k] ? C.clueDone : C.clue);
     }
@@ -203,6 +227,10 @@ export default class PairingScene extends Phaser.Scene {
   }
 
   update(_t, delta) {
+    // Follow the background as it rotates
+    const bg = currentBackdropColor();
+    if (bg !== this.lastBackdrop) this.drawGround(bg);
+
     if (this.started && this.game_.status === "playing" && !this.dialog) {
       this.elapsed += delta;
       this.updateStatus();
@@ -216,7 +244,7 @@ export default class PairingScene extends Phaser.Scene {
       showDialog(this, {
         title: "Every bird is paired!",
         message: `Solved in ${formatTime(this.elapsed)} with ${this.game_.hearts} ♥ left.`,
-        primary: { label: "New puzzle", onPress: () => this.scene.restart() },
+        primary: { label: this.quick ? "Next level ⚡" : "New puzzle", onPress: () => this.next() },
         secondary: { label: "Home", onPress: () => this.scene.start("HomeScene") },
         depth: 20,
       });
@@ -227,14 +255,14 @@ export default class PairingScene extends Phaser.Scene {
     // Show where the remaining birds were, then hateful Heather, then the dialog
     this.game_.puzzle.solution.forEach((isBird, i) => {
       if (isBird && !this.birdImages.has(i)) {
-        this.add.image(this.cx(i), this.cy(i), "pairing-bird").setDisplaySize(ART, ART).setAlpha(0.45);
+        this.add.image(this.cx(i), this.cy(i), "pairing-bird").setDisplaySize(this.art, this.art).setAlpha(0.45);
       }
     });
     this.time.delayedCall(900, () => playJumpscare(this, () => {
       showDialog(this, {
         title: "Out of hearts",
         message: "The faded birds show where they belonged.",
-        primary: { label: "New puzzle", onPress: () => this.scene.restart() },
+        primary: { label: this.quick ? "Next level ⚡" : "New puzzle", onPress: () => this.next() },
         secondary: { label: "Home", onPress: () => this.scene.start("HomeScene") },
         depth: 20,
       });
@@ -242,11 +270,17 @@ export default class PairingScene extends Phaser.Scene {
   }
 
   askNew() {
-    if (this.game_.status !== "playing" || !this.started) return this.scene.restart();
+    if (this.game_.status !== "playing" || !this.started) return this.next();
     if (this.dialog) return;
     this.dialog = confirmLeave(this, "Start a new puzzle? This one's progress will be lost.",
       () => { this.dialog = null; },
-      () => this.scene.restart());
+      () => this.next());
+  }
+
+  /** A new puzzle of the same size, or the next Quick-game level. */
+  next() {
+    if (this.quick) startQuickGame(this, this.quick);
+    else this.scene.restart({ size: this.size });
   }
 
   askHome() {

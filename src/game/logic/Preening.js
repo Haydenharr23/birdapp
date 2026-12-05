@@ -1,4 +1,4 @@
-// Pairing — a logic puzzle. Pure functions, no Phaser.
+// Preening — a logic puzzle. Pure functions, no Phaser.
 //
 // Rules:
 //  - Every cage has exactly one bird next to it (up, down, left or right),
@@ -264,7 +264,7 @@ export const MARK_WRONG = 3; // a bird tried in the wrong square — bold X, per
 
 export const START_HEARTS = 3;
 
-export function createPairingGame(puzzle, hearts = START_HEARTS) {
+export function createPreeningGame(puzzle, hearts = START_HEARTS) {
   return {
     puzzle,
     marks: Array(puzzle.size * puzzle.size).fill(MARK_NONE),

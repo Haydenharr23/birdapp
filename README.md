@@ -1,21 +1,33 @@
-# Bird games
+# Falling Feathers
 
-A collection of three original puzzle games for iPhone, built with Phaser 3 + Vite. It will be packaged with Capacitor later.
+**Falling Feathers** is a collection of three original bird-themed puzzle games for iPhone, built with Phaser 3 + Vite. It will be packaged with Capacitor later.
 
 The app opens on a **home screen** with three games:
-- **Nest:** the main game, described in detail below. Tapping it opens the bird difficulty picker.
-- **Sudoku:** a classic 9×9 puzzle, newly generated every time with exactly one solution. Tap a square, then a number. Every number is checked right away: a right one locks in, and a wrong one costs one of your **3 hearts** and flashes red before clearing. Losing all 3 hearts ends the game and fills in the answer in grey. On desktop you can also use the number keys and the arrow keys.
-- **Pairing:** a logic puzzle on a 7×7 grid. Put exactly one bird next to each cage: up, down, left or right. The numbers along the rows and columns say how many birds go in each line, and no two birds can touch, not even diagonally.
+- **Nest Building:** the main game, described in detail below. Tapping it opens the bird difficulty picker.
+- **Birddoku:** a bird region puzzle. The square board is split into as many irregular, connected pastel-colored regions as it has rows. Place one Heather in **every row, every column and every color region**, and no two birds can touch, not even diagonally. Board size is set on the home screen (7×7 up to 12×12), and the palette has 12 pastels so even 12×12 gets one color per region. Every puzzle is generated fresh with **exactly one solution**. Touching regions never use look-alike colors (two pinks, two greens, two blues), so the borders stay easy to see. The controls match Preening: **double-tap** to place a bird and **tap** to X a square out. A wrong bird costs one of **3 hearts** and leaves a permanent red X. Small dots around the board fill in as each row and column gets its bird, and a pill shows how many birds are placed. All screens share a slowly rotating pastel background (sage, sky blue, lilac, mint, peach, periwinkle).
+- **Preening:** a logic puzzle. Board size is set on the home screen (7×7 to 12×12). Put exactly one bird next to each cage: up, down, left or right. The numbers along the rows and columns say how many birds go in each line, and no two birds can touch, not even diagonally.
   - **Double-tap** a square to place a bird. **Single-tap** to X a square out, and tap it again to undo the X.
   - You get **3 hearts**. A bird in the wrong square costs a heart, brings up angry Heather, and leaves a permanent bold red X. Losing all 3 hearts ends the game and shows where the birds belonged.
   - A row or column number turns green once its line has all its birds.
+  - The board squares are a darker shade of the current background, like the home screen cards, with black lines between them.
   - The art is in `public/assets/images/pairing/`: the bird is `heather.png` (made from `new heather.png`), the cage is `cage.png`, and the wrong-guess flash is `heather-angry.png` (made from `angry heather.png`, at 512×512 so it stays sharp when shown large). All have transparent backgrounds and were trimmed and centered from the originals in `art/pairing/`. The bird and cage are 256×256. Every puzzle is generated so that it **can be solved with logic alone, without guessing**: the game only keeps a puzzle if its own deduction-only solver can finish it, which also guarantees there is exactly one answer.
 
 Every screen has a **‹ Home** button. If you'd lose progress, it asks first.
 
-**Right and wrong moves (all three games):** a right move plays the screech sound. A wrong move dims the screen, pops up an over-exposed, red-tinted angry Heather, plays the hiss sound and shakes the screen. A right move is a correct bird in Pairing, a correct number in Sudoku, or a matched combo in Nest. A wrong move is a bird or number in the wrong square, or a combo dropped on the board where it doesn't match. The shared code is in `src/game/ui/Feedback.js`.
+**Home screen:** each game is a card showing its icon (from `art/Icons/`, resized to 256×256 with transparent rounded corners in `public/assets/images/icons/`). The cards are a darker shade of whatever the background is showing, so they follow it as it rotates, with a black outline. Tap the top part to play. The strip underneath holds that game's settings:
+- **Nest Building:** the four birds. Tap one to start that bird directly. Each card's strip also ends with a ⚡ quick button for that game.
+- **Birddoku / Preening:** board size, 7×7 to 12×12.
 
-**Losing a game (all three):** the whole screen fades to about 50% black and "you've angered her..." appears in a scary font (Creepster, in `public/assets/fonts/`), black with a 2px white outline. Then hateful Heather jumps in with the scream. The whole video is shown, as large as fits the screen, with everything around it black. The video plays once (about 6 seconds, or tap to skip after the first second), and then the game-over screen appears. In Pairing and Sudoku you lose by running out of hearts; in Nest, the wind takes the nest. The sound is `public/assets/sounds/scream.mp3`; if that file is missing, the hiss plays instead at full volume. The code is in `src/game/ui/Jumpscare.js`.
+Below the cards is a **Background** picker: ↻ rotate (the default) slowly cycles sage, sky blue, lilac, mint, peach and periwinkle, or tap one color to keep it fixed. All settings are remembered on the device.
+
+**⚡ Quick game:**
+- **From the home screen:** jumps straight into a random level of Birddoku, Preening or Nest (with a random bird). When a level ends, win or lose, **Next level** shuffles to another game, never the same one twice in a row. Birddoku and Preening use the sizes chosen on the home screen.
+- **From Nest's bird picker:** the same idea, but Nest only, with a random bird difficulty each level.
+- **⚡ on each game card:** shuffles just that game: a random bird each level for Nest Building, or a random board size (7×7–12×12) each level for Birddoku and Preening.
+
+**Right and wrong moves (all three games):** a right move plays the screech sound. A wrong move dims the screen, pops up an over-exposed, red-tinted angry Heather, plays the hiss sound and shakes the screen. A right move is a correctly placed bird (Preening and Birddoku) or a matched combo (Nest). A wrong move is a bird in the wrong square, or a combo dropped on the board where it doesn't match. The shared code is in `src/game/ui/Feedback.js`.
+
+**Losing a game (all three):** the whole screen fades to about 50% black and "you've angered her..." appears in a scary font (Creepster, in `public/assets/fonts/`), black with a 2px white outline. Then hateful Heather jumps in with the scream. The whole video is shown, as large as fits the screen, with everything around it black. The video plays once (about 6 seconds, or tap to skip after the first second), and then the game-over screen appears. In Preening and Birddoku you lose by running out of hearts; in Nest, the wind takes the nest. The sound is `public/assets/sounds/scream.mp3`; if that file is missing, the hiss plays instead at full volume. The code is in `src/game/ui/Jumpscare.js`.
 
 ## Files
 
@@ -39,7 +51,7 @@ npm run dev     # open the URL it prints (works on your phone over the same Wi-F
 npm test        # movement logic tests
 ```
 
-## Nest rules
+## Nest Building rules
 
 **Board:** a 5×5 grid that is always full. Every cell holds one of five pieces: four regular pieces plus T.
 
@@ -61,16 +73,16 @@ Piece art is in `public/assets/images/nest/`. Each image is a 256×256 tile, cro
 
 **Combos:** the tray holds a set of combos. Each one is a random shape made of blocks, and each block has a piece type. Drag a combo onto the grid. If every block lands on a piece of the same type, it's a match: you get 1 point per square in the combo, plus 1 bonus point for every T it covers. The matched pieces disappear, the pieces above them fall down, and new random pieces drop in from the top, so the board is full again. A new combo to build then takes the used combo's place in the tray. When you pick up a combo, every place it already matches on the board is highlighted.
 
-**T pieces:** a T never moves. It can't be swapped with, it doesn't fall, and in shove mode a line containing a T can't be shoved. When you place a combo, a T counts as any piece, and each T under the combo adds 1 bonus point. A T used in a combo is cleared along with the other matched pieces. T's appear only on the board, never in the tray. A new board starts with 2 T's, and refills sometimes drop in a new one (5% chance per piece, never more than 3 on the board).
+**T pieces:** a T never moves. It can't be swapped with, it doesn't fall, and in shove mode a line containing a T can't be shoved. When you place a combo, a T counts as any piece, and each T under the combo adds 1 bonus point. A T used in a combo is cleared along with the other matched pieces. T's appear only on the board, never in the tray. A 5×5 board starts with 2 T's, and refills sometimes drop in a new one (5% chance per piece, never more than 3 on the board). Bigger boards get proportionally more, up to 5 to start (max 8) on Macaw's 8×8.
 
 **Goal:** pick a bird when the game opens, then reach its target score to win.
 
-| Bird | Difficulty | Target | Scoring |
-|---|---|---|---|
-| Parakeet | Easy | 25 | 1 point per square |
-| Conure | Normal | 50 | 1 point per square |
-| Cockatiel | Hard | 75 | 1 point per square |
-| Macaw | Hardcore | 100 | 1 point per combo, no board highlights, no wind toggle (the wind is always on), and −2 points for dropping a combo in the wrong spot on the board |
+| Bird | Difficulty | Board | Target | Scoring |
+|---|---|---|---|---|
+| Parakeet | Easy | 5×5 | 25 | 1 point per square |
+| Conure | Normal | 6×6 | 50 | 1 point per square |
+| Cockatiel | Hard | 7×7 | 75 | 1 point per square |
+| Macaw | Hardcore | 8×8 | 100 | 1 point per combo, no board highlights, no wind toggle (the wind is always on), and −2 points for dropping a combo in the wrong spot on the board |
 
 Every bird also gets +1 bonus point for each T a combo covers. The **score bar** at the top is the same size for every bird. It fills toward your target, and its color moves through the whole spectrum as you get closer: red, orange, yellow, green, blue, then violet. The **‹ Home** button in the top-left corner always takes you back to the picker. During a game it asks you to confirm first, and the wind pauses while it asks. When a game ends, **Play again** keeps the same bird, and **Home** goes back to the picker. The difficulties are listed in `DIFFICULTIES` in `src/game/config.js`.
 

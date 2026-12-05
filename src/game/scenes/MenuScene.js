@@ -2,7 +2,9 @@
 
 import Phaser from "phaser";
 import { COLORS, DIFFICULTIES, GAME_WIDTH } from "../config.js";
-import { addHomeButton } from "../ui/Common.js";
+import { addButton, addHomeButton } from "../ui/Common.js";
+import { startQuickGame } from "../ui/QuickGame.js";
+import { addPastelBackdrop } from "../ui/Backdrop.js";
 
 const FONT = "system-ui, sans-serif";
 const CARD_W = GAME_WIDTH - 48;
@@ -16,17 +18,25 @@ export default class MenuScene extends Phaser.Scene {
 
   create() {
     const cx = GAME_WIDTH / 2;
+    addPastelBackdrop(this);
     addHomeButton(this, () => this.scene.start("HomeScene"));
 
-    this.add.text(cx, 80, "NEST", {
-      fontFamily: FONT, fontSize: "44px", fontStyle: "bold", color: COLORS.text,
+    this.add.text(cx, 80, "NEST BUILDING", {
+      fontFamily: FONT, fontSize: "36px", fontStyle: "bold", color: COLORS.ink,
     }).setOrigin(0.5);
     this.add.text(cx, 132, "Choose your bird", {
-      fontFamily: FONT, fontSize: "20px", color: COLORS.muted,
+      fontFamily: FONT, fontSize: "20px", color: COLORS.inkSoft,
     }).setOrigin(0.5);
 
     const top = 186;
     DIFFICULTIES.forEach((d, i) => this.addCard(d, cx, top + i * (CARD_H + CARD_GAP) + CARD_H / 2));
+
+    // Quick game: a random bird every level
+    const below = top + DIFFICULTIES.length * (CARD_H + CARD_GAP) + 18;
+    addButton(this, cx, below + 6, "⚡ Quick game", () => startQuickGame(this, "nest"), { primary: true, fontSize: 19 });
+    this.add.text(cx, below + 44, "A random bird every level", {
+      fontFamily: FONT, fontSize: "13px", color: COLORS.inkSoft,
+    }).setOrigin(0.5);
   }
 
   addCard(d, cx, cy) {
@@ -54,8 +64,8 @@ export default class MenuScene extends Phaser.Scene {
       fontFamily: FONT, fontSize: "16px", color: Phaser.Display.Color.IntegerToColor(d.color).rgba,
     }).setOrigin(0, 0.5);
     const rule = d.missPenalty
-      ? `Reach ${d.target} · 1 per combo · −${d.missPenalty} per miss`
-      : `Reach ${d.target} points · 1 point per square`;
+      ? `${d.boardSize}×${d.boardSize} · Reach ${d.target} · 1/combo · −${d.missPenalty}/miss`
+      : `${d.boardSize}×${d.boardSize} board · Reach ${d.target} · 1 point/square`;
     this.add.text(left + 88, cy + 28, rule, {
       fontFamily: FONT, fontSize: "14px", color: COLORS.muted,
     }).setOrigin(0, 0.5);

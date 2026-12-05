@@ -4,8 +4,8 @@ import BootScene from "./game/scenes/BootScene.js";
 import HomeScene from "./game/scenes/HomeScene.js";
 import MenuScene from "./game/scenes/MenuScene.js";
 import GameScene from "./game/scenes/GameScene.js";
-import SudokuScene from "./game/scenes/SudokuScene.js";
-import PairingScene from "./game/scenes/PairingScene.js";
+import BirddokuScene from "./game/scenes/BirddokuScene.js";
+import PreeningScene from "./game/scenes/PreeningScene.js";
 
 new Phaser.Game({
   type: Phaser.AUTO,
@@ -19,5 +19,5 @@ new Phaser.Game({
     autoCenter: Phaser.Scale.CENTER_BOTH,
   },
   // The first scene listed starts first. HomeScene is the main screen.
-  scene: [BootScene, HomeScene, MenuScene, GameScene, SudokuScene, PairingScene],
+  scene: [BootScene, HomeScene, MenuScene, GameScene, BirddokuScene, PreeningScene],
 });

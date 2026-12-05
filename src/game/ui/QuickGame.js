@@ -1,0 +1,38 @@
+// Quick game: jump straight into a random level, then keep shuffling.
+//   pool "all"      — any of the three games (never the same game twice in a
+//                     row); Birddoku / Preening use the sizes chosen on the home screen
+//   pool "nest"     — Nest Building only, a random bird each level
+//   pool "birddoku" — Birddoku only, a random board size (7×7 … 12×12) each level
+//   pool "preening" — Preening only, a random board size each level
+
+import { DIFFICULTIES } from "../config.js";
+import { PUZZLE_SIZES, getSettings } from "./Settings.js";
+
+const GAMES = ["nest", "birddoku", "preening"];
+const SCENES = { birddoku: "BirddokuScene", preening: "PreeningScene" };
+
+function pickDifferent(list, last) {
+  const options = list.length > 1 ? list.filter((x) => x !== last) : list;
+  return options[Math.floor(Math.random() * options.length)];
+}
+
+export function startQuickGame(scene, pool = "all") {
+  const registry = scene.registry;
+  const game = pool === "all" ? pickDifferent(GAMES, registry.get("quickLastGame")) : pool;
+  registry.set("quickLastGame", game);
+
+  if (game === "nest") {
+    const bird = pickDifferent(DIFFICULTIES.map((d) => d.id), registry.get("quickLastBird"));
+    registry.set("quickLastBird", bird);
+    scene.scene.start("GameScene", { difficulty: bird, quick: pool });
+    return;
+  }
+
+  // Birddoku / Preening: the home-screen size in "all", a random size when shuffling one game
+  let size = getSettings()[`${game}Size`];
+  if (pool !== "all") {
+    size = pickDifferent(PUZZLE_SIZES, registry.get(`quickLastSize-${game}`));
+    registry.set(`quickLastSize-${game}`, size);
+  }
+  scene.scene.start(SCENES[game], { size, quick: pool });
+}

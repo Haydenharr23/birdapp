@@ -1,7 +1,7 @@
 // The board model: a 5×5 grid where every cell holds exactly one piece.
 // Pure data + functions, no Phaser — so it can be tested in Node.
 
-import { BOARD_SIZE, START_T_COUNT } from "../config.js";
+import { BOARD_SIZE, tLimits } from "../config.js";
 
 // The regular pieces. These are the only types that appear in combos.
 export const PIECE_TYPES = ["X", "O", "L", "V"];
@@ -27,7 +27,7 @@ export function createBoard(types2d) {
  * Fill the board with random regular pieces, then drop `tCount` T's onto
  * random cells. `random` is injectable for tests.
  */
-export function createRandomBoard(size = BOARD_SIZE, random = Math.random, tCount = START_T_COUNT) {
+export function createRandomBoard(size = BOARD_SIZE, random = Math.random, tCount = tLimits(size).start) {
   const types = [];
   for (let y = 0; y < size; y++) {
     const row = [];

@@ -12,9 +12,13 @@ export default class BootScene extends Phaser.Scene {
 
   preload() {
     preloadPieceImages(this);
-    // Pairing art (256×256, transparent background)
+    // Bird + cage art (256×256, transparent background) — used by Preening, Birddoku and the home screen
     this.load.image("pairing-bird", "assets/images/pairing/heather.png");
     this.load.image("pairing-cage", "assets/images/pairing/cage.png");
+    // Home screen game icons (256×256, rounded corners)
+    this.load.image("icon-nest", "assets/images/icons/nest.png");
+    this.load.image("icon-birddoku", "assets/images/icons/birddoku.png");
+    this.load.image("icon-preening", "assets/images/icons/preening.png");
     // Right/wrong sounds + angry Heather, used by every game
     preloadFeedback(this);
     // Losing a game: "you've angered her..." + hateful Heather video + scream

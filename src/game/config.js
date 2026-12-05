@@ -20,11 +20,12 @@ export const MOVE_DURATION = 220; // ms for one shove animation
 //   hints — highlight where a grabbed combo already matches on the board
 //   windToggle — show the "Wind: On/Off" test button (if false, wind is always on)
 //   missPenalty — points lost for dropping a combo on the board where it doesn't match
+//   boardSize — the board is boardSize × boardSize
 export const DIFFICULTIES = [
-  { id: "parakeet", bird: "Parakeet", level: "Easy", target: 25, scoring: "perSquare", hints: true, windToggle: true, missPenalty: 0, color: 0x8cc66d },
-  { id: "conure", bird: "Conure", level: "Normal", target: 50, scoring: "perSquare", hints: true, windToggle: true, missPenalty: 0, color: 0xf2a93b },
-  { id: "cockatiel", bird: "Cockatiel", level: "Hard", target: 75, scoring: "perSquare", hints: true, windToggle: true, missPenalty: 0, color: 0xf2d16b },
-  { id: "macaw", bird: "Macaw", level: "Hardcore", target: 100, scoring: "perCombo", hints: false, windToggle: false, missPenalty: 2, color: 0xe0735a },
+  { id: "parakeet", bird: "Parakeet", level: "Easy", target: 25, boardSize: 5, scoring: "perSquare", hints: true, windToggle: true, missPenalty: 0, color: 0x8cc66d },
+  { id: "conure", bird: "Conure", level: "Normal", target: 50, boardSize: 6, scoring: "perSquare", hints: true, windToggle: true, missPenalty: 0, color: 0xf2a93b },
+  { id: "cockatiel", bird: "Cockatiel", level: "Hard", target: 75, boardSize: 7, scoring: "perSquare", hints: true, windToggle: true, missPenalty: 0, color: 0xf2d16b },
+  { id: "macaw", bird: "Macaw", level: "Hardcore", target: 100, boardSize: 8, scoring: "perCombo", hints: false, windToggle: false, missPenalty: 2, color: 0xe0735a },
 ];
 export const DEFAULT_DIFFICULTY = "conure";
 
@@ -39,8 +40,14 @@ export const CALM_LIMIT_MS = 15000;
 export const SHAKE_LIMIT_MS = 10000;
 
 // T pieces: never move, count as any piece in a combo, +1 point each.
-export const START_T_COUNT = 2; // T's on a new board
-export const MAX_T_ON_BOARD = 3; // refills never push the board past this
+export const START_T_COUNT = 2; // T's on a new 5×5 board (bigger boards get proportionally more)
+export const MAX_T_ON_BOARD = 3; // refills never push a 5×5 board past this (scaled the same way)
+
+/** How many T's a board of this size starts with, and the most it can hold. */
+export function tLimits(size) {
+  const scale = (size * size) / 25;
+  return { start: Math.round(START_T_COUNT * scale), max: Math.round(MAX_T_ON_BOARD * scale) };
+}
 export const T_SPAWN_CHANCE = 0.05; // chance each refilled piece is a T
 
 // Placeholder palette — swap freely when the real art direction is decided.
@@ -53,8 +60,10 @@ export const COLORS = {
   arrow: 0xf2d16b,
   matchGood: 0x7fd67f,
   matchBad: 0xe06a5a,
-  text: "#efe6d2",
+  text: "#efe6d2", // light text — for dark cards, buttons and dialogs
   muted: "#a99c82",
+  ink: "#3d3529", // dark text — for text sitting on the pastel backdrop
+  inkSoft: "#5e5444",
   pieces: {
     X: 0xe0735a, // red-orange
     O: 0x6fb3d9, // blue
