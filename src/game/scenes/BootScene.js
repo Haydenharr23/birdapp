@@ -7,6 +7,11 @@ import { preloadJumpscare } from "../ui/Jumpscare.js";
 import { initMusic } from "../ui/Music.js";
 import { initSfx } from "../ui/Sfx.js";
 import { buildSeedTextures } from "../ui/SeedArt.js";
+import { buildFruitTextures } from "../ui/FruitArt.js";
+import { prepareRetreatArt } from "./RetreatScene.js";
+import { buildFlockingTextures } from "./FlockingScene.js";
+import { buildColorFlockTextures } from "./ColorFlockScene.js";
+import { buildCardTextures } from "../ui/CardArt.js";
 
 export default class BootScene extends Phaser.Scene {
   constructor() {
@@ -36,6 +41,11 @@ export default class BootScene extends Phaser.Scene {
     initMusic(this.sound); // original background music (respects the Music setting)
     initSfx(this.sound); // Seed Rush's synthesized chirps and pops
     buildSeedTextures(this); // Seed Rush's six treats + special markings, drawn in code
+    buildFruitTextures(this); // Bubble Bird Pop's six fruit orbs, drawn in code
+    prepareRetreatArt(this); // Retreat's room, obstacles, hand and bookshelf
+    buildFlockingTextures(this); // Flocking's bush and empty nest
+    buildColorFlockTextures(this); // Color Flock's six patterned tiles
+    buildCardTextures(this); // Birditaire's 52 cards + back
     // The title screen draws text in Pacifico and Creepster: wait until both
     // are loaded (or 2.5 s at most), so it never shows a plain fallback font
     const fonts = document.fonts

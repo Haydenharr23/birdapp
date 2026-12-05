@@ -1,0 +1,147 @@
+// Flocking — a visual-tracking shell game. Pure logic, no Phaser.
+//
+// A grid of bushes (3×3, then 4×4, then 5×5). Some birds hop into bushes, then
+// the bushes shuffle: pairs swap places, several pairs at once in later rounds.
+// Then find the bushes the birds are hiding in.
+//
+// Bushes have a logical id that never changes (and the birds stay with their
+// bush); `pos[id]` is the cell the bush is in right now. Swapping only changes
+// positions, so where a bird ended up is always known exactly.
+
+export const LIVES = 3;
+export const ROUNDS_TO_WIN = 10;
+export const COLUMN_LABELS = "ABCDE";
+
+/** How big, how many birds, how many swaps and how fast, for a round. */
+export function roundConfig(round) {
+  const size = round <= 3 ? 3 : round <= 6 ? 4 : 5;
+  const birds = Math.min(4, 1 + Math.floor((round - 1) / 2.5));
+  const swaps = 4 + Math.floor(round * 1.4); // shuffle steps
+  const pairs = round <= 3 ? 1 : round <= 7 ? 2 : 3; // pairs swapping at the same time
+  const swapMs = Math.max(260, 640 - round * 36); // how long one swap takes
+  return { round, size, birds, swaps, pairs, swapMs };
+}
+
+export function createGame({ random = Math.random } = {}) {
+  const st = { random, round: 0, lives: LIVES, streak: 0, bestStreak: 0, status: "playing" };
+  startRound(st, 1);
+  return st;
+}
+
+/** Set up round n: fresh bushes, hide the birds, plan the shuffle. */
+export function startRound(st, n) {
+  const cfg = roundConfig(n);
+  const cells = cfg.size * cfg.size;
+  st.round = n;
+  st.cfg = cfg;
+  st.size = cfg.size;
+  st.pos = Array.from({ length: cells }, (_, id) => id); // bush id → cell
+  // Birds hide in random bushes
+  const ids = shuffled(st.random, [...Array(cells).keys()]);
+  st.birdBushes = new Set(ids.slice(0, cfg.birds));
+  st.found = new Set();
+  st.searched = new Set(); // empty bushes already picked this round
+  st.missedThisRound = false;
+  st.phase = "reveal"; // reveal → shuffle → guess → done
+  st.plan = planShuffle(st.random, cells, cfg.swaps, cfg.pairs);
+  st.step = 0;
+  return st;
+}
+
+function shuffled(random, list) {
+  const a = [...list];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+/** A list of steps; each step is a list of disjoint [cellA, cellB] swaps. */
+export function planShuffle(random, cells, steps, pairs) {
+  const plan = [];
+  for (let s = 0; s < steps; s++) {
+    const order = shuffled(random, [...Array(cells).keys()]);
+    const step = [];
+    for (let k = 0; k < pairs && order.length >= 2; k++) step.push([order.pop(), order.pop()]);
+    plan.push(step);
+  }
+  return plan;
+}
+
+/** Which bush is in a cell. */
+export function bushAt(st, cell) {
+  return st.pos.indexOf(cell);
+}
+
+/** Do the next shuffle step. Returns the moves [{ id, from, to }] (or null when done). */
+export function shuffleStep(st) {
+  if (st.phase === "reveal") st.phase = "shuffle";
+  if (st.step >= st.plan.length) {
+    st.phase = "guess";
+    return null;
+  }
+  const moves = [];
+  for (const [a, b] of st.plan[st.step]) {
+    const ia = bushAt(st, a);
+    const ib = bushAt(st, b);
+    st.pos[ia] = b;
+    st.pos[ib] = a;
+    moves.push({ id: ia, from: a, to: b }, { id: ib, from: b, to: a });
+  }
+  st.step += 1;
+  if (st.step >= st.plan.length) st.phase = "guess";
+  return moves;
+}
+
+/** Skip straight to the end of the shuffle (tests / impatient players). */
+export function finishShuffle(st) {
+  while (shuffleStep(st));
+}
+
+/** The cells the birds are in right now. */
+export function birdCells(st) {
+  return [...st.birdBushes].map((id) => st.pos[id]);
+}
+
+/**
+ * Pick a cell. Returns { result: "bird" | "empty" | "ignored", id, roundDone, lost, won }.
+ */
+export function guess(st, cell) {
+  const out = { result: "ignored", id: -1, roundDone: false, lost: false, won: false };
+  if (st.phase !== "guess" || st.status !== "playing") return out;
+  const id = bushAt(st, cell);
+  if (id < 0 || st.found.has(id) || st.searched.has(id)) return out;
+  out.id = id;
+  if (st.birdBushes.has(id)) {
+    st.found.add(id);
+    out.result = "bird";
+    if (st.found.size === st.birdBushes.size) {
+      out.roundDone = true;
+      st.phase = "done";
+      st.streak = st.missedThisRound ? 0 : st.streak + 1;
+      st.bestStreak = Math.max(st.bestStreak, st.streak);
+      if (st.round >= ROUNDS_TO_WIN) {
+        st.status = "won";
+        out.won = true;
+      }
+    }
+  } else {
+    st.searched.add(id);
+    out.result = "empty";
+    st.missedThisRound = true;
+    st.streak = 0;
+    st.lives -= 1;
+    if (st.lives <= 0) {
+      st.status = "lost";
+      st.phase = "done";
+      out.lost = true;
+    }
+  }
+  return out;
+}
+
+/** "B3"-style name for a cell. */
+export function cellName(st, cell) {
+  return `${COLUMN_LABELS[cell % st.size]}${Math.floor(cell / st.size) + 1}`;
+}

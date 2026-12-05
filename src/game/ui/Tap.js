@@ -7,6 +7,7 @@
 //    could hit a button that had just appeared, like "Next level ⚡".
 //    armDelay (ms): ignore touches for this long after the object appears —
 //    for buttons on pop-ups, so a tap already in progress can't press them.
+//    A press that moved more than TAP_SLOP px (a scroll/drag) isn't a tap.
 //
 // 2. resetTouch() — forget any touch Phaser thinks is still held down. Called
 //    after our HTML overlays (feather transition, jumpscare) cover the game,
@@ -16,6 +17,7 @@
 import Phaser from "phaser";
 
 let game = null;
+const TAP_SLOP = 14; // px a finger may wander and still count as a tap
 
 export function installTapHandling(theGame) {
   game = theGame;
@@ -34,6 +36,8 @@ export function installTapHandling(theGame) {
     this.on("pointerup", (pointer, ...rest) => {
       if (pressedAt === null || pointer.downTime !== pressedAt) return;
       pressedAt = null;
+      // A finger that slid more than a little was a drag/scroll, not a tap
+      if (Math.hypot(pointer.x - pointer.downX, pointer.y - pointer.downY) > TAP_SLOP) return;
       handler(pointer, ...rest);
     });
     return this;

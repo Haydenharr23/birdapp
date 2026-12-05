@@ -1,12 +1,12 @@
 # Falling Feathers
 
-**Falling Feathers** is a collection of five original bird-themed games for iPhone, built with Phaser 3 + Vite. It will be packaged with Capacitor later.
+**Falling Feathers** is a collection of ten original bird-themed games built with Phaser 3 + Vite. Every game is laid out for a phone screen, and also plays with a mouse and keyboard.
 
-The app opens on a **title screen**: "Falling Feathers", with "With Happy Heather" underneath in a script font (Pacifico), Heather bobbing, feathers drifting down, and three buttons: **▶ Play** (opens the game menu), **⚡ Quick shuffle** (random levels from all five games, back to back) and **⚙ Settings**. Every so often (at a random moment 8–20 seconds apart), Heather suddenly flickers into a **red-filtered angry Heather** for about 2 seconds, "Happy" turns into a red **HATEFUL** in the scary font, and the music turns scary. Then everything switches back as if nothing happened. The game menu has a **‹ Title** button to go back.
+The app opens on a **title screen**: "Falling Feathers", with "With Happy Heather" underneath in a script font (Pacifico), Heather bobbing, feathers drifting down, and three buttons: **▶ Play** (opens the game menu), **⚡ Quick shuffle** (random games back to back) and **⚙ Settings**. Every so often (at a random moment 8–20 seconds apart), Heather suddenly flickers into a **red-filtered angry Heather** for about 2 seconds, "Happy" turns into a red **HATEFUL** in the scary font, and the music turns scary. Then everything switches back as if nothing happened. The game menu has a **‹ Title** button to go back.
 
 **Every screen change** (opening a game, going home, Try again, Next level…) plays a **falling-feathers transition**: a flurry of pastel feathers tumbles down, the screen switches behind them, and they fall away. It's in `src/game/ui/FeatherTransition.js`, and `src/main.js` routes every scene change through it, so new screens get it automatically.
 
-The **game menu** has five games:
+The **game menu** has seven games:
 - **Nest Building:** the main game, described in detail below. Tapping it opens the bird difficulty picker.
 - **Birddoku:** a bird region puzzle. The square board is split into as many irregular, connected pastel-colored regions as it has rows. Place one Heather in **every row, every column and every color region**, and no two birds can touch, not even diagonally. Board size is set on the home screen (7×7 up to 12×12), and the palette has 12 pastels so even 12×12 gets one color per region. Every puzzle is generated fresh with **exactly one solution**. Touching regions never use look-alike colors (two pinks, two greens, two blues), so the borders stay easy to see. The controls match Preening: **double-tap** to place a bird, and **tap or swipe** to X squares out. After each correct bird, the rest of its row, column and color region and the 8 squares around it are **auto-crossed**: lighter X's that are locked. A wrong bird costs one of **3 hearts** and leaves a permanent red X. Small dots around the board fill in as each row and column gets its bird, and a pill shows how many birds are placed. All screens share a slowly rotating pastel background (sage, sky blue, lilac, mint, peach, periwinkle).
 - **Preening:** a logic puzzle. Board size is set on the home screen (7×7 to 12×12). Put exactly one bird next to each cage: up, down, left or right. The numbers along the rows and columns say how many birds go in each line, and no two birds can touch, not even diagonally.
@@ -36,13 +36,53 @@ The **game menu** has five games:
   - **Sound:** synthesized chirps (higher for longer cascades), pops, a zap for shredders and a boom for bombs, with a 🔊/🔇 toggle in the game.
   - Pick the level on its card or under the board. Winning shows **Level Complete!** with **Next Level**, and running out of moves brings the hateful Heather jumpscare, then **Try again**. A swap that doesn't match gets the small, non-blocking angry Heather. The rules are in `src/game/logic/SeedRush.js` and the art in `src/game/ui/SeedArt.js`. It uses a drawn placeholder icon until you add one to `art/Icons/`.
 
+- **Bubble Bird Pop:** a bubble shooter. Fruit orbs hang from a branch in a staggered (honeycomb) grid. Heather sits on her perch at the bottom. Move the pointer, or drag a finger, to aim along a dotted line that shows the shot's bounces off the side walls and where it will land. Release or click to shoot. The fruit snaps into the grid, and 3 or more touching fruits of the same kind pop (10 points each). Any fruit left hanging with no connection to the branch falls off for double points (20 each).
+  - **The fruits** are all bird-safe and drawn in code. Each has its own shape as well as its color, so they can be told apart without color: blueberry (round, with a crown), strawberry (heart with seeds and leaves), banana slice (cream disc, seed star), kiwi slice (green ring of black seeds), mango cube (scored golden square) and dragonfruit (magenta with green scales and a speckled middle).
+  - **Next fruit:** shown beside Heather. Press **Space** or tap it to swap it with the loaded fruit. Heather only loads fruits that are still on the branch.
+  - **The branch drops:** after 6 shots in a row without a pop, the whole cluster moves down one row, with the small angry Heather. The HUD counts down to the next drop.
+  - **Win** by clearing every fruit. **Lose** by running out of shots (35) or letting a fruit cross the dashed danger perch. Losing brings the hateful Heather jumpscare, then **Try again**.
+  - **Levels:** 1 (5 rows, 4 fruits), 2 (6 rows, 5 fruits) and 3 (6 rows, all 6 fruits). With simulated players, a good player clears Level 1 every time, Level 2 about 70% of the time and Level 3 about 40%.
+  - **Sound:** chirps, pops and wall-bounce ticks, with a 🔊/🔇 toggle. The rules are in `src/game/logic/BubbleBirdPop.js` and the art in `src/game/ui/FruitArt.js`. It uses a drawn icon until you add one to `art/Icons/`.
+
+- **Birditaire:** Klondike solitaire on a pine-shaving table with a perch-wood frame, laid out for a phone screen like the other games. There are 7 tableau columns (1 to 7 cards, top card face up), a stock and waste, and 4 foundations that build up from Ace to King by suit.
+  - **The suits:** Cardinals (crimson) and Orioles (amber) are warm. Ravens (charcoal) and Blue Jays (navy) are cool. Tableau columns build down in alternating warm and cool, and only a King, or a run led by one, can go into an empty column. Each suit has its own bird silhouette, so suits of the same color family can still be told apart: a crested cardinal with a black mask, a plump hooded oriole, a heavy-beaked raven and a crested, white-bellied blue jay. Every card has crisp corner indices. Number cards show that many birds, Aces have one big bird in a ring, and the Jack, Queen and King are framed bird portraits wearing a feathered cap, a tiara or a crown. All of it is drawn in code at 2× resolution in `src/game/ui/CardArt.js`.
+  - **Moving cards:** drag a card or a face-up run onto a column or foundation, and it slides back if the move isn't allowed. Or tap (or double-tap) a card to send it to the best spot: its foundation if it can go there, otherwise a column. Tap the stock to draw, and tap the empty stock (↻) to turn the waste back over. The top card of a foundation can be dragged back down onto a column.
+  - **Toolbar:** **↶ Undo** (any number of moves), **💡 Hint** (rings the card to move in yellow and its destination in green, preferring moves that uncover a face-down card), **Draw 1 / Draw 3** (switching mid-game deals again, after asking) and **New Deal**.
+  - **Auto-Complete:** as soon as every tableau card is face up, the rest of the cards play themselves up to the foundations, drawing through the stock if needed. Then the cards bounce off the table in a celebration, with the screech, a synthesized bird trill and "You Win!".
+  - **Moves, time and score** are shown at the top. Scoring: +5 for waste to column, +10 for anything to a foundation, +5 for turning a card face up, −15 for taking a card back off a foundation, and −100 for turning the waste over in Draw-1. The score never drops below 0.
+  - **Dead ends:** if no useful move is left anywhere, not even among the cards still in the stock, "No moves left" appears with **↶ Undo** or **Give up**. Giving up brings the hateful Heather jumpscare, and **Try again** deals a new game.
+  - **Sound:** soft synthesized card slides, with a 🔊/🔇 toggle. The rules are in `src/game/logic/Birditaire.js`.
+
+- **Retreat:** a side-scrolling runner. Heather runs right through a cozy house (wallpaper, a window, sofa and plants scroll past at different speeds) while a giant hand chases her from the left. **Jump** with Space, ↑, W, the Jump button or a tap on the room. Hold it longer to jump higher; there's a little coyote time and a jump pressed just before landing still counts. **Duck** with ↓, S or the Duck button, which makes her hitbox smaller.
+  - **Obstacles:** on the floor to jump over are water dishes, rolling toy balls, book stacks and cords. Hanging down to duck under are pendant lamps, coffee-table edges and curtains. They're spaced so there's always time to react, and the house speeds up the further she gets.
+  - **The hand:** clipping anything costs one of her 3 feathers, and the hand lunges closer, with the small angry Heather and a shake. Running clean lets her pull ahead again. When the hand is close the screen edge glows red and she chirps in alarm. Losing all 3 feathers means the hand catches her: "Caught!", then the hateful Heather jumpscare and **Try again**.
+  - **Modes** (picked on the start screen or the card): **Story Run**, which ends at the bookshelf sanctuary at 1,500 m with a progress bar (reaching it gives the screech, a bird trill and "Safe in the Sanctuary!"), and **Endless**, which keeps your best distance. Quick games use the Story Run.
+  - **Sound:** footsteps, wing flaps and warning chirps, with a 🔊/🔇 toggle. With simulated players, an accurate one always finishes the Story Run, and one whose timing wobbles by ±0.08 s finishes about 80% of the time. The rules and feel settings (`TUNING`) are in `src/game/logic/Retreat.js` and the art in `src/game/ui/RetreatArt.js`.
+
+- **Flocking:** a visual-tracking shell game on a Sudoku-style grid with coordinates (A B C… across, 1 2 3… down). Every cell has a bush. Each round has three phases:
+  - **Reveal:** birds fly in and hop into their bushes.
+  - **Shuffle:** pairs of bushes swap places along curved paths. From round 4, several pairs swap at once.
+  - **Guess:** tap the bushes the birds are in.
+
+  A right pick pops the bird out in a burst of colored feathers with a chirp. An empty pick shakes the bush, shows an empty nest, costs one of 3 hearts and gets the small angry Heather. Losing all 3 hearts brings the hateful Heather jumpscare, then **Try again**.
+  - **Rounds:** 3×3 for rounds 1–3, 4×4 for 4–6, then 5×5. The bird count grows from 1 to 4, and the swaps get more numerous and faster. Clearing round 10 wins ("The Whole Flock Found!").
+  - **Streak** counts perfect rounds in a row, and the best one shows on the home card. The bushes keep a fixed logical id while they move, so where each bird ends up is always exact. The rules are in `src/game/logic/Flocking.js`.
+
+- **Color Flock:** timed floor-drop survival. Heather stands on an 8×8 floor of colored tiles floating over drifting clouds. There are six colors, and each has its own pattern, so they can be told apart without color: red dots, blue stripes, yellow checks, green waves, purple stars and orange diamonds. Move with the arrow keys or WASD, or tap a tile to hop there.
+  - **Each wave:** a target color and a big countdown appear at the top. When it hits 0.0 s, every tile that isn't that color shakes and falls into the clouds. If Heather is standing on one, she flutters in surprise and falls, then comes the hateful Heather jumpscare and **Try again**. The safe tiles stay, the fallen ones pop back with fresh colors, and the next wave starts.
+  - **Getting harder:** waves 1–3 have 10 seconds and plenty of safe tiles. Waves 4–6 have fewer safe tiles, plus wind gusts that nudge her. From wave 7 the timer shrinks by a second each wave, down to 5 seconds, and the safe tiles come in small, scattered clusters. Surviving wave 12 wins ("Still Standing!"). The best wave shows on the home card.
+  - **Sound:** a tick-tock countdown, a chime for each new color, a whoosh as the floor drops and a happy chirp when she survives, with a 🔊/🔇 toggle. The rules are in `src/game/logic/ColorFlock.js`. A simulated player that walks to the nearest safe tile survives all 12 waves.
+
 Every screen has a **‹ Home** button. If you'd lose progress, it asks first.
 
 **Home screen:** each game is a card showing its icon (from `art/Icons/`, resized to 256×256 with transparent rounded corners in `public/assets/images/icons/`). The cards are a darker shade of whatever the background is showing, so they follow it as it rotates, with a black outline. Tap the top part to play. The strip underneath holds that game's settings:
 - **Nest Building:** the four birds. Tap one to start that bird directly. Each card's strip also ends with a ⚡ quick button for that game.
 - **Birddoku / Preening:** board size, 7×7 to 12×12.
 - **Cage Round Up:** the four birds. Tap one to start that level directly.
-- **Seed Rush:** the level, 1–3.
+- **Seed Rush / Bubble Bird Pop:** the level, 1–3.
+- **Birditaire:** Draw-1 or Draw-3.
+
+The menu scrolls (drag it, or use the mouse wheel) when the cards don't all fit, with a thin scrollbar on the right. A drag never counts as tapping a card.
 
 **⚙ Settings** (on the title screen and below the menu's cards) opens a panel with:
 - **Sound effects** on/off: the screech, hiss and scream.
@@ -52,13 +92,13 @@ Every screen has a **‹ Home** button. If you'd lose progress, it asks first.
 All settings are remembered on the device.
 
 **⚡ Quick game:**
-- **From the title screen or the game menu:** jumps straight into a random level of any of the five games. When a level ends, win or lose, **Next level** shuffles to another game, never the same one twice in a row. Birddoku and Preening use the sizes chosen on the home screen.
+- **From the title screen or the game menu:** jumps straight into a random level of any of the games. When a level ends, win or lose, **Next level** shuffles to another game, never the same one twice in a row. Birddoku and Preening use the sizes chosen on the home screen.
 - **From Nest's bird picker:** the same idea, but Nest only, with a random bird difficulty each level.
-- **⚡ on each game card:** shuffles just that game: a random bird each level for Nest Building, a random board size (7×7–12×12) each level for Birddoku and Preening, or a random bird each level for Cage Round Up.
+- **⚡ on each game card:** shuffles just that game: a random bird each level for Nest Building, a random board size (7×7–12×12) each level for Birddoku and Preening, or a random bird each level for Cage Round Up. Birditaire starts a fresh deal.
 
-**Right and wrong moves (all five games):** a right move plays the screech sound. A wrong move dims the screen, pops up an over-exposed, red-tinted angry Heather, plays the hiss sound and shakes the screen. A right move is a correctly placed bird (Preening and Birddoku) or a matched combo (Nest). A wrong move is a bird in the wrong square, or a combo dropped on the board where it doesn't match. The shared code is in `src/game/ui/Feedback.js`.
+**Right and wrong moves (every game):** a right move plays the screech sound. A wrong move dims the screen, pops up an over-exposed, red-tinted angry Heather, plays the hiss sound and shakes the screen. A right move is a correctly placed bird (Preening and Birddoku) or a matched combo (Nest). A wrong move is a bird in the wrong square, or a combo dropped on the board where it doesn't match. The shared code is in `src/game/ui/Feedback.js`.
 
-**Losing a game (all five):** the whole screen fades to about 50% black and "you've angered her..." appears in a scary font (Creepster, in `public/assets/fonts/`), black with a 2px white outline. Then hateful Heather jumps in with the scream. The whole video is shown, as large as fits the screen, with everything around it black. Tapping elsewhere doesn't dismiss it. Two seconds after she pops up, **Try again** (same level, size or bird) and **Return to home** appear, so you don't have to sit through the whole scream. Those buttons are the only way out, and pressing one stops the scream and the video immediately. In Preening, Birddoku and Cage Round Up you lose by running out of hearts; in Seed Rush, by running out of moves; in Nest Building, the wind takes the nest. The sound is `public/assets/sounds/scream.mp3`; if that file is missing, the hiss plays instead at full volume. The code is in `src/game/ui/Jumpscare.js`.
+**Losing a game (every game):** the whole screen fades to about 50% black and "you've angered her..." appears in a scary font (Creepster, in `public/assets/fonts/`), black with a 2px white outline. Then hateful Heather jumps in with the scream. The whole video is shown, as large as fits the screen, with everything around it black. Tapping elsewhere doesn't dismiss it. Two seconds after she pops up, **Try again** (same level, size or bird) and **Return to home** appear, so you don't have to sit through the whole scream. Those buttons are the only way out, and pressing one stops the scream and the video immediately. In Preening, Birddoku and Cage Round Up you lose by running out of hearts; in Seed Rush, by running out of moves; in Bubble Bird Pop, by running out of shots or crossing the danger perch; in Retreat, by losing all 3 feathers; in Flocking, by losing all 3 hearts; in Color Flock, by standing on the wrong color when the floor drops; in Nest Building, the wind takes the nest. The sound is `public/assets/sounds/scream.mp3`; if that file is missing, the hiss plays instead at full volume. The code is in `src/game/ui/Jumpscare.js`.
 
 ## Files
 
@@ -77,9 +117,9 @@ public/assets/              what the game actually loads
   sounds/                   hiss.mp3 (wrong), screach.mp3 (right), scream.mp3 (losing)
   video/                    hateful-heather.mp4 (losing), made from the gif
   fonts/                    Creepster (scary font) and Pacifico (script font) + their licenses
-src/game/scenes/            one file per screen: Home, NestBuilding(Menu), Birddoku, Preening, CageRoundUp
+src/game/scenes/            one file per screen: Home, NestBuilding(Menu), Birddoku, Preening, CageRoundUp, SeedRush, BubbleBirdPop, Birditaire
 src/game/logic/             the rules, with no drawing code, so they can be tested
-tests/                      nest-building-*, birddoku-preening, cage-round-up, seed-rush
+tests/                      nest-building-*, birddoku-preening, cage-round-up, seed-rush, bubble-bird-pop, birditaire
 ```
 
 **Easter egg (desktop):** on the title screen, hold the **space bar for 5 seconds**. Hateful Heather appears full screen with a red filter over her, looping, with the scream (if sound effects are on), and the screen shakes harder the longer she's there. She vanishes the moment you let go. Switching windows or leaving the title screen also ends it.

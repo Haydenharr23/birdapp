@@ -1,5 +1,5 @@
 // The start-up title screen: "Falling Feathers", Heather, and three buttons —
-// Play (the game menu), Quick shuffle (all four games) and Settings.
+// Play (the game menu), Quick shuffle (all games) and Settings.
 // Easter egg: hold Space here for 5 seconds.
 // Every so often, Heather flashes into a red-filtered angry Heather for a moment.
 
@@ -77,7 +77,7 @@ export default class TitleScene extends Phaser.Scene {
     // Buttons
     addButton(this, cx, 560, "▶  Play", () => this.scene.start("HomeScene"), { primary: true, fontSize: 26 });
     addButton(this, cx, 640, "⚡ Quick shuffle", () => startQuickGame(this, "all"), { fontSize: 19 });
-    this.add.text(cx, 680, "All four games, back to back", {
+    this.add.text(cx, 680, "All games, back to back", {
       fontFamily: FONT, fontSize: "13px", color: COLORS.inkSoft,
     }).setOrigin(0.5);
     addButton(this, cx, 736, "⚙ Settings", () => openSettingsPanel(this), { fontSize: 17 });

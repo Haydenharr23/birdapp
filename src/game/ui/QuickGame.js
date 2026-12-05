@@ -1,18 +1,30 @@
 // Quick game: jump straight into a random level, then keep shuffling.
-//   pool "all"      — any of the five games (never the same game twice in a
+//   pool "all"      — any of the games (never the same game twice in a
 //                     row); Birddoku / Preening use the sizes chosen on the home screen
 //   pool "nest"     — Nest Building only, a random bird each level
 //   pool "birddoku" — Birddoku only, a random board size (7×7 … 12×12) each level
 //   pool "preening" — Preening only, a random board size each level
 //   pool "roundup"  — Cage Round Up only, a random bird level each level
 //   pool "seedrush" — Seed Rush only, a random level (1–3) each level
+//   pool "bubble"   — Bubble Bird Pop only, a random level (1–3) each level
+//   pool "retreat"  — Retreat's Story Run, again and again
+//   pool "flocking" — Flocking, from round 1
+//   pool "colorflock" — Color Flock, from wave 1
+//   pool "birditaire" — Birditaire only
 
 import { DIFFICULTIES } from "../config.js";
 import { PUZZLE_SIZES, getSettings } from "./Settings.js";
 import { LEVELS as ROUNDUP_LEVELS } from "../logic/CageRoundUp.js";
 import { LEVELS as SEED_RUSH_LEVELS } from "../logic/SeedRush.js";
+import { LEVELS as BUBBLE_LEVELS } from "../logic/BubbleBirdPop.js";
 
-const GAMES = ["nest", "birddoku", "preening", "roundup", "seedrush"];
+export const GAMES = ["nest", "birddoku", "preening", "roundup", "seedrush", "bubble", "retreat", "flocking", "colorflock", "birditaire"];
+
+// Games with numbered levels: the scene, its settings key, and its levels
+const LEVEL_GAMES = {
+  seedrush: { scene: "SeedRushScene", setting: "seedRushLevel", levels: SEED_RUSH_LEVELS.map((l) => l.level) },
+  bubble: { scene: "BubbleBirdPopScene", setting: "bubbleLevel", levels: BUBBLE_LEVELS.map((l) => l.level) },
+};
 const SCENES = { birddoku: "BirddokuScene", preening: "PreeningScene" };
 
 function pickDifferent(list, last) {
@@ -32,13 +44,29 @@ export function startQuickGame(scene, pool = "all") {
     return;
   }
 
-  if (game === "seedrush") {
-    let level = getSettings().seedRushLevel;
+  if (game === "colorflock") {
+    scene.scene.start("ColorFlockScene", { quick: pool });
+    return;
+  }
+
+  if (game === "flocking") {
+    scene.scene.start("FlockingScene", { quick: pool });
+    return;
+  }
+
+  if (game === "retreat") {
+    scene.scene.start("RetreatScene", { mode: "story", quick: pool });
+    return;
+  }
+
+  const lg = LEVEL_GAMES[game];
+  if (lg) {
+    let level = getSettings()[lg.setting];
     if (pool !== "all") {
-      level = pickDifferent(SEED_RUSH_LEVELS.map((l) => l.level), registry.get("quickLastSeedRush"));
-      registry.set("quickLastSeedRush", level);
+      level = pickDifferent(lg.levels, registry.get(`quickLastLevel-${game}`));
+      registry.set(`quickLastLevel-${game}`, level);
     }
-    scene.scene.start("SeedRushScene", { level, quick: pool });
+    scene.scene.start(lg.scene, { level, quick: pool });
     return;
   }
 
@@ -49,6 +77,11 @@ export function startQuickGame(scene, pool = "all") {
       registry.set("quickLastRoundup", level);
     }
     scene.scene.start("CageRoundUpScene", { level, quick: pool });
+    return;
+  }
+
+  if (game === "birditaire") {
+    scene.scene.start("BirditaireScene", { quick: pool });
     return;
   }
 

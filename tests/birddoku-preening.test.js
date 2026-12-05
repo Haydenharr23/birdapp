@@ -329,12 +329,12 @@ test("quick game: each game's ⚡ shuffles only that game", async () => {
 });
 
 test("quick game: the master button never repeats a game twice in a row", async () => {
-  const { startQuickGame } = await import("../src/game/ui/QuickGame.js");
+  const { startQuickGame, GAMES } = await import("../src/game/ui/QuickGame.js");
   const s = fakeScene();
-  for (let k = 0; k < 30; k++) startQuickGame(s, "all");
+  for (let k = 0; k < 60; k++) startQuickGame(s, "all");
   const keys = s.started.map((x) => x.key);
   for (let k = 1; k < keys.length; k++) assert.notEqual(keys[k], keys[k - 1]);
-  assert.equal(new Set(keys).size, 5); // all five games show up
+  assert.equal(new Set(keys).size, GAMES.length); // every game shows up
 });
 
 test("settings: sound effects and music default to on", async () => {

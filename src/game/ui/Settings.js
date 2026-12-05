@@ -9,6 +9,12 @@ const DEFAULTS = {
   preeningSize: 7,
   roundupLevel: "parakeet", // Cage Round Up bird level
   seedRushLevel: 1, // Seed Rush level (1–3)
+  bubbleLevel: 1, // Bubble Bird Pop level (1–3)
+  retreatMode: "story", // Retreat: "story" or "endless"
+  retreatBest: 0, // Retreat: best Endless distance (m)
+  flockingBest: 0, // Flocking: best streak of perfect rounds
+  colorFlockBest: 0, // Color Flock: best wave survived
+  birditaireDraw: 1, // Klondike draw mode (1 or 3)
   backdrop: "rotate", // "rotate", or the index of one fixed backdrop colour
   sfx: true, // sound effects (screech, hiss, scream)
   music: true, // background music

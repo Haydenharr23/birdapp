@@ -1,0 +1,195 @@
+// Color Flock — timed floor-drop survival. Pure logic, no Phaser.
+//
+// An 8×8 floor of coloured tiles floats over the clouds. Each wave announces a
+// target colour and starts a countdown; get Heather onto a tile of that colour.
+// At 0.0 s every other tile falls away — if she's on one, she falls too. The
+// safe tiles stay, the fallen ones pop back with fresh colours, and the next
+// wave begins: fewer safe tiles, wind gusts, then a shorter timer.
+//
+// Positions are in tile units: Heather's (x, y) is a point on the floor,
+// 0…GRID; the tile under her is (floor(x), floor(y)).
+
+export const GRID = 8;
+export const COLORS = [
+  { key: "red", name: "Red", hex: 0xe5484d, pattern: "dots" },
+  { key: "blue", name: "Blue", hex: 0x3a7bd5, pattern: "stripes" },
+  { key: "yellow", name: "Yellow", hex: 0xf5c518, pattern: "checks" },
+  { key: "green", name: "Green", hex: 0x3fae4a, pattern: "waves" },
+  { key: "purple", name: "Purple", hex: 0x8e5bd0, pattern: "stars" },
+  { key: "orange", name: "Orange", hex: 0xf08a24, pattern: "diamonds" },
+];
+export const WAVES_TO_WIN = 12;
+export const DROP_TIME = 1.5; // s the floor takes to fall away
+export const RESET_TIME = 0.7; // s for the fallen tiles to pop back
+export const SPEED = 4.2; // tiles per second
+
+/** What a wave looks like. */
+export function waveConfig(wave) {
+  const time = wave <= 6 ? 10 : Math.max(5, 10 - (wave - 6));
+  let clusters, clusterSize;
+  if (wave <= 3) { clusters = 3; clusterSize = [4, 6]; } // generous
+  else if (wave <= 6) { clusters = 2; clusterSize = [3, 5]; } // fewer safe tiles
+  else { clusters = wave >= 10 ? 2 : 3; clusterSize = [1, 3]; } // small, scattered
+  const wind = wave >= 4 ? Math.min(1.6, 0.9 + (wave - 4) * 0.1) : 0; // tiles/s of push
+  return { wave, time, clusters, clusterSize, wind };
+}
+
+export function createGame({ random = Math.random } = {}) {
+  const st = {
+    random,
+    wave: 0,
+    tiles: Array.from({ length: GRID }, () => Array.from({ length: GRID }, () => ({ color: 0, present: true }))),
+    target: -1,
+    timeLeft: 0,
+    phase: "announce", // announce → drop → reset → announce …
+    phaseTime: 0,
+    x: GRID / 2,
+    y: GRID / 2,
+    moveTarget: null, // tap-to-move destination
+    gust: null, // { dx, dy, left }
+    gustCooldown: 3,
+    status: "playing", // playing | won | lost
+  };
+  for (const row of st.tiles) for (const t of row) t.color = Math.floor(random() * COLORS.length);
+  nextWave(st);
+  return st;
+}
+
+const inside = (r, c) => r >= 0 && c >= 0 && r < GRID && c < GRID;
+
+/** Start the next wave: new target, fresh colours for fallen tiles, safe clusters. */
+export function nextWave(st) {
+  const r = st.random;
+  st.wave += 1;
+  const cfg = waveConfig(st.wave);
+  st.cfg = cfg;
+  const old = st.target;
+  do st.target = Math.floor(r() * COLORS.length); while (st.target === old);
+  // Every tile comes back; any that showed the new target colour by chance get
+  // another colour, so the only safe tiles are the planned clusters.
+  for (const row of st.tiles) for (const t of row) {
+    if (!t.present) t.color = Math.floor(r() * COLORS.length);
+    t.present = true;
+    while (t.color === st.target) t.color = Math.floor(r() * COLORS.length);
+  }
+  // Grow the safe clusters
+  for (let k = 0; k < cfg.clusters; k++) {
+    const want = cfg.clusterSize[0] + Math.floor(r() * (cfg.clusterSize[1] - cfg.clusterSize[0] + 1));
+    let cr = Math.floor(r() * GRID);
+    let cc = Math.floor(r() * GRID);
+    const cluster = [[cr, cc]];
+    st.tiles[cr][cc].color = st.target;
+    let guard = 0;
+    while (cluster.length < want && guard++ < 100) {
+      [cr, cc] = cluster[Math.floor(r() * cluster.length)];
+      const [dr, dc] = [[1, 0], [-1, 0], [0, 1], [0, -1]][Math.floor(r() * 4)];
+      const nr = cr + dr, nc = cc + dc;
+      if (!inside(nr, nc) || st.tiles[nr][nc].color === st.target) continue;
+      st.tiles[nr][nc].color = st.target;
+      cluster.push([nr, nc]);
+    }
+  }
+  st.timeLeft = cfg.time;
+  st.phase = "announce";
+  st.phaseTime = 0;
+  st.gust = null;
+  st.gustCooldown = 2 + r() * 2;
+  return cfg;
+}
+
+export function safeCount(st) {
+  let n = 0;
+  for (const row of st.tiles) for (const t of row) if (t.color === st.target) n++;
+  return n;
+}
+
+/** The tile Heather is standing on. */
+export function tileUnder(st) {
+  const c = Math.min(GRID - 1, Math.max(0, Math.floor(st.x)));
+  const r = Math.min(GRID - 1, Math.max(0, Math.floor(st.y)));
+  return { r, c };
+}
+
+/** Tap-to-move: head for the centre of a tile. */
+export function setMoveTarget(st, r, c) {
+  if (!inside(r, c)) return;
+  st.moveTarget = { x: c + 0.5, y: r + 0.5 };
+}
+
+/**
+ * Advance by dt seconds. `dir` = { x, y } from the keys (-1…1 each; 0,0 = none).
+ * Returns events: { tick: whole seconds left when it changed, drop, fell, reset, gust, won }.
+ */
+export function step(st, dt, dir = { x: 0, y: 0 }) {
+  const ev = { tick: null, drop: false, fell: false, reset: false, gust: null, won: false, moving: false };
+  if (st.status !== "playing") return ev;
+  dt = Math.min(dt, 0.05);
+  st.phaseTime += dt;
+
+  if (st.phase === "announce") {
+    // Movement: keys win over a tap target
+    let vx = 0, vy = 0;
+    if (dir.x || dir.y) {
+      st.moveTarget = null;
+      const len = Math.hypot(dir.x, dir.y);
+      vx = (dir.x / len) * SPEED;
+      vy = (dir.y / len) * SPEED;
+    } else if (st.moveTarget) {
+      const dx = st.moveTarget.x - st.x, dy = st.moveTarget.y - st.y;
+      const d = Math.hypot(dx, dy);
+      if (d < 0.05) st.moveTarget = null;
+      else {
+        const sp = Math.min(SPEED, d / dt);
+        vx = (dx / d) * sp;
+        vy = (dy / d) * sp;
+      }
+    }
+    ev.moving = vx !== 0 || vy !== 0;
+    // Wind gusts (wave 4+)
+    if (st.cfg.wind) {
+      if (st.gust) {
+        vx += st.gust.dx * st.cfg.wind;
+        vy += st.gust.dy * st.cfg.wind;
+        st.gust.left -= dt;
+        if (st.gust.left <= 0) st.gust = null;
+      } else if ((st.gustCooldown -= dt) <= 0) {
+        const a = st.random() * Math.PI * 2;
+        st.gust = { dx: Math.cos(a), dy: Math.sin(a), left: 1.1 };
+        st.gustCooldown = 2.5 + st.random() * 2.5;
+        ev.gust = st.gust;
+      }
+    }
+    st.x = Math.min(GRID - 0.05, Math.max(0.05, st.x + vx * dt));
+    st.y = Math.min(GRID - 0.05, Math.max(0.05, st.y + vy * dt));
+
+    const before = Math.ceil(st.timeLeft);
+    st.timeLeft = Math.max(0, st.timeLeft - dt);
+    if (Math.ceil(st.timeLeft) !== before) ev.tick = Math.ceil(st.timeLeft);
+    if (st.timeLeft <= 0) {
+      // Drop every tile that isn't the target colour
+      for (const row of st.tiles) for (const t of row) if (t.color !== st.target) t.present = false;
+      st.phase = "drop";
+      st.phaseTime = 0;
+      st.moveTarget = null;
+      st.gust = null;
+      ev.drop = true;
+      const { r, c } = tileUnder(st);
+      if (!st.tiles[r][c].present) {
+        st.status = "lost";
+        ev.fell = true;
+      }
+    }
+  } else if (st.phase === "drop" && st.phaseTime >= DROP_TIME) {
+    if (st.wave >= WAVES_TO_WIN) {
+      st.status = "won";
+      ev.won = true;
+      return ev;
+    }
+    st.phase = "reset";
+    st.phaseTime = 0;
+  } else if (st.phase === "reset" && st.phaseTime >= RESET_TIME) {
+    nextWave(st);
+    ev.reset = true;
+  }
+  return ev;
+}

@@ -5,6 +5,12 @@
 //   Preening — board size 7×7 … 12×12
 //   Cage Round Up — the four bird levels (tap one to start it directly)
 //   Seed Rush — level 1 … 3
+//   Bubble Bird Pop — level 1 … 3
+//   Retreat — Story Run or Endless
+//   Flocking — (no settings; shows the best streak)
+//   Color Flock — (no settings; shows the best wave)
+//   Birditaire — Draw-1 or Draw-3 Klondike
+// The list scrolls (drag, or mouse wheel) once there are more cards than fit.
 // Every strip ends with a ⚡ button: a Quick game that shuffles just that game.
 // Below the cards: Quick game, and ⚙ Settings (sound effects, music, background colour).
 // The cards are a darker shade of whatever the background is showing (so they
@@ -16,6 +22,8 @@ import { FONT, addButton, addHomeButton } from "../ui/Common.js";
 import { PUZZLE_SIZES, getSettings, setSetting } from "../ui/Settings.js";
 import { LEVELS as ROUNDUP_LEVELS } from "../logic/CageRoundUp.js";
 import { LEVELS as SEED_RUSH_LEVELS } from "../logic/SeedRush.js";
+import { LEVELS as BUBBLE_LEVELS } from "../logic/BubbleBirdPop.js";
+import { WAVES_TO_WIN as WAVES_TO_WIN_CF } from "../logic/ColorFlock.js";
 import { startQuickGame } from "../ui/QuickGame.js";
 import { openSettingsPanel } from "../ui/SettingsPanel.js";
 import {
@@ -52,6 +60,26 @@ const GAMES = [
     id: "seedrush", icon: "icon-seed-rush", scene: "SeedRushScene", title: "Seed Rush", blurb: "Swap treats to line up 3 or more.\nCascades, shredders and bombs!",
     chips: { label: "Level", key: "seedRushLevel", values: SEED_RUSH_LEVELS.map((l) => l.level), text: (n) => String(n) },
   },
+  {
+    id: "bubble", icon: "icon-bubble-bird-pop", scene: "BubbleBirdPopScene", title: "Bubble Bird Pop", blurb: "Aim, bounce and pop 3 or more\nmatching fruits off the branch.",
+    chips: { label: "Level", key: "bubbleLevel", values: BUBBLE_LEVELS.map((l) => l.level), text: (n) => String(n) },
+  },
+  {
+    id: "retreat", icon: "icon-retreat", scene: "RetreatScene", title: "Retreat", blurb: "Run from the giant hand!\nJump, duck, reach the bookshelf.",
+    chips: { label: "Mode", key: "retreatMode", values: ["story", "endless"], text: (m) => (m === "story" ? "Story" : "Endless"), wide: true },
+  },
+  {
+    id: "flocking", icon: "icon-flocking", scene: "FlockingScene", title: "Flocking", blurb: "Watch the birds hide, follow\nthe bushes, find the flock.",
+    info: () => `3×3 → 5×5 · 10 rounds · Best streak ${getSettings().flockingBest}`,
+  },
+  {
+    id: "colorflock", icon: "icon-color-flock", scene: "ColorFlockScene", title: "Color Flock", blurb: "Hop onto the called colour\nbefore the floor drops away!",
+    info: () => `${WAVES_TO_WIN_CF} waves to survive · Best wave ${getSettings().colorFlockBest}`,
+  },
+  {
+    id: "birditaire", icon: "icon-birditaire", scene: "BirditaireScene", title: "Birditaire", blurb: "Classic Klondike, with a flock\nof custom bird-suit cards.",
+    chips: { label: "Draw", key: "birditaireDraw", values: [1, 3], text: (n) => `Draw ${n}` },
+  },
 ];
 
 export default class HomeScene extends Phaser.Scene {
@@ -62,7 +90,7 @@ export default class HomeScene extends Phaser.Scene {
   create() {
     const cx = GAME_WIDTH / 2;
     addPastelBackdrop(this);
-    addHomeButton(this, () => this.scene.start("TitleScene"), "‹ Title");
+    addHomeButton(this, () => this.scene.start("TitleScene"), "‹ Title").setScrollFactor(0);
     this.repaints = []; // card / chip painters that depend on the background colour
     this.lastBackdrop = null;
     this.add.text(cx, 36, "Falling Feathers", {
@@ -77,11 +105,66 @@ export default class HomeScene extends Phaser.Scene {
 
     const below = top + GAMES.length * (CARD_H + CARD_GAP) + 18;
     addButton(this, cx, below, "⚡ Quick game", () => startQuickGame(this, "all"), { primary: true, fontSize: 20 });
-    this.add.text(cx, below + 34, "Random levels from all five games, back to back", {
+    this.add.text(cx, below + 34, "Random levels from every game, back to back", {
       fontFamily: FONT, fontSize: "13px", color: COLORS.inkSoft,
     }).setOrigin(0.5);
 
     this.addSettingsButton(below + 62);
+    this.setupScrolling(below + 62 + 40);
+  }
+
+  // ---------- scrolling ----------
+
+  /** Drag (or mouse-wheel) the menu up and down when it's taller than the screen. */
+  setupScrolling(contentBottom) {
+    const cam = this.cameras.main;
+    const maxScroll = Math.max(0, contentBottom + 16 - GAME_HEIGHT);
+    cam.setScroll(0, Phaser.Math.Clamp(this.registry.get("homeScroll") ?? 0, 0, maxScroll));
+    if (!maxScroll) return;
+    const settingsOpen = () => !!this.__settingsBox?.scene;
+    const scrollTo = (y) => {
+      cam.scrollY = Phaser.Math.Clamp(y, 0, maxScroll);
+      this.registry.set("homeScroll", cam.scrollY);
+    };
+    let drag = null;
+    let velocity = 0;
+    this.input.on("pointerdown", (p) => {
+      if (settingsOpen()) return;
+      drag = { startY: p.y, scroll: cam.scrollY, lastY: p.y, lastT: performance.now(), moving: false };
+      velocity = 0;
+    });
+    this.input.on("pointermove", (p) => {
+      if (!drag || !p.isDown || settingsOpen()) return;
+      if (!drag.moving && Math.abs(p.y - drag.startY) < 8) return;
+      drag.moving = true;
+      const now = performance.now();
+      velocity = (drag.lastY - p.y) / Math.max(1, now - drag.lastT);
+      drag.lastY = p.y;
+      drag.lastT = now;
+      scrollTo(drag.scroll + (drag.startY - p.y));
+    });
+    const release = () => { drag = null; };
+    this.input.on("pointerup", release);
+    this.input.on("pointerupoutside", release);
+    this.input.on("wheel", (_p, _over, _dx, dy) => { if (!settingsOpen()) { velocity = 0; scrollTo(cam.scrollY + dy); } });
+    // A flick keeps gliding for a moment
+    this.events.on("update", (_t, dt) => {
+      if (drag || Math.abs(velocity) < 0.02) return;
+      scrollTo(cam.scrollY + velocity * dt);
+      velocity *= Math.pow(0.94, dt / 16);
+    });
+
+    // Scrollbar on the right edge
+    const trackH = GAME_HEIGHT - 120;
+    const thumbH = Math.max(40, trackH * (GAME_HEIGHT / (GAME_HEIGHT + maxScroll)));
+    const bar = this.add.graphics().setScrollFactor(0).setDepth(20);
+    this.events.on("update", () => {
+      bar.clear();
+      if (settingsOpen()) return;
+      const y = 100 + (trackH - thumbH) * (cam.scrollY / maxScroll);
+      bar.fillStyle(0x000000, 0.28);
+      bar.fillRoundedRect(GAME_WIDTH - 9, y, 5, thumbH, 3);
+    });
   }
 
   // ---------- game cards ----------
@@ -122,7 +205,11 @@ export default class HomeScene extends Phaser.Scene {
 
     const stripY = top + HEADER_H + STRIP_H / 2;
     if (game.chips) this.addChoiceChips(game.chips, stripY);
-    else this.addBirdChips(game, stripY);
+    else if (game.info) {
+      this.add.text(LEFT + 12, stripY, game.info(), {
+        fontFamily: FONT, fontSize: "13px", fontStyle: "bold", color: ON_CARD_SOFT,
+      }).setOrigin(0, 0.5);
+    } else this.addBirdChips(game, stripY);
     this.addQuickChip(game.id, stripY);
   }
 
@@ -141,6 +228,64 @@ export default class HomeScene extends Phaser.Scene {
       g.fillRoundedRect(x - ICON / 2 + 4, y - ICON / 2 + 4, ICON - 8, ICON - 8, 7);
       [0, 4, 1, 2].forEach((kind, k) => {
         this.add.image(x - 12 + (k % 2) * 24, y - 12 + Math.floor(k / 2) * 24, `seed-${kind}`).setDisplaySize(22, 22);
+      });
+      return;
+    }
+    if (key === "icon-color-flock") {
+      // A 3×3 patch of coloured tiles over the sky, Heather on the safe one
+      const g = this.add.graphics();
+      g.fillStyle(0x9fd3f5, 1);
+      g.fillRoundedRect(x - ICON / 2, y - ICON / 2, ICON, ICON, 12);
+      [0, 1, 2, 3, 0, 4, 5, 2, 1].forEach((col, k) => {
+        if (k === 6) return; // a gap where a tile fell
+        this.add.image(x - 16 + (k % 3) * 16, y - 14 + Math.floor(k / 3) * 14, `cf-tile-${col}`).setDisplaySize(15, 15);
+      });
+      this.add.image(x, y - 2, "heather").setOrigin(0.5, 0.9).setDisplaySize(22, 22);
+      return;
+    }
+    if (key === "icon-flocking") {
+      // A little grid of bushes with Heather peeking out of one
+      const g = this.add.graphics();
+      g.fillStyle(0xdcefc4, 1);
+      g.fillRoundedRect(x - ICON / 2, y - ICON / 2, ICON, ICON, 12);
+      for (let k = 0; k < 4; k++) {
+        this.add.image(x - 12 + (k % 2) * 24, y - 10 + Math.floor(k / 2) * 24, "fl-bush").setDisplaySize(24, 24);
+      }
+      this.add.image(x + 12, y - 20, "heather").setDisplaySize(22, 22);
+      return;
+    }
+    if (key === "icon-retreat") {
+      // Heather dashing towards a little bookshelf, the hand behind her
+      const g = this.add.graphics();
+      g.fillStyle(0xf6e7cf, 1);
+      g.fillRoundedRect(x - ICON / 2, y - ICON / 2, ICON, ICON, 12);
+      g.fillStyle(0xc08a55, 1);
+      g.fillRoundedRect(x - ICON / 2, y + 14, ICON, ICON / 2 - 14, { tl: 0, tr: 0, bl: 12, br: 12 });
+      this.add.image(x + 18, y + 14, "rt-shelf").setOrigin(0.5, 1).setDisplaySize(18, 38);
+      this.add.image(x - ICON / 2 + 1, y - 2, "rt-hand").setOrigin(0, 0.5).setDisplaySize(24, 16);
+      this.add.image(x - 2, y + 15, "heather").setOrigin(0.5, 1).setDisplaySize(26, 26);
+      return;
+    }
+    if (key === "icon-bubble-bird-pop") {
+      // A little cluster of fruit orbs on a sky tile
+      const g = this.add.graphics();
+      g.fillStyle(0xbcd9ee, 1);
+      g.fillRoundedRect(x - ICON / 2, y - ICON / 2, ICON, ICON, 12);
+      g.fillStyle(0x9a6a3c, 1);
+      g.fillRoundedRect(x - ICON / 2, y - ICON / 2, ICON, 8, { tl: 12, tr: 12, bl: 0, br: 0 });
+      [[-13, -11, 0], [0, -11, 1], [13, -11, 3], [-6.5, 1, 5], [6.5, 1, 2], [0, 16, 4]].forEach(([dx, dy, f]) =>
+        this.add.image(x + dx, y + dy, `fruit-${f}`).setDisplaySize(15, 15));
+      return;
+    }
+    if (key === "icon-birditaire") {
+      // A fan of Aces on the perch-wood table
+      const g = this.add.graphics();
+      g.fillStyle(0x6e4524, 1);
+      g.fillRoundedRect(x - ICON / 2, y - ICON / 2, ICON, ICON, 10);
+      g.fillStyle(0xe9cf9a, 1);
+      g.fillRoundedRect(x - ICON / 2 + 4, y - ICON / 2 + 4, ICON - 8, ICON - 8, 7);
+      ["ravens", "orioles", "blue-jays", "cardinals"].forEach((suit, k) => {
+        this.add.image(x - 12 + k * 8, y + 2, `card-${suit}-1`).setDisplaySize(22, 31).setAngle(-24 + k * 16);
       });
       return;
     }
@@ -170,14 +315,14 @@ export default class HomeScene extends Phaser.Scene {
   }
 
   /** A labelled row of chips (board sizes, stages…); tapping one saves it. */
-  addChoiceChips({ label, key, values, text }, y) {
+  addChoiceChips({ label, key, values, text, wide = false }, y) {
     this.add.text(LEFT + 12, y, label, {
       fontFamily: FONT, fontSize: "13px", fontStyle: "bold", color: ON_CARD_SOFT,
     }).setOrigin(0, 0.5);
     const startX = LEFT + 56;
     const room = LEFT + CARD_W - 12 - 36 - 6 - startX; // up to the ⚡ button
     const gap = 4;
-    const chipW = Math.min(46, (room - gap * (values.length - 1)) / values.length);
+    const chipW = Math.min(wide ? 84 : 46, (room - gap * (values.length - 1)) / values.length);
     const chips = values.map((size, k) => {
       const x = startX + k * (chipW + gap) + chipW / 2;
       const g = this.add.graphics();
@@ -241,7 +386,10 @@ export default class HomeScene extends Phaser.Scene {
 
   /** "⚙ Settings" button under Quick game. */
   addSettingsButton(y) {
-    addButton(this, GAME_WIDTH / 2, y + 8, "⚙ Settings", () => openSettingsPanel(this), { fontSize: 17 });
+    addButton(this, GAME_WIDTH / 2, y + 8, "⚙ Settings", () => {
+      this.cameras.main.setScroll(0, 0); // the panel is drawn for the top of the menu
+      openSettingsPanel(this);
+    }, { fontSize: 17 });
   }
 
   /** Repaint the cards whenever the background colour changes. */

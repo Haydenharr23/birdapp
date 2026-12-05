@@ -87,3 +87,67 @@ export function boom() {
   tone({ type: "sine", from: 140, to: 40, dur: 0.4, gain: 0.35 });
   noise({ dur: 0.35, gain: 0.25, freq: 500, q: 0.7, type: "lowpass" });
 }
+
+// ---- Retreat / Flocking / Birditaire / Color Flock ----
+
+/** A soft little footstep. */
+export function step(alt = false) {
+  if (!ready()) return;
+  noise({ dur: 0.04, gain: 0.06, freq: alt ? 900 : 700, q: 1.2 });
+}
+
+/** A wing flap: a quick airy whoosh. */
+export function flap() {
+  if (!ready()) return;
+  noise({ dur: 0.12, gain: 0.12, freq: 1200, q: 0.6 });
+  noise({ start: 0.06, dur: 0.1, gain: 0.08, freq: 1500, q: 0.6 });
+}
+
+/** Two sharp, worried chirps (danger is close). */
+export function warn() {
+  if (!ready()) return;
+  tone({ type: "triangle", from: 2600, to: 1800, dur: 0.08, gain: 0.09 });
+  tone({ type: "triangle", from: 2600, to: 1800, start: 0.12, dur: 0.08, gain: 0.09 });
+}
+
+/** Leaves rustling (a bush being searched or shuffled). */
+export function rustle() {
+  if (!ready()) return;
+  for (let i = 0; i < 3; i++) noise({ start: i * 0.04, dur: 0.07, gain: 0.07, freq: 2500 + i * 700, q: 0.9 });
+}
+
+/** A playing card sliding across felt. */
+export function cardSlide() {
+  if (!ready()) return;
+  noise({ dur: 0.09, gain: 0.07, freq: 3200, q: 0.5, type: "highpass" });
+}
+
+/** A happy rising bird trill (a win). */
+export function trill() {
+  if (!ready()) return;
+  for (let i = 0; i < 8; i++) {
+    const f = 1800 + i * 160;
+    tone({ type: "sine", from: f, to: f * 1.25, start: i * 0.07, dur: 0.06, gain: 0.07 });
+  }
+  tone({ type: "sine", from: 2400, to: 3600, start: 0.6, dur: 0.18, gain: 0.08 });
+}
+
+/** A clock tick (alt = the "tock"). */
+export function tock(alt = false) {
+  if (!ready()) return;
+  tone({ type: "square", from: alt ? 900 : 1300, to: alt ? 800 : 1200, dur: 0.025, gain: 0.05 });
+}
+
+/** A bright two-note chime. */
+export function chime() {
+  if (!ready()) return;
+  tone({ type: "sine", from: 1320, dur: 0.35, gain: 0.12 });
+  tone({ type: "sine", from: 1760, start: 0.1, dur: 0.45, gain: 0.1 });
+}
+
+/** A falling whoosh (tiles dropping away). */
+export function whoosh() {
+  if (!ready()) return;
+  noise({ dur: 0.55, gain: 0.16, freq: 800, q: 0.7, type: "lowpass" });
+  tone({ type: "sine", from: 500, to: 90, dur: 0.5, gain: 0.08 });
+}
