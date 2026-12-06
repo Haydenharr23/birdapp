@@ -15,6 +15,7 @@ import { getSettings, setSetting } from "../ui/Settings.js";
 import { startQuickGame } from "../ui/QuickGame.js";
 import { buildBirdinationTextures } from "../ui/BirdArt.js";
 import { chime, chirp, tick, trill, whoosh } from "../ui/Sfx.js";
+import { earnPoints } from "../ui/Points.js";
 
 const FRAME = 300; // on-screen size of the stage
 const FX = (GAME_WIDTH - FRAME) / 2;
@@ -220,6 +221,7 @@ export default class BirdinationScene extends Phaser.Scene {
     this.updateHud();
     if (res.lost) {
       this.ended = true;
+      earnPoints(this, { won: false, progress: this.state.correct / 12 });
       this.saveBest();
       this.time.delayedCall(2200, () => playJumpscare(this, { onRetry: () => this.scene.restart({ quick: this.quick }) }));
       return;
@@ -268,6 +270,7 @@ export default class BirdinationScene extends Phaser.Scene {
   }
 
   win() {
+    earnPoints(this, { won: true, tier: 2 });
     this.saveBest();
     feedbackCorrect(this);
     this.time.delayedCall(250, () => trill());

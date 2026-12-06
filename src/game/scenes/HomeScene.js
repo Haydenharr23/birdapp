@@ -20,6 +20,7 @@ import { LEVELS as BUBBLE_LEVELS } from "../logic/BubbleBirdPop.js";
 import { WAVES_TO_WIN as WAVES_TO_WIN_CF } from "../logic/ColorFlock.js";
 import { startQuickGame } from "../ui/QuickGame.js";
 import { openSettingsPanel } from "../ui/SettingsPanel.js";
+import { getWallet } from "../ui/Points.js";
 import { SHADES, addPastelBackdrop, currentBackdropColor, tone } from "../ui/Backdrop.js";
 
 const PAGE_SHADE = SHADES.card;
@@ -149,7 +150,7 @@ export const GAMES = [
     rules: [
       "Tap a room to zoom in for 4 seconds. Press and hold on the bird to pick it.",
       "Picking furniture that isn't hiding the bird costs one of 3 hearts. Quick taps are always safe.",
-      "Each round has 45 seconds. Chirp Hint (once a round) tells you which side it's on.",
+      "Each round has 45 seconds, so look fast.",
       "Find the bird in all 8 rounds to win.",
       "Never enter through the back door.",
     ],
@@ -212,12 +213,16 @@ export default class HomeScene extends Phaser.Scene {
     this.selected = GAMES.some((g) => g.id === saved) ? saved : GAMES[0].id;
     this.tabs = GAMES.map((g, i) => this.addTab(g, i));
 
-    // Bottom: Quick game across everything
+    // Bottom: Quick game across everything, and the Aviary (with your points)
     const qy = 812;
-    this.add.text(cx, qy, "⚡ Quick game: every game", {
+    this.add.text(cx - 92, qy, "⚡ Quick game", {
       fontFamily: FONT, fontSize: "17px", fontStyle: "bold", color: "#1d1a14",
-      backgroundColor: "#f2d16b", padding: { x: 18, y: 9 },
+      backgroundColor: "#f2d16b", padding: { x: 16, y: 9 },
     }).setOrigin(0.5).setInteractive({ useHandCursor: true }).onTap(() => startQuickGame(this, "all"));
+    this.add.text(cx + 92, qy, `🐦 Aviary · ★ ${getWallet().points.toLocaleString()}`, {
+      fontFamily: FONT, fontSize: "16px", fontStyle: "bold", color: ON_CARD,
+      backgroundColor: "#3a3226", padding: { x: 14, y: 9 },
+    }).setOrigin(0.5).setInteractive({ useHandCursor: true }).onTap(() => this.scene.start("AviaryScene"));
 
     this.showPage(this.selected);
   }

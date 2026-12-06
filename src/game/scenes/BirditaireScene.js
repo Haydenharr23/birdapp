@@ -16,6 +16,7 @@ import { getSettings, setSetting } from "../ui/Settings.js";
 import { startQuickGame } from "../ui/QuickGame.js";
 import { buildCardTextures } from "../ui/CardArt.js";
 import { cardSlide, tick, trill } from "../ui/Sfx.js";
+import { earnPoints } from "../ui/Points.js";
 
 const CW = 50;
 const CH = Math.round((CW * 16) / 9); // the photo cards are 9:16
@@ -509,6 +510,7 @@ export default class BirditaireScene extends Phaser.Scene {
   }
 
   win() {
+    earnPoints(this, { won: true, tier: (this.drawCount === 3 ? 3 : 2) });
     if (this.ended) return;
     this.ended = true;
     this.busy = true;
@@ -556,6 +558,7 @@ export default class BirditaireScene extends Phaser.Scene {
   }
 
   giveUp() {
+    earnPoints(this, { won: false, progress: this.state.foundations.reduce((n, f) => n + f.length, 0) / 52 });
     this.ended = true;
     playJumpscare(this, { onRetry: () => this.scene.restart({ quick: this.quick }) });
   }

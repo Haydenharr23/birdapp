@@ -14,6 +14,7 @@ import { playJumpscare } from "../ui/Jumpscare.js";
 import { addPastelBackdrop, currentBackdropColor } from "../ui/Backdrop.js";
 import { getSettings, setSetting } from "../ui/Settings.js";
 import { startQuickGame } from "../ui/QuickGame.js";
+import { earnPoints } from "../ui/Points.js";
 
 const BIRD_SIZE = 84; // Heather's picture, px
 const CAGE_SIZE = 170;
@@ -315,6 +316,7 @@ export default class CageRoundUpScene extends Phaser.Scene {
   }
 
   gameOver() {
+    earnPoints(this, { won: false, progress: this.run.passed / this.level.branches });
     if (this.ended) return;
     this.ended = true;
     this.hearts?.set(0);
@@ -326,6 +328,7 @@ export default class CageRoundUpScene extends Phaser.Scene {
   }
 
   win() {
+    earnPoints(this, { won: true, tier: ["parakeet", "conure", "cockatiel", "macaw"].indexOf(this.levelId) + 1 });
     if (this.ended) return;
     this.ended = true;
     feedbackCorrect(this);

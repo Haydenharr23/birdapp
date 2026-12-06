@@ -72,16 +72,6 @@ test("house tour: early rounds rustle when you zoom into the right room", () => 
   assert.equal(H.zoomInto(st, (st.hide.room + 1) % 6).rustle, false);
 });
 
-test("house tour: the chirp hint works once per round and pans toward the bird", () => {
-  const st = H.createGame({ random: seeded(6) });
-  const h = H.useHint(st);
-  assert.equal(h.room, st.hide.room);
-  assert.ok(h.pan >= -1 && h.pan <= 1);
-  assert.equal(H.useHint(st), null);
-  H.startRound(st, 2);
-  assert.ok(H.useHint(st));
-});
-
 test("house tour: catching the bird on the last round wins", () => {
   const st = H.createGame({ random: seeded(7) });
   H.startRound(st, H.ROUNDS_TO_WIN);

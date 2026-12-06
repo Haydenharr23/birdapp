@@ -8,7 +8,7 @@ import Phaser from "phaser";
 import { COLORS, GAME_WIDTH } from "../config.js";
 import {
   HOUSE_W, LIVES, ROOMS, ROUNDS_TO_WIN, ROUND_TIME, ZOOM_TIME,
-  birdPosition, createGame, isBackDoor, roomAt, startRound, tapAt, tickTime, useHint, wrongTap, zoomInto,
+  birdPosition, createGame, isBackDoor, roomAt, startRound, tapAt, tickTime, wrongTap, zoomInto,
 } from "../logic/HouseTour.js";
 import { FONT, addHomeButton, confirmLeave, showDialog } from "../ui/Common.js";
 import { feedbackCorrect, feedbackWrong } from "../ui/Feedback.js";
@@ -16,7 +16,8 @@ import { playJumpscare } from "../ui/Jumpscare.js";
 import { addPastelBackdrop } from "../ui/Backdrop.js";
 import { getSettings, setSetting } from "../ui/Settings.js";
 import { startQuickGame } from "../ui/QuickGame.js";
-import { chirp, chirpAt, rustle, tick, tock, trill } from "../ui/Sfx.js";
+import { chirp, rustle, tick, tock, trill } from "../ui/Sfx.js";
+import { earnPoints } from "../ui/Points.js";
 
 const VIEW = { x: 0, y: 150, w: GAME_WIDTH, h: 630 }; // where the house is shown
 const HOME_POS = { x: (GAME_WIDTH - HOUSE_W) / 2, y: 168 }; // the house at full view
@@ -379,10 +380,7 @@ export default class HouseTourScene extends Phaser.Scene {
       fontFamily: FONT, fontSize: "14px", fontStyle: "bold", color: COLORS.ink,
     }).setOrigin(0.5);
 
-    // bottom buttons: Chirp Hint / Zoom Out Now
-    this.hintButton = this.add.text(GAME_WIDTH / 2, 808, "🐦 Chirp Hint", {
-      fontFamily: FONT, fontSize: "16px", fontStyle: "bold", color: "#1d1a14", backgroundColor: "#f2d16b", padding: { x: 16, y: 8 },
-    }).setOrigin(0.5).setDepth(10).setInteractive({ useHandCursor: true }).onTap(() => this.hint());
+    // bottom button while zoomed in: Zoom Out Now
     this.zoomOutButton = this.add.text(GAME_WIDTH / 2, 808, "🔍 Zoom Out Now", {
       fontFamily: FONT, fontSize: "16px", fontStyle: "bold", color: COLORS.text, backgroundColor: "#3a3226", padding: { x: 16, y: 8 },
     }).setOrigin(0.5).setDepth(10).setVisible(false).setInteractive({ useHandCursor: true }).onTap(() => this.zoomOut());
@@ -411,7 +409,6 @@ export default class HouseTourScene extends Phaser.Scene {
     makeBirdTexture(this, "ht-bird", lerpColor(look[0], room.color, st.cfg.blend), lerpColor(look[1], room.color, st.cfg.blend * 0.8));
     this.placeBird();
     this.prompt.setText(`Round ${st.round}: a bird is hiding — tap a room to look!`);
-    this.hintButton.setAlpha(1);
     this.updateHearts();
     this.updateHud();
   }
@@ -471,7 +468,6 @@ export default class HouseTourScene extends Phaser.Scene {
         if (res.rustle) rustle();
       },
     });
-    this.hintButton.setVisible(false);
     this.zoomOutButton.setVisible(true);
     this.prompt.setText(res.moved ? "You hear wings flutter somewhere in the house…" : `${ROOMS[roomIndex].name}: press and hold on the bird to pick it!`);
     if (res.moved) chirp(1);
@@ -492,7 +488,6 @@ export default class HouseTourScene extends Phaser.Scene {
       },
     });
     this.zoomOutButton.setVisible(false);
-    this.hintButton.setVisible(true);
     if (!this.ended) this.prompt.setText("Tap a room to take a closer look.");
   }
 
@@ -531,32 +526,6 @@ export default class HouseTourScene extends Phaser.Scene {
     const puff = this.add.circle(hx, hy, 4, 0xffffff, 0.8);
     this.world.add(puff);
     this.tweens.add({ targets: puff, radius: 10, alpha: 0, duration: 300, onComplete: () => puff.destroy() });
-  }
-
-  hint() {
-    if (this.ended || this.dialog || this.zoomed || this.busy) return;
-    const h = useHint(this.state);
-    if (!h) { tick(); return; }
-    this.hintButton.setAlpha(0.4);
-    chirpAt(h.pan);
-    // ripple the room the bird is in
-    const r = ROOMS[h.room].rect;
-    const ring = this.add.graphics();
-    this.world.add(ring);
-    let t = 0;
-    const timer = this.time.addEvent({
-      delay: 30, repeat: 40, callback: () => {
-        t += 1;
-        ring.clear();
-        for (let k = 0; k < 3; k++) {
-          const p = ((t + k * 13) % 40) / 40;
-          ring.lineStyle(3, 0xffffff, (1 - p) * 0.9);
-          ring.strokeRect(r.x - p * 10, r.y - p * 10, r.w + p * 20, r.h + p * 20);
-        }
-        if (timer.getRepeatCount() === 0) ring.destroy();
-      },
-    });
-    this.prompt.setText("Listen… which side was that chirp from?");
   }
 
   wrong() {
@@ -676,6 +645,7 @@ export default class HouseTourScene extends Phaser.Scene {
   lose(message) {
     if (this.ended) return;
     this.ended = true;
+    earnPoints(this, { won: false, progress: this.state.found / ROUNDS_TO_WIN });
     this.prompt.setText(message);
     this.saveBest();
     const show = () => {
@@ -693,6 +663,7 @@ export default class HouseTourScene extends Phaser.Scene {
 
   win() {
     this.ended = true;
+    earnPoints(this, { won: true, tier: 2 });
     this.saveBest();
     feedbackCorrect(this);
     this.time.delayedCall(250, () => trill());

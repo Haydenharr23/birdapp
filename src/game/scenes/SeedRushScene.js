@@ -12,6 +12,7 @@ import { SHADES, addPastelBackdrop, followBackdrop, tone } from "../ui/Backdrop.
 import { getSettings, setSetting } from "../ui/Settings.js";
 import { startQuickGame } from "../ui/QuickGame.js";
 import { boom, chirp, pop, tick, zap } from "../ui/Sfx.js";
+import { earnPoints } from "../ui/Points.js";
 
 const CELL = 42;
 const TOP = 196;
@@ -432,6 +433,7 @@ export default class SeedRushScene extends Phaser.Scene {
   win() {
     if (this.ended) return;
     this.ended = true;
+    earnPoints(this, { won: true, tier: this.levelNo });
     feedbackCorrect(this);
     const next = LEVELS.find((l) => l.level === this.levelNo + 1);
     this.time.delayedCall(500, () => {
@@ -452,6 +454,7 @@ export default class SeedRushScene extends Phaser.Scene {
   lose() {
     if (this.ended) return;
     this.ended = true;
+    earnPoints(this, { won: false, progress: this.state.score / (LEVELS.find((l) => l.level === this.levelNo)?.target ?? 1) });
     // Out of moves: hateful Heather, then Try again / Return to home
     this.time.delayedCall(600, () => playJumpscare(this, {
       onRetry: () => this.scene.restart({ level: this.levelNo, quick: this.quick }),

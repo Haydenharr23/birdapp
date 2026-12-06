@@ -16,6 +16,7 @@ import { SHADES, addPastelBackdrop, followBackdrop, tone } from "../ui/Backdrop.
 import { getSettings, setSetting } from "../ui/Settings.js";
 import { startQuickGame } from "../ui/QuickGame.js";
 import { chirp, pop, tick } from "../ui/Sfx.js";
+import { earnPoints } from "../ui/Points.js";
 
 const FX = (GAME_WIDTH - FIELD_WIDTH) / 2; // play field's left edge on screen
 const FY = 132; // play field's top edge (the branch) on screen
@@ -336,6 +337,7 @@ export default class BubbleBirdPopScene extends Phaser.Scene {
   win() {
     if (this.ended) return;
     this.ended = true;
+    earnPoints(this, { won: true, tier: this.levelNo });
     this.aimDots.clear();
     feedbackCorrect(this);
     const next = LEVELS.find((l) => l.level === this.levelNo + 1);
@@ -357,6 +359,7 @@ export default class BubbleBirdPopScene extends Phaser.Scene {
   lose() {
     if (this.ended) return;
     this.ended = true;
+    earnPoints(this, { won: false, progress: 0.25 });
     this.aimDots.clear();
     this.time.delayedCall(600, () => playJumpscare(this, {
       onRetry: () => this.scene.restart({ level: this.levelNo, quick: this.quick }),

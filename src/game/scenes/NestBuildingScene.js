@@ -17,6 +17,7 @@ import { playJumpscare } from "../ui/Jumpscare.js";
 import { startQuickGame } from "../ui/QuickGame.js";
 import { addPastelBackdrop } from "../ui/Backdrop.js";
 import { POPUP_ARM_MS } from "../ui/Common.js";
+import { earnPoints } from "../ui/Points.js";
 
 const DEFAULT_HINT = "Drag a piece to move it (or tap it, then an arrow). Drag a combo onto matching pieces.";
 const LIFT = 50; // dragged combos float above the finger so you can see them
@@ -371,6 +372,7 @@ export default class NestBuildingScene extends Phaser.Scene {
         this.renderer.settle(this.state.board, () => {
           this.locked = false;
           if (this.state.status === "won") {
+            earnPoints(this, { won: true, tier: ["parakeet", "conure", "cockatiel", "macaw"].indexOf(this.state.difficulty.id) + 1 });
             this.time.delayedCall(400, () => this.showEnd("Nest complete!", `You reached ${this.state.score} points in ${this.state.turn} moves.`));
           }
         });
@@ -385,6 +387,7 @@ export default class NestBuildingScene extends Phaser.Scene {
       feedbackWrong(this, { y: this.renderer.originY + ((this.state.board.size - 1) / 2) * (this.cell + CELL_GAP) });
       const lost = missCombo(this.state);
       if (this.state.status === "lost") {
+        earnPoints(this, { won: false, progress: this.state.score / this.state.difficulty.target });
         this.updateHud("Wrong spot — and on Macaw, one mistake is all it takes.");
         this.stopShaking();
         this.cancelInteractions();
@@ -423,6 +426,7 @@ export default class NestBuildingScene extends Phaser.Scene {
       this.updateHud("The wind is picking up! Place a combo to calm it.");
     }
     if (event === "blown") {
+      earnPoints(this, { won: false, progress: this.state.score / this.state.difficulty.target });
       this.stopShaking();
       this.cancelInteractions();
       // Hateful Heather, then "Try again" (same bird) or "Return to home"

@@ -14,6 +14,7 @@ import { SHADES, addPastelBackdrop, followBackdrop, tone } from "../ui/Backdrop.
 import { getSettings, setSetting } from "../ui/Settings.js";
 import { startQuickGame } from "../ui/QuickGame.js";
 import { chirp, rustle } from "../ui/Sfx.js";
+import { earnPoints } from "../ui/Points.js";
 
 const BOARD = 330;
 const LEFT = (GAME_WIDTH - BOARD) / 2 + 10; // room for the row numbers
@@ -337,6 +338,7 @@ export default class FlockingScene extends Phaser.Scene {
   win() {
     if (this.ended) return;
     this.ended = true;
+    earnPoints(this, { won: true, tier: 2 });
     feedbackCorrect(this);
     const best = Math.max(getSettings().flockingBest, this.state.bestStreak);
     setSetting("flockingBest", best);
@@ -354,6 +356,7 @@ export default class FlockingScene extends Phaser.Scene {
   lose() {
     if (this.ended) return;
     this.ended = true;
+    earnPoints(this, { won: false, progress: (this.state.round - 1) / 10 });
     setSetting("flockingBest", Math.max(getSettings().flockingBest, this.state.bestStreak));
     this.revealRest();
     this.prompt.setText(`Out of hearts on round ${this.state.round}`);

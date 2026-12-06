@@ -331,7 +331,7 @@ test("quick game: each game's ⚡ shuffles only that game", async () => {
 test("quick game: the master button never repeats a game twice in a row", async () => {
   const { startQuickGame, GAMES } = await import("../src/game/ui/QuickGame.js");
   const s = fakeScene();
-  for (let k = 0; k < 60; k++) startQuickGame(s, "all");
+  for (let k = 0; k < 500; k++) startQuickGame(s, "all"); // enough picks that every one of the 12 games shows up
   const keys = s.started.map((x) => x.key);
   for (let k = 1; k < keys.length; k++) assert.notEqual(keys[k], keys[k - 1]);
   assert.equal(new Set(keys).size, GAMES.length); // every game shows up

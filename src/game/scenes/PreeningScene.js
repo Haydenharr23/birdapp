@@ -19,6 +19,7 @@ import { playJumpscare } from "../ui/Jumpscare.js";
 import { getSettings } from "../ui/Settings.js";
 import { startQuickGame } from "../ui/QuickGame.js";
 import { SHADES, addPastelBackdrop, currentBackdropColor, tone } from "../ui/Backdrop.js";
+import { earnPoints } from "../ui/Points.js";
 
 const CLUE = 30; // width of the row-number column / height of the column-number row
 const TOP = 196;
@@ -289,6 +290,7 @@ export default class PreeningScene extends Phaser.Scene {
   // ---------- end of game ----------
 
   win() {
+    earnPoints(this, { won: true, tier: 1 + (this.size - 7) * 0.6 });
     this.time.delayedCall(500, () => {
       showDialog(this, {
         title: "Every bird is paired!",
@@ -301,6 +303,7 @@ export default class PreeningScene extends Phaser.Scene {
   }
 
   lose() {
+    earnPoints(this, { won: false, progress: 0 });
     // Show where the remaining birds were, then hateful Heather, then the dialog
     this.game_.puzzle.solution.forEach((isBird, i) => {
       if (isBird && !this.birdImages.has(i)) {

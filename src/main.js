@@ -6,6 +6,7 @@ import { featherTransition } from "./game/ui/FeatherTransition.js";
 import { installTapHandling } from "./game/ui/Tap.js";
 import { musicState } from "./game/ui/Music.js";
 import HomeScene from "./game/scenes/HomeScene.js";
+import AviaryScene from "./game/scenes/AviaryScene.js";
 import NestBuildingMenuScene from "./game/scenes/NestBuildingMenuScene.js";
 import NestBuildingScene from "./game/scenes/NestBuildingScene.js";
 import BirddokuScene from "./game/scenes/BirddokuScene.js";
@@ -32,7 +33,7 @@ const game = new Phaser.Game({
     autoCenter: Phaser.Scale.CENTER_BOTH,
   },
   // The first scene listed starts first. TitleScene is the start-up screen; HomeScene is the game menu.
-  scene: [BootScene, TitleScene, HomeScene, NestBuildingMenuScene, NestBuildingScene, BirddokuScene, PreeningScene, CageRoundUpScene, SeedRushScene, BubbleBirdPopScene, RetreatScene, FlockingScene, ColorFlockScene, HouseTourScene, BirdinationScene, BirditaireScene],
+  scene: [BootScene, TitleScene, HomeScene, AviaryScene, NestBuildingMenuScene, NestBuildingScene, BirddokuScene, PreeningScene, CageRoundUpScene, SeedRushScene, BubbleBirdPopScene, RetreatScene, FlockingScene, ColorFlockScene, HouseTourScene, BirdinationScene, BirditaireScene],
 });
 
 // Reliable taps: buttons need the finger to go down AND up on them (see ui/Tap.js)

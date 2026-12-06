@@ -14,6 +14,7 @@ import { addPastelBackdrop } from "../ui/Backdrop.js";
 import { getSettings, setSetting } from "../ui/Settings.js";
 import { startQuickGame } from "../ui/QuickGame.js";
 import { chime, chirp, tock, whoosh } from "../ui/Sfx.js";
+import { earnPoints } from "../ui/Points.js";
 
 const T = 42; // tile width on screen
 const TOP_H = 36; // tile top-face height (squashed a little for a tilted view)
@@ -335,6 +336,7 @@ export default class ColorFlockScene extends Phaser.Scene {
   win() {
     if (this.ended) return;
     this.ended = true;
+    earnPoints(this, { won: true, tier: 2 });
     feedbackCorrect(this);
     setSetting("colorFlockBest", Math.max(getSettings().colorFlockBest, WAVES_TO_WIN));
     this.time.delayedCall(500, () => showDialog(this, {
@@ -349,6 +351,7 @@ export default class ColorFlockScene extends Phaser.Scene {
   }
 
   lose() {
+    earnPoints(this, { won: false, progress: (this.state.wave - 1) / WAVES_TO_WIN });
     playJumpscare(this, { onRetry: () => this.scene.restart({ quick: this.quick }) });
   }
 

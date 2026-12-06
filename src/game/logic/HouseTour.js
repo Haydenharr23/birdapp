@@ -113,7 +113,6 @@ export function startRound(st, n) {
   st.lastHide = st.hide;
   st.timeLeft = ROUND_TIME;
   st.zooms = 0; // zooms since the bird last moved
-  st.hintUsed = false;
   st.phase = "hunt"; // hunt → caught | timeout
   return st;
 }
@@ -162,14 +161,6 @@ export function tapAt(st, roomIndex, x, y, radius) {
   st.phase = "caught";
   if (st.round >= ROUNDS_TO_WIN) st.status = "won";
   return { caught: true, points };
-}
-
-/** Once per round: which room the bird is in, and a stereo pan (-1 left … 1 right) for the chirp. */
-export function useHint(st) {
-  if (st.hintUsed || st.phase !== "hunt") return null;
-  st.hintUsed = true;
-  const r = ROOMS[st.hide.room].rect;
-  return { room: st.hide.room, pan: ((r.x + r.w / 2) / HOUSE_W) * 2 - 1 };
 }
 
 /** Count the clock down; returns true when time just ran out. */

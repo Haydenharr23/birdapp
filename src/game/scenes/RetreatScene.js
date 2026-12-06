@@ -15,6 +15,7 @@ import { getSettings, setSetting } from "../ui/Settings.js";
 import { startQuickGame } from "../ui/QuickGame.js";
 import { flap, step as footstep, trill, warn } from "../ui/Sfx.js";
 import { MID_H, WALL_H, buildRetreatTextures } from "../ui/RetreatArt.js";
+import { earnPoints } from "../ui/Points.js";
 
 const PLAY_TOP = 146;
 const FLOOR_Y = 560;
@@ -382,6 +383,7 @@ export default class RetreatScene extends Phaser.Scene {
   win() {
     if (this.ended) return;
     this.ended = true;
+    earnPoints(this, { won: true, tier: 2 });
     setCrouch(this.run, false);
     feedbackCorrect(this);
     trill();
@@ -402,6 +404,8 @@ export default class RetreatScene extends Phaser.Scene {
   lose() {
     if (this.ended) return;
     this.ended = true;
+    // Endless never "wins": 1,500 m there pays like finishing the Story Run
+    earnPoints(this, { won: this.run.distance >= 1500, tier: 2, progress: this.run.distance / 1500 });
     const newBest = this.saveBest();
     // The hand grabs her
     this.tweens.add({ targets: this.hand, x: TUNING.birdX + 30, duration: 260, ease: "Quad.easeIn" });
