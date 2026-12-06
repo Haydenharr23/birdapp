@@ -10,7 +10,7 @@ import {
 import { FONT, addHomeButton, confirmLeave, showDialog } from "../ui/Common.js";
 import { Hearts, feedbackCorrect, feedbackWrong } from "../ui/Feedback.js";
 import { playJumpscare } from "../ui/Jumpscare.js";
-import { addPastelBackdrop } from "../ui/Backdrop.js";
+import { addPastelBackdrop, darkTone } from "../ui/Backdrop.js";
 import { getSettings, setSetting } from "../ui/Settings.js";
 import { levelOf, tierOf } from "../logic/Difficulty.js";
 import { startQuickGame } from "../ui/QuickGame.js";
@@ -60,6 +60,7 @@ export default class BirdinationScene extends Phaser.Scene {
       const order = Phaser.Utils.Array.Shuffle([...quizBirds(owned, BIRDS.map((b) => b.id), TOTAL_ROUNDS - petOrder.length), ...petOrder]);
       this.state = createGame({ order, level: this.level, extra: pets });
     }
+    this.startLives = this.state.lives;
     this.ended = false;
     this.dialog = null;
     this.phase = "curtain"; // curtain → spot → reveal
@@ -78,7 +79,7 @@ export default class BirdinationScene extends Phaser.Scene {
     const hud = { fontFamily: FONT, fontSize: "14px", fontStyle: "bold", color: COLORS.ink };
     this.roundText = this.add.text(16, 96, "", hud).setOrigin(0, 0.5);
     this.scoreText = this.add.text(GAME_WIDTH - 16, 96, "", hud).setOrigin(1, 0.5);
-    this.hearts = new Hearts(this, GAME_WIDTH / 2, 96, LIVES);
+    this.hearts = new Hearts(this, GAME_WIDTH / 2, 96, this.state.lives);
     this.hearts.icons.forEach((h) => h.setFontSize(24));
 
     // Stage: dark frame, the bird, the spotlight overlay, curtains
@@ -203,7 +204,7 @@ export default class BirdinationScene extends Phaser.Scene {
   }
 
   paintChoice(b, mode) {
-    const colors = { idle: 0x3a3226, right: 0x3fae4a, wrong: 0xd0443a, dim: 0x6a6258 };
+    const colors = { idle: darkTone(), right: 0x3fae4a, wrong: 0xd0443a, dim: 0x6a6258 };
     b.bg.clear();
     b.bg.fillStyle(colors[mode], 1);
     b.bg.fillRoundedRect(b.x - b.w / 2, b.y - b.h / 2, b.w, b.h, 12);
@@ -360,7 +361,7 @@ export default class BirdinationScene extends Phaser.Scene {
   }
 
   win() {
-    earnPoints(this, { won: true, tier: tierOf(this.level ?? "normal"), mistakes: LIVES - this.state.lives });
+    earnPoints(this, { won: true, tier: tierOf(this.level ?? "normal"), mistakes: (this.startLives ?? LIVES) - this.state.lives });
     this.saveBest();
     feedbackCorrect(this);
     this.time.delayedCall(250, () => trill());

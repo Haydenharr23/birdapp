@@ -9,8 +9,10 @@
 //     TreeTrunks, House Tour → Espresso. Until then: Retreat, Color Flock and
 //     House Tour use that bird's plain picture (so the story always fits),
 //     Bubble Bird Pop uses Heather.
-//   • Cage Round Up: Heather only. Bubble Bird Pop also lets you dress the
-//     Heather sitting by the launcher separately ("bubble-heather").
+//   • Cage Round Up: Heather only.
+//   • Heather sitting at the bottom of a game, and Heather standing in for a
+//     bird you don't have yet, is your default Heather (picked in the
+//     Aviary, ui/HomeBirds.js titleHeatherKey), the same one as on the title screen.
 //   • The star birds watching the board (Nest Building → Canariana, Seed Rush
 //     → Herbie, Bubble Bird Pop → Wednesday) can be dressed too
 //     ("<game>-watcher"); their default is the bird's plain picture.
@@ -22,13 +24,13 @@
 import { defaultFirst, fullCollection } from "./PetArt.js";
 import { getSettings, setSetting } from "./Settings.js";
 import { getWallet } from "./Points.js";
+import { titleHeatherKey } from "./HomeBirds.js";
 
 /** "any", or the list of birds allowed. */
 export const PIECE_GAMES = {
   birddoku: "any", preening: "any", flocking: "any",
   roundup: ["Heather"],
   bubble: ["Wednesday"],
-  "bubble-heather": ["Heather"],
   "nest-watcher": ["Canariana"],
   "seedrush-watcher": ["Herbie"],
   "bubble-watcher": ["Wednesday"],
@@ -38,7 +40,6 @@ export const PIECE_GAMES = {
 };
 /** Extra choices shown on another game's page: piece id → the game it belongs to. */
 export const PIECE_PAGE = {
-  "bubble-heather": "bubble",
   "nest-watcher": "nest", "seedrush-watcher": "seedrush", "bubble-watcher": "bubble",
 };
 export const isWatcher = (id) => id.endsWith("-watcher");
@@ -63,6 +64,30 @@ export const gamesFor = (item) => [...new Set(Object.keys(PIECE_GAMES).filter((g
 export function ownedPieces(game) {
   const wallet = getWallet();
   return fullCollection().filter((i) => allowed(game, i) && wallet.birds.includes(i.id));
+}
+
+// ---------- the any-games' shuffle (Settings: common birds, my picks) ----------
+export const MAX_BOARD_PICKS = 10;
+/** Can this bird be on the any-games' boards? (pets always; common birds when that setting is on) */
+export const boardEligible = (item) => allowed("birddoku", item) || (item.tier === "common" && !!getSettings().shuffleCommons);
+export const boardPicks = () => (getSettings().boardPicks || []).slice(0, MAX_BOARD_PICKS);
+export const isBoardPick = (item) => boardPicks().includes(item.id);
+/** Pick / unpick a bird for the boards. Returns false if the 10 are full. */
+export function toggleBoardPick(item) {
+  const picks = boardPicks();
+  if (picks.includes(item.id)) { setSetting("boardPicks", picks.filter((id) => id !== item.id)); return true; }
+  if (picks.length >= MAX_BOARD_PICKS) return false;
+  setSetting("boardPicks", [...picks, item.id]);
+  return true;
+}
+/** The birds an any-game shuffles: your pets (+ commons if that's on), only your picks if that's on and you've picked any. */
+export function boardPool() {
+  const wallet = getWallet();
+  const pool = fullCollection().filter((i) => wallet.birds.includes(i.id) && boardEligible(i));
+  if (!getSettings().shufflePicksOnly) return pool;
+  const picks = boardPicks();
+  const picked = pool.filter((i) => picks.includes(i.id));
+  return picked.length ? picked : pool;
 }
 
 /** Games that start as their own bird's plain picture rather than Heather. */
@@ -109,7 +134,7 @@ function runKeys(scene, game, fallback) {
   if (scene.__pieceKeys?.[game]) return scene.__pieceKeys[game];
   const has = (k) => k && scene.textures.exists(k);
   let keys;
-  if (isAnyGame(game)) keys = shuffled(ownedPieces(game).map((i) => i.key).filter(has));
+  if (isAnyGame(game)) keys = shuffled(boardPool().map((i) => i.key).filter(has));
   else {
     const pick = chosenPiece(game);
     const owned = ownedPieces(game).filter((i) => has(i.key));
@@ -128,6 +153,7 @@ function runKeys(scene, game, fallback) {
  * n: which bird on the board (in the "any" games different n get different birds).
  */
 export function pieceKey(scene, game, fallback = "heather", n = 0) {
+  if (fallback === "heather") fallback = titleHeatherKey(scene); // (your default Heather)
   const keys = runKeys(scene, game, fallback);
   return keys[Math.abs(n) % keys.length];
 }

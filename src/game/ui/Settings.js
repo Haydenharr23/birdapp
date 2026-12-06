@@ -7,9 +7,13 @@ export const PUZZLE_SIZES = [7, 8, 9, 10, 11, 12];
 const DEFAULTS = {
   birddokuSize: 7,
   preeningSize: 7,
+  nestLevel: "parakeet", // Nest Building bird level
+  shuffleCommons: false, // Birddoku / Preening / Flocking shuffles include your common (drawn) birds
+  shufflePicksOnly: false, // …and only use the birds in boardPicks (picked in the Aviary)
+  boardPicks: [], // up to MAX_BOARD_PICKS bird ids
   roundupLevel: "parakeet", // Cage Round Up bird level
-  seedRushLevel: 1, // Seed Rush level (1–3)
-  bubbleLevel: 1, // Bubble Bird Pop level (1–3)
+  seedRushLevel: 1, // Seed Rush level (1–4: Parakeet … Macaw)
+  bubbleLevel: 1, // Bubble Bird Pop level (1–4: Parakeet … Macaw)
   retreatMode: "story", // Retreat: "story" or "endless"
   retreatBest: 0, // Retreat: best Endless distance (m)
   flockingBest: 0, // Flocking: best streak of perfect rounds
@@ -36,7 +40,7 @@ const DEFAULTS = {
   music: true, // background music
 };
 
-export function getSettings() {
+function stored() {
   try {
     return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) || "{}") };
   } catch {
@@ -44,8 +48,16 @@ export function getSettings() {
   }
 }
 
+// Settings a daily puzzle plays with, on top of your own until it ends (never saved)
+let override = null;
+export function setSettingsOverride(values) { override = values; }
+
+export function getSettings() {
+  return override ? { ...stored(), ...override } : stored();
+}
+
 export function setSetting(key, value) {
-  const settings = getSettings();
+  const settings = stored();
   settings[key] = value;
   try {
     localStorage.setItem(KEY, JSON.stringify(settings));

@@ -162,9 +162,10 @@ test("seed rush: reaching the target wins; running out of moves loses", () => {
   assert.equal(lose.movesLeft, 0);
 });
 
-test("seed rush: three levels with rising targets", () => {
-  assert.deepEqual(S.LEVELS.map((l) => l.level), [1, 2, 3]);
+test("seed rush: Parakeet, Conure, Cockatiel with rising targets, then a Macaw hardcore level", () => {
+  assert.deepEqual(S.LEVELS.map((l) => l.level), [1, 2, 3, 4]);
   assert.ok(S.LEVELS[0].target < S.LEVELS[1].target && S.LEVELS[1].target < S.LEVELS[2].target);
-  assert.ok(S.LEVELS.every((l) => l.moves === 25));
+  assert.ok(S.LEVELS.slice(0, 3).every((l) => l.moves === 25));
+  assert.ok(S.getLevel(4).hardcore && S.getLevel(4).moves < 25);
   assert.equal(S.createGame({ level: 2 }).target, S.getLevel(2).target);
 });

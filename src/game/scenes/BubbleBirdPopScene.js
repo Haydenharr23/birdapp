@@ -7,7 +7,7 @@ import Phaser from "phaser";
 import { COLORS, GAME_WIDTH } from "../config.js";
 import {
   D, DANGER_Y, FIELD_WIDTH, LAUNCH, LEVELS, MISSES_BEFORE_DROP, R, ROW_H, SHOTS,
-  cellCenter, clampAngle, createGame, shoot, swapFruits, traceShot,
+  cellCenter, clampAngle, createGame, getLevel, shoot, swapFruits, traceShot,
 } from "../logic/BubbleBirdPop.js";
 import { FONT, addHomeButton, confirmLeave, showDialog } from "../ui/Common.js";
 import { feedbackCorrect, feedbackWrong } from "../ui/Feedback.js";
@@ -21,6 +21,7 @@ import { fitPiece, pieceKey } from "../ui/Pieces.js";
 
 /** Is a Wednesday the bird at the launcher (rather than Heather)? */
 const wednesdayLaunching = (scene) => pieceKey(scene, "bubble") !== "heather";
+import { numberedName } from "../logic/Difficulty.js";
 import { addPlayers } from "../ui/Players.js";
 
 const FX = (GAME_WIDTH - FIELD_WIDTH) / 2; // play field's left edge on screen
@@ -43,7 +44,7 @@ export default class BubbleBirdPopScene extends Phaser.Scene {
     // sits at the bottom; with Heather launching, Wednesday watches from the corner
     const wed = wednesdayLaunching(this);
     addPlayers(this, "bubble", {
-      heather: wed ? [348, 846, 96, { flip: true, depth: 12, key: pieceKey(this, "bubble-heather") }] : null,
+      heather: wed ? [348, 846, 96, { flip: true, depth: 12 }] : null, // (your default Heather)
       watcher: wed ? null : [342, 784, 122, { flip: true, depth: 2.5 }],
     });
     this.mistakes = 0; // wrong moves this game: fewer = more ★ points for a win
@@ -67,7 +68,7 @@ export default class BubbleBirdPopScene extends Phaser.Scene {
     this.add.text(GAME_WIDTH / 2, 54, "Bubble Bird Pop", {
       fontFamily: FONT, fontSize: "28px", fontStyle: "bold", color: COLORS.ink,
     }).setOrigin(0.5);
-    this.add.text(GAME_WIDTH / 2, 84, `${this.quick ? "⚡ Quick game · " : ""}Level ${this.levelNo}`, {
+    this.add.text(GAME_WIDTH / 2, 84, `${this.quick ? "⚡ Quick game · " : ""}${numberedName(this.levelNo)}${getLevel(this.levelNo).hardcore ? " · one mistake ends it" : ""}`, {
       fontFamily: FONT, fontSize: "14px", color: COLORS.inkSoft,
     }).setOrigin(0.5);
     const hud = { fontFamily: FONT, fontSize: "15px", fontStyle: "bold", color: COLORS.ink };
@@ -98,7 +99,10 @@ export default class BubbleBirdPopScene extends Phaser.Scene {
     this.loaded = this.add.image(lx, ly, "fruit-0").setScale(FRUIT_SCALE).setDepth(4);
     this.add.text(lx + 92, ly - 6, "Next", { fontFamily: FONT, fontSize: "12px", fontStyle: "bold", color: COLORS.ink })
       .setOrigin(0.5);
-    this.nextImage = this.add.image(lx + 92, ly + 22, "fruit-0").setScale(FRUIT_SCALE * 0.8).setDepth(4)
+    this.nextImage = this.add.image(lx + 92, ly + 22, "fruit-0").setScale(FRUIT_SCALE * 0.8).setDepth(4);
+    // Tap anywhere on the launcher strip (the label, the loaded fruit or Next) to swap:
+    // one big target, above everything else there
+    this.add.zone(FX + FIELD_WIDTH / 2, ly + 14, FIELD_WIDTH, 76).setDepth(20)
       .setInteractive({ useHandCursor: true }).onTap(() => this.swap());
     this.add.text(lx - 112, ly + 8, "Tap\nto swap", {
       fontFamily: FONT, fontSize: "11px", color: COLORS.inkSoft, align: "center",
@@ -181,7 +185,7 @@ export default class BubbleBirdPopScene extends Phaser.Scene {
   drawAim() {
     const g = this.aimDots;
     g.clear();
-    if (this.ended) return;
+    if (this.ended || getLevel(this.levelNo).hardcore) return; // (Macaw: no aim line, no landing spot)
     const t = traceShot(this.state, this.aim);
     let carry = 0;
     g.fillStyle(0xffffff, 0.75);
@@ -216,19 +220,18 @@ export default class BubbleBirdPopScene extends Phaser.Scene {
   }
 
   addLevelChips(y) {
-    this.add.text(GAME_WIDTH / 2 - 112, y, "Level", {
-      fontFamily: FONT, fontSize: "14px", fontStyle: "bold", color: COLORS.ink,
-    }).setOrigin(0, 0.5);
+    // Parakeet · Conure · Cockatiel · Macaw (logic/Difficulty.js numberedName)
     LEVELS.forEach((lv, k) => {
       const on = lv.level === this.levelNo;
-      this.add.text(GAME_WIDTH / 2 - 30 + k * 56, y, String(lv.level), {
-        fontFamily: FONT, fontSize: "15px", fontStyle: "bold",
+      this.add.text(GAME_WIDTH / 2 + (k - (LEVELS.length - 1) / 2) * 88, y, numberedName(lv.level), {
+        fontFamily: FONT, fontSize: "13px", fontStyle: "bold",
         color: on ? "#1d1a14" : COLORS.text, backgroundColor: on ? "#f2d16b" : "#3a3226",
-        padding: { x: 16, y: 6 },
+        padding: { x: 0, y: 7 }, fixedWidth: 82, align: "center",
       }).setOrigin(0.5).setInteractive({ useHandCursor: true })
         .onTap(() => lv.level !== this.levelNo && this.askRestart(lv.level));
     });
   }
+
 
   // ---------- playing ----------
 
@@ -315,6 +318,7 @@ export default class BubbleBirdPopScene extends Phaser.Scene {
     this.updateHud();
     if (this.state.status === "won") return this.win();
     if (this.state.status === "lost") return this.lose();
+    if (res.ceilingDropped && getLevel(this.levelNo).hardcore) return this.lose(); // Macaw: no mistakes
     this.busy = false;
     this.drawAim();
   }

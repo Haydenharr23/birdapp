@@ -1,4 +1,4 @@
-// Heather sits at the bottom of the games as if she's the one playing (not in
+// Heather (your default Heather, picked in the Aviary) sits at the bottom of the games as if she's the one playing (not in
 // Birddoku, Preening and Flocking, where she's already on the board), and the
 // game's star bird (logic/Collection.js GAME_BIRDS) watches, big, perched on
 // the board. The watcher uses that bird's picture from "Unlockable Skins": one
@@ -9,6 +9,7 @@ import { GAME_BIRDS } from "../logic/Collection.js";
 import { defaultFirst, fullCollection } from "./PetArt.js";
 import { getWallet } from "./Points.js";
 import { pieceKey } from "./Pieces.js";
+import { titleHeatherKey } from "./HomeBirds.js";
 
 function fit(img, size) {
   img.setScale(Math.min(size / img.width, size / img.height));
@@ -41,7 +42,7 @@ export function addPlayers(scene, game, { heather, watcher } = {}) {
   const out = {};
   if (heather) {
     const [x, y, size, o = {}] = heather;
-    out.heather = fit(scene.add.image(x, y, o.key ?? "heather").setOrigin(0.5, 1), size).setFlipX(!!o.flip).setDepth(o.depth ?? 2);
+    out.heather = fit(scene.add.image(x, y, o.key ?? titleHeatherKey(scene)).setOrigin(0.5, 1), size).setFlipX(!!o.flip).setDepth(o.depth ?? 2);
     const s = out.heather.scaleY;
     scene.tweens.add({ targets: out.heather, scaleY: s * 1.04, duration: 1100, yoyo: true, repeat: -1, ease: "Sine.easeInOut" }); // breathing
   }

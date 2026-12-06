@@ -1,9 +1,11 @@
 // The Settings pop-up, shared by the title screen and the game menu:
-// sound effects on/off, music on/off, and the background colour
+// sound effects on/off, music on/off, the any-bird boards' shuffle (common
+// birds in it; only your picks), and the background colour
 // (↻ rotate + 20 pastels — the background changes live behind it).
 
 import { COLORS, GAME_WIDTH, GAME_HEIGHT } from "../config.js";
-import { FONT, addButton, showDialog } from "./Common.js";
+import { FONT, addButton, fitText, showDialog } from "./Common.js";
+import { MAX_BOARD_PICKS, boardPicks } from "./Pieces.js";
 import { getWallet, saveWallet } from "./Points.js";
 import { emptyWallet } from "../logic/Wallet.js";
 import { getSettings, setSetting } from "./Settings.js";
@@ -21,8 +23,8 @@ export function openSettingsPanel(scene) {
   const box = scene.add.container(0, 0).setDepth(30);
   // Light dimming only, so you can see the background change behind the panel
   box.add(scene.add.rectangle(cx, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, 0x000000, 0.25).setInteractive());
-  const panelTop = 120;
-  const panelH = 590;
+  const panelTop = 52;
+  const panelH = 724;
   const panel = scene.add.graphics();
   panel.fillStyle(0xfbf8f2, 1);
   panel.fillRoundedRect(16, panelTop, GAME_WIDTH - 32, panelH, 20);
@@ -35,10 +37,16 @@ export function openSettingsPanel(scene) {
 
   // Sound switches
   addSwitch(scene, box, "Sound effects", panelTop + 92, () => getSettings().sfx, (on) => setSetting("sfx", on));
-  addSwitch(scene, box, "Music", panelTop + 146, isMusicOn, setMusicOn);
+  addSwitch(scene, box, "Music", panelTop + 140, isMusicOn, setMusicOn);
+  // The any-bird boards' shuffle (Birddoku, Preening, Flocking)
+  addSwitch(scene, box, "Common birds in shuffles", panelTop + 188, () => !!getSettings().shuffleCommons, (on) => setSetting("shuffleCommons", on));
+  addSwitch(scene, box, `Shuffle only my picks (${boardPicks().length}/${MAX_BOARD_PICKS})`, panelTop + 236, () => !!getSettings().shufflePicksOnly, (on) => setSetting("shufflePicksOnly", on));
+  box.add(scene.add.text(cx, panelTop + 266, "Pick birds in the Aviary: tap one, then 📌", {
+    fontFamily: FONT, fontSize: "12px", color: COLORS.inkSoft,
+  }).setOrigin(0.5));
 
   // Background colour
-  box.add(scene.add.text(cx, panelTop + 206, "Background color", {
+  box.add(scene.add.text(cx, panelTop + 304, "Background color", {
     fontFamily: FONT, fontSize: "17px", fontStyle: "bold", color: COLORS.ink,
   }).setOrigin(0.5));
   const options = ["rotate", ...BACKDROP_COLORS.map((_, k) => k)];
@@ -46,7 +54,7 @@ export function openSettingsPanel(scene) {
   const r = 20;
   const gap = 8;
   const startX = cx - ((cols - 1) * (2 * r + gap)) / 2;
-  const startY = panelTop + 252;
+  const startY = panelTop + 348;
   const pos = (k) => ({ x: startX + (k % cols) * (2 * r + gap), y: startY + Math.floor(k / cols) * (2 * r + gap + 4) });
 
   options.forEach((opt, k) => {
@@ -76,7 +84,7 @@ export function openSettingsPanel(scene) {
   });
 
   const ring = scene.add.graphics();
-  const label = scene.add.text(cx, panelTop + 416, "", {
+  const label = scene.add.text(cx, panelTop + 512, "", {
     fontFamily: FONT, fontSize: "14px", color: COLORS.inkSoft,
   }).setOrigin(0.5);
   box.add([ring, label]);
@@ -91,9 +99,9 @@ export function openSettingsPanel(scene) {
   paint();
 
   // Dev mode: a password adds ★ for testing (the screen showing them refreshes)
-  box.add(addButton(scene, cx - 82, panelTop + 470, "🛠 Dev mode", () => openDevMode(() => scene.refreshWallet?.()), { fontSize: 16, padY: 10, width: 156 }));
+  box.add(addButton(scene, cx - 82, panelTop + 566, "🛠 Dev mode", () => openDevMode(() => scene.refreshWallet?.()), { fontSize: 16, padY: 10, width: 156 }));
   // Reset: back to 0 ★ and no birds (asks first)
-  box.add(addButton(scene, cx + 82, panelTop + 470, "↺ Reset Aviary", () => confirmReset(scene), { fontSize: 16, padY: 10, width: 156 }));
+  box.add(addButton(scene, cx + 82, panelTop + 566, "↺ Reset Aviary", () => confirmReset(scene), { fontSize: 16, padY: 10, width: 156 }));
 
   box.add(addButton(scene, cx, panelTop + panelH - 52, "Done", () => { box.destroy(); scene.__settingsBox = null; }, { primary: true, fontSize: 22, padY: 14, width: 200 }));
   scene.__settingsBox = box;
@@ -101,9 +109,9 @@ export function openSettingsPanel(scene) {
 
 /** A labelled on/off switch row inside the settings panel. */
 function addSwitch(scene, box, labelText, y, getOn, setOn) {
-  box.add(scene.add.text(44, y, labelText, {
+  box.add(fitText(scene.add.text(44, y, labelText, {
     fontFamily: FONT, fontSize: "18px", fontStyle: "bold", color: COLORS.ink,
-  }).setOrigin(0, 0.5));
+  }).setOrigin(0, 0.5), 184, 40, 12));
   const w = 72;
   const h = 40;
   const x = GAME_WIDTH - 44 - w;
@@ -125,7 +133,7 @@ function addSwitch(scene, box, labelText, y, getOn, setOn) {
     g.strokeCircle(on ? x + w - h / 2 : x + h / 2, y, h / 2 - 4);
     state.setText(on ? "On" : "Off");
   };
-  box.add(scene.add.zone(x + w / 2 - 30, y, w + 110, h + 14).setInteractive({ useHandCursor: true })
+  box.add(scene.add.zone(x + w / 2 - 30, y, w + 110, h + 6).setInteractive({ useHandCursor: true })
     .onTap(() => { setOn(!getOn()); paint(); }));
   paint();
 }

@@ -18,6 +18,7 @@ export const TOUR_LEVELS = {
   easy: { roundTime: 60, zoomTime: 5 },
   normal: { roundTime: ROUND_TIME, zoomTime: ZOOM_TIME },
   hard: { roundTime: 30, zoomTime: 3 },
+  hardcore: { roundTime: 25, zoomTime: 2.5, lives: 1 }, // Macaw: one wrong guess ends it
 };
 export const ROUNDS_TO_WIN = 8;
 
@@ -102,7 +103,7 @@ export function createGame({ random = Math.random, level = "normal" } = {}) {
   const L = TOUR_LEVELS[level] ?? TOUR_LEVELS.normal;
   const st = {
     random, level, roundTime: L.roundTime, zoomTime: L.zoomTime,
-    round: 0, score: 0, status: "playing", found: 0, lives: LIVES,
+    round: 0, score: 0, status: "playing", found: 0, lives: L.lives ?? LIVES,
   };
   startRound(st, 1);
   return st;

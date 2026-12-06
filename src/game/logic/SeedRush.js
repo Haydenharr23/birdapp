@@ -35,6 +35,7 @@ export const LEVELS = [
   { level: 1, target: 3500, moves: 25 },
   { level: 2, target: 5000, moves: 25 },
   { level: 3, target: 7000, moves: 25 },
+  { level: 4, target: 7000, moves: 22, hardcore: true }, // Macaw: a swap that doesn't match ends the game
 ];
 
 export const POINTS_PER_TILE = 20; // × the cascade round (1, 2, 3…)

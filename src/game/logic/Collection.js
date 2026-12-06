@@ -23,14 +23,35 @@ export const TIER_INFO = {
 };
 
 export const EGGS = [
-  { id: "speckled", name: "Speckled Egg", emoji: "🥚", cost: 300, odds: { common: 80, uncommon: 16, rare: 3.5, legendary: 0.5 } },
-  { id: "golden", name: "Golden Egg", emoji: "🌟", cost: 900, odds: { common: 45, uncommon: 35, rare: 16, legendary: 4 } },
-  { id: "rainbow", name: "Rainbow Egg", emoji: "🌈", cost: 2000, odds: { common: 10, uncommon: 35, rare: 38, legendary: 17 } },
+  { id: "speckled", name: "Speckled Egg", emoji: "🥚", cost: 300, odds: { common: 80, uncommon: 16.5, rare: 3.5, legendary: 0 } },
+  { id: "golden", name: "Golden Egg", emoji: "🌟", cost: 900, odds: { common: 45, uncommon: 35, rare: 19, legendary: 1 } },
+  { id: "rainbow", name: "Rainbow Egg", emoji: "🌈", cost: 2000, odds: { common: 10, uncommon: 35, rare: 50, legendary: 5 } },
 ];
-export const eggById = (id) => EGGS.find((e) => e.id === id) ?? EGGS[0];
+/** Standard eggs come in packs: buy 1, 3 or 5 at a time into the Incubator. */
+export const EGG_PACKS = [1, 3, 5];
 
 // The pet birds, and which game each one stars in
-export const PET_BIRDS = ["Heather", "Canariana", "Wednesday", "Herbie", "Maysilee", "TreeTrunks", "Espresso"];
+export const PET_BIRDS = ["Heather", "Canariana", "Wednesday", "Herbie", "Maysilee", "TreeTrunks", "Espresso", "Pearl", "Puffin", "Butterfly"];
+
+/**
+ * Bird eggs: one per pet bird, never sold. Each daily puzzle (logic/Daily.js)
+ * gives one for a first-try win. It hatches only that bird's pictures,
+ * uncommon to legendary (never secrets), with far better legendary odds than
+ * any standard egg. Pictures marked "[egg]" in their file name are egg-only:
+ * they hatch from their bird's egg and never from a standard egg.
+ * A repeat pays BIRD_EGG_REFUND ★ instead.
+ */
+export const BIRD_EGG_REFUND = 500;
+export const BIRD_EGGS = PET_BIRDS.map((bird) => ({
+  id: `bird-${bird.toLowerCase()}`, bird, name: `${bird} Egg`, emoji: "🥚",
+  odds: { common: 0, uncommon: 55, rare: 33, legendary: 12 },
+}));
+export const ALL_EGGS = [...EGGS, ...BIRD_EGGS];
+export const eggById = (id) => ALL_EGGS.find((e) => e.id === id) ?? EGGS[0];
+
+/** The items an egg can hatch: a bird egg, only its bird's pets; a standard egg, everything but egg-only pictures. */
+export const eggPool = (egg, items) => items.filter((i) => i.tier !== "secret"
+  && (egg.bird ? i.bird === egg.bird && i.tier !== "common" : !i.eggOnly));
 export const GAME_BIRDS = {
   nest: "Canariana",
   bubble: "Wednesday",
@@ -65,23 +86,47 @@ const SECRET_NAMES = {
   "secret:hard-retreat": "Maysilee and Wednesday",
 };
 export const SECRETS = [
-  { id: "secret:sabrina-espresso", name: "Sabrina Espresso", bird: "Espresso", art: "Sabrina Espresso Secret", description: "Espresso knows a way in that isn't the front door…" },
-  { id: "secret:hateful-heather", name: "Hateful Heather", bird: "Heather", art: "Hateful Heather Secret", description: "Some say if you wait long enough on the title screen, she shows her true face." },
+  // fixed: earned by its own easter egg or task, never part of a pool (below)
+  { id: "secret:sabrina-espresso", name: "Sabrina Espresso", bird: "Espresso", fixed: true, art: "Sabrina Espresso Secret", description: "Espresso knows a way in that isn't the front door…" },
+  { id: "secret:hateful-heather", name: "Hateful Heather", bird: "Heather", fixed: true, art: "Hateful Heather Secret", description: "Some say if you wait long enough on the title screen, she shows her true face." },
   // typing "twin" anywhere (ui/TwinEgg.js); `description` replaces the usual card text entirely
-  { id: "secret:birdmantha", name: "Birdmantha", bird: "Birdmantha", art: "BirdMantha (1)", description: "The Wicked Jezebel", descriptionOnly: true },
-  { id: "secret:heather-1", name: "Analog Heather", bird: "Heather", art: "Heather Secret 1", description: `Anger Heather ${ANGER_TO_UNLOCK} times in a row.` },
+  { id: "secret:birdmantha", name: "Birdmantha", bird: "Birdmantha", fixed: true, art: "BirdMantha (1)", description: "The Wicked Jezebel", descriptionOnly: true },
+  // the gravestone outside House Tour's house (every 5th game). `placeholder`:
+  // in the game before her picture exists ("Feather.png" in "Unlockable Skins/Secret/" switches it in)
+  { id: "secret:feather", name: "Feather", bird: "Feather", fixed: true, placeholder: true, art: "Feather", description: "🌼 Feather\nRIP 03-28-26 🌼", descriptionOnly: true },
+  { id: "secret:heather-1", name: "Analog Heather", bird: "Heather", fixed: true, art: "Heather Secret 1", description: `Anger Heather ${ANGER_TO_UNLOCK} times in a row.` },
   ...Object.entries(GAME_BIRDS).map(([game, bird]) => ({
     id: `secret:hard-${game}`, name: SECRET_NAMES[`secret:hard-${game}`] ?? `${bird} Secret`, bird, art: `${bird} Secret`, game,
     description: `Beat ${GAME_NAMES[game]} on its hardest level on your first try.`,
   })),
   ...Object.entries(GAME_BIRDS).map(([game, bird]) => ({
     id: `secret:streak-${game}`, name: `Heather and ${bird}`, bird: "Heather", art: `Heather Secret ${bird}`, game,
-    description: `Win ${GAME_NAMES[game]} ${STREAK_TO_UNLOCK} times in a row.`,
+    description: `Win a game starring a pet bird ${STREAK_TO_UNLOCK} times in a row.`,
   })),
-  { id: "secret:herbie-2", name: "Herbie and Maysilee", bird: "Herbie", art: "Herbie Secret 2", trigger: false, description: "A secret still waiting to be revealed…" },
-  { id: "secret:maysilee-2", name: "Maysilee and Herbie", bird: "Maysilee", art: "Maysilee Secret 2", trigger: false, description: "A secret still waiting to be revealed…" },
+  { id: "secret:herbie-2", name: "Herbie and Maysilee", bird: "Herbie", art: "Herbie Secret 2", description: `Beat ${GAME_NAMES.seedrush} on its hardest level on your first try.` },
+  { id: "secret:maysilee-2", name: "Maysilee and Herbie", bird: "Maysilee", art: "Maysilee Secret 2", description: `Beat ${GAME_NAMES.retreat} on its hardest level on your first try.` },
 ];
 export const secretById = (id) => SECRETS.find((s) => s.id === id);
+
+/**
+ * Secret pools: a secret's type is the first bird in its name ("Herbie and
+ * Maysilee" is a Herbie). Every secret of a type shares that type's way of
+ * being earned, and earning it gives a random one of that type you don't have
+ * yet. So beating Seed Rush's hardest level first try gives Herbie and Puffin
+ * or Herbie and Maysilee; any 3-in-a-row gives one of the "Heather and …"s.
+ * Secrets with their own easter egg or task (`fixed`) are never in a pool.
+ */
+export const secretPool = (id) => {
+  const s = secretById(id);
+  if (!s || s.fixed) return s ? [s.id] : [];
+  return SECRETS.filter((x) => !x.fixed && x.bird === s.bird).map((x) => x.id);
+};
+
+/** The secret an earned trigger gives: a random one from its pool you don't own and that has a picture (null: none left). */
+export function pickSecret(id, owned = [], hasArt = () => true, random = Math.random) {
+  const left = secretPool(id).filter((x) => !owned.includes(x) && hasArt(x));
+  return left.length ? left[Math.floor(random() * left.length) % left.length] : null;
+}
 
 /**
  * The whole collection as one list of { id, name, tier, bird?, key? }.
@@ -97,7 +142,8 @@ export function collection(pets = [], hasArt = () => true) {
 
 /** What each tier really pays out with this egg: only tiers that have birds; shares sum to 1. */
 export function eggOdds(egg, items) {
-  const have = TIERS.filter((t) => items.some((i) => i.tier === t));
+  const pool = eggPool(egg, items);
+  const have = TIERS.filter((t) => egg.odds[t] > 0 && pool.some((i) => i.tier === t));
   const total = have.reduce((s, t) => s + egg.odds[t], 0);
   return Object.fromEntries(have.map((t) => [t, egg.odds[t] / total]));
 }
@@ -107,7 +153,7 @@ export function rollEgg(egg, items, random = Math.random) {
   const odds = eggOdds(egg, items);
   let r = random(), tier = Object.keys(odds).at(-1);
   for (const [t, p] of Object.entries(odds)) { if (r < p) { tier = t; break; } r -= p; }
-  const pool = items.filter((i) => i.tier === tier);
+  const pool = eggPool(egg, items).filter((i) => i.tier === tier);
   return pool[Math.floor(random() * pool.length)];
 }
 

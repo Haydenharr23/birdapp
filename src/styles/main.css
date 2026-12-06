@@ -12,6 +12,13 @@
   font-display: block;
 }
 
+/* Funeral font for Feather's gravestone (UnifrakturMaguntia, SIL Open Font License — see public/assets/fonts/) */
+@font-face {
+  font-family: "UnifrakturMaguntia";
+  src: url("/assets/fonts/UnifrakturMaguntia-Book.ttf") format("truetype");
+  font-display: block;
+}
+
 html,
 body {
   margin: 0;

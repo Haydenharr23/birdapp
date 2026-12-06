@@ -11,7 +11,7 @@
 // knocks 0.3× off, down to a floor of 0.3×. Losing pays nothing.
 
 import { BIRDS } from "./Birdination.js";
-import { rollEgg } from "./Collection.js";
+import { BIRD_EGG_REFUND, eggById, rollEgg } from "./Collection.js";
 
 export const REWARD = {
   WIN_BASE: 50,
@@ -44,7 +44,55 @@ export const AVIARY = BIRDS.map((b) => ({ id: b.id }));
  * repeats: how many eggs hatched a bird you already had }.
  */
 export function emptyWallet() {
-  return { points: 0, earned: 0, perfects: 0, birds: [], counts: {}, repeats: 0 };
+  return { points: 0, earned: 0, perfects: 0, birds: [], counts: {}, repeats: 0, eggs: {} };
+}
+
+// ---------- the Incubator: eggs waiting to hatch ----------
+// wallet.eggs = { <egg id>: how many }. Standard eggs are bought in packs;
+// bird eggs are won (logic/Daily.js).
+
+export const eggCount = (wallet, id) => Math.max(0, wallet.eggs?.[id] || 0);
+export const totalEggs = (wallet) => Object.values(wallet.eggs || {}).reduce((s, n) => s + Math.max(0, n || 0), 0);
+
+/** Add n eggs of one kind to the Incubator. */
+export function giveEggs(wallet, id, n = 1) {
+  return { ...wallet, eggs: { ...(wallet.eggs || {}), [id]: eggCount(wallet, id) + n } };
+}
+
+/** Buy a pack of n standard eggs. Returns the new wallet, or null if you can't afford it. */
+export function buyEggs(wallet, egg, n = 1) {
+  const cost = egg.cost * n;
+  if (!egg.cost || wallet.points < cost) return null;
+  return giveEggs({ ...wallet, points: wallet.points - cost }, egg.id, n);
+}
+
+/**
+ * Hatch one egg from the Incubator. A repeat refunds a standard egg's price,
+ * or BIRD_EGG_REFUND ★ for a bird egg. Returns { wallet, id, tier, repeat, refund } or null.
+ */
+export function openEgg(wallet, random, id, items) {
+  if (eggCount(wallet, id) < 1) return null;
+  const egg = eggById(id);
+  const item = rollEgg(egg, items, random);
+  if (!item) return null;
+  const repeat = wallet.birds.includes(item.id);
+  const refund = repeat ? (egg.bird ? BIRD_EGG_REFUND : egg.cost) : 0;
+  const eggs = { ...wallet.eggs, [id]: eggCount(wallet, id) - 1 };
+  if (!eggs[id]) delete eggs[id];
+  return {
+    wallet: {
+      ...wallet,
+      eggs,
+      points: wallet.points + refund,
+      birds: repeat ? [...wallet.birds] : [...wallet.birds, item.id],
+      counts: { ...(wallet.counts || {}), [item.id]: countOf(wallet, item.id) + 1 },
+      repeats: (wallet.repeats || 0) + (repeat ? 1 : 0),
+    },
+    id: item.id,
+    tier: item.tier,
+    repeat,
+    refund,
+  };
 }
 
 /** How many of a bird you have (eggs can hatch repeats). */

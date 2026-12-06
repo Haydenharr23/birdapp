@@ -42,6 +42,7 @@ export const LEVELS = [
   { level: 1, rows: 5, fruits: 4 },
   { level: 2, rows: 6, fruits: 5 },
   { level: 3, rows: 6, fruits: 6 },
+  { level: 4, rows: 7, fruits: 6, hardcore: true }, // Macaw: no aim line, and the first branch drop ends it
 ];
 
 export function getLevel(n) {

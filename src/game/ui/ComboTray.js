@@ -4,6 +4,7 @@
 import { CELL_SIZE, CELL_GAP, COLORS, GAME_WIDTH } from "../config.js";
 import { shapeBounds } from "../logic/Combos.js";
 import { createPieceSprite } from "./PieceArt.js";
+import { SHADES, followBackdrop, tone } from "./Backdrop.js";
 
 const MAX_TRAY_SCALE = 0.36;
 const MARGIN = 16;
@@ -15,9 +16,13 @@ export default class ComboTray {
     this.step = cell + CELL_GAP;
     this.items = new Map(); // combo id → { combo, container, home, slot, trayScale }
 
+    // the tray takes the backdrop's colour, darkened (ui/Backdrop.js), like every panel
     const bg = scene.add.graphics();
-    bg.fillStyle(COLORS.boardBg, 1);
-    bg.fillRoundedRect(MARGIN, top, GAME_WIDTH - MARGIN * 2, height, 16);
+    followBackdrop(scene, (color) => {
+      if (!bg.scene) return;
+      bg.clear().fillStyle(tone(color, SHADES.card), 1).fillRoundedRect(MARGIN, top, GAME_WIDTH - MARGIN * 2, height, 16);
+      bg.lineStyle(2, 0x000000, 0.8).strokeRoundedRect(MARGIN, top, GAME_WIDTH - MARGIN * 2, height, 16);
+    });
 
     // Up to 4 combos sit in one row; more wrap onto two rows
     const cols = combos.length <= 4 ? combos.length : Math.ceil(combos.length / 2);

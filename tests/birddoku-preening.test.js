@@ -462,6 +462,6 @@ test("quick game: Seed Rush's ⚡ shuffles only Seed Rush, a different level eac
   for (let k = 0; k < 10; k++) startQuickGame(s, "seedrush");
   assert.ok(s.started.every((x) => x.key === "SeedRushScene" && x.data.quick === "seedrush"));
   const levels = s.started.map((x) => x.data.level);
-  assert.ok(levels.every((n) => [1, 2, 3].includes(n)));
+  assert.ok(levels.every((n) => [1, 2, 3, 4].includes(n)));
   for (let k = 1; k < levels.length; k++) assert.notEqual(levels[k], levels[k - 1]);
 });

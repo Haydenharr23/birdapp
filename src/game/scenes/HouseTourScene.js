@@ -22,6 +22,7 @@ import { startQuickGame } from "../ui/QuickGame.js";
 import { chime, chirp, rustle, tick, tock, trill } from "../ui/Sfx.js";
 import { earnPoints, payoutText } from "../ui/Points.js";
 import { addPlayers } from "../ui/Players.js";
+import { takeGraveNext } from "../ui/DevMode.js";
 
 const VIEW = { x: 0, y: 150, w: GAME_WIDTH, h: 630 }; // where the house is shown
 const HOME_POS = { x: (GAME_WIDTH - HOUSE_W) / 2, y: 168 }; // the house at full view
@@ -38,6 +39,30 @@ const EGG_BLUE = "#86b5e6";
 const INTO = { down: [0, 1], left: [-1, 0], right: [1, 0] };
 
 const OUT = 0x3d2a3a;
+// Feather's gravestone, on the grass outside the house (house units), every GRAVE_EVERY-th game
+const GRAVE = { x: 296, y: 562, w: 32, h: 38 };
+const GRAVE_EVERY = 5;
+const FUNERAL_FONT = '"UnifrakturMaguntia", "Old English Text MT", serif';
+const RIP_YELLOW = "#f5d23a";
+
+/** A little grey headstone with a flower at its foot. */
+function drawGrave(g) {
+  const { x, y, w, h } = GRAVE;
+  g.fillStyle(0x6f9a5a, 1).fillEllipse(x + w / 2, y + h, w + 14, 9); // its patch of grass
+  g.fillStyle(0xa3a6ad, 1);
+  g.fillRect(x, y + w / 2, w, h - w / 2);
+  g.slice(x + w / 2, y + w / 2, w / 2, Math.PI, 0, false).fillPath();
+  g.lineStyle(2, OUT, 1);
+  g.beginPath(); g.arc(x + w / 2, y + w / 2, w / 2, Math.PI, 0, false); g.strokePath();
+  g.lineBetween(x, y + w / 2, x, y + h); g.lineBetween(x + w, y + w / 2, x + w, y + h); g.lineBetween(x, y + h, x + w, y + h);
+  g.lineStyle(1.5, 0x6d7077, 1); // a little cross
+  g.lineBetween(x + w / 2, y + 7, x + w / 2, y + 19); g.lineBetween(x + w / 2 - 5, y + 11, x + w / 2 + 5, y + 11);
+  // a flower at its foot
+  g.lineStyle(1.5, 0x3f8a3a, 1).lineBetween(x + w + 4, y + h, x + w + 4, y + h - 9);
+  g.fillStyle(0xffffff, 1);
+  for (let k = 0; k < 5; k++) { const a = (k / 5) * Math.PI * 2; g.fillCircle(x + w + 4 + Math.cos(a) * 3, y + h - 11 + Math.sin(a) * 3, 2.2); }
+  g.fillStyle(0xf5d23a, 1).fillCircle(x + w + 4, y + h - 11, 1.8);
+}
 const WOOD = 0xb07a48;
 const WOOD_DARK = 0x8a5a32;
 
@@ -357,6 +382,11 @@ export default class HouseTourScene extends Phaser.Scene {
     this.bird = this.add.image(0, 0, "__DEFAULT").setVisible(false);
     this.fx = this.add.graphics();
     this.world.add([house, this.bird, front, this.fx]);
+    // Every 5th game (or the next one after dev mode's "RIP"), a gravestone stands outside
+    const games = (getSettings().houseTourGames || 0) + 1;
+    setSetting("houseTourGames", games);
+    this.graveShown = takeGraveNext() || games % GRAVE_EVERY === 0;
+    if (this.graveShown) { const grave = this.add.graphics(); drawGrave(grave); this.world.add(grave); }
     // room name labels (only at full view)
     this.labels = ROOMS.map((room) => this.add.text(room.label?.x ?? room.rect.x + 4, room.label?.y ?? room.rect.y + 3, room.name, {
       fontFamily: FONT, fontSize: "8px", fontStyle: "bold", color: "#3d2a3a",
@@ -380,7 +410,7 @@ export default class HouseTourScene extends Phaser.Scene {
     this.scoreText = this.add.text(GAME_WIDTH - 16, 82, "", hud).setOrigin(1, 0.5);
     this.timerText = this.add.text(GAME_WIDTH / 2, 82, "", { ...hud, fontSize: "22px" }).setOrigin(0.5);
     this.timerBar = this.add.graphics();
-    this.hearts = Array.from({ length: LIVES }, (_, i) => this.add.text(GAME_WIDTH / 2 + (i - 1) * 24, 119, "♥", {
+    this.hearts = Array.from({ length: this.state.lives }, (_, i) => this.add.text(GAME_WIDTH / 2 + (i - (this.state.lives - 1) / 2) * 24, 119, "♥", {
       fontFamily: FONT, fontSize: "20px", fontStyle: "bold", color: "#e5484d",
     }).setOrigin(0.5));
     this.prompt = this.add.text(GAME_WIDTH / 2, 141, "", {
@@ -510,6 +540,7 @@ export default class HouseTourScene extends Phaser.Scene {
     if (p.y < VIEW.y || p.y > VIEW.y + VIEW.h) return; // HUD / buttons
     const hx = (p.x - this.world.x) / this.world.scale;
     const hy = (p.y - this.world.y) / this.world.scale;
+    if (this.graveShown && hx >= GRAVE.x - 6 && hx <= GRAVE.x + GRAVE.w + 10 && hy >= GRAVE.y - 4 && hy <= GRAVE.y + GRAVE.h + 4) return this.grave();
     if (!this.backDoorFound && isBackDoor(hx, hy) && (!this.zoomed || ROOMS[this.zoomed.room].id === "sunroom")) return this.backDoor();
     const room = roomAt(hx, hy);
     if (!this.zoomed) {
@@ -594,6 +625,40 @@ export default class HouseTourScene extends Phaser.Scene {
     const opened = this.time.now;
     dim.on("pointerup", () => {
       if (this.time.now - opened < (secret ? 800 : 300)) return; // the tap that opened the door
+      box.destroy();
+      this.dialog = null;
+    });
+  }
+
+  /** Easter egg: Feather's gravestone. The first time, it gives the secret Feather. */
+  grave() {
+    tock();
+    const secret = unlockSecret("secret:feather", { banner: false });
+    const cx = GAME_WIDTH / 2;
+    const box = this.add.container(0, 0).setDepth(60);
+    const dim = this.add.rectangle(cx, 422, GAME_WIDTH, 844, 0x000000, 0.86).setInteractive();
+    box.add(dim);
+    const pic = this.add.image(cx, 250, this.textures.exists("pet-secret:feather") ? "pet-secret:feather" : "secret-placeholder");
+    const full = Math.min(180 / pic.width, 180 / pic.height);
+    pic.setScale(0);
+    box.add(pic);
+    this.tweens.add({ targets: pic, scale: full, duration: 700, delay: 200, ease: "Sine.easeOut" });
+    if (secret) {
+      box.add(this.add.text(cx, 370, "✨ Secret bird unlocked! ✨", { fontFamily: FONT, fontSize: "16px", fontStyle: "bold", color: "#e8c8ff" }).setOrigin(0.5));
+      this.time.delayedCall(300, () => chime());
+    }
+    box.add(this.add.text(cx, 430, "Feather", { fontFamily: FUNERAL_FONT, fontSize: "58px", color: "#ffffff", padding: { x: 10, y: 8 } }).setOrigin(0.5));
+    box.add(this.add.text(cx, 504, "RIP 03-28-26", { fontFamily: FUNERAL_FONT, fontSize: "40px", color: RIP_YELLOW, padding: { x: 10, y: 8 } }).setOrigin(0.5));
+    box.add(this.add.text(cx, 556, "🌼", { fontSize: "34px", padding: { x: 4, y: 4 } }).setOrigin(0.5));
+    box.add(this.add.text(cx, 620, secret ? "find her in the Aviary · tap to keep playing" : "tap to go back to playing", {
+      fontFamily: FONT, fontSize: "14px", color: "#d8d0c4",
+    }).setOrigin(0.5));
+    box.setAlpha(0);
+    this.tweens.add({ targets: box, alpha: 1, duration: 400 });
+    this.dialog = box;
+    const opened = this.time.now;
+    dim.on("pointerup", () => {
+      if (this.time.now - opened < 800) return; // (the tap that opened it)
       box.destroy();
       this.dialog = null;
     });
@@ -700,7 +765,7 @@ export default class HouseTourScene extends Phaser.Scene {
 
   win() {
     this.ended = true;
-    earnPoints(this, { won: true, tier: tierOf(this.level), mistakes: LIVES - this.state.lives });
+    earnPoints(this, { won: true, tier: tierOf(this.level), mistakes: (this.level === "hardcore" ? 1 : LIVES) - this.state.lives });
     this.saveBest();
     feedbackCorrect(this);
     this.time.delayedCall(250, () => trill());

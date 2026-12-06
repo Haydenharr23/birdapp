@@ -26,7 +26,7 @@ export const SPEED = 4.2; // tiles per second
 
 /** What a wave looks like. */
 // Easy: more time, gentler wind · Hard: less time, stronger wind
-const CF_LEVELS = { easy: { time: 3, wind: 0.6 }, normal: { time: 0, wind: 1 }, hard: { time: -2, wind: 1.3 } };
+const CF_LEVELS = { easy: { time: 3, wind: 0.6 }, normal: { time: 0, wind: 1 }, hard: { time: -2, wind: 1.3 }, hardcore: { time: -3, wind: 1.5 } }; // (a fall always ends it)
 
 export function waveConfig(wave, level = "normal") {
   const L = CF_LEVELS[level] ?? CF_LEVELS.normal;

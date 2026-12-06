@@ -11,7 +11,8 @@
 export const ART_SIZE = 300;
 export const SPOT_TIME = 5; // s the spotlight shows (Normal)
 /** Seconds of spotlight per bird: Easy 7 · Normal 5 · Hard 3.5. */
-export const SPOT_TIMES = { easy: 7, normal: SPOT_TIME, hard: 3.5 };
+export const SPOT_TIMES = { easy: 7, normal: SPOT_TIME, hard: 3.5, hardcore: 3 };
+export const LIVES_BY_LEVEL = { hardcore: 1 }; // Macaw: one wrong answer ends it
 export const LIVES = 3;
 
 export const BIRDS = [
@@ -169,7 +170,7 @@ function shuffled(random, list) {
  */
 export function createGame({ random = Math.random, order = null, level = "normal", extra = [] } = {}) {
   const st = {
-    random, level, pool: [...BIRDS, ...extra], spotTime: SPOT_TIMES[level] ?? SPOT_TIME, round: 0, score: 0, lives: LIVES, streak: 0, bestStreak: 0, correct: 0,
+    random, level, pool: [...BIRDS, ...extra], spotTime: SPOT_TIMES[level] ?? SPOT_TIME, round: 0, score: 0, lives: LIVES_BY_LEVEL[level] ?? LIVES, streak: 0, bestStreak: 0, correct: 0,
     order: (order ?? shuffled(random, BIRDS.map((b) => b.id))).slice(0, TOTAL_ROUNDS), status: "playing", question: null,
   };
   nextQuestion(st);

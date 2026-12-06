@@ -16,7 +16,9 @@ import { feedbackCorrect, feedbackWrong } from "../ui/Feedback.js";
 import { playJumpscare } from "../ui/Jumpscare.js";
 import { startQuickGame } from "../ui/QuickGame.js";
 import { addPastelBackdrop } from "../ui/Backdrop.js";
-import { POPUP_ARM_MS } from "../ui/Common.js";
+import { POPUP_ARM_MS, fitText } from "../ui/Common.js";
+
+const HINT_W = 156; // the hint's width between the two perched birds
 import { earnPoints, payoutText } from "../ui/Points.js";
 import { addPlayers, swoopStarBird } from "../ui/Players.js";
 
@@ -42,7 +44,9 @@ export default class NestBuildingScene extends Phaser.Scene {
   }
 
   create() {
-    addPlayers(this, "nest", { heather: [44, 846, 120, { depth: 1 }], watcher: [338, 211, 132, { flip: true }] }); // Heather playing along + the star bird watching (ui/Players.js)
+    // Heather and Canariana perch on the board's top corners, either side of the HUD
+    // (the combo tray fills the bottom of the screen, so Heather doesn't sit down there)
+    addPlayers(this, "nest", { heather: [48, 214, 104, { depth: 20 }], watcher: [338, 211, 132, { flip: true }] }); // (ui/Players.js)
     this.mistakes = 0; // wrong moves this game: fewer = more ★ points for a win
     // Each bird has its own board size (Parakeet 5×5 … Macaw 8×8)
     const boardSize = getDifficulty(this.difficultyId).boardSize;
@@ -69,13 +73,13 @@ export default class NestBuildingScene extends Phaser.Scene {
 
     // HUD: score bar (fills toward the target), then status + hint
     this.meter = new NestMeter(this, 16, 60, GAME_WIDTH - 32, this.state.difficulty.target);
-    // (status + hint sit left of centre: Canariana perches big on the board's top-right corner)
-    this.statusText = this.add.text(GAME_WIDTH / 2 - 30, 104, "", {
+    // (status + hint sit between Heather and Canariana, shrinking to fit)
+    this.statusText = this.add.text(GAME_WIDTH / 2 - 30, 100, "", {
       fontFamily: FONT, fontSize: "17px", fontStyle: "bold", color: COLORS.ink,
     }).setOrigin(0.5);
-    this.hintText = this.add.text(GAME_WIDTH / 2 - 42, 126, "", {
+    this.hintText = this.add.text(GAME_WIDTH / 2 - 12, 120, "", {
       fontFamily: FONT, fontSize: "15px", color: COLORS.inkSoft,
-      align: "center", wordWrap: { width: GAME_WIDTH - 110 },
+      align: "center", wordWrap: { width: HINT_W },
     }).setOrigin(0.5, 0);
 
     // Play-test toggle between swap and shove movement
@@ -105,7 +109,7 @@ export default class NestBuildingScene extends Phaser.Scene {
     }
 
     // Wind bar: fills up as the wind gets closer to the next stage
-    this.windBarBox = { x: 60, y: 192, w: GAME_WIDTH - 120, h: 8 };
+    this.windBarBox = { x: 138, y: 194, w: 122, h: 8 };
     this.add.text(this.windBarBox.x - 8, this.windBarBox.y + 4, "WIND", {
       fontFamily: FONT, fontSize: "11px", fontStyle: "bold", color: COLORS.inkSoft,
     }).setOrigin(1, 0.5);
@@ -417,8 +421,12 @@ export default class NestBuildingScene extends Phaser.Scene {
   updateHud(hint) {
     const { turn, score } = this.state;
     const { bird, target } = this.state.difficulty;
-    this.statusText.setText(`${this.quick ? "⚡ " : ""}${bird}  ·  Score ${score}/${target}  ·  Turn ${turn}`);
-    if (hint !== undefined) this.hintText.setText(hint);
+    fitText(this.statusText.setFontSize(17).setText(`${this.quick ? "⚡ " : ""}${bird}  ·  Score ${score}/${target}  ·  Turn ${turn}`), 250, 24, 11);
+    if (hint !== undefined) this.setHint(hint);
+  }
+
+  setHint(text) {
+    fitText(this.hintText.setFontSize(15).setText(text), HINT_W, 64, 10);
   }
 
   // ---------- wind ----------
@@ -451,7 +459,7 @@ export default class NestBuildingScene extends Phaser.Scene {
       const cam = this.cameras.main;
       if (!cam.shakeEffect.isRunning) cam.shake(140, 0.001 + 0.004 * p);
       const left = Math.ceil((SHAKE_LIMIT_MS - wind.shakeMs) / 1000);
-      this.hintText.setText(`The wind is picking up! Place a combo in ${left}s or the nest is lost.`);
+      this.setHint(`The wind is picking up! Place a combo in ${left}s or the nest is lost.`);
     }
 
     this.drawWindBar();

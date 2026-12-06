@@ -7,25 +7,30 @@
 //     legendary are the pet birds from "Unlockable Skins". Secrets are only
 //     earned by doing things — no hints, ever.
 //   • Three eggs at the bottom, each with its own price and odds
-//     (logic/Collection.js EGGS); a repeat refunds the egg. Tap the egg
-//     while it hatches to hurry it along.
+//     (logic/Collection.js EGGS), bought in packs of 1, 3 or 5 into
+//     🥚 The Incubator (the last tab), along with any bird eggs won in daily
+//     puzzles. Hatch them one at a time or all back to back; a repeat
+//     refunds the egg. Tap the egg while it hatches to hurry it along.
 //   • 🔮 Feather Oracle: a round of Birdination's spotlight on a locked common
 //     bird; name it in time and it's yours.
+//   • 🪺 Cage (top right): every bird you own flying around a big cage, a
+//     few at a time in a shuffle, like the title screen.
 
 import Phaser from "phaser";
 import { COLORS, GAME_WIDTH } from "../config.js";
 import { FONT, POPUP_ARM_MS, addButton, addHomeButton, fitText, showDialog } from "../ui/Common.js";
-import { SHADES, addPastelBackdrop, followBackdrop, tone } from "../ui/Backdrop.js";
+import { SHADES, addPastelBackdrop, currentBackdropColor, followBackdrop, tone } from "../ui/Backdrop.js";
 import { feedbackCorrect } from "../ui/Feedback.js";
 import { chime, chirp, tick, tock } from "../ui/Sfx.js";
 import { BIRDS } from "../logic/Birdination.js";
-import { DIVINATION, countOf, divinationOpen, hatchEgg, startDivination } from "../logic/Wallet.js";
-import { EGGS, GAME_NAMES, TIERS, TIER_INFO, eggOdds } from "../logic/Collection.js";
+import { DIVINATION, buyEggs, countOf, divinationOpen, eggCount, openEgg, startDivination, totalEggs } from "../logic/Wallet.js";
+import { ALL_EGGS, BIRD_EGG_REFUND, EGGS, EGG_PACKS, GAME_NAMES, TIERS, TIER_INFO, eggById, eggOdds } from "../logic/Collection.js";
+import { eggTexture } from "../ui/Eggs.js";
 import { cheatBird, getWallet, isDevMode, keepForReal, saveWallet } from "../ui/Points.js";
 import { getSettings, setSetting } from "../ui/Settings.js";
 import { fullCollection, itemKey } from "../ui/PetArt.js";
-import { gamesFor } from "../ui/Pieces.js";
-import { chooseHomeBird, clearHomeBird, isHomeBird } from "../ui/HomeBirds.js";
+import { MAX_BOARD_PICKS, boardEligible, boardPicks, gamesFor, isBoardPick, toggleBoardPick } from "../ui/Pieces.js";
+import { addHomeBirds, chooseHomeBird, clearHomeBird, isHomeBird } from "../ui/HomeBirds.js";
 
 const COLS = 4;
 const GAP = 6;
@@ -37,7 +42,7 @@ const TABS_Y = 120;
 const VIEW = { top: 148, bottom: 672 }; // the scrolling window
 const EGGS_Y = 706;
 const ORACLE_Y = 766;
-const TABS = ["all", ...TIERS, "secret"];
+const TABS = ["all", ...TIERS, "secret", "incubator"];
 const TIER_ORDER = [...TIERS, "secret"];
 
 const pct = (p) => `${p >= 0.1 ? Math.round(p * 100) : Math.round(p * 1000) / 10}%`;
@@ -52,6 +57,9 @@ export default class AviaryScene extends Phaser.Scene {
     addPastelBackdrop(this);
     addHomeButton(this, () => this.scene.start("HomeScene"));
     this.add.text(cx, 40, "Aviary", { fontFamily: FONT, fontSize: "28px", fontStyle: "bold", color: COLORS.ink }).setOrigin(0.5);
+    this.add.text(GAME_WIDTH - 14, 14, "🪺 Cage", {
+      fontFamily: FONT, fontSize: "17px", fontStyle: "bold", color: COLORS.text, backgroundColor: "#3a3226", padding: { x: 12, y: 10 },
+    }).setOrigin(1, 0).setInteractive({ useHandCursor: true }).onTap(() => this.openCage());
     this.balance = this.add.text(cx, 78, "", {
       fontFamily: FONT, fontSize: "16px", fontStyle: "bold", color: "#1d1a14", backgroundColor: "#f2d16b", padding: { x: 12, y: 5 },
     }).setOrigin(0.5);
@@ -83,18 +91,18 @@ export default class AviaryScene extends Phaser.Scene {
   // ---------- tier tabs ----------
 
   buildTabs() {
-    const w = (GAME_WIDTH - 20 - 5 * 4) / 6;
+    const w = (GAME_WIDTH - 20 - (TABS.length - 1) * 4) / TABS.length;
     this.tabs = TABS.map((t, i) => {
       const x = 10 + i * (w + 4) + w / 2;
       const g = this.add.graphics();
-      const label = this.add.text(x, TABS_Y - 7, t === "all" ? "All" : TIER_INFO[t].name, {
-        fontFamily: FONT, fontSize: t === "uncommon" || t === "legendary" ? "9.5px" : "11px", fontStyle: "bold", color: "#ffffff",
-      }).setOrigin(0.5);
+      const label = fitText(this.add.text(x, TABS_Y - 7, t === "all" ? "All" : t === "incubator" ? "Incubator" : TIER_INFO[t].name, {
+        fontFamily: FONT, fontSize: "11px", fontStyle: "bold", color: "#ffffff",
+      }).setOrigin(0.5), w - 4, 14, 7);
       const count = this.add.text(x, TABS_Y + 8, "", { fontFamily: FONT, fontSize: "11px", color: "#ffffff" }).setOrigin(0.5);
       this.add.zone(x, TABS_Y, w, 40).setInteractive({ useHandCursor: true }).onTap(() => {
         if (this.dialog) return;
         // dev mode: a double-tap on a tab unlocks every bird in it
-        if (isDevMode()) {
+        if (isDevMode() && t !== "incubator") {
           const now = this.time.now;
           if (this.lastTabTap?.t === t && now - this.lastTabTap.at < 350) { this.lastTabTap = null; return this.cheatTab(t); }
           this.lastTabTap = { t, at: now };
@@ -115,12 +123,12 @@ export default class AviaryScene extends Phaser.Scene {
     const wallet = getWallet();
     for (const tab of this.tabs ?? []) {
       const on = tab.t === this.tab;
-      const color = tab.t === "all" ? 0xf2d16b : TIER_INFO[tab.t].color;
+      const color = tab.t === "all" ? 0xf2d16b : tab.t === "incubator" ? 0xf6ecd2 : TIER_INFO[tab.t].color;
       tab.g.clear().fillStyle(on ? color : tone(this.bg ?? 0xb8d8c8, SHADES.strip), 1)
         .fillRoundedRect(tab.x - tab.w / 2, TABS_Y - 19, tab.w, 38, 9)
         .lineStyle(on ? 2.5 : 1.5, 0x000000, on ? 1 : 0.5).strokeRoundedRect(tab.x - tab.w / 2, TABS_Y - 19, tab.w, 38, 9);
       const list = tab.t === "all" ? this.items : this.items.filter((i) => i.tier === tab.t);
-      tab.count.setText(`${list.filter((i) => wallet.birds.includes(i.id)).length}/${list.length}`);
+      tab.count.setText(tab.t === "incubator" ? `🥚${totalEggs(wallet)}` : `${list.filter((i) => wallet.birds.includes(i.id)).length}/${list.length}`);
       const ink = on ? "#1d1a14" : "#ffffff";
       tab.label.setColor(ink); tab.count.setColor(ink);
     }
@@ -131,6 +139,8 @@ export default class AviaryScene extends Phaser.Scene {
   buildGrid() {
     this.grid.removeAll(true);
     this.cards = [];
+    this.eggCards = [];
+    if (this.tab === "incubator") return this.buildIncubator();
     const tiers = this.tab === "all" ? TIER_ORDER : [this.tab];
     let y = VIEW.top + 6;
     for (const tier of tiers) {
@@ -161,6 +171,14 @@ export default class AviaryScene extends Phaser.Scene {
       this.add.text(LEFT + 12, y + 14, `${info.name.toUpperCase()}  ·  ${owned}/${list.length}`, { fontFamily: FONT, fontSize: "14px", fontStyle: "bold", color: "#1d1a14" }).setOrigin(0, 0.5),
       this.add.text(GAME_WIDTH - LEFT - 12, y + 14, blurb, { fontFamily: FONT, fontSize: "11px", color: "#1d1a14" }).setOrigin(1, 0.5),
     ]);
+    // dev mode: a double-tap on the tier bar unlocks every bird in that tier
+    const zone = this.add.zone(GAME_WIDTH / 2, y + 14, GAME_WIDTH - LEFT * 2, 28).setInteractive().onTap((p) => {
+      if (this.dialog || !isDevMode() || p.y < VIEW.top || p.y > VIEW.bottom) return;
+      const now = this.time.now;
+      if (this.lastBarTap?.tier === tier && now - this.lastBarTap.at < 350) { this.lastBarTap = null; return this.cheatTab(tier); }
+      this.lastBarTap = { tier, at: now };
+    });
+    this.grid.add(zone);
     return y + 36;
   }
 
@@ -192,7 +210,7 @@ export default class AviaryScene extends Phaser.Scene {
       fontFamily: FONT, fontSize: "14px", fontStyle: "bold", color: "#1d1a14",
       backgroundColor: { speckled: "#f6ecd2", golden: "#f2c84a", rainbow: "#e8b8f0" }[egg.id],
       padding: { x: 2, y: 8 }, fixedWidth: 118, align: "center", lineSpacing: 2,
-    }).setOrigin(0.5).setInteractive({ useHandCursor: true }).onTap(() => this.askHatch(egg));
+    }).setOrigin(0.5).setInteractive({ useHandCursor: true }).onTap(() => this.askBuy(egg));
   }
 
   refresh() {
@@ -216,6 +234,7 @@ export default class AviaryScene extends Phaser.Scene {
       fitText(c.name, CARD_W - 8, 26, 8); // (long names shrink to fit the card)
       c.paint();
     }
+    for (const c of this.eggCards ?? []) c.paint();
     this.paintTabs();
     const got = this.items.filter((i) => wallet.birds.includes(i.id)).length;
     const reps = wallet.repeats || 0;
@@ -262,7 +281,7 @@ export default class AviaryScene extends Phaser.Scene {
       tick();
       if (item.tier === "secret") return this.toast("✨ A secret bird. Nobody's telling how to find it.");
       if (item.tier === "common") return this.toast("Hatch an egg or ask the 🔮 Feather Oracle to get this bird!");
-      return this.toast(`A ${TIER_INFO[item.tier].name.toLowerCase()} bird! Golden and Rainbow eggs have the best odds.`);
+      return this.toast(`A ${TIER_INFO[item.tier].name.toLowerCase()} bird!${item.eggOnly ? ` Only hatches from a ${item.bird} Egg.` : ` Rainbow eggs and ${item.bird ? `the ${item.bird} Egg` : "bird eggs"} have the best odds.`}`);
     }
     chirp(2);
     const bird = BIRDS.find((b) => b.id === item.id);
@@ -271,22 +290,35 @@ export default class AviaryScene extends Phaser.Scene {
       : item.descriptionOnly ? item.description
       : (item.description ? `✨ ${item.description}` : `${TIER_INFO[item.tier].name} ${item.bird ?? ""}`.trim())
         + (games.length ? `\nUse this bird in: ${games.map((g) => GAME_NAMES[g]).join(", ")}.` : "");
-    // Pet birds can float on the home screen (one of each kind); a Heather
+    // Pet birds can float on the home screen (one of each kind); a Heather becomes your default Heather (title screen + games)
     // takes the big spot in the middle instead
     const floats = item.url && item.bird && item.tier !== "common";
     const heather = item.bird === "Heather";
     const onHome = floats && isHomeBird(item);
     const secondary = !floats ? undefined
-      : onHome && heather ? { label: "↺ Classic home Heather", onPress: () => { clearHomeBird("Heather"); chime(); close(); this.toast("Classic Heather is back on the home screen."); } }
+      : onHome && heather ? { label: "↺ Back to classic Heather", onPress: () => { clearHomeBird("Heather"); chime(); close(); this.toast("Classic Heather is your default Heather again."); } }
       : onHome ? { label: "🏠 Floating on home ✓", onPress: close }
-      : { label: heather ? "🏠 Use on home screen" : "🏠 Float on home screen", onPress: () => {
+      : { label: heather ? "⭐ Make my default Heather" : "🏠 Float on home screen", onPress: () => {
         chooseHomeBird(item); chime(); close();
-        this.toast(heather ? `${item.name} is now the home screen's Heather!` : `${item.name} is floating on the home screen!`);
+        this.toast(heather ? `${item.name} is your default Heather: on the title screen and watching your games!` : `${item.name} is floating on the home screen!`);
       } };
-    this.dialog = showDialog(this, { title: item.name, message, primary: { label: "Lovely!", onPress: close }, secondary, depth: 30 });
+    // Settings → "Shuffle only my picks": pick up to 10 birds for the any-bird boards here
+    const picking = getSettings().shufflePicksOnly && boardEligible(item);
+    const picked = picking && isBoardPick(item);
+    const primary = !picking ? { label: "Lovely!", onPress: close }
+      : { label: picked ? `📌 On my boards ✓ (${boardPicks().length}/${MAX_BOARD_PICKS})` : `📌 Pick for my boards (${boardPicks().length}/${MAX_BOARD_PICKS})`, onPress: () => {
+        if (!toggleBoardPick(item)) { tick(); close(); return this.toast(`You've picked ${MAX_BOARD_PICKS} already. Unpick one first.`); }
+        chime(); close();
+        this.toast(picked ? `${item.name} is off your boards.` : `${item.name} will be on your Birddoku, Preening and Flocking boards!`);
+      } };
+    this.dialog = showDialog(this, { title: item.name, message, primary, secondary: secondary ?? (picking ? { label: "Lovely!", onPress: close } : undefined), depth: 30 });
     const img = this.add.image(GAME_WIDTH / 2, 422 - 190, itemKey(this, item));
     img.setScale(Math.min(170 / img.width, 170 / img.height));
     this.dialog.add(img);
+    if (picking && secondary) { // (both buttons are taken, so a ✕ to just close)
+      this.dialog.add(this.add.text(GAME_WIDTH - 22, 130, "✕", { fontFamily: FONT, fontSize: "26px", fontStyle: "bold", color: COLORS.text, padding: { x: 8, y: 4 } })
+        .setOrigin(1, 0).setInteractive({ useHandCursor: true }).onTap(close));
+    }
   }
 
   // ---------- scrolling ----------
@@ -338,28 +370,132 @@ export default class AviaryScene extends Phaser.Scene {
 
   // ---------- eggs ----------
 
-  askHatch(egg) {
+  /** Buy a pack of a standard egg: 1, 3 or 5 go into the Incubator. */
+  askBuy(egg) {
     if (this.dialog) return;
     const wallet = getWallet();
     if (wallet.points < egg.cost) { tick(); return this.toast(`A ${egg.name} costs ${egg.cost.toLocaleString()} ★. You need ${(egg.cost - wallet.points).toLocaleString()} more.`); }
     const odds = eggOdds(egg, this.items);
     const lines = Object.entries(odds).map(([t, p]) => `${TIER_INFO[t].name} ${pct(p)}`).join(" · ");
-    const missing = TIERS.filter((t) => !(t in odds)).map((t) => TIER_INFO[t].name);
-    const close = () => { this.dialog?.destroy(); this.dialog = null; };
-    this.dialog = showDialog(this, {
-      title: `${egg.emoji} ${egg.name}?`,
-      message: `Spend ${egg.cost.toLocaleString()} ★ on a mystery egg.\n${lines}`
-        + (missing.length ? `\n(${missing.join(", ")} birds are coming soon.)` : "")
-        + `\nA repeat gives your ${egg.cost.toLocaleString()} ★ back.`,
-      primary: { label: "Hatch it!", onPress: () => { close(); this.hatch(egg); } },
-      secondary: { label: "Not yet", onPress: close },
-      depth: 30,
+    const cx = GAME_WIDTH / 2;
+    const box = this.add.container(0, 0).setDepth(30);
+    this.dialog = box;
+    const close = () => { box.destroy(); this.dialog = null; };
+    box.add(this.add.rectangle(cx, 422, GAME_WIDTH, 844, 0x0d0b08, 0.82).setInteractive());
+    const img = this.add.image(cx, 196, eggTexture(this, egg)).setScale(0.72);
+    box.add(img);
+    box.add(fitText(this.add.text(cx, 290, `${egg.emoji} ${egg.name}`, { fontFamily: FONT, fontSize: "28px", fontStyle: "bold", color: COLORS.text }).setOrigin(0.5), GAME_WIDTH - 40, 40, 16));
+    box.add(fitText(this.add.text(cx, 350, `${lines}\nEggs go to 🥚 The Incubator. A repeat gives ${egg.cost.toLocaleString()} ★ back.`, {
+      fontFamily: FONT, fontSize: "15px", color: COLORS.muted, align: "center", wordWrap: { width: GAME_WIDTH - 40 },
+    }).setOrigin(0.5), GAME_WIDTH - 40, 60, 11));
+    EGG_PACKS.forEach((n, k) => {
+      const cost = egg.cost * n;
+      const b = addButton(this, cx, 430 + k * 62, `Buy ${n} · ${cost.toLocaleString()} ★`, () => {
+        const next = buyEggs(getWallet(), egg, n);
+        if (!next) { tick(); return this.toast(`You need ${(cost - getWallet().points).toLocaleString()} more ★ for ${n}.`); }
+        saveWallet(next);
+        chime();
+        close();
+        this.toast(`${n === 1 ? `A ${egg.name} is` : `${n} ${egg.name}s are`} waiting in the Incubator!`);
+        this.showTab("incubator");
+      }, { primary: k === 0, armDelay: POPUP_ARM_MS });
+      if (wallet.points < cost) b.setAlpha(0.5);
+      box.add(b);
     });
+    box.add(addButton(this, cx, 430 + EGG_PACKS.length * 62 + 6, "Not now", close, { fontSize: 17, armDelay: POPUP_ARM_MS }));
   }
 
-  hatch(egg) {
-    const res = hatchEgg(getWallet(), Math.random, egg, this.items);
-    if (!res) return;
+  showTab(t) {
+    this.tab = t;
+    setSetting("aviaryTab", t);
+    this.buildGrid();
+    this.refresh();
+  }
+
+  // ---------- 🥚 The Incubator ----------
+
+  buildIncubator() {
+    const wallet = getWallet();
+    let y = VIEW.top + 6;
+    const total = totalEggs(wallet);
+    const g = this.add.graphics();
+    g.fillStyle(0xf6ecd2, 1).fillRoundedRect(LEFT, y, GAME_WIDTH - LEFT * 2, 28, 9).lineStyle(2, 0x000000, 1).strokeRoundedRect(LEFT, y, GAME_WIDTH - LEFT * 2, 28, 9);
+    this.grid.add([g,
+      this.add.text(LEFT + 12, y + 14, `THE INCUBATOR  ·  ${total} egg${total === 1 ? "" : "s"}`, { fontFamily: FONT, fontSize: "14px", fontStyle: "bold", color: "#1d1a14" }).setOrigin(0, 0.5),
+      this.add.text(GAME_WIDTH - LEFT - 12, y + 14, "waiting to hatch", { fontFamily: FONT, fontSize: "11px", color: "#1d1a14" }).setOrigin(1, 0.5),
+    ]);
+    y += 36;
+    const kinds = ALL_EGGS.filter((e) => eggCount(wallet, e.id) > 0);
+    if (!kinds.length) {
+      this.grid.add(this.add.text(GAME_WIDTH / 2, y + 40, "No eggs yet!\nBuy eggs below, or win a game's 📅 daily puzzle\non your first try for a bird egg.", {
+        fontFamily: FONT, fontSize: "14px", fontStyle: "italic", color: COLORS.inkSoft, align: "center",
+      }).setOrigin(0.5));
+      this.maxScroll = 0;
+      return this.setScroll(0);
+    }
+    const all = this.add.text(GAME_WIDTH / 2, y + 22, `🐣 Hatch all ${total} back to back`, {
+      fontFamily: FONT, fontSize: "16px", fontStyle: "bold", color: "#1d1a14", backgroundColor: "#f2d16b", padding: { x: 14, y: 9 },
+    }).setOrigin(0.5).setInteractive({ useHandCursor: true }).onTap((p) => { if (!this.dialog && p.y >= VIEW.top && p.y <= VIEW.bottom) this.hatchQueue(this.allEggIds()); });
+    this.grid.add(all);
+    y += 52;
+    kinds.forEach((egg, i) => this.eggCards.push(this.addEggCard(egg, LEFT + (i % COLS) * (CARD_W + GAP), y + Math.floor(i / COLS) * (CARD_H + GAP))));
+    y += Math.ceil(kinds.length / COLS) * (CARD_H + GAP) + 8;
+    this.maxScroll = Math.max(0, y - VIEW.bottom);
+    this.setScroll(0);
+  }
+
+  /** Every egg in the Incubator, one id per egg (standard eggs first). */
+  allEggIds() {
+    const wallet = getWallet();
+    return ALL_EGGS.flatMap((e) => Array(eggCount(wallet, e.id)).fill(e.id));
+  }
+
+  addEggCard(egg, x, y) {
+    const g = this.add.graphics();
+    const img = this.add.image(x + CARD_W / 2, y + 5 + ART / 2, eggTexture(this, egg));
+    img.setScale(Math.min(ART / img.width, ART / img.height));
+    const name = fitText(this.add.text(x + CARD_W / 2, y + ART + 8, `${egg.name.replace(" Egg", "")} ×${eggCount(getWallet(), egg.id)}`, {
+      fontFamily: FONT, fontSize: "11px", fontStyle: "bold", color: "#ffffff", align: "center", wordWrap: { width: CARD_W - 8 },
+    }).setOrigin(0.5, 0), CARD_W - 8, 26, 8);
+    const card = { egg, g, bg: 0 };
+    card.paint = (bg = card.bg) => {
+      card.bg = bg;
+      g.clear().fillStyle(tone(bg, SHADES.card), 1).fillRoundedRect(x, y, CARD_W, CARD_H, 12);
+      g.lineStyle(3, egg.bird ? 0xf2b81a : 0x000000, 1).strokeRoundedRect(x, y, CARD_W, CARD_H, 12);
+    };
+    followBackdrop(this, (bg) => { if (g.scene) card.paint(bg); });
+    const zone = this.add.zone(x + CARD_W / 2, y + CARD_H / 2, CARD_W, CARD_H).setInteractive({ useHandCursor: true })
+      .onTap((p) => { if (p.y >= VIEW.top && p.y <= VIEW.bottom) this.askOpen(egg); });
+    this.grid.add([g, img, name, zone]);
+    return card;
+  }
+
+  /** Tap an egg in the Incubator: see its odds, then hatch one or all of that kind. */
+  askOpen(egg) {
+    if (this.dialog) return;
+    tick();
+    const n = eggCount(getWallet(), egg.id);
+    const odds = eggOdds(egg, this.items);
+    const lines = Object.entries(odds).map(([t, p]) => `${TIER_INFO[t].name} ${pct(p)}`).join(" · ");
+    const close = () => { this.dialog?.destroy(); this.dialog = null; };
+    this.dialog = showDialog(this, {
+      title: `${egg.name} ×${n}`,
+      message: `${egg.bird ? `Only ${egg.bird} birds hatch from this egg.\n` : ""}${lines}\nA repeat gives ${(egg.bird ? BIRD_EGG_REFUND : egg.cost).toLocaleString()} ★ back.`,
+      primary: { label: "🐣 Hatch one", onPress: () => { close(); this.hatchQueue([egg.id]); } },
+      secondary: n > 1 ? { label: `Hatch all ${n}`, onPress: () => { close(); this.hatchQueue(Array(n).fill(egg.id)); } } : { label: "Not yet", onPress: close },
+      depth: 30,
+    });
+    const img = this.add.image(GAME_WIDTH / 2, 422 - 190, eggTexture(this, egg)).setScale(0.9);
+    this.dialog.add(img);
+  }
+
+  /** Hatch eggs from the Incubator one after another. */
+  hatchQueue(ids) {
+    if (!ids.length) return;
+    const [id, ...rest] = ids;
+    const egg = eggById(id);
+    const res = openEgg(getWallet(), Math.random, id, this.items);
+    if (!res) return this.toast(egg.bird ? `No ${egg.bird} birds to hatch yet!` : "That egg won't hatch right now.");
     saveWallet(keepForReal(res.wallet, res.id)); // (hatching a dev-cheated bird makes it yours for real)
     const item = this.items.find((i) => i.id === res.id);
     const info = TIER_INFO[item.tier];
@@ -375,18 +511,8 @@ export default class AviaryScene extends Phaser.Scene {
 
     // The egg, in a container so it wobbles around its middle
     const shellBox = this.add.container(cx, cy);
-    const shell = this.add.graphics();
-    if (egg.id === "rainbow") {
-      [0xf26a6a, 0xf2a24a, 0xf2d84a, 0x6ac86a, 0x5aa0e8, 0xa07ae0].forEach((c, k) => {
-        shell.fillStyle(c, 1);
-        shell.fillEllipse(0, 0, 124 - k * 14, 156 - k * 17);
-      });
-    } else {
-      shell.fillStyle(egg.id === "golden" ? 0xf2c84a : 0xfdf3dc, 1); shell.fillEllipse(0, 0, 124, 156);
-      shell.fillStyle(egg.id === "golden" ? 0xfff2b0 : 0x9cc7e6, 1);
-      [[-30, -40, 9], [22, -52, 6], [34, -6, 10], [-38, 18, 7], [6, 34, 9], [-8, -10, 5], [28, 44, 6]].forEach(([x, y, r]) => shell.fillCircle(x, y, r));
-    }
-    shell.lineStyle(4, 0x000000, 1); shell.strokeEllipse(0, 0, 124, 156);
+    const shell = this.add.image(0, 0, eggTexture(this, egg));
+    shell.setScale(156 / shell.height);
     const crack = this.add.graphics();
     shellBox.add([shell, crack]);
     box.add(shellBox);
@@ -434,11 +560,17 @@ export default class AviaryScene extends Phaser.Scene {
       }).setOrigin(0.5));
       const n = countOf(res.wallet, item.id);
       const fact = BIRDS.find((b) => b.id === item.id)?.fact ?? "A new pet bird for your aviary!";
-      box.add(this.add.text(cx, cy + 128, res.repeat ? `A repeat! You have ${n} now.\n+${res.refund.toLocaleString()} ★ back, enough for a re-hatch.` : fact, {
+      box.add(this.add.text(cx, cy + 128, res.repeat ? `A repeat! You have ${n} now.\n+${res.refund.toLocaleString()} ★ back${egg.bird ? "." : ", enough for another egg."}` : fact, {
         fontFamily: FONT, fontSize: "15px", color: COLORS.muted, align: "center", wordWrap: { width: GAME_WIDTH - 60 },
       }).setOrigin(0.5, 0));
+      if (rest.length) {
+        box.add(addButton(this, cx, 640, `Next egg ▸ (${rest.length} left)`, () => { box.destroy(); this.dialog = null; this.hatchQueue(rest); }, { primary: true, armDelay: POPUP_ARM_MS }));
+        box.add(addButton(this, cx, 704, "Stop for now", () => { box.destroy(); this.dialog = null; this.buildGrid(); this.refresh(); }, { fontSize: 17, armDelay: POPUP_ARM_MS }));
+        return feedbackCorrect(this);
+      }
       box.add(addButton(this, cx, 640, res.repeat ? "Nice!" : "Welcome to the flock!", () => {
         box.destroy(); this.dialog = null;
+        if (this.tab === "incubator") { this.buildGrid(); this.refresh(); return; }
         // show it in its tier's section
         if (this.tab !== "all" && this.tab !== item.tier) { this.tab = "all"; setSetting("aviaryTab", "all"); this.buildGrid(); }
         this.refresh();
@@ -451,6 +583,63 @@ export default class AviaryScene extends Phaser.Scene {
       }, { primary: true, armDelay: POPUP_ARM_MS }));
       feedbackCorrect(this);
     });
+  }
+
+  // ---------- 🪺 the cage ----------
+
+  /** All your birds flying around a big cage, a few at a time, in a shuffle. */
+  openCage() {
+    if (this.dialog) return;
+    const wallet = getWallet();
+    const birds = this.items.filter((i) => wallet.birds.includes(i.id) && this.textures.exists(itemKey(this, i)) && itemKey(this, i) !== "secret-placeholder")
+      .map((i) => ({ ...i, key: itemKey(this, i) }));
+    if (!birds.length) { tick(); return this.toast("Your cage is empty! Hatch some eggs first."); }
+    chirp(3);
+    const cx = GAME_WIDTH / 2;
+    const cage = { left: 26, right: GAME_WIDTH - 26, top: 214, bottom: 700 };
+    const parts = [];
+    const keep = (o, depth) => { parts.push(o.setDepth(depth)); return o; };
+    keep(this.add.rectangle(cx, 422, GAME_WIDTH, 844, 0x0d0b08, 0.88).setInteractive(), 40);
+    keep(this.add.text(cx, 28, "🪺 Your cage", { fontFamily: FONT, fontSize: "28px", fontStyle: "bold", color: COLORS.text }).setOrigin(0.5), 43);
+    keep(this.add.text(cx, 58, `${birds.length} bird${birds.length === 1 ? "" : "s"}, taking turns to stretch their wings`, {
+      fontFamily: FONT, fontSize: "14px", color: COLORS.muted,
+    }).setOrigin(0.5), 43);
+    // inside: a soft backdrop-coloured glow, then perches, then the birds, then the bars in front
+    const inside = keep(this.add.graphics(), 40.5);
+    const domeR = (cage.right - cage.left) / 2;
+    const domeY = cage.top + 40;
+    inside.fillStyle(tone(currentBackdropColor(), 0.62), 1);
+    inside.fillRect(cage.left, domeY, cage.right - cage.left, cage.bottom - domeY);
+    inside.slice(cx, domeY, domeR, Math.PI, 0, false).fillPath();
+    inside.fillStyle(0x8a5a2b, 1);
+    [[0.32, 0.12, 0.55], [0.58, 0.45, 0.88], [0.82, 0.1, 0.5]].forEach(([fy, a, b]) => {
+      const y = domeY + (cage.bottom - domeY) * fy;
+      inside.fillRoundedRect(cage.left + (cage.right - cage.left) * a, y, (cage.right - cage.left) * (b - a), 8, 4);
+    });
+    const maskShape = this.make.graphics({ add: false });
+    maskShape.fillStyle(0xffffff, 1).fillRect(cage.left, domeY - domeR, cage.right - cage.left, cage.bottom - domeY + domeR);
+    const mask = maskShape.createGeometryMask();
+    const flock = addHomeBirds(this, {
+      left: cage.left, width: cage.right - cage.left, items: birds, depth: 41, mask, max: Math.min(5, birds.length), gap: [700, 2000],
+      lanes: { top: domeY - 40, bottom: cage.bottom - 60, size: 84 },
+    });
+    const bars = keep(this.add.graphics(), 42);
+    bars.lineStyle(3, 0xd9c7a0, 1);
+    for (let x = cage.left; x <= cage.right + 0.5; x += (cage.right - cage.left) / 14) {
+      // each bar runs from the base up to where it meets the dome
+      const dx = x - cx;
+      const top = domeY - Math.sqrt(Math.max(0, domeR * domeR - dx * dx));
+      bars.lineBetween(x, top, x, cage.bottom);
+    }
+    bars.lineStyle(4, 0xd9c7a0, 1);
+    bars.beginPath(); bars.arc(cx, domeY, domeR, Math.PI, 0, false); bars.strokePath();
+    [0.35, 0.7].forEach((f) => { const y = domeY + (cage.bottom - domeY) * f; bars.lineBetween(cage.left, y, cage.right, y); });
+    bars.fillStyle(0xd9c7a0, 1).fillCircle(cx, domeY - domeR - 10, 10); // the hook
+    bars.fillStyle(0x6a4a2a, 1).fillRoundedRect(cage.left - 10, cage.bottom - 4, cage.right - cage.left + 20, 22, 8); // the base
+    bars.lineStyle(2, 0x000000, 1).strokeRoundedRect(cage.left - 10, cage.bottom - 4, cage.right - cage.left + 20, 22, 8);
+    const close = () => { flock.stop(); parts.forEach((o) => o.destroy()); maskShape.destroy(); this.dialog = null; };
+    keep(addButton(this, cx, 772, "Back to the Aviary", close, { primary: true, armDelay: POPUP_ARM_MS }), 43);
+    this.dialog = { destroy: close };
   }
 
   // ---------- 🔮 Feather Oracle ----------

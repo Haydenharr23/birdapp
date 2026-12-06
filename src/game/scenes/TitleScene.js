@@ -52,13 +52,14 @@ export default class TitleScene extends Phaser.Scene {
     }));
     this.featherLayer = this.add.graphics();
     // …and your other pet birds floating around (one of each kind; ui/HomeBirds.js)
-    addHomeBirds(this, { width: GAME_WIDTH, height: GAME_HEIGHT });
 
     // Title
     this.title = this.add.text(cx, 150, "Falling\nFeathers", {
       fontFamily: FONT, fontSize: "56px", fontStyle: "bold", color: COLORS.ink,
       align: "center", lineSpacing: -6, stroke: "#ffffff", strokeThickness: 8,
     }).setOrigin(0.5);
+    // your pet birds fly by in lanes above the title and below the buttons, behind everything
+    addHomeBirds(this, { width: GAME_WIDTH, below: this.title });
     // "With Happy Heather" — during an angry flash, "Happy" becomes a red, scary "HATEFUL"
     this.subtitle = {
       left: this.add.text(0, 266, "With", SCRIPT_STYLE).setOrigin(0, 0.5),

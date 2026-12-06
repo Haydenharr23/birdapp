@@ -8,15 +8,17 @@ import * as HT from "../src/game/logic/HouseTour.js";
 import * as B from "../src/game/logic/Birdination.js";
 
 test("difficulty: unknown levels fall back to Normal; tiers rise with the level", () => {
-  assert.deepEqual(LEVELS, ["easy", "normal", "hard"]);
+  assert.deepEqual(LEVELS, ["easy", "normal", "hard", "hardcore"]); // Parakeet, Conure, Cockatiel, Macaw
   assert.equal(levelOf("nope"), "normal");
   assert.equal(levelOf(undefined), "normal");
   assert.equal(byLevel("hard", { easy: 1, normal: 2, hard: 3 }), 3);
-  assert.ok(tierOf("easy") < tierOf("normal") && tierOf("normal") < tierOf("hard"));
+  assert.ok(tierOf("easy") < tierOf("normal") && tierOf("normal") < tierOf("hard") && tierOf("hard") < tierOf("hardcore"));
+  assert.equal(byLevel("hardcore", { easy: 1, normal: 2, hard: 3 }), 3); // (no hardcore entry → hard)
 });
 
 test("difficulty: Retreat gives 4 / 3 / 2 feathers and runs faster on Hard", () => {
-  const [e, n, h] = LEVELS.map((level) => R.createRun({ level }));
+  const [e, n, h, x] = LEVELS.map((level) => R.createRun({ level }));
+  assert.equal(x.maxFeathers, 1); // Macaw: one life
   assert.deepEqual([e.maxFeathers, n.maxFeathers, h.maxFeathers], [4, 3, 2]);
   assert.ok(e.speedScale < n.speedScale && n.speedScale < h.speedScale);
 });
@@ -38,5 +40,6 @@ test("difficulty: House Tour round and zoom times shrink with the level", () => 
 
 test("difficulty: Birdination's spotlight time is 7 / 5 / 3.5 s", () => {
   const times = LEVELS.map((level) => B.createGame({ level }).spotTime);
-  assert.deepEqual(times, [7, 5, 3.5]);
+  assert.deepEqual(times, [7, 5, 3.5, 3]);
+  assert.equal(B.createGame({ level: "hardcore" }).lives, 1);
 });

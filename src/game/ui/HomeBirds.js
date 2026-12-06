@@ -7,7 +7,6 @@
 // Heather in the Aviary swaps that middle picture instead (classic Heather
 // until you do).
 
-import Phaser from "phaser";
 import { TIERS } from "../logic/Collection.js";
 import { fullCollection } from "./PetArt.js";
 import { getSettings, setSetting } from "./Settings.js";
@@ -57,45 +56,73 @@ export function titleHeatherKey(scene) {
   return key && scene.textures.exists(key) ? key : "heather";
 }
 
+const shuffled = (list) => {
+  const a = [...list];
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+};
+
+// The title screen's flight lanes ([y, bird size]): above the title and below
+// the last button, so the birds never cross Heather, the title or the buttons
+export const TITLE_LANES = [[44, 58], [812, 54]];
+
 /**
  * Let them loose: one at a time (at most `max` on screen), a bird flies in
- * from one side, drifts across with a bob, and flies off the other side.
+ * from one side along a lane, bobbing, and off the other side. Birds come
+ * from `items` in a shuffle (all of them before any repeats).
+ *   items: pictures to fly (default: your home birds, not Heather)
+ *   lanes: [[y, size], …] or { top, bottom, size } for anywhere in a band
+ *   below: a game object the birds stay behind (with everything drawn after it)
+ *   left/width: the stretch they fly across; mask: clip them (e.g. to a cage)
+ * Returns { stop() } to clear them away.
  */
-export function addHomeBirds(scene, { width, height, depth = 0, max = 2 } = {}) {
-  const flock = homeBirds().filter(({ bird, item }) => bird !== "Heather" && scene.textures.exists(item.key)); // (Heather is the one in the middle)
-  if (!flock.length) return;
+export function addHomeBirds(scene, { width, left = 0, items = null, lanes = TITLE_LANES, below = null, depth = 0, max = 2, gap = [2500, 5000], mask = null } = {}) {
+  let alive = true;
+  const live = new Set();
+  const handle = { stop: () => { alive = false; for (const img of live) { scene.tweens.killTweensOf(img); img.destroy(); } live.clear(); } };
+  const flock = (items ?? homeBirds().filter(({ bird }) => bird !== "Heather").map((h) => h.item)) // (Heather is the one in the middle)
+    .filter((item) => scene.textures.exists(item.key));
+  if (!flock.length) return handle;
   let order = [], flying = 0;
   const next = () => {
-    if (!order.length) order = Phaser.Utils.Array.Shuffle([...flock]);
+    if (!order.length) order = shuffled(flock);
     return order.pop();
   };
+  const pickLane = () => {
+    if (Array.isArray(lanes)) return lanes[Math.floor(Math.random() * lanes.length)];
+    return [lanes.top + Math.random() * (lanes.bottom - lanes.top), lanes.size * (0.85 + Math.random() * 0.3)];
+  };
   const launch = () => {
-    if (!scene.sys.isActive() || flying >= Math.min(max, flock.length)) return;
-    const { item } = next();
+    if (!alive || !scene.sys.isActive() || flying >= Math.min(max, flock.length)) return;
+    const item = next();
     flying++;
-    const size = 70 + Math.random() * 20;
+    const [y, size] = pickLane();
     const fromLeft = Math.random() < 0.5;
-    const y0 = 90 + Math.random() * (height - 200);
-    const img = scene.add.image(fromLeft ? -60 : width + 60, y0, item.key).setDepth(depth).setFlipX(!fromLeft);
+    const drift = Array.isArray(lanes) ? 8 : 40; // (lanes are narrow: barely any up and down)
+    const img = scene.add.image(left + (fromLeft ? -60 : width + 60), y, item.key).setDepth(depth).setFlipX(!fromLeft);
+    live.add(img);
+    if (mask) img.setMask(mask);
+    if (below?.scene) scene.children.moveBelow(img, below);
     img.setScale(Math.min(size / img.width, size / img.height));
     const base = img.scale;
-    const mid = { x: width * (0.3 + Math.random() * 0.4), y: Phaser.Math.Clamp(y0 + (Math.random() - 0.5) * 220, 80, height - 100) };
-    const end = { x: fromLeft ? width + 70 : -70, y: Phaser.Math.Clamp(mid.y + (Math.random() - 0.5) * 220, 60, height - 80) };
+    const mid = { x: left + width * (0.3 + Math.random() * 0.4), y: y + (Math.random() - 0.5) * drift };
+    const end = { x: left + (fromLeft ? width + 70 : -70), y: y + (Math.random() - 0.5) * drift };
     const bob = scene.tweens.add({ targets: img, angle: { from: -7, to: 7 }, duration: 380, yoyo: true, repeat: -1, ease: "Sine.easeInOut" }); // flapping wobble
     scene.tweens.chain({
       targets: img,
       tweens: [
         { x: mid.x, y: mid.y, duration: 2600 + Math.random() * 900, ease: "Sine.easeOut" },
-        { y: mid.y - 14, scale: base * 1.05, duration: 700, yoyo: true, ease: "Sine.easeInOut" }, // a little hover
+        { y: mid.y - 6, scale: base * 1.05, duration: 700, yoyo: true, ease: "Sine.easeInOut" }, // a little hover
         { x: end.x, y: end.y, duration: 2600 + Math.random() * 900, ease: "Sine.easeIn" },
       ],
       onComplete: () => {
-        bob.remove(); img.destroy(); flying--;
-        scene.time.delayedCall(1500 + Math.random() * 3000, launch);
+        bob.remove(); live.delete(img); img.destroy(); flying--;
+        scene.time.delayedCall(gap[0] * 0.6 + Math.random() * gap[1] * 0.6, launch);
       },
     });
     // the next one follows a little later
-    scene.time.delayedCall(2500 + Math.random() * 2500, launch);
+    scene.time.delayedCall(gap[0] + Math.random() * (gap[1] - gap[0]), launch);
   };
   scene.time.delayedCall(600, launch);
+  return handle;
 }

@@ -4,7 +4,7 @@
 
 import Phaser from "phaser";
 import { COLORS, GAME_WIDTH } from "../config.js";
-import { LEVELS, createGame, makeMove } from "../logic/SeedRush.js";
+import { LEVELS, createGame, getLevel, makeMove } from "../logic/SeedRush.js";
 import { FONT, addHomeButton, confirmLeave, showDialog } from "../ui/Common.js";
 import { feedbackCorrect, feedbackWrong } from "../ui/Feedback.js";
 import { playJumpscare } from "../ui/Jumpscare.js";
@@ -13,6 +13,7 @@ import { getSettings, setSetting } from "../ui/Settings.js";
 import { startQuickGame } from "../ui/QuickGame.js";
 import { boom, chirp, pop, tick, zap } from "../ui/Sfx.js";
 import { earnPoints, payoutText } from "../ui/Points.js";
+import { numberedName } from "../logic/Difficulty.js";
 import { addPlayers, swoopStarBird } from "../ui/Players.js";
 
 const CELL = 42;
@@ -65,7 +66,7 @@ export default class SeedRushScene extends Phaser.Scene {
     this.add.text(GAME_WIDTH / 2, 58, "Seed Rush", {
       fontFamily: FONT, fontSize: "30px", fontStyle: "bold", color: COLORS.ink,
     }).setOrigin(0.5);
-    this.add.text(GAME_WIDTH / 2, 92, `${this.quick ? "⚡ Quick game · " : ""}Level ${this.levelNo}`, {
+    this.add.text(GAME_WIDTH / 2, 92, `${this.quick ? "⚡ Quick game · " : ""}${numberedName(this.levelNo)}${getLevel(this.levelNo).hardcore ? " · one mistake ends it" : ""}`, {
       fontFamily: FONT, fontSize: "15px", color: COLORS.inkSoft,
     }).setOrigin(0.5);
     this.scoreBar = this.add.graphics();
@@ -182,20 +183,18 @@ export default class SeedRushScene extends Phaser.Scene {
 
   /** Level 1 · 2 · 3 chips under the board. */
   addLevelChips(y) {
-    this.add.text(GAME_WIDTH / 2 - 112, y, "Level", {
-      fontFamily: FONT, fontSize: "14px", fontStyle: "bold", color: COLORS.ink,
-    }).setOrigin(0, 0.5);
+    // Parakeet · Conure · Cockatiel · Macaw (logic/Difficulty.js numberedName)
     LEVELS.forEach((lv, k) => {
-      const x = GAME_WIDTH / 2 - 30 + k * 56;
       const on = lv.level === this.levelNo;
-      this.add.text(x, y, String(lv.level), {
-        fontFamily: FONT, fontSize: "15px", fontStyle: "bold",
+      this.add.text(GAME_WIDTH / 2 + (k - (LEVELS.length - 1) / 2) * 88, y, numberedName(lv.level), {
+        fontFamily: FONT, fontSize: "13px", fontStyle: "bold",
         color: on ? "#1d1a14" : COLORS.text, backgroundColor: on ? "#f2d16b" : "#3a3226",
-        padding: { x: 16, y: 8 },
+        padding: { x: 0, y: 7 }, fixedWidth: 82, align: "center",
       }).setOrigin(0.5).setInteractive({ useHandCursor: true })
         .onTap(() => lv.level !== this.levelNo && this.askRestart(lv.level));
     });
   }
+
 
   // ---------- input ----------
 
@@ -280,6 +279,7 @@ export default class SeedRushScene extends Phaser.Scene {
       feedbackWrong(this, { subtle: true });
       await this.tweenTo([[sA.box, pa], [sB.box, pb]], SWAP_MS + 60, "Back.easeOut");
       this.busy = false;
+      if (getLevel(this.levelNo).hardcore) this.lose(); // Macaw: no mistakes
       return;
     }
 

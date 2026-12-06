@@ -7,6 +7,8 @@ import { installTapHandling } from "./game/ui/Tap.js";
 import { RES, installHiDpi, installHiDpiInput } from "./game/ui/HiDpi.js";
 import { musicState } from "./game/ui/Music.js";
 import { installTwinEgg } from "./game/ui/TwinEgg.js";
+import { installDevMode } from "./game/ui/DevMode.js";
+import { installDarkTone } from "./game/ui/Backdrop.js";
 import HomeScene from "./game/scenes/HomeScene.js";
 import AviaryScene from "./game/scenes/AviaryScene.js";
 import NestBuildingMenuScene from "./game/scenes/NestBuildingMenuScene.js";
@@ -27,6 +29,10 @@ import BirditaireScene from "./game/scenes/BirditaireScene.js";
 // screens. Scenes still lay things out on the 390×844 logical screen (see ui/HiDpi.js).
 installHiDpi();
 installTwinEgg(); // type "twin" for a secret (ui/TwinEgg.js)
+installDarkTone(Phaser); // dark buttons take the backdrop's colour (ui/Backdrop.js)
+// Your birds, stars and settings live in this browser's storage: ask the
+// browser to keep it for good (not clear it when space runs low)
+navigator.storage?.persist?.().catch(() => {});
 
 const game = new Phaser.Game({
   type: Phaser.AUTO,
@@ -44,6 +50,7 @@ const game = new Phaser.Game({
 });
 
 installHiDpiInput(game);
+installDevMode(game); // dev codes + the dev mode badge (ui/DevMode.js)
 
 // Reliable taps: buttons need the finger to go down AND up on them (see ui/Tap.js)
 installTapHandling(game);

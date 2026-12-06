@@ -7,11 +7,11 @@ function seeded(seed) {
   return () => ((x = (x * 1664525 + 1013904223) >>> 0) / 2 ** 32);
 }
 
-test("flocking: rounds grow from 3×3 to 5×5 with 1–4 birds (Hard) and more simultaneous swaps", () => {
+test("flocking: each difficulty has its own board (3×3 … 6×6), 1–4 birds on Cockatiel, and more simultaneous swaps", () => {
+  assert.deepEqual(["easy", "normal", "hard", "hardcore"].map((l) => F.roundConfig(1, l).size), [3, 4, 5, 6]);
+  assert.equal(F.createGame({ level: "hardcore" }).lives, 1);
   const cfgs = Array.from({ length: 10 }, (_, k) => F.roundConfig(k + 1, "hard"));
-  assert.equal(cfgs[0].size, 3);
-  assert.equal(cfgs[3].size, 4);
-  assert.equal(cfgs[9].size, 5);
+  assert.ok(cfgs.every((c) => c.size === 5));
   assert.equal(cfgs[0].birds, 1);
   assert.equal(Math.max(...cfgs.map((c) => c.birds)), 4);
   for (let k = 1; k < 10; k++) {
@@ -106,7 +106,7 @@ test("flocking: clearing round 10 wins", () => {
 test("flocking: cells have Sudoku-style names", () => {
   const st = F.createGame({ random: seeded(6) });
   assert.equal(F.cellName(st, 0), "A1");
-  assert.equal(F.cellName(st, 5), "C2");
+  assert.equal(F.cellName(st, 5), "B2"); // (Conure: 4×4)
 });
 
 test("flocking: every bird's bush moves, and no bird ends the shuffle where it started", async () => {

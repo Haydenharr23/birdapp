@@ -122,3 +122,47 @@ export function addPastelBackdrop(scene) {
   scene.events.on("update", apply);
   scene.events.once("shutdown", () => scene.events.off("update", apply));
 }
+
+// ---------- dark buttons follow the backdrop ----------
+// Every dark button and label in the app was drawn in DARK. Instead of
+// fixing each one, Text objects with that background are re-coloured to the
+// backdrop's colour darkened to SHADES.chip (like the home page chips), and
+// keep following it as it rotates. (Installed once from main.js.)
+export const DARK = 0x3a3226;
+const DARK_CSS = "#3a3226";
+export const darkTone = () => tone(currentBackdropColor(), SHADES.chip);
+const css = (c) => `#${c.toString(16).padStart(6, "0")}`;
+
+export function installDarkTone(Phaser) {
+  const Text = Phaser.GameObjects.Text.prototype;
+  const setBg = Text.setBackgroundColor;
+  Text.setBackgroundColor = function (color) {
+    const dark = typeof color === "string" && color.toLowerCase() === DARK_CSS;
+    if (dark) watch(this);
+    else if (this.__dark) unwatch(this);
+    return setBg.call(this, dark ? css(darkTone()) : color);
+  };
+  const factory = Phaser.GameObjects.GameObjectFactory.prototype;
+  const text = factory.text;
+  factory.text = function (...args) {
+    const t = text.apply(this, args);
+    if (String(t.style.backgroundColor).toLowerCase() === DARK_CSS) t.setBackgroundColor(DARK_CSS);
+    return t;
+  };
+  function watch(t) {
+    if (t.__dark) return;
+    t.__dark = true;
+    const scene = t.scene;
+    if (!scene.__darkTexts) {
+      const list = (scene.__darkTexts = new Set());
+      followBackdrop(scene, () => { const c = css(darkTone()); for (const x of list) if (x.scene) setBg.call(x, c); });
+      scene.events.once("shutdown", () => { list.clear(); scene.__darkTexts = null; });
+    }
+    scene.__darkTexts.add(t);
+    t.once("destroy", () => unwatch(t));
+  }
+  function unwatch(t) {
+    t.__dark = false;
+    t.scene?.__darkTexts?.delete(t);
+  }
+}

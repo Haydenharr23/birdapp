@@ -5,20 +5,23 @@
 //   unlockSecret(id)        ← the easter eggs call this directly
 //
 // Rules:
-//   • Win the same starring game 3 times in a row → "Heather and <bird>".
+//   • Win the same starring game 3 times in a row → a "Heather and <bird>"
+//     you don't have yet (any of them: they're one pool, see secretPool).
 //   • Lose 5 games in a row, any games → "Analog Heather".
 //   • Beat a starring game's hardest level the first time you play that level
-//     in a sitting → "Secret <bird>". Losing it, playing a different level of
+//     in a sitting → a secret of that game's bird (e.g. Seed Rush → Herbie
+//     and Puffin or Herbie and Maysilee). Losing it, playing a different level of
 //     that game, reloading, or leaving the app for 15 minutes starts it over.
 // Streaks are saved; the "first try" memory deliberately isn't.
 
 import {
-  ANGER_TO_UNLOCK, GAME_BIRDS, HARD_TIER, STREAK_TO_UNLOCK, grant, secretById,
+  ANGER_TO_UNLOCK, GAME_BIRDS, HARD_TIER, STREAK_TO_UNLOCK, grant, pickSecret, secretById,
 } from "../logic/Collection.js";
 import { tierOf } from "../logic/Difficulty.js";
 import { getSettings, setSetting } from "./Settings.js";
-import { getWallet, keepForReal, saveWallet } from "./Points.js";
+import { cheatBird, getWallet, keepForReal, saveWallet } from "./Points.js";
 import { fullCollection, secretHasArt } from "./PetArt.js";
+import { dailyWon } from "./Daily.js";
 
 export const SCENE_GAMES = {
   NestBuildingScene: "nest", BubbleBirdPopScene: "bubble", SeedRushScene: "seedrush", RetreatScene: "retreat",
@@ -49,18 +52,19 @@ if (typeof document !== "undefined") {
 export function recordWin(scene, tier) {
   const game = SCENE_GAMES[scene.scene.key];
   if (!game || scene.divination) return;
+  dailyWon(scene, game); // today's daily puzzle → a bird egg
   setSetting("lossStreak", 0);
   if (!GAME_BIRDS[game]) return;
   // 3 in a row
   const streaks = { ...(getSettings().winStreaks || {}) };
   streaks[game] = (streaks[game] || 0) + 1;
   setSetting("winStreaks", streaks);
-  if (streaks[game] >= STREAK_TO_UNLOCK) unlockSecret(`secret:streak-${game}`);
+  if (streaks[game] >= STREAK_TO_UNLOCK) unlockFromPool(`secret:streak-${game}`);
   // hardest level, first try
   const level = Math.round(tier);
   const prev = firstTry[game];
   const clean = !(prev && prev.level === level && prev.failed);
-  if (level >= HARD_TIER[game] && clean) unlockSecret(`secret:hard-${game}`);
+  if (level >= HARD_TIER[game] && clean) unlockFromPool(`secret:hard-${game}`);
   firstTry[game] = { level, failed: !clean };
 }
 
@@ -73,6 +77,23 @@ export function recordLoss(scene) {
   if (!GAME_BIRDS[game]) return;
   setSetting("winStreaks", { ...(getSettings().winStreaks || {}), [game]: 0 });
   firstTry[game] = { level: levelOf(scene, game), failed: true };
+}
+
+/**
+ * A pool's trigger was earned (logic/Collection.js secretPool): give a random
+ * secret of that type you don't have yet. A dev-cheated one counts as not had.
+ * cheat: true = dev mode's "secret" (cheated, gone on reload).
+ */
+export function unlockFromPool(id, { cheat = false } = {}) {
+  const w = getWallet();
+  const real = w.birds.filter((b) => !(w.cheated || []).includes(b));
+  const pick = pickSecret(id, cheat ? w.birds : real, secretHasArt);
+  if (!pick) return null;
+  if (!cheat) return unlockSecret(pick);
+  if (!cheatBird(pick)) return null;
+  const item = fullCollection().find((i) => i.id === pick);
+  showUnlockBanner("🛠 Secret bird (dev)", item?.name ?? pick, item?.url);
+  return item;
 }
 
 /**

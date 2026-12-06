@@ -7,6 +7,8 @@
 //   <tier>/Canariana/Golden.png        → Canariana, shown as "Golden"
 //   <tier>/Heather 5.png               → Heather, shown as "Heather 5"
 // A skin name ending in "!" is shown with "?!" (file names can't hold "?").
+//   <tier>/Heather - Moonther [egg].png → egg-only: hatches only from the
+//                                  Heather Egg, never from standard eggs
 //   secret/<file>.png             → the picture for that secret (logic/Collection.js SECRETS `art`)
 
 import { PET_BIRDS, SECRETS, collection } from "../logic/Collection.js";
@@ -34,10 +36,12 @@ for (const [path, url] of Object.entries(files).sort(([a], [b]) => a.localeCompa
   if (parts.length >= 3) { bird = parts[1]; skin = file; }
   else if (file.includes(" - ")) [bird, skin] = file.split(/\s+-\s+/);
   else { const m = file.match(/^(.*?)\s*(\d+)?$/); bird = m[1]; skin = m[2] ?? null; }
+  const eggOnly = /\[egg\]/i.test(skin ?? "");
+  if (skin) skin = skin.replace(/\s*\[egg\]\s*/gi, " ").trim();
   bird = knownBird(bird.trim());
   const id = `pet:${slug(bird)}:${slug(skin ?? "default")}:${tier}`;
   const shown = skin && !/^\d+$/.test(skin) ? skin.replace(/(?<!\?)!$/, "?!") : skin ? `${bird} ${skin}` : bird;
-  PETS.push({ id, tier, bird, skin, name: shown, url, key: `pet-${id}` });
+  PETS.push({ id, tier, bird, skin, name: shown, url, key: `pet-${id}`, ...(eggOnly && { eggOnly }) });
 }
 /** Sort order for one bird's pictures: lowest tier first, and its plain default ("Heather - Heather") first of all. */
 export const defaultFirst = (a, b) =>
@@ -45,7 +49,7 @@ export const defaultFirst = (a, b) =>
   || ((a.skin === a.bird ? 0 : 1) - (b.skin === b.bird ? 0 : 1));
 
 /** Does this secret have a picture? (Always yes in the Node tests, which have no pictures.) */
-export const secretHasArt = (id) => !import.meta.env || !!secretArt[id];
+export const secretHasArt = (id) => !import.meta.env || !!secretArt[id] || !!SECRETS.find((s) => s.id === id)?.placeholder;
 
 /** The whole collection (secrets only if they have a picture), with picture keys filled in. */
 export function fullCollection() {

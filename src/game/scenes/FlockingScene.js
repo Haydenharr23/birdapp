@@ -5,7 +5,7 @@
 import Phaser from "phaser";
 import { COLORS, GAME_WIDTH } from "../config.js";
 import {
-  LIVES, ROUNDS_TO_WIN, birdCells, createGame, guess, shuffleStep, startRound,
+  LIVES, ROUNDS_TO_WIN, livesFor, birdCells, createGame, guess, shuffleStep, startRound,
 } from "../logic/Flocking.js";
 import { FONT, addHomeButton, confirmLeave, showDialog } from "../ui/Common.js";
 import { Hearts, feedbackCorrect, feedbackWrong } from "../ui/Feedback.js";
@@ -95,7 +95,7 @@ export default class FlockingScene extends Phaser.Scene {
       fontFamily: FONT, fontSize: "30px", fontStyle: "bold", color: COLORS.ink,
     }).setOrigin(0.5);
     this.subtitle = this.add.text(GAME_WIDTH / 2, 86, "", { fontFamily: FONT, fontSize: "14px", color: COLORS.inkSoft }).setOrigin(0.5);
-    this.hearts = new Hearts(this, GAME_WIDTH / 2, 126, LIVES);
+    this.hearts = new Hearts(this, GAME_WIDTH / 2, 126, this.state.lives);
     const hud = { fontFamily: FONT, fontSize: "15px", fontStyle: "bold", color: COLORS.ink };
     this.roundText = this.add.text(22, 126, "", hud).setOrigin(0, 0.5);
     this.streakText = this.add.text(GAME_WIDTH - 22, 126, "", hud).setOrigin(1, 0.5);
@@ -336,7 +336,7 @@ export default class FlockingScene extends Phaser.Scene {
   win() {
     if (this.ended) return;
     this.ended = true;
-    earnPoints(this, { won: true, tier: tierOf(this.level), mistakes: LIVES - this.state.lives });
+    earnPoints(this, { won: true, tier: tierOf(this.level), mistakes: livesFor(this.level) - this.state.lives });
     feedbackCorrect(this);
     const best = Math.max(getSettings().flockingBest, this.state.bestStreak);
     setSetting("flockingBest", best);

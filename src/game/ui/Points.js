@@ -50,6 +50,58 @@ const SKIN_RENAMES = [
     "pet:espresso:grumpspresso:uncommon": "pet:espresso:single-shot:uncommon",
     "pet:espresso:fluffspresso:uncommon": "pet:espresso:double-shot:uncommon",
   } },
+  // the very first pictures were numbered ("Espresso 6"): straight to today's names
+  { version: 2, ids: {
+    "pet:espresso:6:legendary": "pet:espresso:devilspresso:legendary",
+    "pet:espresso:8:legendary": "pet:espresso:empresso:legendary",
+    "pet:heather:10:legendary": "pet:heather:queen-heather:legendary",
+    "pet:heather:9:legendary": "pet:heather:her-royal-heatherness:legendary",
+    "pet:herbie:9:legendary": "pet:herbie:witcherbie:legendary",
+    "pet:maysilee:8:legendary": "pet:maysilee:flysilee:legendary",
+    "pet:maysilee:9:legendary": "pet:maysilee:queen-maysilee:legendary",
+    "pet:espresso:10:rare": "pet:espresso:moonspresso:rare",
+    "pet:espresso:7:rare": "pet:espresso:witchspresso:rare",
+    "pet:espresso:9:rare": "pet:espresso:blossomspresso:rare",
+    "pet:heather:11:rare": "pet:heather:hexther:rare",
+    "pet:heather:12:rare": "pet:heather:batther:rare",
+    "pet:heather:8:rare": "pet:heather:red-hot-heather:rare",
+    "pet:herbie:10:rare": "pet:herbie:herbie:rare",
+    "pet:herbie:7:rare": "pet:herbie:treetop-herbie:rare",
+    "pet:maysilee:10:rare": "pet:maysilee:witchsilee:rare",
+    "pet:maysilee:4:rare": "pet:maysilee:blossomsilee:rare",
+    "pet:maysilee:6:rare": "pet:maysilee:maysilee:rare",
+    "pet:maysilee:7:rare": "pet:maysilee:jailbird-maysilee:rare",
+    "pet:butterfly:1:uncommon": "pet:butterfly:butterfly:uncommon",
+    "pet:canariana:1:uncommon": "pet:canariana:canariana:uncommon",
+    "pet:espresso:1:uncommon": "pet:espresso:espresso:uncommon",
+    "pet:espresso:11:uncommon": "pet:espresso:double-shot:uncommon",
+    "pet:espresso:2:uncommon": "pet:espresso:perchspresso:uncommon",
+    "pet:espresso:3:uncommon": "pet:espresso:loafspresso:uncommon",
+    "pet:espresso:4:uncommon": "pet:espresso:lavender-latte:uncommon",
+    "pet:espresso:5:uncommon": "pet:espresso:single-shot:uncommon",
+    "pet:heather:1:uncommon": "pet:heather:squawkther:uncommon",
+    "pet:heather:2:uncommon": "pet:heather:classic-heather:uncommon",
+    "pet:heather:3:uncommon": "pet:heather:peekaboo-heather:uncommon",
+    "pet:heather:4:uncommon": "pet:heather:shadow-heather:uncommon",
+    "pet:heather:5:uncommon": "pet:heather:lounge-heather:uncommon",
+    "pet:heather:6:uncommon": "pet:heather:side-eye-heather:uncommon",
+    "pet:heather:7:uncommon": "pet:heather:heather:uncommon",
+    "pet:herbie:1:uncommon": "pet:herbie:herbie:uncommon",
+    "pet:herbie:2:uncommon": "pet:herbie:fuzzbie:uncommon",
+    "pet:herbie:3:uncommon": "pet:herbie:beady-herbie:uncommon",
+    "pet:herbie:4:uncommon": "pet:herbie:pastel-herbie:uncommon",
+    "pet:herbie:5:uncommon": "pet:herbie:howdy-herbie:uncommon",
+    "pet:herbie:6:uncommon": "pet:herbie:rainbowbie:uncommon",
+    "pet:herbie:8:uncommon": "pet:herbie:puffbie:uncommon",
+    "pet:maysilee:1:uncommon": "pet:maysilee:maysilee:uncommon",
+    "pet:maysilee:2:uncommon": "pet:maysilee:sunsetsilee:uncommon",
+    "pet:maysilee:3:uncommon": "pet:maysilee:zoomsilee:uncommon",
+    "pet:maysilee:5:uncommon": "pet:maysilee:sunny-maysilee:uncommon",
+    "pet:pearl:1:uncommon": "pet:pearl:pearl:uncommon",
+    "pet:puffin:1:uncommon": "pet:puffin:puffin:uncommon",
+    "pet:treetrunks:1:uncommon": "pet:treetrunks:treetrunks:uncommon",
+    "pet:wednesday:1:uncommon": "pet:wednesday:wednesday:uncommon",
+  } },
 ];
 
 /** On startup: move owned birds and choices over to renamed skins' new ids. */
@@ -86,7 +138,7 @@ export function removeCheatedBirds() {
 
 export function getWallet() {
   const w = getSettings().wallet;
-  return { ...emptyWallet(), ...(w || {}), birds: [...(w?.birds || [])], counts: { ...(w?.counts || {}) } };
+  return { ...emptyWallet(), ...(w || {}), birds: [...(w?.birds || [])], counts: { ...(w?.counts || {}) }, eggs: { ...(w?.eggs || {}) } };
 }
 
 export function saveWallet(wallet) {

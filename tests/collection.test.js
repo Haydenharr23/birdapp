@@ -96,15 +96,30 @@ const { getWallet, saveWallet } = await import("../src/game/ui/Points.js");
 const owned = (id) => getWallet().birds.includes(id);
 const scene = (key, extra = {}) => ({ scene: { key }, ...extra });
 
-test("secrets: 3 wins in a row of a starring game unlock Heather & its bird; a loss resets the run", () => {
+const heatherAnds = () => getWallet().birds.filter((id) => id.startsWith("secret:streak-"));
+test("secrets: 3 wins in a row of a starring game unlock a Heather and …; a loss resets the run", () => {
   saveWallet(W.emptyWallet());
   const sr = scene("SeedRushScene", { levelNo: 1 });
   S.recordWin(sr, 1); S.recordWin(sr, 1);
   S.recordLoss(sr);
   S.recordWin(sr, 1); S.recordWin(sr, 1);
-  assert.ok(!owned("secret:streak-seedrush"));
+  assert.equal(heatherAnds().length, 0);
   S.recordWin(sr, 1);
-  assert.ok(owned("secret:streak-seedrush"));
+  assert.equal(heatherAnds().length, 1); // any one of the "Heather and …" pool
+});
+
+test("secrets: pools go by the first bird in the name, never hold easter-egg secrets, and give ones you don't have", () => {
+  assert.deepEqual(C.secretPool("secret:hard-seedrush").sort(), ["secret:hard-seedrush", "secret:herbie-2"]);
+  assert.deepEqual(C.secretPool("secret:hard-retreat").sort(), ["secret:hard-retreat", "secret:maysilee-2"]);
+  const heathers = C.secretPool("secret:streak-nest");
+  assert.ok(heathers.every((id) => id.startsWith("secret:streak-")));
+  assert.ok(!heathers.includes("secret:hateful-heather") && !heathers.includes("secret:heather-1"));
+  assert.deepEqual(C.secretPool("secret:sabrina-espresso"), ["secret:sabrina-espresso"]);
+  assert.equal(C.pickSecret("secret:hard-seedrush", ["secret:hard-seedrush"]), "secret:herbie-2");
+  assert.equal(C.pickSecret("secret:hard-seedrush", ["secret:hard-seedrush", "secret:herbie-2"]), null);
+  const seen = new Set();
+  for (let k = 0; k < 40; k++) seen.add(C.pickSecret("secret:hard-seedrush", []));
+  assert.equal(seen.size, 2); // shuffled between the two
 });
 
 test("secrets: losing 5 games in a row unlocks Analog Heather; a win in between resets it", () => {
@@ -123,10 +138,11 @@ test("secrets: beating the hardest level on the first try unlocks the secret; lo
   const hard = scene("RetreatScene", { level: "hard" });
   S.recordLoss(hard); // failed the first try…
   S.recordWin(hard, 3); // …so this win doesn't count
-  assert.ok(!owned("secret:hard-retreat"));
+  const maysilees = () => ["secret:hard-retreat", "secret:maysilee-2"].filter(owned).length;
+  assert.equal(maysilees(), 0);
   S.recordLoss(scene("RetreatScene", { level: "easy" })); // switching level starts it over
   S.recordWin(hard, 3);
-  assert.ok(owned("secret:hard-retreat"));
+  assert.equal(maysilees(), 1); // Maysilee and Wednesday or Maysilee and Herbie
   S.recordWin(scene("BubbleBirdPopScene", { levelNo: 2 }), 2); // not the hardest level
   assert.ok(!owned("secret:hard-bubble"));
   S.recordWin(scene("BubbleBirdPopScene", { levelNo: 3 }), 3);
@@ -152,7 +168,7 @@ test("pieces: each star bird's game is that bird only, Round Up is Heather only,
   const as = (bird, tier = "uncommon") => P.gamesFor({ id: `pet:${bird}`, tier, bird, url: "x.png" }).sort();
   assert.deepEqual(as("Maysilee"), ["birddoku", "flocking", "preening", "retreat"]);
   assert.deepEqual(as("Espresso"), ["birddoku", "flocking", "housetour", "preening"]);
-  assert.deepEqual(as("Heather"), ["birddoku", "bubble", "flocking", "preening", "roundup"]); // (bubble = the Heather by the launcher)
+  assert.deepEqual(as("Heather"), ["birddoku", "flocking", "preening", "roundup"]); // (the Heather at the bottom of games is your default Heather, set in the Aviary)
   assert.deepEqual(as("TreeTrunks"), ["birddoku", "colorflock", "flocking", "preening"]);
   assert.deepEqual(as("Wednesday"), ["birddoku", "bubble", "flocking", "preening"]);
   assert.deepEqual(P.gamesFor({ id: "robin", tier: "common", url: "x.png" }), []); // drawn birds are never pieces

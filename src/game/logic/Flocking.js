@@ -1,6 +1,6 @@
 // Flocking — a visual-tracking shell game. Pure logic, no Phaser.
 //
-// A grid of bushes (3×3, then 4×4, then 5×5). Some birds hop into bushes, then
+// A grid of bushes (3×3 to 6×6, by difficulty). Some birds hop into bushes, then
 // the bushes shuffle: pairs swap places, several pairs at once in later rounds.
 // Then find the bushes the birds are hiding in.
 //
@@ -10,20 +10,24 @@
 
 export const LIVES = 3;
 export const ROUNDS_TO_WIN = 10;
-export const COLUMN_LABELS = "ABCDE";
+export const COLUMN_LABELS = "ABCDEF";
 
 /** How big, how many birds, how many swaps and how fast, for a round. */
-// Easy: fewer, slower swaps · Hard: more, faster swaps. Easy and Normal hide
-// at most 2 birds; Hard builds up to 4.
-const FLOCK_LEVELS = {
-  easy: { swaps: 0.7, ms: 1.35, maxBirds: 2 },
-  normal: { swaps: 1, ms: 1, maxBirds: 2 },
-  hard: { swaps: 1.35, ms: 0.75, maxBirds: 4 },
+// Each difficulty has its own board size, like Nest Building: Parakeet 3×3,
+// Conure 4×4, Cockatiel 5×5, Macaw 6×6 (and one life). Parakeet has fewer,
+// slower swaps, Cockatiel and Macaw more and faster ones. Parakeet and Conure
+// hide at most 2 birds; the others build up to 4.
+export const FLOCK_LEVELS = {
+  easy: { swaps: 0.7, ms: 1.35, maxBirds: 2, size: 3 },
+  normal: { swaps: 1, ms: 1, maxBirds: 2, size: 4 },
+  hard: { swaps: 1.35, ms: 0.75, maxBirds: 4, size: 5 },
+  hardcore: { swaps: 1.5, ms: 0.65, maxBirds: 4, size: 6, lives: 1 },
 };
+export const livesFor = (level) => (FLOCK_LEVELS[level] ?? FLOCK_LEVELS.normal).lives ?? LIVES;
 
 export function roundConfig(round, level = "normal") {
   const L = FLOCK_LEVELS[level] ?? FLOCK_LEVELS.normal;
-  const size = round <= 3 ? 3 : round <= 6 ? 4 : 5;
+  const size = L.size;
   const birds = Math.min(L.maxBirds, 1 + Math.floor((round - 1) / 2.5));
   const swaps = Math.max(3, Math.round((4 + Math.floor(round * 1.4)) * L.swaps)); // shuffle steps
   const pairs = round <= 3 ? 1 : round <= 7 ? 2 : 3; // pairs swapping at the same time
@@ -32,7 +36,7 @@ export function roundConfig(round, level = "normal") {
 }
 
 export function createGame({ random = Math.random, level = "normal" } = {}) {
-  const st = { random, level, round: 0, lives: LIVES, streak: 0, bestStreak: 0, status: "playing" };
+  const st = { random, level, round: 0, lives: livesFor(level), streak: 0, bestStreak: 0, status: "playing" };
   startRound(st, 1);
   return st;
 }

@@ -22,8 +22,9 @@ import { startQuickGame } from "../ui/QuickGame.js";
 import { openSettingsPanel } from "../ui/SettingsPanel.js";
 import { getWallet } from "../ui/Points.js";
 import { BIRDINATION_UNLOCK, birdinationUnlocked } from "../logic/Wallet.js";
-import { LEVELS, LEVEL_NAMES } from "../logic/Difficulty.js";
+import { LEVELS, LEVEL_NAMES, numberedName } from "../logic/Difficulty.js";
 import { SHADES, addPastelBackdrop, currentBackdropColor, tone } from "../ui/Backdrop.js";
+import { dailyPrize, dailyTried, dailyWonToday, startDaily } from "../ui/Daily.js";
 import { PIECE_GAMES, PIECE_PAGE, isWatcher, choosePiece, chosenPiece, fitPiece, isAnyGame, ownedPieces, pieceOptions } from "../ui/Pieces.js";
 
 const PAGE_SHADE = SHADES.card;
@@ -50,10 +51,11 @@ const sizeChips = (key) => ({ label: "Size", key, values: PUZZLE_SIZES, text: (n
 
 export const GAMES = [
   {
-    id: "nest", tab: "Nest", icon: "icon-nest-building", scene: "NestBuildingMenuScene", title: "Nest Building",
+    id: "nest", tab: "Nest", icon: "icon-nest-building", scene: "NestBuildingScene", title: "Nest Building",
     story: "Help Canariana build a nest.",
-    blurb: "Shuffle feathers, paper, straw and sticks into matching combos and build your nest before the wind blows it away. Tap a bird below to start at that level.",
-    birds: DIFFICULTIES,
+    blurb: "Shuffle feathers, paper, straw and sticks into matching combos and build your nest before the wind blows it away.",
+    chips: { label: "Level", key: "nestLevel", values: DIFFICULTIES.map((d) => d.id), text: (id) => DIFFICULTIES.find((d) => d.id === id).bird },
+    playData: () => ({ difficulty: getSettings().nestLevel }),
     rules: [
       "Feathers move diagonally, paper up and down, straw side to side. Sticks only move when shoved, and seeds never move.",
       "Drag a combo from the tray onto pieces that all match it to score a point per square. Seeds count as any piece and add a bonus.",
@@ -88,8 +90,8 @@ export const GAMES = [
   {
     id: "roundup", tab: "Round Up", icon: "icon-cage-round-up", scene: "CageRoundUpScene", title: "Cage Round Up",
     story: "Help Heather fly home to her cage.",
-    blurb: "Flap Heather through the perches and home to her cage. It's a flight of fancy, so don't wing it. Tap a bird to start that level.",
-    birds: ROUNDUP_LEVELS,
+    blurb: "Flap Heather through the perches and home to her cage. It's a flight of fancy, so don't wing it.",
+    chips: { label: "Level", key: "roundupLevel", values: ROUNDUP_LEVELS.map((l) => l.id), text: (id) => ROUNDUP_LEVELS.find((l) => l.id === id).bird },
     rules: [
       "Tap to flap. Gravity pulls Heather back down.",
       "Fly through the gaps between the perches and into the open cage at the end.",
@@ -101,7 +103,7 @@ export const GAMES = [
     id: "seedrush", tab: "Seed Rush", icon: "icon-seed-rush", scene: "SeedRushScene", title: "Seed Rush",
     story: "Help Herbie collect seeds.",
     blurb: "Swap treats on the feeding board to line up 3 or more. Set off shredders and seed bombs for a seriously seedy score.",
-    chips: { label: "Level", key: "seedRushLevel", values: SEED_RUSH_LEVELS.map((l) => l.level), text: (n) => `Level ${n}` },
+    chips: { label: "Level", key: "seedRushLevel", values: SEED_RUSH_LEVELS.map((l) => l.level), text: (n) => numberedName(n) },
     rules: [
       "Swap two neighboring treats to line up 3 or more of the same kind.",
       "4 in a line makes a Line Shredder. 5 in a line, or an L or T shape, makes a Seed Bomb.",
@@ -113,7 +115,7 @@ export const GAMES = [
     id: "bubble", tab: "Bubble", icon: "icon-bubble-bird-pop", scene: "BubbleBirdPopScene", title: "Bubble Bird Pop",
     story: "Help Wednesday make a tasty snack.",
     blurb: "Aim, bounce off the walls and pop clusters of matching fruit off the branch. A very fruitful afternoon.",
-    chips: { label: "Level", key: "bubbleLevel", values: BUBBLE_LEVELS.map((l) => l.level), text: (n) => `Level ${n}` },
+    chips: { label: "Level", key: "bubbleLevel", values: BUBBLE_LEVELS.map((l) => l.level), text: (n) => numberedName(n) },
     rules: [
       "Aim with the dotted line and release to shoot. Tap the next fruit to swap it.",
       "3 or more touching fruits of the same kind pop. Anything left hanging falls for double points.",
@@ -453,7 +455,7 @@ export default class HomeScene extends Phaser.Scene {
     heading(game.chips || game.birds ? "Modes & options" : "Details");
     if (game.birds) { this.addBirdChips(game, y + 15, add); y += 40; }
     for (const row of [].concat(game.chips ?? [])) { this.addChoiceChips(row, y + 15, add); y += 40; }
-    // which bird you play as (Bubble Bird Pop also has its own Heather row)
+    // which bird you play as, and who watches
     for (const id of Object.keys(PIECE_GAMES).filter((p) => p === game.id || PIECE_PAGE[p] === game.id)) {
       this.addPieceRow(game, y + 15, add, id); y += 40;
     }
@@ -469,8 +471,16 @@ export default class HomeScene extends Phaser.Scene {
     if (game.locked?.()) {
       this.pageButton(add, left, y, INNER_W, btnH, "🔒 Collect birds in the Aviary", 0x3a3226, ON_CARD, () => this.scene.start("AviaryScene"));
     } else {
-      this.pageButton(add, left, y, playW, btnH, "▶ Play", YELLOW, "#1d1a14", () => this.scene.start(game.scene));
+      this.pageButton(add, left, y, playW, btnH, "▶ Play", YELLOW, "#1d1a14", () => this.scene.start(game.scene, game.playData?.() ?? {}));
       this.pageButton(add, left + playW + 10, y, 100, btnH, "⚡ Quick", 0x3a3226, ON_CARD, () => startQuickGame(this, game.id));
+      // 📅 today's daily puzzle (ui/Daily.js): one try a day, a bird egg for a win
+      y += btnH + 8;
+      const tried = dailyTried(game.id);
+      const label = !tried ? `📅 Daily puzzle · win for ${dailyPrize(game.id)}`
+        : dailyWonToday(game.id) ? "🥚 Daily puzzle solved! New one tomorrow" : "📅 Today's try is used. New puzzle tomorrow";
+      this.pageButton(add, left, y, INNER_W, 40, label, tried ? 0x3a3226 : 0xf6ecd2, tried ? ON_CARD_SOFT : "#1d1a14",
+        () => { if (!tried) startDaily(this, game.id, game.scene, game.playData?.() ?? {}); }, { fontSize: 15, alpha: tried ? 0.75 : 1 });
+      y += 40 - btnH;
     }
     y += btnH + 16;
 
@@ -512,11 +522,16 @@ export default class HomeScene extends Phaser.Scene {
     }
   }
 
-  pageButton(add, x, y, w, h, label, fill, color, onPress) {
-    const g = add(this.add.graphics());
-    g.fillStyle(fill, 1); g.fillRoundedRect(x, y, w, h, 12);
-    g.lineStyle(2, 0x000000, 0.9); g.strokeRoundedRect(x, y, w, h, 12);
-    add(this.add.text(x + w / 2, y + h / 2, label, { fontFamily: FONT, fontSize: "19px", fontStyle: "bold", color }).setOrigin(0.5));
+  pageButton(add, x, y, w, h, label, fill, color, onPress, { fontSize = 19, alpha = 1 } = {}) {
+    const g = add(this.add.graphics()).setAlpha(alpha);
+    // (dark buttons take the backdrop's colour, darkened, like the chips)
+    const paint = (bg) => {
+      g.clear().fillStyle(fill === 0x3a3226 ? tone(bg, CHIP_SHADE) : fill, 1).fillRoundedRect(x, y, w, h, 12);
+      g.lineStyle(2, 0x000000, 0.9).strokeRoundedRect(x, y, w, h, 12);
+    };
+    paint(currentBackdropColor());
+    this.pageRepaints?.push(paint);
+    add(fitText(this.add.text(x + w / 2, y + h / 2, label, { fontFamily: FONT, fontSize: `${fontSize}px`, fontStyle: "bold", color }).setOrigin(0.5), w - 14, h - 6, 10)).setAlpha(alpha);
     add(this.add.zone(x + w / 2, y + h / 2, w, h).setInteractive({ useHandCursor: true }).onTap(onPress));
   }
 
