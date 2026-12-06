@@ -3,7 +3,7 @@
 // previews, unlocked ones show the bird, its name (×N for repeats) and a fun
 // fact on tap. Two ways to get a bird (no prices on the birds themselves):
 //   1. 🥚 Hatch an egg: any random bird, repeats included.
-//   2. 🔮 Bird Divination (from 6 birds): a round of Birdination's
+//   2. 🔮 Feather Oracle (from 6 birds): a round of Birdination's
 //      spotlight game on a locked bird; name it in time and it's yours.
 // Prices and payouts live in logic/Wallet.js.
 
@@ -99,8 +99,8 @@ export default class AviaryScene extends Phaser.Scene {
     this.eggButton.setAlpha(wallet.points >= EGG_COST ? 1 : 0.55);
     const open = divinationOpen(wallet);
     this.divButton.setText(wallet.birds.length < DIVINATION.MIN_BIRDS
-      ? `🔮 Bird Divination\n🔒 at ${DIVINATION.MIN_BIRDS} birds (${wallet.birds.length}/${DIVINATION.MIN_BIRDS})`
-      : open ? `🔮 Bird Divination\n${DIVINATION.COST} ★ a try` : "🔮 Bird Divination\nAll found!");
+      ? `🔮 Feather Oracle\n🔒 at ${DIVINATION.MIN_BIRDS} birds (${wallet.birds.length}/${DIVINATION.MIN_BIRDS})`
+      : open ? `🔮 Feather Oracle\n${DIVINATION.COST} ★ a try` : "🔮 Feather Oracle\nAll found!");
     this.divButton.setAlpha(open && wallet.points >= DIVINATION.COST ? 1 : 0.55);
     for (const c of this.cards) {
       const owned = isUnlocked(wallet, c.entry.id);
@@ -130,9 +130,9 @@ export default class AviaryScene extends Phaser.Scene {
       this.dialog.add(this.add.image(GAME_WIDTH / 2, 422 - 190, `bn-${card.bird.id}`).setDisplaySize(170, 170));
       return;
     }
-    // A preview: birds come from eggs and Bird Divination
+    // A preview: birds come from eggs and the Feather Oracle
     tick();
-    this.toast("🥚 Hatch an egg or 🔮 try Bird Divination to get this bird!");
+    this.toast("🥚 Hatch an egg or 🔮 ask the Feather Oracle to get this bird!");
   }
 
   // ---------- 🥚 hatch an egg ----------
@@ -228,13 +228,13 @@ export default class AviaryScene extends Phaser.Scene {
     const wallet = getWallet();
     if (wallet.birds.length < DIVINATION.MIN_BIRDS) {
       tick();
-      return this.toast(`Bird Divination opens once you have ${DIVINATION.MIN_BIRDS} birds (${wallet.birds.length}/${DIVINATION.MIN_BIRDS}).`);
+      return this.toast(`The Feather Oracle opens once you have ${DIVINATION.MIN_BIRDS} birds (${wallet.birds.length}/${DIVINATION.MIN_BIRDS}).`);
     }
     if (!divinationOpen(wallet)) { tick(); return this.toast("You've found every bird!"); }
-    if (wallet.points < DIVINATION.COST) { tick(); return this.toast(`A divination costs ${DIVINATION.COST} ★. Keep playing!`); }
+    if (wallet.points < DIVINATION.COST) { tick(); return this.toast(`The Feather Oracle costs ${DIVINATION.COST} ★. Keep playing!`); }
     const close = () => { this.dialog?.destroy(); this.dialog = null; };
     this.dialog = showDialog(this, {
-      title: "Bird Divination",
+      title: "The Feather Oracle",
       message: `Spend ${DIVINATION.COST} ★: a spotlight shows a bird you don't have.\nName it in time and it joins your aviary!`,
       primary: { label: "🔮 Into the spotlight", onPress: () => { close(); this.divine(); } },
       secondary: { label: "Not yet", onPress: close },

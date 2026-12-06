@@ -103,3 +103,7 @@ test("wallet: dev mode password", () => {
   assert.ok(!W.isDevPassword("password"));
   assert.ok(!W.isDevPassword(""));
 });
+
+test("wallet: the Feather Oracle costs more than an egg", () => {
+  assert.ok(W.DIVINATION.COST > W.EGG_COST);
+});

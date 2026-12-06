@@ -32,7 +32,7 @@ export default class BirdinationScene extends Phaser.Scene {
 
   init(data) {
     this.quick = data?.quick ?? null;
-    // Bird Divination (from the Aviary): the same spotlight game, one locked
+    // The Feather Oracle (from the Aviary): the same spotlight game, one locked
     // bird, and a right answer adopts it. { id, choices }, already paid for.
     // Used once, then removed, so the next ordinary Birdination game can never inherit it.
     this.divination = data?.divination?.id ? data.divination : null;
@@ -63,7 +63,7 @@ export default class BirdinationScene extends Phaser.Scene {
     }).setOrigin(1, 0).setDepth(10).setInteractive({ useHandCursor: true })
       .onTap(() => { setSetting("sfx", !getSettings().sfx); this.updateMute(); });
     this.updateMute();
-    this.add.text(GAME_WIDTH / 2, 50, this.divination ? "🔮 Bird Divination" : "Birdination", {
+    this.add.text(GAME_WIDTH / 2, 50, this.divination ? "🔮 Feather Oracle" : "Birdination", {
       fontFamily: FONT, fontSize: this.divination ? "23px" : "28px", fontStyle: "bold", color: COLORS.ink,
     }).setOrigin(0.5);
     const hud = { fontFamily: FONT, fontSize: "14px", fontStyle: "bold", color: COLORS.ink };
@@ -251,7 +251,7 @@ export default class BirdinationScene extends Phaser.Scene {
     this.nextButton.setVisible(true);
   }
 
-  /** Bird Divination: same reveal, then a right answer adopts the bird. */
+  /** Feather Oracle: same reveal, then a right answer adopts the bird. */
   resolveDivination(res, choice, button) {
     this.phase = "reveal";
     this.ended = true;
@@ -268,7 +268,7 @@ export default class BirdinationScene extends Phaser.Scene {
     else feedbackWrong(this, { subtle: true });
     this.time.delayedCall(1800, () => showDialog(this, {
       title: out.correct ? "Adopted!" : "The vision fades…",
-      message: out.correct ? `Your divination was true!\nThe ${bird.name} joined your aviary.` : `It was a ${bird.name}.\nTry another divination in the Aviary.`,
+      message: out.correct ? `The Oracle smiles on you!\nThe ${bird.name} joined your aviary.` : `It was a ${bird.name}.\nAsk the Feather Oracle again in the Aviary.`,
       primary: { label: "Back to the Aviary", onPress: () => this.scene.start("AviaryScene") },
       secondary: { label: "Home", onPress: () => this.scene.start("HomeScene") },
       depth: 30,
@@ -343,7 +343,7 @@ export default class BirdinationScene extends Phaser.Scene {
     if (this.divination) {
       if (this.ended) return this.scene.start("AviaryScene");
       if (this.dialog) return;
-      this.dialog = confirmLeave(this, "Leaving ends this divination, and its ★ stay spent.",
+      this.dialog = confirmLeave(this, "Leaving ends this reading, and its ★ stay spent.",
         () => { this.dialog = null; }, () => this.scene.start("AviaryScene"));
       return;
     }

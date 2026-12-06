@@ -32,7 +32,7 @@ export function rewardFor({ won, tier = 1, mistakes = 0 }) {
 }
 
 // The 12 collectible birds (shown in the Aviary as previews until you get them).
-// There are no prices: birds come only from eggs and Bird Divination.
+// There are no prices: birds come only from eggs and the Feather Oracle.
 export const AVIARY = ["budgie", "cockatiel", "bluejay", "cardinal", "puffin", "flamingo", "toucan", "snowyowl",
   "hummingbird", "penguin", "peacock", "eagle"].map((id) => ({ id }));
 
@@ -71,12 +71,13 @@ export const isDevPassword = (text) => String(text ?? "").trim().toLowerCase() =
 //   1. Hatch an egg: pay EGG_COST for a random bird, any of the 12, so it
 //      can be one you already have. A repeat adds to that bird's count and
 //      the repeat tally, and gives EGG_COST back, enough for a re-hatch.
-//   2. Bird Divination: once you have DIVINATION.MIN_BIRDS birds, pay
+//   2. The Feather Oracle: once you have DIVINATION.MIN_BIRDS birds, pay
 //      DIVINATION.COST for one round of Birdination's spotlight game on a
 //      locked bird; name it in time (from DIVINATION.CHOICES options) and it's yours.
 
 export const EGG_COST = 300;
-export const DIVINATION = { COST: 150, MIN_BIRDS: 6, CHOICES: 4 };
+// The Feather Oracle (called "divination" in the code); a try costs more than an egg
+export const DIVINATION = { COST: 450, MIN_BIRDS: 6, CHOICES: 4 };
 
 /** The Birdination game opens once this many Aviary birds are collected. */
 export const BIRDINATION_UNLOCK = 10;
