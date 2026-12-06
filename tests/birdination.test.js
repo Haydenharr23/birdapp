@@ -76,3 +76,18 @@ test("birdination: the spotlight gets smaller with every bird", () => {
   }
   assert.ok(Math.abs(prev - bird.focal.r * B.SPOT_LAST) < 1e-9);
 });
+
+test("birdination: the spotlight picks random parts of the bird, on the bird", () => {
+  const bird = B.birdById("toucan");
+  // a fake picture: the bird fills a box from (60,60) to (240,240)
+  const isOpaque = (x, y) => x >= 60 && x <= 240 && y >= 60 && y <= 240;
+  let r = 5; const rnd = () => ((r = (r * 16807) % 2147483647) / 2147483647);
+  const spots = Array.from({ length: 60 }, () => B.pickSpot(bird, isOpaque, rnd));
+  const randomOnes = spots.filter((s) => !s.signature);
+  assert.ok(randomOnes.length > 20); // mostly random spots…
+  assert.ok(spots.some((s) => s.signature)); // …and sometimes the signature feature
+  assert.ok(new Set(randomOnes.map((s) => `${Math.round(s.x / 20)},${Math.round(s.y / 20)}`)).size > 5); // all over the bird
+  for (const s of randomOnes) assert.ok(isOpaque(Math.round(s.x), Math.round(s.y))); // on the bird, not the background
+  // no picture data: always the signature spot
+  assert.ok(B.pickSpot(bird, null).signature);
+});

@@ -5,7 +5,7 @@
 import Phaser from "phaser";
 import { COLORS, GAME_WIDTH } from "../config.js";
 import {
-  ART_SIZE, BIRDS, LIVES, SPOT_TIME, TOTAL_ROUNDS, answer, birdById, createGame, nextQuestion, spotlightAt,
+  ART_SIZE, BIRDS, LIVES, REVEAL_TIME, SPOT_TIME, TOTAL_ROUNDS, answer, pickSpot, birdById, createGame, nextQuestion, spotlightAt,
 } from "../logic/Birdination.js";
 import { FONT, addHomeButton, confirmLeave, showDialog } from "../ui/Common.js";
 import { Hearts, feedbackCorrect, feedbackWrong } from "../ui/Feedback.js";
@@ -112,9 +112,10 @@ export default class BirdinationScene extends Phaser.Scene {
     this.revealFact = this.add.text(GAME_WIDTH / 2, 680, "", {
       fontFamily: FONT, fontSize: "14px", color: COLORS.inkSoft, align: "center", wordWrap: { width: GAME_WIDTH - 40 }, lineSpacing: 3,
     }).setOrigin(0.5, 0);
-    this.nextButton = this.add.text(GAME_WIDTH / 2, 790, "Next bird ▶", {
-      fontFamily: FONT, fontSize: "18px", fontStyle: "bold", color: "#1d1a14", backgroundColor: "#f2d16b", padding: { x: 20, y: 10 },
-    }).setOrigin(0.5).setVisible(false).setInteractive({ useHandCursor: true }).onTap(() => this.next());
+    // The next bird comes on by itself after the reveal; this counts it down
+    this.nextButton = this.add.text(GAME_WIDTH / 2, 790, "", {
+      fontFamily: FONT, fontSize: "16px", fontStyle: "bold", color: COLORS.inkSoft,
+    }).setOrigin(0.5).setVisible(false);
 
     // A divination is one bird: no hearts or score to play for
     if (this.divination) { this.hearts.icons.forEach((h) => h.setVisible(false)); this.scoreText.setVisible(false); }
@@ -153,6 +154,8 @@ export default class BirdinationScene extends Phaser.Scene {
     const bird = birdById(q.id);
     this.phase = "curtain";
     this.birdImg.setTexture(`bn-${bird.id}`);
+    // A random part of the bird each round (a Feather Oracle reading keeps the signature feature)
+    this.spotFocal = this.divination ? { ...bird.focal } : pickSpot(bird, this.opaqueTest(bird.id));
     this.spot.setAlpha(1);
     this.elapsed = 0;
     this.placeSpot(bird, 0);
@@ -172,8 +175,20 @@ export default class BirdinationScene extends Phaser.Scene {
     this.time.delayedCall(650, () => { if (!this.ended) { this.phase = "spot"; chime(); } });
   }
 
+  /** isOpaque(x, y) for a bird's picture (pixel data read once per bird). */
+  opaqueTest(id) {
+    this.alphaCache ??= {};
+    if (!this.alphaCache[id]) {
+      try {
+        this.alphaCache[id] = this.textures.get(`bn-${id}`).getContext().getImageData(0, 0, ART_SIZE, ART_SIZE).data;
+      } catch { return null; } // no pixel access: fall back to the signature spot
+    }
+    const data = this.alphaCache[id];
+    return (x, y) => x >= 0 && y >= 0 && x < ART_SIZE && y < ART_SIZE && data[(y * ART_SIZE + x) * 4 + 3] > 128;
+  }
+
   placeSpot(bird, elapsed) {
-    const s = spotlightAt(bird, elapsed, this.state.round);
+    const s = spotlightAt({ focal: this.spotFocal ?? bird.focal }, elapsed, this.state.round);
     this.spot.setPosition(FX + s.x * ART_SCALE, FY + s.y * ART_SCALE);
     this.spot.setScale((s.r * ART_SCALE) / SPOT_HOLE);
   }
@@ -228,7 +243,7 @@ export default class BirdinationScene extends Phaser.Scene {
     for (const b of this.choiceButtons) this.paintChoice(b, b.id === res.answer ? "right" : b === button ? "wrong" : "dim");
     this.revealName.setText(res.correct ? `✔ ${bird.name}!` : choice ? `✘ It was a ${bird.name}` : `⏰ Time! It was a ${bird.name}`);
     this.revealName.setColor(res.correct ? "#2a7a34" : "#b0332a");
-    this.revealFact.setText(`Spotlight: ${bird.feature}.\n${bird.fact}`);
+    this.revealFact.setText(`${this.spotFocal?.signature === false ? "Its signature look" : "Spotlight"}: ${bird.feature}.\n${bird.fact}`);
     if (res.correct) {
       chirp(2 + Math.min(st.streak, 4));
       this.floatText(`+${res.points}${st.streak > 1 ? `  🔥${st.streak}` : ""}`);
@@ -248,7 +263,19 @@ export default class BirdinationScene extends Phaser.Scene {
       this.time.delayedCall(1800, () => this.win());
       return;
     }
+    // On to the next bird by itself after REVEAL_TIME seconds
+    let secs = REVEAL_TIME;
+    const label = () => this.nextButton.setText(`Next bird in ${secs}…`);
+    label();
     this.nextButton.setVisible(true);
+    this.autoNext = this.time.addEvent({
+      delay: 1000, repeat: REVEAL_TIME - 1,
+      callback: () => {
+        if (this.dialog) { this.autoNext.repeatCount += 1; return; } // paused while "Leave?" is open
+        secs -= 1;
+        if (secs > 0) label(); else this.next();
+      },
+    });
   }
 
   /** Feather Oracle: same reveal, then a right answer adopts the bird. */
@@ -288,6 +315,8 @@ export default class BirdinationScene extends Phaser.Scene {
 
   next() {
     if (this.phase !== "reveal" || this.ended) return;
+    this.autoNext?.remove();
+    this.autoNext = null;
     this.nextButton.setVisible(false);
     // curtains close, swap the bird, open again
     whoosh();

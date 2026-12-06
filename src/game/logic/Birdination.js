@@ -93,6 +93,38 @@ export function spotlightAt(bird, elapsed, round = 1) {
   };
 }
 
+/**
+ * Where the spotlight points this round: a random part of the bird, so it's
+ * not the same feature every time. isOpaque(x, y) says whether the bird's
+ * picture has paint at that pixel; a spot counts only if the light would
+ * fall mostly on the bird (not on empty background or a thin perch).
+ * About 1 in 5 rounds use the bird's signature feature. Returns { x, y, r, signature }.
+ */
+export function pickSpot(bird, isOpaque, random = Math.random) {
+  const { r } = bird.focal;
+  const signature = { x: bird.focal.x, y: bird.focal.y, r, signature: true };
+  if (!isOpaque || random() < 1 / 5) return signature;
+  const coverage = (cx, cy) => {
+    let hit = 0, n = 0;
+    for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) {
+      const x = cx + (i * r * 0.8) / 2, y = cy + (j * r * 0.8) / 2;
+      if (Math.hypot(x - cx, y - cy) > r * 0.8) continue;
+      n++;
+      if (isOpaque(Math.round(x), Math.round(y))) hit++;
+    }
+    return hit / n;
+  };
+  for (let k = 0; k < 300; k++) {
+    const x = r + random() * (ART_SIZE - 2 * r);
+    const y = r + random() * (ART_SIZE - 2 * r);
+    if (coverage(x, y) >= 0.75) return { x, y, r, signature: false };
+  }
+  return signature;
+}
+
+/** Seconds the reveal stays up before the next bird comes on by itself. */
+export const REVEAL_TIME = 8;
+
 /** Points for a right answer with `timeLeft` seconds left, at the current streak. */
 export function pointsFor(timeLeft, streak) {
   return 100 + Math.round((timeLeft / SPOT_TIME) * 150) + Math.min(streak, 5) * 20;
