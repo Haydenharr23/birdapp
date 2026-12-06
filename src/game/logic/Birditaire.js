@@ -1,16 +1,31 @@
 // Birditaire — standard Klondike rules with four bird-themed suits. Pure logic.
 //
+// Rules (standard Klondike, as in Windows Solitaire / Bicycle / GNOME AisleRiot):
+//   - 7 tableau columns of 1…7 cards, only the top card face up; 24 in the stock.
+//   - Tableau builds DOWN, and each card must be a different colour from the
+//     card it goes on (any of the other three colours — a house rule; classic
+//     Klondike only alternates red/black). Any face-up run
+//     can move as a unit; only a King (or a run led by a King) fills an empty column.
+//   - Foundations build UP by suit, Ace to King. A foundation's top card may be
+//     moved back onto the tableau.
+//   - The stock deals 1 or 3 cards to the waste; only the waste's top card is
+//     playable. When the stock is empty the waste turns over (unlimited passes).
+//   - A face-down card left on top of a column turns face up automatically.
 // Scoring (Windows-style): waste → tableau +5, anything → foundation +10,
-// turning a tableau card face up +5, foundation → tableau −15, and in Draw-1
-// recycling the waste costs 100. The score never goes below 0.
+// turning a tableau card face up +5, foundation → tableau −15; turning the
+// waste over costs 100 in Draw-1 and 20 in Draw-3. The score never goes below 0.
 // The stock and tableau
 // arrays are ordered bottom-to-top, so the final element is always the top card.
 
+// The four suits are the four colours of the cockatiel photo cards
+// (art/birditaire/cards/<colour>/). On the tableau a card can go on any other
+// colour, just never its own (e.g. an Orange 9 on a Yellow 10 is fine).
+// `color` (warm/cool) is only a grouping now. hex = card colour, ink = text colour.
 export const SUITS = [
-  { id: "cardinals", name: "Cardinals", color: "warm", hex: 0xb3122b, symbol: "C" },
-  { id: "orioles", name: "Orioles", color: "warm", hex: 0xd98216, symbol: "O" },
-  { id: "ravens", name: "Ravens", color: "cool", hex: 0x34343b, symbol: "R" },
-  { id: "blue-jays", name: "Blue Jays", color: "cool", hex: 0x183a68, symbol: "B" },
+  { id: "orange", name: "Orange", color: "warm", hex: 0xf7914d, ink: 0xb84a12 },
+  { id: "yellow", name: "Yellow", color: "warm", hex: 0xf9d455, ink: 0x8a6400 },
+  { id: "dark", name: "Dark", color: "cool", hex: 0x7f7f7f, ink: 0x1f1f1f },
+  { id: "light", name: "Light", color: "cool", hex: 0xd9d9d9, ink: 0x3c5a78 },
 ];
 
 export const RANK_NAMES = ["", "A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"];
@@ -84,7 +99,7 @@ export function cardColor(card) {
 export function canPlaceOnTableau(card, pile) {
   if (!pile.length) return card.rank === 13;
   const top = pile[pile.length - 1];
-  return top.faceUp && card.rank === top.rank - 1 && cardColor(card) !== cardColor(top);
+  return top.faceUp && card.rank === top.rank - 1 && card.suit !== top.suit;
 }
 
 export function canPlaceOnFoundation(card, pile) {
@@ -115,7 +130,7 @@ export function drawFromStock(state) {
   } else if (state.waste.length) {
     state.stock = state.waste.reverse().map((card) => ({ ...card, faceUp: false }));
     state.waste = [];
-    if (state.drawCount === 1) state.score -= 100;
+    state.score -= state.drawCount === 1 ? 100 : 20;
     state.recycles = (state.recycles ?? 0) + 1;
   } else {
     state.history.pop();

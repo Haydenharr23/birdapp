@@ -7,76 +7,100 @@
 import Phaser from "phaser";
 import { COLORS, GAME_WIDTH } from "../config.js";
 import {
-  HOUSE_W, ROOMS, ROUNDS_TO_WIN, ROUND_TIME, ZOOM_TIME,
-  birdPosition, createGame, roomAt, startRound, tapAt, tickTime, useHint, zoomInto,
+  HOUSE_W, LIVES, ROOMS, ROUNDS_TO_WIN, ROUND_TIME, ZOOM_TIME,
+  birdPosition, createGame, isBackDoor, roomAt, startRound, tapAt, tickTime, useHint, wrongTap, zoomInto,
 } from "../logic/HouseTour.js";
 import { FONT, addHomeButton, confirmLeave, showDialog } from "../ui/Common.js";
-import { feedbackCorrect } from "../ui/Feedback.js";
+import { feedbackCorrect, feedbackWrong } from "../ui/Feedback.js";
 import { playJumpscare } from "../ui/Jumpscare.js";
 import { addPastelBackdrop } from "../ui/Backdrop.js";
 import { getSettings, setSetting } from "../ui/Settings.js";
 import { startQuickGame } from "../ui/QuickGame.js";
-import { chirp, chirpAt, rustle, tick, trill } from "../ui/Sfx.js";
+import { chirp, chirpAt, rustle, tick, tock, trill } from "../ui/Sfx.js";
 
 const VIEW = { x: 0, y: 150, w: GAME_WIDTH, h: 630 }; // where the house is shown
 const HOME_POS = { x: (GAME_WIDTH - HOUSE_W) / 2, y: 168 }; // the house at full view
-const BIRD_BASE = 11; // bird size in house units (before the round's size multiplier)
+const BIRD_BASE = 13; // bird size in house units (before the round's size multiplier)
 const MAX_VIEW_W = 175; // wide rooms zoom into the half you tapped
 const ZOOM_MS = 480;
+// The back-door easter egg: the title screen's script font, in the sky blue
+// of the "Espresso" single cover.
+const EGG_BLUE = "#86b5e6";
+const INTO = { down: [0, 1], left: [-1, 0], right: [1, 0] };
 
 const OUT = 0x3d2a3a;
+const WOOD = 0xb07a48;
+const WOOD_DARK = 0x8a5a32;
 
-// ---- the dollhouse, drawn into a Graphics in house coordinates ----
+// ---- the dollhouse, drawn into Graphics in house coordinates ----
+// Two layers: "back" (walls and most furniture) and "front" (the furniture the
+// bird hides behind). The bird sits between them, so it really is tucked
+// behind things instead of under a painted-on patch.
 
 function drawHouse(g) {
   // ground + path
   g.fillStyle(0x9fd88a, 1); g.fillRoundedRect(-20, 566, HOUSE_W + 40, 40, 14);
   g.fillStyle(0xf6e7cf, 1); g.fillRect(150, 566, 60, 34);
+  // chimney first, so the roof covers its base and it grows out of the roof
+  g.fillStyle(0xc9a0f2, 1); g.fillRect(262, 6, 26, 96);
+  g.lineStyle(3, OUT, 1); g.strokeRect(262, 6, 26, 96);
+  g.lineStyle(1, 0xa47fd0, 0.8);
+  for (let y = 16; y < 100; y += 10) g.lineBetween(263, y, 287, y);
+  g.fillStyle(0xb48ae0, 1); g.fillRect(257, 0, 36, 9);
+  g.lineStyle(3, OUT, 1); g.strokeRect(257, 0, 36, 9);
+  g.fillStyle(0xffffff, 0.85); g.fillCircle(272, -9, 6); g.fillCircle(282, -17, 8); g.fillCircle(294, -27, 6);
   // roof
   g.fillStyle(0xf2a7c3, 1);
   g.fillTriangle(180, -22, -8, 158, 368, 158);
-  g.lineStyle(3, OUT, 1); g.strokeTriangle(180, -22, -8, 158, 368, 158);
   g.lineStyle(1.5, 0xd47fa2, 0.8);
-  for (let y = 10; y < 156; y += 13) {
-    const half = 188 * ((y + 22) / 180);
-    for (let x = 180 - half + ((y / 13) % 2) * 9; x < 180 + half; x += 18) g.strokeCircle(x, y, 7);
+  for (let y = 12; y < 150; y += 13) {
+    const half = 188 * ((y + 22) / 180) - 10;
+    for (let x = 180 - half + ((y / 13) % 2) * 9; x < 180 + half; x += 18) g.beginPath(), g.arc(x, y, 7, 0, Math.PI), g.strokePath();
   }
-  // chimney
-  g.fillStyle(0xc9a0f2, 1); g.fillRect(262, 12, 26, 48);
-  g.lineStyle(3, OUT, 1); g.strokeRect(262, 12, 26, 48);
-  g.fillStyle(0xffffff, 0.8); g.fillCircle(276, 2, 7); g.fillCircle(286, -6, 5);
+  g.lineStyle(3, OUT, 1); g.strokeTriangle(180, -22, -8, 158, 368, 158);
   // house body
   g.fillStyle(0xfff6ee, 1); g.fillRect(10, 150, 340, 420);
   g.lineStyle(3, OUT, 1); g.strokeRect(10, 150, 340, 420);
 }
 
-function roomTools(g, r) {
+/** Drawing helpers in room fractions. Outlined shapes count as "objects"
+ *  (tapping one that isn't hiding the bird costs a life). */
+function roomTools(g, r, objs) {
   const X = (f) => r.x + f * r.w;
   const Y = (f) => r.y + f * r.h;
   const W = (f) => f * r.w;
   const H = (f) => f * r.h;
+  const obj = (x, y, w, h) => objs?.push({ x, y, w, h });
   return {
     X, Y,
     rect(fx, fy, fw, fh, color, rad = 0, line = true) {
       g.fillStyle(color, 1);
       if (rad) g.fillRoundedRect(X(fx), Y(fy), W(fw), H(fh), rad); else g.fillRect(X(fx), Y(fy), W(fw), H(fh));
-      if (line) { g.lineStyle(1.5, OUT, 0.7); if (rad) g.strokeRoundedRect(X(fx), Y(fy), W(fw), H(fh), rad); else g.strokeRect(X(fx), Y(fy), W(fw), H(fh)); }
+      if (line) {
+        g.lineStyle(1.5, OUT, 0.7);
+        if (rad) g.strokeRoundedRect(X(fx), Y(fy), W(fw), H(fh), rad); else g.strokeRect(X(fx), Y(fy), W(fw), H(fh));
+        obj(X(fx), Y(fy), W(fw), H(fh));
+      }
     },
     circ(fx, fy, rad, color, line = true) {
       g.fillStyle(color, 1); g.fillCircle(X(fx), Y(fy), rad);
-      if (line) { g.lineStyle(1.5, OUT, 0.7); g.strokeCircle(X(fx), Y(fy), rad); }
+      if (line) { g.lineStyle(1.5, OUT, 0.7); g.strokeCircle(X(fx), Y(fy), rad); obj(X(fx) - rad, Y(fy) - rad, rad * 2, rad * 2); }
     },
     ell(fx, fy, rw, rh, color, line = true) {
       g.fillStyle(color, 1); g.fillEllipse(X(fx), Y(fy), rw * 2, rh * 2);
-      if (line) { g.lineStyle(1.5, OUT, 0.7); g.strokeEllipse(X(fx), Y(fy), rw * 2, rh * 2); }
+      if (line) { g.lineStyle(1.5, OUT, 0.7); g.strokeEllipse(X(fx), Y(fy), rw * 2, rh * 2); obj(X(fx) - rw, Y(fy) - rh, rw * 2, rh * 2); }
     },
     line(fx1, fy1, fx2, fy2, color, w = 2) { g.lineStyle(w, color, 1); g.lineBetween(X(fx1), Y(fy1), X(fx2), Y(fy2)); },
+    /** A leafy clump: a solid middle with leaves around it. */
     leaves(fx, fy, n, spread, color) {
+      const dark = Phaser.Display.Color.IntegerToColor(color).darken(12).color;
+      g.fillStyle(dark, 1); g.fillEllipse(X(fx), Y(fy), spread * 1.5, spread * 1.1);
       for (let k = 0; k < n; k++) {
         const a = (k / n) * Math.PI * 2;
-        g.fillStyle(k % 2 ? color : Phaser.Display.Color.IntegerToColor(color).darken(12).color, 1);
+        g.fillStyle(k % 2 ? color : dark, 1);
         g.fillEllipse(X(fx) + Math.cos(a) * spread, Y(fy) + Math.sin(a) * spread * 0.7, spread * 1.1, spread * 0.6);
       }
+      obj(X(fx) - spread * 1.5, Y(fy) - spread, spread * 3, spread * 2);
     },
   };
 }
@@ -87,132 +111,173 @@ function roomShell(g, room, pattern) {
   const c = Phaser.Display.Color.IntegerToColor(room.color);
   g.fillStyle(room.color, 1); g.fillRect(r.x, r.y, r.w, r.h);
   g.fillStyle(c.clone().lighten(8).color, 1);
-  if (pattern === "stripes") for (let x = r.x + 6; x < r.x + r.w; x += 16) g.fillRect(x, r.y, 6, r.h * 0.8);
-  if (pattern === "dots") for (let x = r.x + 8; x < r.x + r.w; x += 16) for (let y = r.y + 8; y < r.y + r.h * 0.8; y += 16) g.fillCircle(x + ((y / 16) % 2) * 8, y, 2);
-  if (pattern === "diamonds") for (let x = r.x + 8; x < r.x + r.w; x += 18) for (let y = r.y + 10; y < r.y + r.h * 0.8; y += 18) g.fillTriangle(x, y - 4, x + 4, y, x - 4, y), g.fillTriangle(x, y + 4, x + 4, y, x - 4, y);
-  if (pattern === "checks") for (let x = r.x; x < r.x + r.w; x += 12) for (let y = r.y + r.h * 0.84; y < r.y + r.h; y += 6) if (((x - r.x) / 12 + (y - r.y) / 6) % 2 < 1) g.fillRect(x, y, 12, 6);
+  if (pattern === "stripes") for (let x = r.x + 6; x < r.x + r.w; x += 16) g.fillRect(x, r.y, 6, r.h * 0.88);
+  if (pattern === "dots") for (let x = r.x + 8; x < r.x + r.w; x += 16) for (let y = r.y + 8; y < r.y + r.h * 0.86; y += 16) g.fillCircle(x + ((y / 16) % 2) * 8, y, 2);
+  if (pattern === "diamonds") for (let x = r.x + 8; x < r.x + r.w; x += 18) for (let y = r.y + 10; y < r.y + r.h * 0.84; y += 18) g.fillTriangle(x, y - 4, x + 4, y, x - 4, y), g.fillTriangle(x, y + 4, x + 4, y, x - 4, y);
+  if (pattern === "checks") {
+    for (let x = r.x; x < r.x + r.w; x += 12) for (let y = r.y; y < r.y + r.h * 0.88; y += 12) if (((x - r.x) / 12 + (y - r.y) / 12) % 2 < 1) g.fillRect(x, y, 12, 12);
+  }
   g.fillStyle(c.clone().darken(18).color, 1); g.fillRect(r.x, r.y + r.h * 0.88, r.w, r.h * 0.12); // floor
+  g.lineStyle(1, c.clone().darken(26).color, 0.6);
+  for (let x = r.x + 20; x < r.x + r.w; x += 26) g.lineBetween(x, r.y + r.h * 0.88, x, r.y + r.h);
 }
 
 const ROOM_ART = {
-  attic(g, room) {
-    const t = roomTools(g, room.rect);
-    // attic interior follows the roof
-    g.fillStyle(room.color, 1);
-    g.fillTriangle(180, 40, 30, 150, 330, 150);
-    g.fillRect(70, 100, 220, 50);
-    g.fillStyle(0xe8cc6a, 1); g.fillRect(40, 140, 280, 10);
-    // round window
-    t.circ(0.5, 0.34, 17, 0xf6efe0); t.circ(0.5, 0.34, 13, 0xbfe3f5, false);
-    t.line(0.5, 0.2, 0.5, 0.48, 0xf6efe0, 2); t.line(0.44, 0.34, 0.56, 0.34, 0xf6efe0, 2);
-    // fairy lights
-    g.lineStyle(1, 0x7a6a52, 1);
-    g.beginPath(); g.moveTo(t.X(0.12), t.Y(0.32));
-    for (let k = 0; k <= 10; k++) g.lineTo(t.X(0.12 + k * 0.076), t.Y(0.22 + Math.sin(k) * 0.03));
-    g.strokePath();
-    for (let k = 0; k <= 10; k++) { g.fillStyle([0xfff3a0, 0xffc0d8, 0xc0f0ff][k % 3], 1); g.fillCircle(t.X(0.12 + k * 0.076), t.Y(0.25 + Math.sin(k) * 0.03), 2.6); }
-    // trunks, hatbox
-    t.rect(0.03, 0.62, 0.26, 0.3, 0x9a6a3c, 3); t.rect(0.03, 0.7, 0.26, 0.04, 0x6e4524, 0, false);
-    t.rect(0.14, 0.72, 0.04, 0.06, 0xf2d16b, 1);
-    t.rect(0.62, 0.68, 0.14, 0.24, 0xc06c84, 4); t.ell(0.69, 0.68, 0.07 * room.rect.w, 4, 0xd88aa0);
-    t.rect(0.84, 0.74, 0.13, 0.18, 0x8fb8a8, 3);
-  },
-  bedroom(g, room) {
-    roomShell(g, room, "dots");
-    const t = roomTools(g, room.rect);
-    // canopy
-    t.rect(0.02, 0.04, 0.62, 0.06, 0xf7c6d9, 2);
-    t.rect(0.1, 0.06, 0.08, 0.78, 0xf7c6d9, 3); t.rect(0.56, 0.06, 0.06, 0.78, 0xf7c6d9, 3);
-    // headboard + bed
-    t.rect(0.16, 0.3, 0.4, 0.3, 0xffffff, 10);
-    t.rect(0.12, 0.6, 0.48, 0.26, 0x8fc1e8, 4);
-    t.ell(0.27, 0.6, 12, 6, 0xf7c6d9); t.ell(0.47, 0.6, 12, 6, 0xf7c6d9);
-    t.rect(0.12, 0.7, 0.48, 0.16, 0xffffff, 3);
-    // vanity + mirror
-    t.rect(0.68, 0.6, 0.3, 0.06, 0xe8d4ff, 2); t.rect(0.7, 0.66, 0.04, 0.22, 0xc9a0f2, 0); t.rect(0.92, 0.66, 0.04, 0.22, 0xc9a0f2, 0);
-    t.ell(0.77, 0.42, 9, 14, 0xe8d4ff); t.ell(0.77, 0.42, 6, 10, 0xd6f0ff, false);
-    t.circ(0.9, 0.56, 3, 0xf2a0b8); // perfume
-  },
-  studio(g, room) {
-    roomShell(g, room, "stripes");
-    const t = roomTools(g, room.rect);
-    // record shelf
-    t.rect(0.4, 0.36, 0.5, 0.05, 0x9a6a3c, 1);
-    for (let k = 0; k < 6; k++) t.rect(0.42 + k * 0.07, 0.14, 0.05, 0.22, [0x2a2a2a, 0xe0735a, 0x2a2a2a, 0x7fd0f0, 0x2a2a2a, 0xf2d16b][k], 1);
-    // vinyl on the wall
-    t.circ(0.14, 0.2, 10, 0x2a2a2a); t.circ(0.14, 0.2, 3, 0xf2a0b8, false);
-    // guitar
-    t.line(0.28, 0.22, 0.28, 0.5, 0x6e4524, 4);
-    t.ell(0.28, 0.66, 14, 18, 0xd98a4a); t.ell(0.28, 0.58, 10, 10, 0xd98a4a, false); t.circ(0.28, 0.63, 4, 0x3a2614, false);
-    // mic stand
-    t.line(0.47, 0.5, 0.47, 0.88, 0x3a3a3a, 2); t.line(0.42, 0.88, 0.52, 0.88, 0x3a3a3a, 3);
-    t.ell(0.47, 0.48, 4, 6, 0x6a6a6a);
-    // amp
-    t.rect(0.66, 0.66, 0.16, 0.24, 0x5a4a6a, 3); t.circ(0.74, 0.79, 7, 0x2a2a2a, false);
-    // rug
-    t.ell(0.5, 0.94, 0.3 * room.rect.w, 4, 0xf7c6d9, false);
-  },
-  living(g, room) {
-    roomShell(g, room, "diamonds");
-    const t = roomTools(g, room.rect);
-    // framed art
-    t.rect(0.18, 0.12, 0.28, 0.26, 0xf2d16b, 2); t.rect(0.21, 0.15, 0.22, 0.2, 0xbfe3f5, 0, false);
-    t.circ(0.32, 0.27, 5, 0xf28c8c, false);
-    // bookshelf
-    t.rect(0.74, 0.1, 0.24, 0.78, 0x9a6a3c, 2);
-    for (let s = 0; s < 3; s++) {
-      t.rect(0.75, 0.32 + s * 0.2, 0.22, 0.02, 0x6e4524, 0, false);
-      for (let k = 0; k < 4; k++) t.rect(0.76 + k * 0.05, 0.17 + s * 0.2, 0.04, 0.15, [0xc0506e, 0x4f81bd, 0x9bbb59, 0xf2d16b][(k + s) % 4], 0, false);
+  attic(g, f, room, objs) {
+    const t = roomTools(g, { x: 0, y: 0, w: 1, h: 1 }, objs); // absolute coordinates
+    const ft = roomTools(f, { x: 0, y: 0, w: 1, h: 1 }, objs);
+    // the attic follows the roof line
+    g.fillStyle(room.color, 1); g.fillTriangle(180, 22, 24, 150, 336, 150);
+    g.lineStyle(1, 0xe8cc6a, 0.7);
+    for (let x = 48; x < 336; x += 16) {
+      const top = 22 + (Math.abs(x - 180) / 156) * 128;
+      g.lineBetween(x, top + 3, x, 140);
     }
-    // velvet sofa
-    t.rect(0.2, 0.62, 0.52, 0.16, 0xc0506e, 8);
-    t.rect(0.16, 0.7, 0.08, 0.18, 0xa83e5c, 4); t.rect(0.68, 0.7, 0.08, 0.18, 0xa83e5c, 4);
-    t.rect(0.22, 0.74, 0.48, 0.12, 0xd8688a, 4);
-    // plant
-    t.rect(0.04, 0.82, 0.12, 0.1, 0xd9825b, 2);
-    t.leaves(0.1, 0.74, 7, 9, 0x5f9a3a);
+    // floorboards
+    g.fillStyle(0xd9a865, 1); g.fillPoints([{ x: 36, y: 140 }, { x: 324, y: 140 }, { x: 336, y: 150 }, { x: 24, y: 150 }], true);
+    g.lineStyle(1, 0xb8864a, 0.8);
+    for (let x = 60; x < 320; x += 30) g.lineBetween(x, 140, x - 2, 150);
+    // round window with a little sky
+    t.circ(180, 84, 17, 0xf6efe0); t.circ(180, 84, 13, 0xbfe3f5, false);
+    g.fillStyle(0xffffff, 0.9); g.fillEllipse(175, 88, 10, 4);
+    t.line(180, 71, 180, 97, 0xf6efe0, 2); t.line(167, 84, 193, 84, 0xf6efe0, 2);
+    // fairy lights along both rafters
+    for (const side of [-1, 1]) {
+      g.lineStyle(1, 0x7a6a52, 1); g.beginPath();
+      for (let k = 0; k <= 8; k++) {
+        const p = 0.15 + k * 0.09;
+        const x = 180 + side * 156 * p, y = 22 + 128 * p + 9 + Math.sin(k * 1.7) * 1.5;
+        if (k) g.lineTo(x, y); else g.moveTo(x, y);
+      }
+      g.strokePath();
+      for (let k = 0; k <= 8; k++) {
+        const p = 0.15 + k * 0.09;
+        g.fillStyle([0xfff3a0, 0xffc0d8, 0xc0f0ff][k % 3], 1);
+        g.fillCircle(180 + side * 156 * p, 22 + 128 * p + 11 + Math.sin(k * 1.7) * 1.5, 2.4);
+      }
+    }
+    // rug, leaning picture frames, a little lamp
+    t.ell(180, 145, 46, 3.5, 0xe07a7a, false);
+    t.rect(140, 114, 18, 26, 0xf2d16b, 2); t.rect(143, 117, 12, 20, 0xc4ecd6, 0, false);
+    t.rect(152, 120, 16, 20, 0xc9a0f2, 2); t.rect(155, 123, 10, 14, 0xfff6ee, 0, false);
+    t.rect(205, 132, 10, 8, 0x9a6a3c, 1); t.line(210, 132, 210, 118, 0x6e4524, 1.5);
+    t.ell(210, 116, 7, 5, 0xf7c6d9);
+    // ---- in front of the bird ----
+    // posts, then the rafters over their tops
+    ft.rect(116, 68, 8, 72, WOOD, 0); ft.rect(236, 68, 8, 72, WOOD, 0);
+    f.lineStyle(7, WOOD_DARK, 1); f.lineBetween(180, 22, 24, 150); f.lineBetween(180, 22, 336, 150);
+    // window box with flowers
+    ft.rect(160, 99, 40, 9, 0xc06c84, 2);
+    for (let k = 0; k < 6; k++) { f.fillStyle([0xfff3a0, 0xffffff, 0xffc0d8][k % 3], 1); f.fillCircle(164 + k * 6.4, 99, 2.4); }
+    // old trunk
+    ft.rect(84, 116, 50, 24, 0x9a6a3c, 3); ft.rect(84, 122, 50, 4, 0x6e4524, 0, false);
+    ft.rect(106, 124, 6, 7, 0xf2d16b, 1);
+    // hatbox
+    ft.rect(252, 122, 24, 18, 0xc06c84, 4); ft.line(264, 122, 264, 140, 0xf7c6d9, 2); ft.ell(264, 122, 13, 3.5, 0xd88aa0);
   },
-  kitchen(g, room) {
+  bedroom(g, f, room, objs) {
+    roomShell(g, room, "dots");
+    const t = roomTools(g, room.rect, objs);
+    const ft = roomTools(f, room.rect, objs);
+    // canopy top + far curtain
+    t.rect(0.02, 0.04, 0.62, 0.06, 0xf7c6d9, 2);
+    t.rect(0.56, 0.06, 0.06, 0.78, 0xf7c6d9, 3);
+    t.circ(0.9, 0.56, 3, 0xf2a0b8); // perfume
+    // in front: headboard, bed, near curtain, vanity, mirror
+    ft.rect(0.16, 0.3, 0.4, 0.3, 0xffffff, 10);
+    ft.rect(0.12, 0.6, 0.48, 0.26, 0x8fc1e8, 4);
+    ft.ell(0.27, 0.6, 12, 6, 0xf7c6d9); ft.ell(0.47, 0.6, 12, 6, 0xf7c6d9);
+    ft.rect(0.12, 0.7, 0.48, 0.16, 0xffffff, 3);
+    ft.rect(0.1, 0.06, 0.08, 0.78, 0xf7c6d9, 3);
+    ft.rect(0.68, 0.6, 0.3, 0.06, 0xe8d4ff, 2); ft.rect(0.7, 0.66, 0.04, 0.22, 0xc9a0f2, 0); ft.rect(0.92, 0.66, 0.04, 0.22, 0xc9a0f2, 0);
+    ft.circ(0.9, 0.56, 3, 0xf2a0b8);
+    ft.ell(0.77, 0.42, 9, 14, 0xe8d4ff); ft.ell(0.77, 0.42, 6, 10, 0xd6f0ff, false);
+  },
+  studio(g, f, room, objs) {
+    roomShell(g, room, "stripes");
+    const t = roomTools(g, room.rect, objs);
+    const ft = roomTools(f, room.rect, objs);
+    t.rect(0.4, 0.36, 0.5, 0.05, 0x9a6a3c, 1); // record shelf
+    t.circ(0.14, 0.2, 10, 0x2a2a2a); t.circ(0.14, 0.2, 3, 0xf2a0b8, false); // vinyl on the wall
+    t.line(0.28, 0.22, 0.28, 0.5, 0x6e4524, 4); // guitar neck
+    t.line(0.92, 0.5, 0.92, 0.88, 0x3a3a3a, 2); t.line(0.87, 0.88, 0.97, 0.88, 0x3a3a3a, 3); t.ell(0.92, 0.48, 4, 6, 0x6a6a6a); // mic
+    t.ell(0.5, 0.94, 0.3 * room.rect.w, 4, 0xf7c6d9, false); // rug
+    // in front: records, guitar, drum, amp
+    for (let k = 0; k < 6; k++) ft.rect(0.42 + k * 0.07, 0.14, 0.05, 0.22, [0x2a2a2a, 0xe0735a, 0x2a2a2a, 0x7fd0f0, 0x2a2a2a, 0xf2d16b][k], 1);
+    ft.ell(0.28, 0.66, 14, 18, 0xd98a4a); ft.ell(0.28, 0.58, 10, 10, 0xd98a4a, false); ft.circ(0.28, 0.63, 4, 0x3a2614, false);
+    ft.line(0.46, 0.8, 0.44, 0.88, 0x6a6a6a, 2); ft.line(0.58, 0.8, 0.6, 0.88, 0x6a6a6a, 2);
+    ft.circ(0.52, 0.76, 13, 0xf6efe0); ft.circ(0.52, 0.76, 9, 0xe0735a, false);
+    ft.rect(0.66, 0.66, 0.16, 0.24, 0x5a4a6a, 3); ft.circ(0.74, 0.79, 7, 0x2a2a2a, false);
+  },
+  living(g, f, room, objs) {
+    roomShell(g, room, "diamonds");
+    const t = roomTools(g, room.rect, objs);
+    const ft = roomTools(f, room.rect, objs);
+    // staircase climbing to the floor above
+    const steps = 6, sx = 0.52, sw = (0.98 - sx) / steps, sh = 0.78 / steps;
+    const pts = [{ x: t.X(sx), y: t.Y(0.88) }];
+    for (let i = 0; i < steps; i++) {
+      pts.push({ x: t.X(sx + i * sw), y: t.Y(0.88 - (i + 1) * sh) });
+      pts.push({ x: t.X(sx + (i + 1) * sw), y: t.Y(0.88 - (i + 1) * sh) });
+    }
+    pts.push({ x: t.X(0.98), y: t.Y(0.88) });
+    g.fillStyle(0xd9a865, 1); g.fillPoints(pts, true);
+    g.lineStyle(1.5, OUT, 0.7); g.strokePoints(pts, true);
+    for (let i = 0; i < steps; i++) { g.fillStyle(0xf0c890, 1); g.fillRect(t.X(sx + i * sw), t.Y(0.88 - (i + 1) * sh), room.rect.w * sw, 2.5); }
+    objs.push({ x: t.X(sx), y: t.Y(0.1), w: room.rect.w * (0.98 - sx), h: room.rect.h * 0.78 });
+    // in front: banister, frame, sofa, plant
+    for (let i = 0; i < steps; i++) ft.line(sx + (i + 0.5) * sw, 0.88 - (i + 1) * sh, sx + (i + 0.5) * sw, Math.max(0.03, 0.88 - (i + 1) * sh - 0.2), WOOD_DARK, 1.5);
+    ft.line(sx + 0.02, 0.52, 0.97, 0.02, WOOD_DARK, 3);
+    ft.rect(0.5, 0.5, 0.04, 0.38, WOOD, 1); ft.circ(0.52, 0.49, 3.5, WOOD_DARK);
+    ft.rect(0.08, 0.12, 0.26, 0.24, 0xf2d16b, 2); ft.rect(0.11, 0.15, 0.2, 0.18, 0xbfe3f5, 0, false); ft.circ(0.21, 0.24, 5, 0xf28c8c, false);
+    ft.rect(0.14, 0.62, 0.3, 0.16, 0xc0506e, 8);
+    ft.rect(0.1, 0.7, 0.06, 0.18, 0xa83e5c, 4); ft.rect(0.42, 0.7, 0.06, 0.18, 0xa83e5c, 4);
+    ft.rect(0.16, 0.74, 0.26, 0.12, 0xd8688a, 4);
+    ft.rect(0.02, 0.8, 0.07, 0.1, 0xd9825b, 2); ft.leaves(0.055, 0.72, 7, 8, 0x5f9a3a);
+  },
+  kitchen(g, f, room, objs) {
     roomShell(g, room, "checks");
-    const t = roomTools(g, room.rect);
-    // window with herbs
-    t.rect(0.72, 0.08, 0.26, 0.32, 0xbfe3f5, 2); t.line(0.85, 0.08, 0.85, 0.4, 0xffffff, 2);
-    t.rect(0.72, 0.36, 0.26, 0.05, 0xf6efe0, 1);
-    t.leaves(0.8, 0.28, 6, 6, 0x5f9a3a); t.leaves(0.9, 0.28, 6, 6, 0x6fb84a);
-    // retro fridge
-    t.rect(0.04, 0.22, 0.24, 0.66, 0xf28c8c, 8);
-    t.line(0.04, 0.46, 0.28, 0.46, 0xc96a6a, 2); t.rect(0.23, 0.3, 0.02, 0.1, 0xf6efe0, 1); t.rect(0.23, 0.52, 0.02, 0.14, 0xf6efe0, 1);
-    // counter
-    t.rect(0.32, 0.62, 0.66, 0.06, 0xf6efe0, 2);
+    const t = roomTools(g, room.rect, objs);
+    const ft = roomTools(f, room.rect, objs);
+    t.rect(0.72, 0.06, 0.26, 0.26, 0xbfe3f5, 2); t.line(0.85, 0.06, 0.85, 0.32, 0xffffff, 2); // window
+    t.rect(0.32, 0.62, 0.66, 0.06, 0xf6efe0, 2); // counter
     t.rect(0.34, 0.68, 0.62, 0.2, 0xa8dcc0, 2);
     for (let k = 0; k < 3; k++) t.circ(0.44 + k * 0.2, 0.76, 2, 0x6a8a7a, false);
-    // teapot + plant
-    t.ell(0.55, 0.55, 11, 8, 0xf7d0e0); t.line(0.62, 0.53, 0.68, 0.48, 0xf7d0e0, 3); t.circ(0.55, 0.47, 2.5, 0xf7d0e0);
-    t.rect(0.86, 0.54, 0.08, 0.08, 0xd9825b, 1); t.leaves(0.9, 0.5, 5, 5, 0x5f9a3a);
+    // in front: herb box, fridge, cookie jar, teapot
+    ft.rect(0.74, 0.3, 0.22, 0.07, 0xd9825b, 2);
+    ft.leaves(0.79, 0.28, 6, 6, 0x5f9a3a); ft.leaves(0.91, 0.28, 6, 6, 0x6fb84a);
+    ft.rect(0.04, 0.22, 0.24, 0.66, 0xf28c8c, 8);
+    ft.line(0.04, 0.46, 0.28, 0.46, 0xc96a6a, 2); ft.rect(0.23, 0.3, 0.02, 0.1, 0xf6efe0, 1); ft.rect(0.23, 0.52, 0.02, 0.14, 0xf6efe0, 1);
+    ft.rect(0.33, 0.5, 0.08, 0.12, 0xfff3c8, 3); ft.rect(0.32, 0.48, 0.1, 0.03, 0xf7d0e0, 1);
+    ft.ell(0.55, 0.55, 11, 8, 0xf7d0e0); ft.line(0.62, 0.53, 0.68, 0.48, 0xf7d0e0, 3); ft.circ(0.55, 0.47, 2.5, 0xf7d0e0);
   },
-  sunroom(g, room) {
+  sunroom(g, f, room, objs) {
     const r = room.rect;
     g.fillStyle(room.color, 1); g.fillRect(r.x, r.y, r.w, r.h);
-    const t = roomTools(g, r);
-    // tall windows
-    for (let k = 0; k < 5; k++) { t.rect(0.04 + k * 0.19, 0.06, 0.15, 0.6, 0xd6f0ff, 6); t.line(0.115 + k * 0.19, 0.06, 0.115 + k * 0.19, 0.66, 0xffffff, 2); }
+    const t = roomTools(g, r, objs);
+    const ft = roomTools(f, r, objs);
+    for (let k = 0; k < 4; k++) { t.rect(0.04 + k * 0.165, 0.06, 0.13, 0.6, 0xd6f0ff, 6); t.line(0.105 + k * 0.165, 0.06, 0.105 + k * 0.165, 0.66, 0xffffff, 2); }
     g.fillStyle(0xe8b89a, 1); g.fillRect(r.x, r.y + r.h * 0.88, r.w, r.h * 0.12);
-    // hanging ferns
+    // the back door (not an "object": tapping it is its own little secret)
+    roomTools(g, r).rect(0.71, 0.16, 0.14, 0.72, 0x9a6a3c, 2);
+    roomTools(g, r).rect(0.72, 0.18, 0.12, 0.7, 0x8fd3c7, 2);
+    t.circ(0.78, 0.31, 7, 0xd6f0ff, false); g.lineStyle(1.5, OUT, 0.7); g.strokeCircle(t.X(0.78), t.Y(0.31), 7);
+    g.lineStyle(1, 0x5fa89c, 1); g.strokeRect(t.X(0.735), t.Y(0.45), r.w * 0.09, r.h * 0.16); g.strokeRect(t.X(0.735), t.Y(0.66), r.w * 0.09, r.h * 0.16);
+    g.fillStyle(0xf2d16b, 1); g.fillCircle(t.X(0.825), t.Y(0.56), 2.5);
+    g.fillStyle(0xc06c84, 1); g.fillRoundedRect(t.X(0.725), t.Y(0.9), r.w * 0.11, 4, 2);
+    // birdbath pedestal, bench frame, potted plant
+    t.rect(0.48, 0.66, 0.04, 0.22, 0xd8d8d0, 1); t.rect(0.45, 0.86, 0.1, 0.04, 0xd8d8d0, 1);
+    t.rect(0.22, 0.7, 0.24, 0.08, 0xc9a26b, 2);
+    t.rect(0.23, 0.78, 0.015, 0.1, 0x9a6a3c, 0); t.rect(0.43, 0.78, 0.015, 0.1, 0x9a6a3c, 0);
+    t.rect(0.6, 0.76, 0.045, 0.12, 0xd9825b, 2); t.leaves(0.622, 0.7, 7, 8, 0x6fb84a);
+    // in front: ferns, birdbath bowl, cushions
     for (const fx of [0.14, 0.92]) {
-      t.line(fx, 0, fx, 0.2, 0x7a5a3a, 1);
-      t.rect(fx - 0.03, 0.2, 0.06, 0.08, 0xd9825b, 2);
-      t.leaves(fx, 0.34, 8, 10, 0x4f9a3a);
+      ft.line(fx, 0, fx, 0.2, 0x7a5a3a, 1);
+      ft.rect(fx - 0.03, 0.2, 0.06, 0.08, 0xd9825b, 2);
+      ft.leaves(fx, 0.36, 8, 10, 0x4f9a3a);
     }
-    // birdbath
-    t.rect(0.48, 0.66, 0.04, 0.22, 0xd8d8d0, 1);
-    t.ell(0.5, 0.64, 22, 5, 0xbcd9ee); t.ell(0.5, 0.63, 18, 3, 0x9fd3f5, false);
-    t.rect(0.45, 0.86, 0.1, 0.04, 0xd8d8d0, 1);
-    // cushioned bench
-    t.rect(0.64, 0.7, 0.32, 0.08, 0xc9a26b, 2);
-    t.rect(0.66, 0.78, 0.02, 0.1, 0x9a6a3c, 0); t.rect(0.92, 0.78, 0.02, 0.1, 0x9a6a3c, 0);
-    t.rect(0.66, 0.6, 0.1, 0.12, 0xf2a0b8, 5); t.rect(0.84, 0.6, 0.1, 0.12, 0xbfe3f5, 5);
-    // potted plants
-    t.rect(0.28, 0.76, 0.06, 0.12, 0xd9825b, 2); t.leaves(0.31, 0.7, 7, 8, 0x6fb84a);
+    ft.ell(0.5, 0.64, 22, 5, 0xbcd9ee); ft.ell(0.5, 0.63, 18, 3, 0x9fd3f5, false);
+    ft.rect(0.24, 0.58, 0.07, 0.12, 0xf2a0b8, 5); ft.rect(0.37, 0.58, 0.07, 0.12, 0xbfe3f5, 5);
   },
 };
 
@@ -270,21 +335,21 @@ export default class HouseTourScene extends Phaser.Scene {
     maskG.fillStyle(0xffffff); maskG.fillRect(VIEW.x, VIEW.y, VIEW.w, VIEW.h);
     this.world.setMask(maskG.createGeometryMask());
     const house = this.add.graphics();
+    const front = this.add.graphics();
+    this.objects = []; // furniture boxes, for "that's not the bird" taps
     drawHouse(house);
-    ROOMS.forEach((room) => ROOM_ART[room.id](house, room));
-    // room outlines (walls between rooms)
-    house.lineStyle(3, OUT, 1);
-    for (const room of ROOMS) if (room.id !== "attic") house.strokeRect(room.rect.x, room.rect.y, room.rect.w, room.rect.h);
-    this.world.add(house);
+    ROOMS.forEach((room) => ROOM_ART[room.id](house, front, room, this.objects));
+    // room outlines (walls between rooms), over everything
+    front.lineStyle(3, OUT, 1);
+    for (const room of ROOMS) if (room.id !== "attic") front.strokeRect(room.rect.x, room.rect.y, room.rect.w, room.rect.h);
     this.bird = this.add.image(0, 0, "__DEFAULT").setVisible(false);
-    this.cover = this.add.graphics();
     this.fx = this.add.graphics();
-    this.world.add([this.bird, this.cover, this.fx]);
+    this.world.add([house, this.bird, front, this.fx]);
     // room name labels (only at full view)
-    this.labels = ROOMS.map((room) => this.add.text(room.rect.x + 4, room.rect.y + 3, room.name, {
+    this.labels = ROOMS.map((room) => this.add.text(room.label?.x ?? room.rect.x + 4, room.label?.y ?? room.rect.y + 3, room.name, {
       fontFamily: FONT, fontSize: "8px", fontStyle: "bold", color: "#3d2a3a",
-      backgroundColor: "rgba(255,255,255,0.6)", padding: { x: 2, y: 1 },
-    }));
+      stroke: "#ffffff", strokeThickness: 3,
+    }).setOrigin(room.label ? 0.5 : 0, 0));
     this.world.add(this.labels);
 
     // HUD
@@ -299,11 +364,14 @@ export default class HouseTourScene extends Phaser.Scene {
       fontFamily: FONT, fontSize: "28px", fontStyle: "bold", color: COLORS.ink,
     }).setOrigin(0.5);
     const hud = { fontFamily: FONT, fontSize: "15px", fontStyle: "bold", color: COLORS.ink };
-    this.roundText = this.add.text(16, 88, "", hud).setOrigin(0, 0.5);
-    this.scoreText = this.add.text(GAME_WIDTH - 16, 88, "", hud).setOrigin(1, 0.5);
-    this.timerText = this.add.text(GAME_WIDTH / 2, 88, "", { ...hud, fontSize: "22px" }).setOrigin(0.5);
+    this.roundText = this.add.text(16, 82, "", hud).setOrigin(0, 0.5);
+    this.scoreText = this.add.text(GAME_WIDTH - 16, 82, "", hud).setOrigin(1, 0.5);
+    this.timerText = this.add.text(GAME_WIDTH / 2, 82, "", { ...hud, fontSize: "22px" }).setOrigin(0.5);
     this.timerBar = this.add.graphics();
-    this.prompt = this.add.text(GAME_WIDTH / 2, 132, "", {
+    this.hearts = Array.from({ length: LIVES }, (_, i) => this.add.text(GAME_WIDTH / 2 + (i - 1) * 24, 119, "♥", {
+      fontFamily: FONT, fontSize: "20px", fontStyle: "bold", color: "#e5484d",
+    }).setOrigin(0.5));
+    this.prompt = this.add.text(GAME_WIDTH / 2, 141, "", {
       fontFamily: FONT, fontSize: "14px", fontStyle: "bold", color: COLORS.ink,
     }).setOrigin(0.5);
 
@@ -330,6 +398,7 @@ export default class HouseTourScene extends Phaser.Scene {
     this.placeBird();
     this.prompt.setText(`Round ${st.round}: a bird is hiding — tap a room to look!`);
     this.hintButton.setAlpha(1);
+    this.updateHearts();
     this.updateHud();
   }
 
@@ -339,34 +408,21 @@ export default class HouseTourScene extends Phaser.Scene {
     const b = birdPosition(st);
     const size = BIRD_BASE * st.cfg.size;
     this.birdSize = size;
-    this.bird.setTexture("ht-bird").setDisplaySize(size, size).setPosition(b.x, b.y).setVisible(true).setAlpha(1).setAngle(0);
-    this.bird.setFlipX(b.spot.x > 0.5);
-    // Cover: part of the bird is behind furniture or leaves
-    const c = this.cover;
-    c.clear();
-    const cov = b.spot.cover;
-    const f = st.cfg.cover;
-    const half = size / 2;
-    if (cov.type === "leaves") {
-      const n = 5 + Math.round(f * 6);
-      for (let k = 0; k < n; k++) {
-        const a = (k / n) * Math.PI * 2 + 0.4;
-        const d = half * (1.1 - f);
-        c.fillStyle(k % 2 ? cov.color : lerpColor(cov.color, 0x000000, 0.15), 1);
-        c.fillEllipse(b.x + Math.cos(a) * d, b.y + Math.sin(a) * d, size * 0.6, size * 0.34);
-      }
-    } else {
-      const w = size * 1.3;
-      let x = b.x - w / 2, y = b.y - w / 2, cw = w, ch = w;
-      if (cov.side === "bottom") { y = b.y + half - size * f; ch = size * f + 2; }
-      if (cov.side === "top") { ch = size * f + (b.y - half - y); }
-      if (cov.side === "left") { cw = size * f + (b.x - half - x); }
-      if (cov.side === "right") { x = b.x + half - size * f; cw = size * f + 2; }
-      c.fillStyle(cov.color, 1);
-      c.fillRoundedRect(x, y, cw, ch, 2);
-      c.lineStyle(1, OUT, 0.6);
-      c.strokeRoundedRect(x, y, cw, ch, 2);
-    }
+    // Tucked behind the furniture: the spot is the furniture's edge, and the
+    // bird slides that way until `cover` of it is out of sight.
+    const [dx, dy] = INTO[b.spot.into] ?? [0, 0];
+    const shift = size * (st.cfg.cover - 0.5);
+    this.bird.setTexture("ht-bird").setDisplaySize(size, size)
+      .setPosition(b.x + dx * shift, b.y + dy * shift).setVisible(true).setAlpha(1).setAngle(0);
+    this.bird.setFlipX(b.spot.into === "right" || (b.spot.into === "down" && b.spot.x > 0.5));
+    // back between the walls and the furniture
+    this.world.remove(this.bird);
+    this.world.addAt(this.bird, 1);
+  }
+
+  /** Make the bird pop out in front of everything (when caught or revealed). */
+  revealBird() {
+    this.world.bringToTop(this.bird);
   }
 
   // ---------- zooming ----------
@@ -432,6 +488,7 @@ export default class HouseTourScene extends Phaser.Scene {
     if (p.y < VIEW.y || p.y > VIEW.y + VIEW.h) return; // HUD / buttons
     const hx = (p.x - this.world.x) / this.world.scale;
     const hy = (p.y - this.world.y) / this.world.scale;
+    if (isBackDoor(hx, hy) && (!this.zoomed || ROOMS[this.zoomed.room].id === "sunroom")) return this.backDoor();
     const room = roomAt(hx, hy);
     if (!this.zoomed) {
       if (room >= 0) this.zoomIn(room, hx);
@@ -441,6 +498,8 @@ export default class HouseTourScene extends Phaser.Scene {
     const radius = Math.max(this.birdSize * 0.9, 18 / this.world.scale);
     const res = tapAt(this.state, room, hx, hy, radius);
     if (res.caught) return this.caught(res.points);
+    // tapped a piece of furniture that isn't hiding the bird: angry Heather
+    if (this.objects.some((o) => hx >= o.x && hx <= o.x + o.w && hy >= o.y && hy <= o.y + o.h)) return this.wrong();
     // nothing there: a little puff
     tick();
     const puff = this.add.circle(hx, hy, 4, 0xffffff, 0.8);
@@ -474,6 +533,42 @@ export default class HouseTourScene extends Phaser.Scene {
     this.prompt.setText("Listen… which side was that chirp from?");
   }
 
+  wrong() {
+    const left = wrongTap(this.state);
+    feedbackWrong(this);
+    this.updateHearts();
+    this.prompt.setText(left ? "Not a bird! Feather mind, keep looking." : "Out of hearts!");
+    if (!left) this.lose(`Out of hearts! It was in the ${ROOMS[this.state.hide.room].name}.`);
+  }
+
+  updateHearts() {
+    this.hearts.forEach((h, i) => h.setColor(i < this.state.lives ? "#e5484d" : "#c8bfb4").setAlpha(i < this.state.lives ? 1 : 0.6));
+  }
+
+  /** Easter egg: someone found the back door. The game pauses until you tap. */
+  backDoor() {
+    tock();
+    const box = this.add.container(0, 0).setDepth(60);
+    const dim = this.add.rectangle(GAME_WIDTH / 2, 422, GAME_WIDTH, 844, 0x000000, 0.78).setInteractive();
+    box.add(dim);
+    box.add(this.add.text(GAME_WIDTH / 2, 380, "oh i leave quite a birdpression,\nfive tweets to be exact", {
+      fontFamily: '"Pacifico", cursive', fontSize: "25px", color: EGG_BLUE, align: "center",
+      lineSpacing: 6, padding: { x: 8, y: 10 }, wordWrap: { width: GAME_WIDTH - 30 },
+    }).setOrigin(0.5));
+    box.add(this.add.text(GAME_WIDTH / 2, 500, "tap to go back to playing", {
+      fontFamily: FONT, fontSize: "14px", color: "#d8d0c4",
+    }).setOrigin(0.5));
+    box.setAlpha(0);
+    this.tweens.add({ targets: box, alpha: 1, duration: 250 });
+    this.dialog = box;
+    const opened = this.time.now;
+    dim.on("pointerup", () => {
+      if (this.time.now - opened < 300) return; // the tap that opened the door
+      box.destroy();
+      this.dialog = null;
+    });
+  }
+
   // ---------- frame loop ----------
 
   update(_t, delta) {
@@ -500,9 +595,9 @@ export default class HouseTourScene extends Phaser.Scene {
     const g = this.timerBar;
     g.clear();
     const p = st.timeLeft / ROUND_TIME;
-    g.fillStyle(0x000000, 0.18); g.fillRoundedRect(16, 106, GAME_WIDTH - 32, 8, 4);
+    g.fillStyle(0x000000, 0.18); g.fillRoundedRect(16, 99, GAME_WIDTH - 32, 7, 3.5);
     g.fillStyle(p > 0.5 ? 0x7fd67f : p > 0.22 ? 0xf2c14e : 0xe5484d, 1);
-    if (p > 0) g.fillRoundedRect(16, 106, Math.max(8, (GAME_WIDTH - 32) * p), 8, 4);
+    if (p > 0) g.fillRoundedRect(16, 99, Math.max(7, (GAME_WIDTH - 32) * p), 7, 3.5);
   }
 
   updateMute() {
@@ -515,7 +610,7 @@ export default class HouseTourScene extends Phaser.Scene {
     const st = this.state;
     this.busy = true;
     // the bird hops out of hiding with a happy chirp
-    this.cover.clear();
+    this.revealBird();
     chirp(3);
     this.time.delayedCall(140, () => chirp(5));
     this.tweens.add({ targets: this.bird, y: this.bird.y - this.birdSize * 1.2, scale: this.bird.scale * 1.6, duration: 260, yoyo: true, ease: "Back.easeOut" });
@@ -536,17 +631,21 @@ export default class HouseTourScene extends Phaser.Scene {
   }
 
   timeUp() {
+    this.lose(`Time's up! It was in the ${ROOMS[this.state.hide.room].name}.`);
+  }
+
+  lose(message) {
     if (this.ended) return;
     this.ended = true;
-    this.prompt.setText(`Time's up! It was in the ${ROOMS[this.state.hide.room].name}.`);
+    this.prompt.setText(message);
     this.saveBest();
     const show = () => {
       // show where it was
-      this.cover.clear();
+      this.revealBird();
       this.tweens.add({ targets: this.bird, scale: this.bird.scale * 2, duration: 300, yoyo: true, repeat: 1 });
       this.time.delayedCall(1300, () => playJumpscare(this, { onRetry: () => this.scene.restart({ quick: this.quick }) }));
     };
-    if (this.zoomed) this.zoomOut(show); else show();
+    if (this.zoomed) this.zoomOut(show); else this.time.delayedCall(700, show);
   }
 
   saveBest() {

@@ -89,3 +89,17 @@ test("house tour: catching the bird on the last round wins", () => {
   H.tapAt(st, st.hide.room, b.x, b.y, 5);
   assert.equal(st.status, "won");
 });
+
+test("house tour: three lives, wrong taps cost one, the back door is in the sunroom", () => {
+  const st = H.createGame({ random: () => 0.3 });
+  assert.equal(st.lives, 3);
+  assert.equal(H.wrongTap(st), 2);
+  H.wrongTap(st);
+  assert.equal(H.wrongTap(st), 0);
+  assert.equal(st.status, "lost");
+  assert.equal(H.wrongTap(st), 0);
+  const d = H.BACK_DOOR;
+  assert.ok(H.isBackDoor(d.x + 5, d.y + 5));
+  assert.equal(H.roomAt(d.x + d.w / 2, d.y + d.h / 2), H.ROOMS.findIndex((r) => r.id === "sunroom"));
+  for (const room of H.ROOMS) for (const s of room.spots) assert.ok(["down", "left", "right"].includes(s.into));
+});

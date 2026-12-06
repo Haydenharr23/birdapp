@@ -29,6 +29,15 @@ export default class BootScene extends Phaser.Scene {
     this.load.image("icon-birddoku", "assets/images/icons/birddoku.png");
     this.load.image("icon-preening", "assets/images/icons/preening.png");
     this.load.image("icon-cage-round-up", "assets/images/icons/cage-round-up.png");
+    for (const name of ["seed-rush", "bubble-bird-pop", "retreat", "flocking", "color-flock", "house-tour", "birdination"]) {
+      this.load.image(`icon-${name}`, `assets/images/icons/${name}.png`);
+    }
+    // Birditaire's photo cards: one folder per colour (suit), one file per rank
+    for (const suit of ["dark", "light", "orange", "yellow"]) {
+      ["ace", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "jack", "queen", "king"].forEach((rank, i) => {
+        this.load.image(`card-src-${suit}-${i + 1}`, `assets/images/birditaire/${suit}/${rank}.png`);
+      });
+    }
     // Cage Round Up background (1500×844 — pans sideways as Heather flies)
     this.load.image("cage-round-up-bg", "assets/images/cage-round-up/background.png");
     // Right/wrong sounds + angry Heather, used by every game

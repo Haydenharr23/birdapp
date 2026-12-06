@@ -19,14 +19,17 @@ test("birditaire: a new deal contains a shuffled standard deck and seven valid c
   assert.deepEqual(game.foundations, [[], [], [], []]);
 });
 
-test("birditaire: tableau builds down by alternating warm and cool suits", () => {
-  const red = { suit: "cardinals", rank: 7, faceUp: true };
-  const orange = { suit: "orioles", rank: 7, faceUp: true };
-  const navySix = { suit: "blue-jays", rank: 6, faceUp: true };
-  const blackSix = { suit: "ravens", rank: 6, faceUp: true };
+test("birditaire: tableau builds down onto any other colour, never the same one", () => {
+  const red = { suit: "orange", rank: 7, faceUp: true };
+  const orange = { suit: "yellow", rank: 7, faceUp: true };
+  const navySix = { suit: "light", rank: 6, faceUp: true };
+  const blackSix = { suit: "dark", rank: 6, faceUp: true };
   assert.ok(B.canPlaceOnTableau(navySix, [red]));
   assert.ok(B.canPlaceOnTableau(blackSix, [orange]));
-  assert.equal(B.canPlaceOnTableau({ ...navySix, suit: "orioles" }, [red]), false);
+  assert.ok(B.canPlaceOnTableau({ ...navySix, suit: "yellow" }, [red])); // orange 9 on yellow 10 style
+  assert.ok(B.canPlaceOnTableau({ suit: "orange", rank: 9, faceUp: true }, [{ suit: "yellow", rank: 10, faceUp: true }]));
+  assert.ok(B.canPlaceOnTableau({ suit: "dark", rank: 5 , faceUp: true }, [{ suit: "light", rank: 6, faceUp: true }]));
+  assert.equal(B.canPlaceOnTableau({ ...navySix, suit: "orange" }, [red]), false); // same colour
   assert.equal(B.canPlaceOnTableau({ ...navySix, rank: 8 }, [red]), false);
   assert.ok(B.canPlaceOnTableau({ ...navySix, rank: 13 }, []));
   assert.equal(B.canPlaceOnTableau(navySix, []), false);
@@ -50,8 +53,8 @@ test("birditaire: foundations build up by suit from Ace through King", () => {
   const game = B.createGame({ random: seeded(2) });
   game.stock = [];
   game.waste = [
-    { id: "ace", suit: "ravens", rank: 1, faceUp: true },
-    { id: "two", suit: "ravens", rank: 2, faceUp: true },
+    { id: "ace", suit: "dark", rank: 1, faceUp: true },
+    { id: "two", suit: "dark", rank: 2, faceUp: true },
   ];
   assert.equal(B.moveToFoundation(game, { type: "waste" }), false);
   game.waste.reverse();
@@ -64,8 +67,8 @@ test("birditaire: foundations build up by suit from Ace through King", () => {
 test("birditaire: tableau moves uncover a face-down card and award points", () => {
   const game = B.createGame({ random: seeded(3) });
   game.tableau = [
-    [{ id: "hidden", suit: "ravens", rank: 5, faceUp: false }, { id: "queen", suit: "blue-jays", rank: 12, faceUp: true }],
-    [{ id: "king", suit: "cardinals", rank: 13, faceUp: true }],
+    [{ id: "hidden", suit: "dark", rank: 5, faceUp: false }, { id: "queen", suit: "light", rank: 12, faceUp: true }],
+    [{ id: "king", suit: "orange", rank: 13, faceUp: true }],
     ...Array.from({ length: 5 }, () => []),
   ];
   assert.ok(B.moveToTableau(game, { type: "tableau", column: 0, cardIndex: 1 }, 1));
@@ -79,7 +82,7 @@ test("birditaire: invalid moves do not change state and valid moves can be undon
   const before = B.cloneGame(game);
   assert.equal(B.moveToFoundation(game, { type: "waste" }), false);
   assert.equal(game.history.length, 0);
-  game.tableau = [[{ id: "king", suit: "orioles", rank: 13, faceUp: true }], [], [], [], [], [], []];
+  game.tableau = [[{ id: "king", suit: "yellow", rank: 13, faceUp: true }], [], [], [], [], [], []];
   assert.ok(B.moveToTableau(game, { type: "tableau", column: 0, cardIndex: 0 }, 1));
   assert.equal(B.undoMove(game), true);
   assert.equal(game.tableau[0][0].id, "king");
@@ -93,7 +96,7 @@ test("birditaire: a top foundation card can return to tableau and be undone", ()
   game.stock = [];
   game.tableau = [[], [], [], [], [], [], []];
   game.foundations[0] = Array.from({ length: 13 }, (_, i) => ({
-    id: `cardinals-${i + 1}`, suit: "cardinals", rank: i + 1, faceUp: true,
+    id: `orange-${i + 1}`, suit: "orange", rank: i + 1, faceUp: true,
   }));
   game.score = 130;
   assert.ok(B.moveToTableau(game, { type: "foundation", index: 0 }, 0));
@@ -145,21 +148,21 @@ test("birditaire: the quick-game shortcut starts a fresh deal", async () => {
 test("birditaire: hints skip pointless moves (a King column into an empty column)", () => {
   const game = B.createGame({ random: seeded(30) });
   game.stock = []; game.waste = [];
-  game.tableau = [[{ id: "k", suit: "ravens", rank: 13, faceUp: true }], [], [], [], [], [], []];
+  game.tableau = [[{ id: "k", suit: "dark", rank: 13, faceUp: true }], [], [], [], [], [], []];
   assert.equal(B.getUsefulMoves(game).length, 0);
   assert.equal(B.findHint(game), null);
 });
 
 test("birditaire: a dead end is detected, but not while the stock still has a playable card", () => {
   const game = B.createGame({ random: seeded(31) });
-  game.tableau = [[{ id: "r9", suit: "ravens", rank: 9, faceUp: true }], [], [], [], [], [], []];
-  game.tableau[1] = [{ id: "x", suit: "ravens", rank: 4, faceUp: false }, { id: "k", suit: "ravens", rank: 13, faceUp: true }];
-  game.tableau[0].unshift({ id: "y", suit: "orioles", rank: 4, faceUp: false });
-  game.tableau.splice(2, 5, ...Array.from({ length: 5 }, (_, i) => [{ id: `z${i}`, suit: "cardinals", rank: 5, faceUp: false }, { id: `q${i}`, suit: "blue-jays", rank: 12 - i, faceUp: true }]));
+  game.tableau = [[{ id: "r9", suit: "light", rank: 9, faceUp: true }], [], [], [], [], [], []];
+  game.tableau[1] = [{ id: "x", suit: "dark", rank: 4, faceUp: false }, { id: "k", suit: "light", rank: 13, faceUp: true }];
+  game.tableau[0].unshift({ id: "y", suit: "yellow", rank: 4, faceUp: false });
+  game.tableau.splice(2, 5, ...Array.from({ length: 5 }, (_, i) => [{ id: `z${i}`, suit: "orange", rank: 5, faceUp: false }, { id: `q${i}`, suit: "light", rank: 12 - i, faceUp: true }]));
   game.waste = [];
-  game.stock = [{ id: "c3", suit: "cardinals", rank: 3, faceUp: false }];
+  game.stock = [{ id: "c3", suit: "orange", rank: 3, faceUp: false }];
   assert.equal(B.isStuck(game), true);
-  game.stock.push({ id: "c8", suit: "cardinals", rank: 8, faceUp: false }); // fits on the 9 of Ravens
+  game.stock.push({ id: "c8", suit: "orange", rank: 8, faceUp: false }); // fits on the Light 9
   assert.equal(B.isStuck(game), false);
 });
 
@@ -181,4 +184,63 @@ test("birditaire: waste to tableau scores 5, Draw-1 recycling costs 100, never b
   while (game.stock.length) B.drawFromStock(game);
   B.drawFromStock(game);
   assert.equal(game.score, 0);
+});
+
+test("birditaire: in Draw-3 only the top waste card is playable; turning the waste over costs 20", () => {
+  const game = B.createGame({ random: seeded(40), drawCount: 3 });
+  game.tableau = Array.from({ length: 7 }, () => []);
+  game.stock = [];
+  game.waste = [
+    { id: "a", suit: "orange", rank: 1, faceUp: true }, // buried Ace
+    { id: "x", suit: "dark", rank: 9, faceUp: true },
+    { id: "y", suit: "light", rank: 4, faceUp: true },
+  ];
+  assert.equal(B.getValidMoves(game).some((m) => m.type === "foundation"), false);
+  assert.equal(B.moveToFoundation(game, { type: "waste" }), false); // the 4 isn't playable there
+  game.score = 50;
+  assert.ok(B.drawFromStock(game)); // empty stock → waste turns over
+  assert.equal(game.score, 30);
+});
+
+test("birditaire: runs move as a unit from any face-up card; face-down cards and bad runs can't", () => {
+  const game = B.createGame({ random: seeded(41) });
+  game.stock = []; game.waste = [];
+  game.tableau = [
+    [{ id: "h", suit: "dark", rank: 2, faceUp: false }, { id: "9o", suit: "orange", rank: 9, faceUp: true },
+      { id: "8d", suit: "dark", rank: 8, faceUp: true }, { id: "7y", suit: "yellow", rank: 7, faceUp: true }],
+    [{ id: "10l", suit: "light", rank: 10, faceUp: true }],
+    [{ id: "9y", suit: "yellow", rank: 9, faceUp: true }],
+    [], [], [], [],
+  ];
+  assert.equal(B.moveToTableau(game, { type: "tableau", column: 0, cardIndex: 0 }, 1), false); // face-down
+  assert.equal(B.moveToTableau(game, { type: "tableau", column: 0, cardIndex: 2 }, 3), false); // 8 into an empty column
+  assert.ok(B.moveToTableau(game, { type: "tableau", column: 0, cardIndex: 2 }, 2)); // 8-7 onto the yellow 9
+  assert.deepEqual(game.tableau[2].map((c) => c.id), ["9y", "8d", "7y"]);
+  assert.ok(B.moveToTableau(game, { type: "tableau", column: 0, cardIndex: 1 }, 1)); // 9 onto the light 10
+  assert.equal(game.tableau[0][0].faceUp, true); // uncovered card turned over
+});
+
+test("birditaire: every move the rules list really works, and the deck stays consistent (random play)", () => {
+  for (let seed = 1; seed <= 30; seed++) {
+    const r = seeded(seed * 13);
+    const game = B.createGame({ random: seeded(seed), drawCount: seed % 2 ? 1 : 3 });
+    for (let step = 0; step < 300 && game.status === "playing"; step++) {
+      const moves = B.getValidMoves(game);
+      if (!moves.length || r() < 0.25) { if (!B.drawFromStock(game)) break; continue; }
+      const m = moves[Math.floor(r() * moves.length)];
+      const ok = m.type === "foundation" ? B.moveToFoundation(game, m.source) : B.moveToTableau(game, m.source, m.target);
+      assert.ok(ok, `listed move failed: ${JSON.stringify(m)}`);
+      const all = [...game.stock, ...game.waste, ...game.tableau.flat(), ...game.foundations.flat()];
+      assert.equal(new Set(all.map((c) => c.id)).size, 52);
+      for (const pile of game.tableau) {
+        if (pile.length) assert.ok(pile.at(-1).faceUp, "top card face up");
+        const up = pile.filter((c) => c.faceUp);
+        for (let i = 1; i < up.length; i++) {
+          assert.equal(up[i].rank, up[i - 1].rank - 1);
+          assert.notEqual(up[i].suit, up[i - 1].suit);
+        }
+      }
+      if (r() < 0.05) assert.ok(B.undoMove(game));
+    }
+  }
 });

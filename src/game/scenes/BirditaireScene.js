@@ -18,13 +18,13 @@ import { buildCardTextures } from "../ui/CardArt.js";
 import { cardSlide, tick, trill } from "../ui/Sfx.js";
 
 const CW = 50;
-const CH = 70;
+const CH = Math.round((CW * 16) / 9); // the photo cards are 9:16
 const GAP = 4;
 const LEFT = (GAME_WIDTH - 7 * CW - 6 * GAP) / 2;
-const TOP = 84; // stock / waste / foundations
-const TY = 170; // tableau
-const DOWN_GAP = 9; // face-down cards in a column
-const UP_GAP = 21; // face-up cards (squeezed if a column gets long)
+const TOP = 82; // stock / waste / foundations
+const TY = TOP + CH + 12; // tableau
+const DOWN_GAP = 8; // face-down cards in a column
+const UP_GAP = 28; // face-up cards: enough to show the rank word + badge (squeezed if a column gets long)
 const TABLE_BOTTOM = 752;
 const BAR_Y = 800;
 const FAN = 13; // Draw-3: how far the waste fans out
@@ -134,7 +134,7 @@ export default class BirditaireScene extends Phaser.Scene {
     }).setOrigin(0.5).setDepth(1);
     SUITS.forEach((suit, i) => {
       slot(colX(3 + i), TOP);
-      this.add.image(colX(3 + i) + CW / 2, TOP + CH / 2, `emblem-${suit.id}`).setDisplaySize(32, 32).setAlpha(0.35).setDepth(1);
+      this.add.image(colX(3 + i) + CW / 2, TOP + CH / 2, `suit-${suit.id}`).setDisplaySize(30, 30).setAlpha(0.6).setDepth(1);
     });
     for (let c = 0; c < 7; c++) {
       slot(colX(c), TY);
@@ -213,6 +213,7 @@ export default class BirditaireScene extends Phaser.Scene {
         this.sprites.set(card.id, s);
       }
       this.tweens.killTweensOf(s);
+      s.flipPop = false;
       if (s.texture.key !== tex) {
         if (animate && card.faceUp) this.flip(s, tex);
         else s.setTexture(tex).setDisplaySize(CW, CH);
@@ -225,19 +226,20 @@ export default class BirditaireScene extends Phaser.Scene {
         s.setPosition(x, y).setDepth(depth);
       }
       s.setScale(s.baseScale, s.baseScale);
+      if (s.flipPop) {
+        s.scaleX = s.baseScale * 0.1;
+        this.tweens.add({ targets: s, scaleX: s.baseScale, duration: 140, ease: "Back.easeOut" });
+      }
     }
     this.recycleIcon.setAlpha(this.state.stock.length ? 0 : this.state.waste.length ? 0.8 : 0.25);
   }
 
+  /** Turn a card face up. The texture changes at once (so an interrupted
+   *  animation can never leave a face-up card showing its back); the little
+   *  squash-and-stretch is purely cosmetic. */
   flip(s, tex) {
-    s.setScale(s.baseScale, s.baseScale);
-    this.tweens.add({
-      targets: s, scaleX: 0, duration: 70, onComplete: () => {
-        s.setTexture(tex).setDisplaySize(CW, CH);
-        s.setScale(0, s.baseScale);
-        this.tweens.add({ targets: s, scaleX: s.baseScale, duration: 70 });
-      },
-    });
+    s.setTexture(tex).setDisplaySize(CW, CH);
+    s.flipPop = true;
   }
 
   // ---------- hit testing ----------
@@ -287,6 +289,11 @@ export default class BirditaireScene extends Phaser.Scene {
       items: cards.map((card, k) => {
         const s = this.sprites.get(card.id);
         this.tweens.killTweensOf(s);
+        // Snap to its resting spot first: a card grabbed mid-slide (e.g. just
+        // drawn) would otherwise carry that offset and drop in the wrong place.
+        const l = this.layoutCache.find((x) => x.card === card);
+        if (l) s.setPosition(l.x, l.y);
+        s.setScale(s.baseScale, s.baseScale);
         return { s, dx: s.x - p.x, dy: s.y - p.y, k };
       }),
     };
@@ -312,7 +319,10 @@ export default class BirditaireScene extends Phaser.Scene {
     let ok = false;
     if (cy < TY - 6) {
       const f = Math.round((cx - LEFT - CW / 2) / (CW + GAP)) - 3;
-      if (f >= 0 && f < 4 && d.items.length === 1) ok = moveToFoundation(this.state, d.source, f);
+      if (d.items.length === 1 && cx > colX(3) - GAP - CW / 2) {
+        // Aimed slot first, then the card's own suit pile anywhere in the row
+        ok = (f >= 0 && f < 4 && moveToFoundation(this.state, d.source, f)) || moveToFoundation(this.state, d.source);
+      }
     } else {
       // nearest column the run can legally go to (within reach)
       const order = [...Array(7).keys()].sort((a, b) => Math.abs(colX(a) + CW / 2 - cx) - Math.abs(colX(b) + CW / 2 - cx));
@@ -342,8 +352,9 @@ export default class BirditaireScene extends Phaser.Scene {
       if (pointless && !st.tableau[c].length) continue;
       if (moveToTableau(st, source, c)) { this.startClock(); cardSlide(); this.afterMove(); return; }
     }
-    // Nowhere to go: a little shake
+    // Nowhere to go: put everything back where it belongs, then a little shake
     tick();
+    this.render(false);
     for (const card of cards) {
       const s = this.sprites.get(card.id);
       this.tweens.add({ targets: s, x: s.x + 4, duration: 40, yoyo: true, repeat: 2 });

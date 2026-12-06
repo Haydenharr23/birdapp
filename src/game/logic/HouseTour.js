@@ -15,63 +15,70 @@ export const ROUND_TIME = 45; // s
 export const ZOOM_TIME = 4; // s per close-up
 export const ROUNDS_TO_WIN = 8;
 
-// cover: what the bird is tucked behind — { type: "leaves"|"block", side, color }
+// Each hiding spot sits on the edge of a piece of furniture that is drawn IN
+// FRONT of the bird. `into` is the direction the furniture lies from the spot
+// ("down" = the bird peeks over its top, "left"/"right" = it peeks out from
+// beside it). How much of the bird is tucked behind grows with the round.
 export const ROOMS = [
   {
-    id: "attic", name: "Attic Loft", color: 0xfbe38a, rect: { x: 70, y: 58, w: 220, h: 92 },
+    id: "attic", name: "Attic Loft", color: 0xfbe38a, rect: { x: 70, y: 58, w: 220, h: 92 }, label: { x: 180, y: 54 },
     spots: [
-      { x: 0.16, y: 0.78, cover: { type: "block", side: "right", color: 0x9a6a3c } }, // behind the big trunk
-      { x: 0.5, y: 0.34, cover: { type: "block", side: "bottom", color: 0xf6efe0 } }, // in the round window
-      { x: 0.8, y: 0.8, cover: { type: "block", side: "left", color: 0xc06c84 } }, // beside the hatbox
-      { x: 0.36, y: 0.2, cover: { type: "leaves", color: 0xfff3a0 } }, // among the fairy lights
+      { x: 0.1773, y: 0.6304, into: "down" }, // peeking over the old trunk
+      { x: 0.5, y: 0.4457, into: "down" }, // in the window box
+      { x: 0.7545, y: 0.4565, into: "right" }, // behind a rafter post
+      { x: 0.8818, y: 0.6359, into: "down" }, // over the hatbox lid
     ],
   },
   {
     id: "bedroom", name: "Bedroom", color: 0xbfe1f7, rect: { x: 20, y: 160, w: 155, h: 130 },
     spots: [
-      { x: 0.3, y: 0.3, cover: { type: "block", side: "bottom", color: 0xffffff } }, // on the headboard
-      { x: 0.45, y: 0.62, cover: { type: "block", side: "bottom", color: 0xf7c6d9 } }, // between the pillows
-      { x: 0.86, y: 0.42, cover: { type: "block", side: "left", color: 0xe8d4ff } }, // by the vanity mirror
-      { x: 0.08, y: 0.18, cover: { type: "block", side: "right", color: 0xf7c6d9 } }, // in the canopy curtain
+      { x: 0.36, y: 0.3, into: "down" }, // over the headboard
+      { x: 0.8, y: 0.6, into: "down" }, // behind the vanity
+      { x: 0.828, y: 0.42, into: "left" }, // beside the mirror
+      { x: 0.18, y: 0.2, into: "left" }, // in the canopy curtain
     ],
   },
   {
     id: "studio", name: "Music Studio", color: 0xd9c6f2, rect: { x: 185, y: 160, w: 155, h: 130 },
     spots: [
-      { x: 0.2, y: 0.55, cover: { type: "block", side: "right", color: 0xd98a4a } }, // behind the guitar
-      { x: 0.62, y: 0.3, cover: { type: "block", side: "bottom", color: 0x2a2a2a } }, // on the record shelf
-      { x: 0.85, y: 0.82, cover: { type: "block", side: "left", color: 0x5a4a6a } }, // by the amp
-      { x: 0.5, y: 0.66, cover: { type: "block", side: "right", color: 0x3a3a3a } }, // at the mic stand
+      { x: 0.3703, y: 0.68, into: "left" }, // behind the guitar
+      { x: 0.6, y: 0.14, into: "down" }, // behind the records
+      { x: 0.74, y: 0.66, into: "down" }, // on the amp
+      { x: 0.52, y: 0.66, into: "down" }, // behind the drum
     ],
   },
   {
     id: "living", name: "Living Room", color: 0xf7c6d0, rect: { x: 20, y: 300, w: 155, h: 130 },
     spots: [
-      { x: 0.5, y: 0.6, cover: { type: "block", side: "bottom", color: 0xc0506e } }, // peeking over the velvet sofa
-      { x: 0.86, y: 0.3, cover: { type: "block", side: "left", color: 0x9a6a3c } }, // on the bookshelf
-      { x: 0.32, y: 0.24, cover: { type: "block", side: "bottom", color: 0xf2d16b } }, // on the picture frame
-      { x: 0.1, y: 0.8, cover: { type: "leaves", color: 0x5f9a3a } }, // in the potted plant
+      { x: 0.29, y: 0.62, into: "down" }, // peeking over the velvet sofa
+      { x: 0.34, y: 0.24, into: "left" }, // behind the picture frame
+      { x: 0.5, y: 0.56, into: "right" }, // behind the stair post
+      { x: 0.055, y: 0.68, into: "down" }, // in the potted plant
     ],
   },
   {
     id: "kitchen", name: "Kitchen", color: 0xc4ecd6, rect: { x: 185, y: 300, w: 155, h: 130 },
     spots: [
-      { x: 0.16, y: 0.16, cover: { type: "block", side: "bottom", color: 0xf28c8c } }, // on top of the retro fridge
-      { x: 0.6, y: 0.5, cover: { type: "block", side: "left", color: 0xf7d0e0 } }, // behind the teapot
-      { x: 0.86, y: 0.24, cover: { type: "leaves", color: 0x5f9a3a } }, // in the window herbs
-      { x: 0.46, y: 0.86, cover: { type: "block", side: "top", color: 0xf6efe0 } }, // under the counter
+      { x: 0.28, y: 0.35, into: "left" }, // beside the retro fridge
+      { x: 0.479, y: 0.55, into: "right" }, // behind the teapot
+      { x: 0.85, y: 0.3, into: "down" }, // in the window herbs
+      { x: 0.37, y: 0.5, into: "down" }, // behind the cookie jar
     ],
   },
   {
     id: "sunroom", name: "Sunroom", color: 0xffd4b8, rect: { x: 20, y: 440, w: 320, h: 120 },
     spots: [
-      { x: 0.14, y: 0.34, cover: { type: "leaves", color: 0x4f9a3a } }, // in a hanging fern
-      { x: 0.5, y: 0.6, cover: { type: "block", side: "bottom", color: 0xbcd9ee } }, // at the birdbath
-      { x: 0.78, y: 0.66, cover: { type: "block", side: "left", color: 0xf2a0b8 } }, // behind a bench cushion
-      { x: 0.92, y: 0.3, cover: { type: "leaves", color: 0x6fb84a } }, // in the corner fern
+      { x: 0.18, y: 0.36, into: "left" }, // in a hanging fern
+      { x: 0.5, y: 0.598, into: "down" }, // in the birdbath
+      { x: 0.31, y: 0.64, into: "left" }, // between the bench cushions
+      { x: 0.88, y: 0.36, into: "right" }, // in the corner fern
     ],
   },
 ];
+
+/** The sunroom's back door (house coordinates) — an easter egg, not a room. */
+export const BACK_DOOR = { x: 247, y: 459, w: 45, h: 87 };
+export const LIVES = 3;
 
 /** How well the bird hides in a round. */
 export function roundConfig(round) {
@@ -86,7 +93,7 @@ export function roundConfig(round) {
 }
 
 export function createGame({ random = Math.random } = {}) {
-  const st = { random, round: 0, score: 0, status: "playing", found: 0 };
+  const st = { random, round: 0, score: 0, status: "playing", found: 0, lives: LIVES };
   startRound(st, 1);
   return st;
 }
@@ -175,4 +182,20 @@ export function tickTime(st, dt) {
     return true;
   }
   return false;
+}
+
+/** Tapped a piece of furniture that wasn't the bird: lose a life. Returns lives left. */
+export function wrongTap(st) {
+  if (st.phase !== "hunt") return st.lives;
+  st.lives = Math.max(0, st.lives - 1);
+  if (st.lives === 0) {
+    st.phase = "out";
+    st.status = "lost";
+  }
+  return st.lives;
+}
+
+export function isBackDoor(x, y) {
+  const d = BACK_DOOR;
+  return x >= d.x && x <= d.x + d.w && y >= d.y && y <= d.y + d.h;
 }

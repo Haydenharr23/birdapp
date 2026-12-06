@@ -17,6 +17,7 @@ const DEFAULTS = {
   houseTourBest: 0, // House Tour: best score
   birdinationBest: 0, // Birdination: best score
   birditaireDraw: 1, // Klondike draw mode (1 or 3)
+  homeTab: "nest", // the game tab last opened on the home screen
   backdrop: "rotate", // "rotate", or the index of one fixed backdrop colour
   sfx: true, // sound effects (screech, hiss, scream)
   music: true, // background music
