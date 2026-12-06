@@ -8,7 +8,7 @@ export const FONT = "system-ui, sans-serif";
 export const POPUP_ARM_MS = 700;
 
 /** "‹ Home" button in the top-left corner (label can be changed). */
-export function addHomeButton(scene, onPress, label = "‹ Home", { big = false } = {}) {
+export function addHomeButton(scene, onPress, label = "‹ Home", { big = true } = {}) {
   return scene.add.text(14, 14, label, {
     fontFamily: FONT, fontSize: big ? "17px" : "13px", fontStyle: "bold", color: COLORS.text,
     backgroundColor: "#3a3226", padding: big ? { x: 14, y: 10 } : { x: 10, y: 6 },

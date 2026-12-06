@@ -11,8 +11,14 @@
 
 export const HOUSE_W = 360;
 export const HOUSE_H = 600;
-export const ROUND_TIME = 45; // s
-export const ZOOM_TIME = 4; // s per close-up
+export const ROUND_TIME = 45; // s (Normal)
+export const ZOOM_TIME = 4; // s per close-up (Normal)
+/** Easy: more time per round and per close-up · Hard: less. */
+export const TOUR_LEVELS = {
+  easy: { roundTime: 60, zoomTime: 5 },
+  normal: { roundTime: ROUND_TIME, zoomTime: ZOOM_TIME },
+  hard: { roundTime: 30, zoomTime: 3 },
+};
 export const ROUNDS_TO_WIN = 8;
 
 // Each hiding spot sits on the edge of a piece of furniture that is drawn IN
@@ -92,8 +98,12 @@ export function roundConfig(round) {
   };
 }
 
-export function createGame({ random = Math.random } = {}) {
-  const st = { random, round: 0, score: 0, status: "playing", found: 0, lives: LIVES };
+export function createGame({ random = Math.random, level = "normal" } = {}) {
+  const L = TOUR_LEVELS[level] ?? TOUR_LEVELS.normal;
+  const st = {
+    random, level, roundTime: L.roundTime, zoomTime: L.zoomTime,
+    round: 0, score: 0, status: "playing", found: 0, lives: LIVES,
+  };
   startRound(st, 1);
   return st;
 }
@@ -111,7 +121,7 @@ export function startRound(st, n) {
   st.cfg = roundConfig(n);
   st.hide = pickHide(st);
   st.lastHide = st.hide;
-  st.timeLeft = ROUND_TIME;
+  st.timeLeft = st.roundTime ?? ROUND_TIME;
   st.zooms = 0; // zooms since the bird last moved
   st.phase = "hunt"; // hunt → caught | timeout
   return st;

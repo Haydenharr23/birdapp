@@ -3,13 +3,15 @@
 // A narrow spotlight shows one signature feature of a bird for 5 seconds (it
 // drifts and widens a little as time passes); pick the species from 4 choices.
 // Faster answers score more, and a run of right answers adds a streak bonus.
-// A wrong answer or running out of time costs one of 3 lives. Get through all
-// 12 birds to win.
+// A wrong answer or running out of time costs one of 3 lives. Name 10 birds
+// (TOTAL_ROUNDS) to win.
 //
 // Focal points are in the bird illustration's own coordinates (ART_SIZE square).
 
 export const ART_SIZE = 300;
-export const SPOT_TIME = 5; // s
+export const SPOT_TIME = 5; // s the spotlight shows (Normal)
+/** Seconds of spotlight per bird: Easy 7 · Normal 5 · Hard 3.5. */
+export const SPOT_TIMES = { easy: 7, normal: SPOT_TIME, hard: 3.5 };
 export const LIVES = 3;
 
 export const BIRDS = [
@@ -37,6 +39,116 @@ export const BIRDS = [
     fact: "Hummingbirds beat their wings about 50 times a second and can fly backwards." },
   { id: "eagle", name: "Bald Eagle", focal: { x: 196, y: 92, r: 44 }, feature: "white head & hooked yellow beak",
     fact: "Bald Eagles build the biggest nests of any North American bird, adding to them year after year." },
+  { id: "lorikeet", name: "Rainbow Lorikeet", focal: { x: 178, y: 98, r: 44 }, feature: "violet-blue head & red beak",
+    fact: "Rainbow Lorikeets have brush-tipped tongues for lapping up nectar and pollen." },
+  { id: "africangrey", name: "African Grey Parrot", focal: { x: 120, y: 240, r: 40 }, feature: "bright red tail",
+    fact: "African Greys are famous talkers; some learn hundreds of words and use them to ask for things." },
+  { id: "raven", name: "Common Raven", focal: { x: 214, y: 112, r: 44 }, feature: "heavy black bill & shaggy throat",
+    fact: "Ravens solve puzzles, slide down snowy roofs for fun and can copy other animals' calls." },
+  { id: "goose", name: "Canada Goose", focal: { x: 188, y: 78, r: 40 }, feature: "black neck & white chin strap",
+    fact: "Canada Geese fly in a V so each bird gets a lift from the wingtip of the one ahead." },
+  { id: "chicken", name: "Chicken", focal: { x: 182, y: 84, r: 42 }, feature: "red comb & wattles",
+    fact: "Chickens have over 20 different calls, with separate alarms for danger from the sky and on the ground." },
+  { id: "duck", name: "Mallard", focal: { x: 196, y: 108, r: 42 }, feature: "glossy green head & yellow bill",
+    fact: "Only female Mallards make the classic loud quack; the males make a soft, raspy call." },
+  { id: "pigeon", name: "Rock Pigeon", focal: { x: 178, y: 136, r: 40 }, feature: "iridescent green-and-purple neck",
+    fact: "Rock Pigeons can find their way home from hundreds of miles away." },
+  { id: "dove", name: "Mourning Dove", focal: { x: 130, y: 168, r: 40 }, feature: "black spots on tan wings",
+    fact: "A Mourning Dove's wings whistle when it takes off, a sound that warns other doves." },
+  { id: "robin", name: "American Robin", focal: { x: 162, y: 190, r: 42 }, feature: "orange-red breast",
+    fact: "American Robins are often the first birds singing at dawn, and they tilt their heads to spot worms." },
+  { id: "sparrow", name: "House Sparrow", focal: { x: 198, y: 144, r: 38 }, feature: "black bib & grey crown",
+    fact: "House Sparrows love company: they nest in colonies and take dust baths together." },
+  { id: "goldfinch", name: "American Goldfinch", focal: { x: 136, y: 182, r: 40 }, feature: "black wings with white bars",
+    fact: "American Goldfinches nest late in summer so they can line their nests with soft thistle down." },
+  { id: "mockingbird", name: "Northern Mockingbird", focal: { x: 138, y: 184, r: 40 }, feature: "white wing patches",
+    fact: "A Northern Mockingbird can learn around 200 songs, copying other birds, frogs and even car alarms." },
+  { id: "woodpecker", name: "Red-headed Woodpecker", focal: { x: 154, y: 102, r: 40 }, feature: "all-red head",
+    fact: "Red-headed Woodpeckers store food for later, tucking nuts and insects into cracks in bark." },
+  { id: "crow", name: "American Crow", focal: { x: 80, y: 226, r: 40 }, feature: "fan-shaped glossy black tail",
+    fact: "American Crows recognise human faces and remember people who treated them badly." },
+  { id: "wren", name: "Carolina Wren", focal: { x: 194, y: 126, r: 40 }, feature: "white eyebrow stripe",
+    fact: "Carolina Wrens are tiny but loud; one male can sing his song nearly 3,000 times in a day." },
+  { id: "heron", name: "Great Blue Heron", focal: { x: 204, y: 70, r: 42 }, feature: "black head plume & dagger bill",
+    fact: "Great Blue Herons stand perfectly still in shallow water, then spear fish with a lightning-fast jab." },
+  { id: "turkey", name: "Wild Turkey", focal: { x: 204, y: 114, r: 40 }, feature: "bare blue head & red wattle",
+    fact: "Wild Turkeys can run about 25 mph, and they fly up into trees to sleep at night." },
+  { id: "falcon", name: "Peregrine Falcon", focal: { x: 182, y: 110, r: 40 }, feature: "dark 'moustache' helmet",
+    fact: "Peregrine Falcons are the fastest animals on Earth, diving at over 200 mph." },
+  { id: "barnowl", name: "Barn Owl", focal: { x: 150, y: 108, r: 44 }, feature: "heart-shaped white face",
+    fact: "A Barn Owl's heart-shaped face funnels sound to its ears, so it can catch mice in total darkness." },
+  { id: "greathornedowl", name: "Great Horned Owl", focal: { x: 150, y: 56, r: 42 }, feature: "feathery ear tufts",
+    fact: "A Great Horned Owl's 'horns' are just feather tufts; its real ears are hidden on the sides of its face." },
+  { id: "redtailedhawk", name: "Red-tailed Hawk", focal: { x: 84, y: 240, r: 40 }, feature: "brick-red tail",
+    fact: "The fierce scream used for eagles in films is usually a Red-tailed Hawk's call." },
+  { id: "harrishawk", name: "Harris's Hawk", focal: { x: 146, y: 154, r: 40 }, feature: "chestnut shoulders",
+    fact: "Harris's Hawks hunt in family teams, taking turns to chase prey, a bit like wolves." },
+  { id: "bluebird", name: "Eastern Bluebird", focal: { x: 162, y: 184, r: 42 }, feature: "sky-blue back & rusty breast",
+    fact: "Eastern Bluebirds can spot a beetle in the grass from a perch about 60 feet away." },
+  { id: "loon", name: "Common Loon", focal: { x: 124, y: 186, r: 40 }, feature: "checkered black-and-white back",
+    fact: "Common Loons have heavy, solid bones that help them dive as deep as 200 feet." },
+  { id: "magpie", name: "Eurasian Magpie", focal: { x: 72, y: 232, r: 40 }, feature: "long green-blue tail",
+    fact: "Eurasian Magpies are one of the few animals known to recognise themselves in a mirror." },
+  { id: "condor", name: "Andean Condor", focal: { x: 170, y: 124, r: 40 }, feature: "fluffy white neck ruff",
+    fact: "Andean Condors have wings over 10 feet across and can soar for hours without flapping." },
+  { id: "stork", name: "White Stork", focal: { x: 222, y: 96, r: 38 }, feature: "long red bill",
+    fact: "White Storks often nest on rooftops, and pairs greet each other by clattering their bills." },
+  { id: "emu", name: "Emu", focal: { x: 192, y: 84, r: 42 }, feature: "blue-grey neck & shaggy body",
+    fact: "Emus can't fly but can sprint at about 30 mph, and the dads hatch the eggs." },
+  { id: "ostrich", name: "Ostrich", focal: { x: 104, y: 176, r: 44 }, feature: "black body with white plumes",
+    fact: "Ostriches lay the biggest eggs of any living bird, and their eyes are bigger than their brains." },
+  { id: "rockhopper", name: "Rockhopper Penguin", focal: { x: 152, y: 86, r: 40 }, feature: "spiky yellow eyebrow crest",
+    fact: "Rockhopper Penguins hop from rock to rock with both feet together instead of waddling." },
+  { id: "adelie", name: "Adélie Penguin", focal: { x: 170, y: 96, r: 34 }, feature: "white eye-ring",
+    fact: "Adélie Penguins build nests out of pebbles and sometimes steal stones from their neighbours." },
+  { id: "macaw", name: "Scarlet Macaw", focal: { x: 126, y: 190, r: 42 }, feature: "red, yellow & blue wings",
+    fact: "Scarlet Macaws eat clay from riverbanks, which may protect them from toxins in the seeds they eat." },
+  { id: "shoebill", name: "Shoebill", focal: { x: 218, y: 106, r: 42 }, feature: "huge shoe-shaped bill",
+    fact: "Shoebills stand still for hours waiting for lungfish, then lunge with their enormous bill." },
+  { id: "cockatoo", name: "Sulphur-crested Cockatoo", focal: { x: 176, y: 86, r: 42 }, feature: "swept-forward yellow crest",
+    fact: "Sulphur-crested Cockatoos can live 70 years or more, and some in Sydney have learned to open bins." },
+  { id: "booby", name: "Blue-footed Booby", focal: { x: 156, y: 254, r: 42 }, feature: "bright blue feet",
+    fact: "Male Blue-footed Boobies show off their blue feet in a high-stepping dance; the bluer, the better." },
+  { id: "pheasant", name: "Ring-necked Pheasant", focal: { x: 194, y: 146, r: 40 }, feature: "red face & white neck ring",
+    fact: "Startled Ring-necked Pheasants burst into the air almost straight up." },
+  { id: "hornbill", name: "Great Hornbill", focal: { x: 222, y: 108, r: 42 }, feature: "yellow casque on top of the bill",
+    fact: "A nesting female hornbill seals herself into a tree hole, and the male feeds her through a slit." },
+  { id: "secretarybird", name: "Secretarybird", focal: { x: 170, y: 76, r: 42 }, feature: "quill-like black crest",
+    fact: "Secretarybirds hunt snakes on foot, stamping on them with powerful kicks." },
+  { id: "frogmouth", name: "Tawny Frogmouth", focal: { x: 186, y: 120, r: 40 }, feature: "wide, frog-like mouth",
+    fact: "Tawny Frogmouths freeze with their bill pointed up to look just like a broken branch." },
+  { id: "lyrebird", name: "Superb Lyrebird", focal: { x: 96, y: 96, r: 44 }, feature: "lyre-shaped tail",
+    fact: "Superb Lyrebirds copy almost any sound they hear, from other birds to camera shutters." },
+  { id: "nightjar", name: "European Nightjar", focal: { x: 140, y: 186, r: 42 }, feature: "bark-like camouflage",
+    fact: "Nightjars hunt moths at dusk with huge gaping mouths and hide in plain sight by day." },
+  { id: "birdofparadise", name: "Greater Bird-of-Paradise", focal: { x: 92, y: 176, r: 44 }, feature: "golden flank plumes",
+    fact: "Male Greater Birds-of-Paradise gather in treetops and fluff out their golden plumes to impress females." },
+  { id: "bleedingheart", name: "Bleeding-heart Dove", focal: { x: 176, y: 198, r: 36 }, feature: "red patch on a white breast",
+    fact: "The red patch on a Bleeding-heart Dove's chest looks like a wound, but it's just feathers." },
+  { id: "potoo", name: "Common Potoo", focal: { x: 151, y: 72, r: 38 }, feature: "huge yellow eyes",
+    fact: "Potoos perch upright on stumps all day, pretending to be part of the tree." },
+  { id: "kiwi", name: "Kiwi", focal: { x: 244, y: 220, r: 38 }, feature: "long thin bill",
+    fact: "Kiwis are the only birds with nostrils at the tip of the bill, which they use to sniff out worms." },
+  { id: "diamonddove", name: "Diamond Dove", focal: { x: 198, y: 128, r: 36 }, feature: "red eye-ring",
+    fact: "Diamond Doves are among the smallest doves, named for the white 'diamond' dots on their wings." },
+  { id: "swan", name: "Mute Swan", focal: { x: 216, y: 92, r: 38 }, feature: "orange bill with a black knob",
+    fact: "Mute Swans aren't silent: they hiss and snort, and their wings throb loudly in flight." },
+  { id: "hoatzin", name: "Hoatzin", focal: { x: 184, y: 102, r: 42 }, feature: "spiky crest & blue face",
+    fact: "Hoatzin chicks have claws on their wings to climb back up if they fall from the nest." },
+  { id: "conure", name: "Sun Conure", focal: { x: 192, y: 134, r: 40 }, feature: "sunny orange face & yellow body",
+    fact: "Sun Conures are famously loud flock birds from South America; wild ones are now endangered." },
+  { id: "ringneck", name: "Indian Ringneck", focal: { x: 186, y: 148, r: 38 }, feature: "black-and-rose neck ring",
+    fact: "Indian Ringnecks are good talkers, and wild flocks now live in cities like London." },
+  { id: "lovebird", name: "Peach-faced Lovebird", focal: { x: 150, y: 162, r: 44 }, feature: "rosy peach faces",
+    fact: "Lovebirds get their name from pairs sitting close together and preening each other." },
+  { id: "quaker", name: "Quaker Parrot", focal: { x: 178, y: 166, r: 38 }, feature: "grey scalloped bib",
+    fact: "Quaker Parrots are the only parrots that build big stick nests, sometimes shared by many families." },
+  { id: "canary", name: "Canary", focal: { x: 148, y: 182, r: 44 }, feature: "bright lemon-yellow feathers",
+    fact: "Canaries are named after the Canary Islands, and the males sing to win a mate." },
+  { id: "zebrafinch", name: "Zebra Finch", focal: { x: 198, y: 138, r: 38 }, feature: "orange cheek & red beak",
+    fact: "Young male Zebra Finches learn their song by copying their dad." },
+  { id: "starling", name: "European Starling", focal: { x: 146, y: 184, r: 42 }, feature: "white-speckled shiny feathers",
+    fact: "European Starlings form huge swirling flocks called murmurations, sometimes hundreds of thousands strong." },
 ];
 
 export const TOTAL_ROUNDS = 10; // birds per quiz (the scene picks them from your Aviary first)
@@ -51,9 +163,9 @@ function shuffled(random, list) {
 }
 
 /** order: the birds to ask about (ids); default a random TOTAL_ROUNDS of them. */
-export function createGame({ random = Math.random, order = null } = {}) {
+export function createGame({ random = Math.random, order = null, level = "normal" } = {}) {
   const st = {
-    random, round: 0, score: 0, lives: LIVES, streak: 0, bestStreak: 0, correct: 0,
+    random, level, spotTime: SPOT_TIMES[level] ?? SPOT_TIME, round: 0, score: 0, lives: LIVES, streak: 0, bestStreak: 0, correct: 0,
     order: (order ?? shuffled(random, BIRDS.map((b) => b.id))).slice(0, TOTAL_ROUNDS), status: "playing", question: null,
   };
   nextQuestion(st);
@@ -66,7 +178,7 @@ export function nextQuestion(st) {
   const id = st.order[st.round];
   st.round += 1;
   const others = shuffled(st.random, BIRDS.filter((b) => b.id !== id)).slice(0, 3).map((b) => b.id);
-  st.question = { id, choices: shuffled(st.random, [id, ...others]), answered: false, timeLeft: SPOT_TIME };
+  st.question = { id, choices: shuffled(st.random, [id, ...others]), answered: false, timeLeft: st.spotTime ?? SPOT_TIME };
   return st.question;
 }
 
@@ -84,8 +196,8 @@ export function spotlightScale(round = 1) {
  * Spotlight radius and drift after `elapsed` seconds on bird number `round`:
  * each bird's light is smaller than the last; within a round it widens ~40% and wanders a little.
  */
-export function spotlightAt(bird, elapsed, round = 1) {
-  const t = Math.min(1, elapsed / SPOT_TIME);
+export function spotlightAt(bird, elapsed, round = 1, spotTime = SPOT_TIME) {
+  const t = Math.min(1, elapsed / spotTime);
   return {
     x: bird.focal.x + Math.sin(elapsed * 1.3) * 6 * t,
     y: bird.focal.y + Math.cos(elapsed * 1.1) * 5 * t,
@@ -126,8 +238,8 @@ export function pickSpot(bird, isOpaque, random = Math.random) {
 export const REVEAL_TIME = 8;
 
 /** Points for a right answer with `timeLeft` seconds left, at the current streak. */
-export function pointsFor(timeLeft, streak) {
-  return 100 + Math.round((timeLeft / SPOT_TIME) * 150) + Math.min(streak, 5) * 20;
+export function pointsFor(timeLeft, streak, spotTime = SPOT_TIME) {
+  return 100 + Math.round((Math.min(timeLeft, spotTime) / spotTime) * 150) + Math.min(streak, 5) * 20;
 }
 
 /**
@@ -141,7 +253,7 @@ export function answer(st, choice, timeLeft) {
   q.answered = true;
   if (choice === q.id) {
     out.correct = true;
-    out.points = pointsFor(Math.max(0, timeLeft), st.streak);
+    out.points = pointsFor(Math.max(0, timeLeft), st.streak, st.spotTime ?? SPOT_TIME);
     st.score += out.points;
     st.streak += 1;
     st.correct += 1;

@@ -12,10 +12,13 @@ import { feedbackCorrect, feedbackWrong } from "../ui/Feedback.js";
 import { playJumpscare } from "../ui/Jumpscare.js";
 import { addPastelBackdrop, followBackdrop, tone } from "../ui/Backdrop.js";
 import { getSettings, setSetting } from "../ui/Settings.js";
+import { levelOf, tierOf } from "../logic/Difficulty.js";
 import { startQuickGame } from "../ui/QuickGame.js";
 import { flap, step as footstep, trill, warn } from "../ui/Sfx.js";
 import { MID_H, WALL_H, buildRetreatTextures } from "../ui/RetreatArt.js";
 import { earnPoints, payoutText } from "../ui/Points.js";
+import { fitPiece, pieceKey } from "../ui/Pieces.js";
+import { addPlayers } from "../ui/Players.js";
 
 const PLAY_TOP = 146;
 const FLOOR_Y = 560;
@@ -54,9 +57,11 @@ export default class RetreatScene extends Phaser.Scene {
   }
 
   create() {
+    addPlayers(this, "retreat", { heather: [195, 842, 56] }); // Heather playing along (no watcher: Maysilee is the one running)
     addPastelBackdrop(this);
     prepareRetreatArt(this);
-    this.run = createRun({ mode: this.mode });
+    this.level = levelOf(getSettings().retreatLevel);
+    this.run = createRun({ mode: this.mode, level: this.level });
     this.started = false;
     this.ended = false;
     this.dialog = null;
@@ -86,7 +91,9 @@ export default class RetreatScene extends Phaser.Scene {
     frame.strokeRect(1, PLAY_TOP, GAME_WIDTH - 2, FLOOR_Y + 80 - PLAY_TOP);
 
     this.shelf = this.add.image(-500, FLOOR_Y, "rt-shelf").setOrigin(0, 1).setDepth(2);
-    this.bird = this.add.image(TUNING.birdX, FLOOR_Y, "heather").setOrigin(0.5, 1).setDisplaySize(BIRD, BIRD).setDepth(5);
+    // Heather waits on top of the bookshelf: the safe spot Maysilee is flying back to
+    this.safeHeather = this.add.image(-500, FLOOR_Y - 278, "heather").setOrigin(0.5, 1).setDisplaySize(78, 78).setDepth(2);
+    this.bird = fitPiece(this.add.image(TUNING.birdX, FLOOR_Y, pieceKey(this, "retreat")).setOrigin(0.5, 1), BIRD, BIRD).setDepth(5);
     this.birdScale = this.bird.scaleX;
     this.shadow = this.add.ellipse(TUNING.birdX, FLOOR_Y, 34, 8, 0x000000, 0.2).setDepth(4);
     this.hand = this.add.image(-300, FLOOR_Y - 60, "rt-hand").setOrigin(1, 0.5).setDepth(6);
@@ -95,8 +102,8 @@ export default class RetreatScene extends Phaser.Scene {
     // HUD
     addHomeButton(this, () => this.askHome());
     this.muteButton = this.add.text(GAME_WIDTH - 14, 14, "", {
-      fontFamily: FONT, fontSize: "13px", fontStyle: "bold", color: COLORS.text,
-      backgroundColor: "#3a3226", padding: { x: 10, y: 6 },
+      fontFamily: FONT, fontSize: "22px", color: COLORS.text, // big, easy-to-hit 🔊 / 🔇
+      backgroundColor: "#3a3226", padding: { x: 0, y: 7 }, fixedWidth: 50, align: "center",
     }).setOrigin(1, 0).setDepth(10).setInteractive({ useHandCursor: true })
       .onTap(() => { setSetting("sfx", !getSettings().sfx); this.updateMute(); });
     this.updateMute();
@@ -106,7 +113,7 @@ export default class RetreatScene extends Phaser.Scene {
     this.subtitle = this.add.text(GAME_WIDTH / 2, 80, "", {
       fontFamily: FONT, fontSize: "14px", color: COLORS.inkSoft,
     }).setOrigin(0.5);
-    this.feathers = [0, 1, 2].map((k) => this.add.image(26 + k * 26, 112, "rt-feather").setDisplaySize(24, 24));
+    this.feathers = Array.from({ length: this.run.maxFeathers }, (_, k) => this.add.image(26 + k * 26, 112, "rt-feather").setDisplaySize(24, 24));
     this.distText = this.add.text(GAME_WIDTH / 2, 112, "", {
       fontFamily: FONT, fontSize: "17px", fontStyle: "bold", color: COLORS.ink,
     }).setOrigin(0.5);
@@ -145,14 +152,44 @@ export default class RetreatScene extends Phaser.Scene {
     };
     mk(GAME_WIDTH / 2 - 92, "▼ Duck", () => this.crouch(true), () => this.crouch(false));
     mk(GAME_WIDTH / 2 + 92, "▲ Jump", () => this.jump(true), () => this.jump(false));
-    this.add.text(GAME_WIDTH / 2, y + 58, "Tap the room to jump (hold = higher)  ·  Duck button to duck", {
+    this.add.text(GAME_WIDTH / 2, y + 58, "Tap or swipe up to jump (hold = higher)  ·  Swipe down to duck", {
       fontFamily: FONT, fontSize: "11px", color: COLORS.inkSoft,
     }).setOrigin(0.5);
 
-    // Tap anywhere in the room to jump
+    // In the room: tap or swipe up = jump, swipe down = duck (while the finger stays down).
+    // A touch waits for the finger to move (or SWIPE_WAIT ms) before it decides.
+    const SWIPE = 18; // px of movement that counts as a swipe
+    const SWIPE_WAIT = 120;
     const room = this.add.zone(GAME_WIDTH / 2, (PLAY_TOP + FLOOR_Y + 80) / 2, GAME_WIDTH, FLOOR_Y + 80 - PLAY_TOP).setInteractive();
-    room.on("pointerdown", () => this.jump(true));
-    this.input.on("pointerup", () => this.jump(false));
+    this.gesture = null; // { y, mode: "pending" | "jump" | "duck", timer }
+    room.on("pointerdown", (p) => {
+      this.gesture = { y: p.y, mode: "pending" };
+      this.gesture.timer = this.time.delayedCall(SWIPE_WAIT, () => {
+        if (this.gesture?.mode === "pending") { this.gesture.mode = "jump"; this.jump(true); }
+      });
+    });
+    this.input.on("pointermove", (p) => {
+      const g = this.gesture;
+      if (!g || !p.isDown) return;
+      const dy = p.y - g.y;
+      if (dy > SWIPE && g.mode !== "duck") {
+        if (g.mode === "jump") this.jump(false);
+        g.mode = "duck"; this.crouch(true);
+      } else if (dy < -SWIPE && g.mode === "pending") {
+        g.mode = "jump"; this.jump(true);
+      }
+    });
+    const endGesture = () => {
+      const g = this.gesture;
+      this.gesture = null;
+      if (!g) return this.jump(false);
+      g.timer?.remove();
+      if (g.mode === "pending") { this.jump(true); this.jump(false); } // a quick tap: a little hop
+      else if (g.mode === "jump") this.jump(false);
+      else this.crouch(false);
+    };
+    this.input.on("pointerup", endGesture);
+    this.input.on("pointerupoutside", endGesture);
 
     const kb = this.input.keyboard;
     if (kb) {
@@ -264,6 +301,7 @@ export default class RetreatScene extends Phaser.Scene {
     if (run.mode === "story") {
       const left = (TUNING.storyDistance - run.distance) * TUNING.pxPerMetre;
       this.shelf.x = TUNING.birdX + left - 20;
+      this.safeHeather.x = this.shelf.x + 65;
     }
   }
 
@@ -327,7 +365,7 @@ export default class RetreatScene extends Phaser.Scene {
   }
 
   updateMute() {
-    this.muteButton.setText(getSettings().sfx ? "🔊 Sound" : "🔇 Muted");
+    this.muteButton.setText(getSettings().sfx ? "🔊" : "🔇");
   }
 
   // ---------- end of a run ----------
@@ -345,17 +383,19 @@ export default class RetreatScene extends Phaser.Scene {
   win() {
     if (this.ended) return;
     this.ended = true;
-    earnPoints(this, { won: true, tier: 2, mistakes: TUNING.feathers - this.run.feathers });
+    earnPoints(this, { won: true, tier: tierOf(this.level), mistakes: this.run.maxFeathers - this.run.feathers });
     setCrouch(this.run, false);
     feedbackCorrect(this);
     trill();
-    // Heather hops up onto her shelf
-    this.tweens.add({ targets: this.bird, x: this.shelf.x + 65, y: FLOOR_Y - 140, duration: 700, ease: "Quad.easeOut" });
+    // Maysilee flies up to Heather on top of the shelf
+    this.tweens.add({ targets: this.bird, x: this.shelf.x + 30, y: FLOOR_Y - 278, duration: 700, ease: "Quad.easeOut" });
+    this.tweens.add({ targets: this.safeHeather, x: this.shelf.x + 98, duration: 300 }); // shuffles over to make room…
+    this.tweens.add({ targets: this.safeHeather, y: FLOOR_Y - 292, duration: 200, yoyo: true, repeat: 2, delay: 650 }); // …and hops for joy
     this.tweens.add({ targets: this.hand, x: -40, duration: 900 });
     this.time.delayedCall(1200, () => showDialog(this, {
       payout: payoutText(this),
-      title: "Safe in the Sanctuary!",
-      message: `Heather made it to the bookshelf with ${this.run.feathers} feather${this.run.feathers === 1 ? "" : "s"} left.`,
+      title: "Back with Heather!",
+      message: `Maysilee made it back to Heather with ${this.run.feathers} feather${this.run.feathers === 1 ? "" : "s"} left.`,
       primary: this.quick
         ? { label: "Next game ⚡", onPress: () => startQuickGame(this, this.quick) }
         : { label: "Run Again", onPress: () => this.scene.restart({ mode: "story" }) },
@@ -368,7 +408,7 @@ export default class RetreatScene extends Phaser.Scene {
     if (this.ended) return;
     this.ended = true;
     // Endless never "wins": reaching 1,500 m there pays like finishing the Story Run
-    if (this.run.distance >= 1500) earnPoints(this, { won: true, tier: 2, mistakes: TUNING.feathers - this.run.feathers }, { toast: true });
+    if (this.run.distance >= 1500) earnPoints(this, { won: true, tier: tierOf(this.level), mistakes: this.run.maxFeathers - this.run.feathers }, { toast: true });
     const newBest = this.saveBest();
     // The hand grabs her
     this.tweens.add({ targets: this.hand, x: TUNING.birdX + 30, duration: 260, ease: "Quad.easeIn" });

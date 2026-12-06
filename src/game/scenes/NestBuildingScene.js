@@ -18,6 +18,7 @@ import { startQuickGame } from "../ui/QuickGame.js";
 import { addPastelBackdrop } from "../ui/Backdrop.js";
 import { POPUP_ARM_MS } from "../ui/Common.js";
 import { earnPoints, payoutText } from "../ui/Points.js";
+import { addPlayers } from "../ui/Players.js";
 
 const DEFAULT_HINT = "Drag a piece to move it (or tap it, then an arrow). Drag a combo onto matching pieces.";
 const LIFT = 50; // dragged combos float above the finger so you can see them
@@ -41,6 +42,7 @@ export default class NestBuildingScene extends Phaser.Scene {
   }
 
   create() {
+    addPlayers(this, "nest", { heather: [40, 842, 62], watcher: [355, 209, 68, { flip: true }] }); // Heather playing along + the star bird watching (ui/Players.js)
     this.mistakes = 0; // wrong moves this game: fewer = more ★ points for a win
     // Each bird has its own board size (Parakeet 5×5 … Macaw 8×8)
     const boardSize = getDifficulty(this.difficultyId).boardSize;
@@ -85,8 +87,8 @@ export default class NestBuildingScene extends Phaser.Scene {
 
     // Home button — always available, top-left
     this.homeButton = this.add.text(14, 14, "‹ Home", {
-      fontFamily: FONT, fontSize: "13px", fontStyle: "bold", color: COLORS.text,
-      backgroundColor: "#3a3226", padding: { x: 10, y: 6 },
+      fontFamily: FONT, fontSize: "17px", fontStyle: "bold", color: COLORS.text,
+      backgroundColor: "#3a3226", padding: { x: 14, y: 10 },
     }).setOrigin(0, 0).setDepth(10).setInteractive({ useHandCursor: true })
       .onTap(() => this.askHome());
 
@@ -440,10 +442,10 @@ export default class NestBuildingScene extends Phaser.Scene {
     }
 
     if (status === "playing" && windEnabled && wind.phase === "shaking" && !this.confirmBox) {
-      // Shake harder as time runs out
+      // A gentle wobble that grows a little as time runs out
       const p = windProgress(wind);
       const cam = this.cameras.main;
-      if (!cam.shakeEffect.isRunning) cam.shake(120, 0.002 + 0.01 * p);
+      if (!cam.shakeEffect.isRunning) cam.shake(140, 0.001 + 0.004 * p);
       const left = Math.ceil((SHAKE_LIMIT_MS - wind.shakeMs) / 1000);
       this.hintText.setText(`The wind is picking up! Place a combo in ${left}s or the nest is lost.`);
     }

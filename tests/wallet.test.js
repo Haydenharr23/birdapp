@@ -33,10 +33,10 @@ test("wallet: the aviary has every Birdination bird exactly once", () => {
 const seeded = (s) => () => ((s = (s * 16807) % 2147483647) / 2147483647);
 
 test("wallet: an egg costs EGG_COST and can hatch any bird, repeats included", () => {
-  let w = { ...W.emptyWallet(), points: W.EGG_COST * 200 };
+  let w = { ...W.emptyWallet(), points: W.EGG_COST * 1000 };
   let repeats = 0;
   const rnd = seeded(7);
-  for (let k = 0; k < 150; k++) {
+  for (let k = 0; k < 800; k++) {
     const r = W.hatchEgg(w, rnd);
     assert.ok(r);
     assert.equal(r.repeat, w.birds.includes(r.id));
@@ -50,7 +50,7 @@ test("wallet: an egg costs EGG_COST and can hatch any bird, repeats included", (
   assert.ok(repeats > 0); // repeats happen
   assert.equal(w.repeats, repeats);
   assert.equal(new Set(w.birds).size, w.birds.length); // each bird listed once, however many you have
-  assert.equal(w.birds.length, W.AVIARY.length); // 150 eggs find all 12
+  assert.equal(w.birds.length, W.AVIARY.length); // 800 eggs find them all
   assert.ok(W.hatchEgg(w)); // still hatches with a full aviary
   assert.equal(W.hatchEgg({ ...W.emptyWallet(), points: W.EGG_COST - 1 }), null); // can't afford
 });

@@ -11,7 +11,8 @@
 //    canvas pixel (x·RES, y·RES) and nothing else about the scene changes;
 //  - pointer.x / pointer.y stay logical (0–390, 0–844) like before, and the
 //    camera turns them back into world points for hit-testing and dragging;
-//  - text renders its glyphs at RES too (also after a later setStyle()).
+//  - text renders its glyphs at RES too (also after a later setStyle());
+//  - camera shakes are scaled down so they're as strong as on a 1× screen.
 //
 // Generated canvas textures keep their old size, so they look like they did.
 
@@ -33,6 +34,17 @@ export function installHiDpi() {
     const cam = addCamera.apply(this, args);
     cam.setOrigin(0, 0).setZoom(RES);
     return cam;
+  };
+
+  // Phaser sizes a shake by camera width × zoom and then applies it inside
+  // the zoomed view, so on this RES× camera it would be RES² too strong.
+  // Scale it back so it feels the same as on a 1× screen.
+  const Camera2D = Phaser.Cameras.Scene2D.Camera.prototype;
+  const shake = Camera2D.shake;
+  Camera2D.shake = function (duration, intensity = 0.05, ...rest) {
+    const k = 1 / (RES * RES);
+    const scaled = typeof intensity === "number" ? intensity * k : { x: intensity.x * k, y: intensity.y * k };
+    return shake.call(this, duration, scaled, ...rest);
   };
 
   // Pointers arrive in logical coordinates, so map them to canvas pixels before

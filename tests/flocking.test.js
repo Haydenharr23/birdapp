@@ -7,8 +7,8 @@ function seeded(seed) {
   return () => ((x = (x * 1664525 + 1013904223) >>> 0) / 2 ** 32);
 }
 
-test("flocking: rounds grow from 3×3 to 5×5 with 1–4 birds and more simultaneous swaps", () => {
-  const cfgs = Array.from({ length: 10 }, (_, k) => F.roundConfig(k + 1));
+test("flocking: rounds grow from 3×3 to 5×5 with 1–4 birds (Hard) and more simultaneous swaps", () => {
+  const cfgs = Array.from({ length: 10 }, (_, k) => F.roundConfig(k + 1, "hard"));
   assert.equal(cfgs[0].size, 3);
   assert.equal(cfgs[3].size, 4);
   assert.equal(cfgs[9].size, 5);
@@ -20,6 +20,20 @@ test("flocking: rounds grow from 3×3 to 5×5 with 1–4 birds and more simultan
     assert.ok(cfgs[k].pairs >= cfgs[k - 1].pairs);
   }
   assert.ok(cfgs[9].pairs > 1);
+});
+
+test("flocking: Easy and Normal never hide more than 2 birds", () => {
+  for (const level of ["easy", "normal"]) {
+    const birds = Array.from({ length: 10 }, (_, k) => F.roundConfig(k + 1, level).birds);
+    assert.equal(birds[0], 1);
+    assert.equal(Math.max(...birds), 2);
+  }
+});
+
+test("flocking: Hard has more, faster swaps than Easy", () => {
+  const e = F.roundConfig(5, "easy"), h = F.roundConfig(5, "hard");
+  assert.ok(h.swaps > e.swaps);
+  assert.ok(h.swapMs < e.swapMs);
 });
 
 test("flocking: each shuffle step swaps disjoint pairs, and birds stay with their bush", () => {

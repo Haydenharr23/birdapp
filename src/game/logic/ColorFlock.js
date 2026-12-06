@@ -24,19 +24,24 @@ export const RESET_TIME = 0.7; // s for the fallen tiles to pop back
 export const SPEED = 4.2; // tiles per second
 
 /** What a wave looks like. */
-export function waveConfig(wave) {
-  const time = wave <= 6 ? 10 : Math.max(5, 10 - (wave - 6));
+// Easy: more time, gentler wind · Hard: less time, stronger wind
+const CF_LEVELS = { easy: { time: 3, wind: 0.6 }, normal: { time: 0, wind: 1 }, hard: { time: -2, wind: 1.3 } };
+
+export function waveConfig(wave, level = "normal") {
+  const L = CF_LEVELS[level] ?? CF_LEVELS.normal;
+  const time = Math.max(4, (wave <= 6 ? 10 : Math.max(5, 10 - (wave - 6))) + L.time);
   let clusters, clusterSize;
   if (wave <= 3) { clusters = 3; clusterSize = [4, 6]; } // generous
   else if (wave <= 6) { clusters = 2; clusterSize = [3, 5]; } // fewer safe tiles
   else { clusters = wave >= 10 ? 2 : 3; clusterSize = [1, 3]; } // small, scattered
-  const wind = wave >= 4 ? Math.min(1.6, 0.9 + (wave - 4) * 0.1) : 0; // tiles/s of push
+  const wind = (wave >= 4 ? Math.min(1.6, 0.9 + (wave - 4) * 0.1) : 0) * L.wind; // tiles/s of push
   return { wave, time, clusters, clusterSize, wind };
 }
 
-export function createGame({ random = Math.random } = {}) {
+export function createGame({ random = Math.random, level = "normal" } = {}) {
   const st = {
     random,
+    level,
     wave: 0,
     tiles: Array.from({ length: GRID }, () => Array.from({ length: GRID }, () => ({ color: 0, present: true }))),
     target: -1,
@@ -61,7 +66,7 @@ const inside = (r, c) => r >= 0 && c >= 0 && r < GRID && c < GRID;
 export function nextWave(st) {
   const r = st.random;
   st.wave += 1;
-  const cfg = waveConfig(st.wave);
+  const cfg = waveConfig(st.wave, st.level);
   st.cfg = cfg;
   const old = st.target;
   do st.target = Math.floor(r() * COLORS.length); while (st.target === old);

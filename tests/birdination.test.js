@@ -91,3 +91,10 @@ test("birdination: the spotlight picks random parts of the bird, on the bird", (
   // no picture data: always the signature spot
   assert.ok(B.pickSpot(bird, null).signature);
 });
+
+test("birdination: every Aviary bird has quiz data, and the new birds are in", async () => {
+  const { AVIARY } = await import("../src/game/logic/Wallet.js");
+  const ids = B.BIRDS.map((b) => b.id);
+  assert.deepEqual([...AVIARY.map((a) => a.id)].sort(), [...ids].sort());
+  for (const id of ["lorikeet", "africangrey", "raven", "goose", "chicken", "duck", "pigeon", "dove"]) assert.ok(ids.includes(id), id);
+});

@@ -10,6 +10,9 @@
 // wrong move or swap… A perfect game (no mistakes) pays 1.5×; each mistake
 // knocks 0.3× off, down to a floor of 0.3×. Losing pays nothing.
 
+import { BIRDS } from "./Birdination.js";
+import { rollEgg } from "./Collection.js";
+
 export const REWARD = {
   WIN_BASE: 50,
   PER_TIER: 25, // base: 75 (tier 1) … 150 (tier 4)
@@ -31,10 +34,9 @@ export function rewardFor({ won, tier = 1, mistakes = 0 }) {
   return Math.round((REWARD.WIN_BASE + REWARD.PER_TIER * t) * accuracyMultiplier(mistakes));
 }
 
-// The 12 collectible birds (shown in the Aviary as previews until you get them).
+// The collectible birds: every Birdination bird (shown in the Aviary as previews until you get them).
 // There are no prices: birds come only from eggs and the Feather Oracle.
-export const AVIARY = ["budgie", "cockatiel", "bluejay", "cardinal", "puffin", "flamingo", "toucan", "snowyowl",
-  "hummingbird", "penguin", "peacock", "eagle"].map((id) => ({ id }));
+export const AVIARY = BIRDS.map((b) => ({ id: b.id }));
 
 /**
  * A wallet: { points, earned (lifetime), perfects (perfect wins),
@@ -62,8 +64,10 @@ export function isUnlocked(wallet, id) {
 
 // ---------- dev mode ----------
 
-// Settings → Dev mode: the right password adds this many ★ (for testing the Aviary)
-export const DEV_GRANT = 5000;
+// Settings → Dev mode: the right password adds this many ★ and, until the app
+// is reloaded, lets you double-tap any bird in the Aviary to unlock it
+// (secrets too). Those cheated birds vanish again on reload (ui/Points.js).
+export const DEV_GRANT = 100000;
 const DEV_PASSWORD = "canegress";
 export const isDevPassword = (text) => String(text ?? "").trim().toLowerCase() === DEV_PASSWORD;
 
@@ -98,24 +102,29 @@ function shuffle(list, random) {
 }
 
 /**
- * Hatch an egg: any of the 12 birds, repeats included. A repeat refunds
- * the egg (refund: EGG_COST) so you can hatch again.
- * Returns { wallet, id, repeat, refund } or null (not enough ★).
+ * Hatch an egg. With no egg/items it's the classic 300 ★ egg over the
+ * common birds; pass an egg from logic/Collection.js (EGGS) and the
+ * collection's items to roll by that egg's tier odds. A repeat refunds the
+ * egg's price so you can hatch again.
+ * Returns { wallet, id, tier, repeat, refund } or null (not enough ★).
  */
-export function hatchEgg(wallet, random = Math.random) {
-  if (wallet.points < EGG_COST) return null;
-  const id = pick(AVIARY.map((b) => b.id), random);
+export function hatchEgg(wallet, random = Math.random, egg = null, items = null) {
+  const cost = egg?.cost ?? EGG_COST;
+  if (wallet.points < cost) return null;
+  const item = egg && items ? rollEgg(egg, items, random) : { id: pick(AVIARY.map((b) => b.id), random), tier: "common" };
+  const id = item.id;
   const repeat = wallet.birds.includes(id);
-  const refund = repeat ? EGG_COST : 0;
+  const refund = repeat ? cost : 0;
   return {
     wallet: {
       ...wallet,
-      points: wallet.points - EGG_COST + refund,
+      points: wallet.points - cost + refund,
       birds: repeat ? [...wallet.birds] : [...wallet.birds, id],
       counts: { ...(wallet.counts || {}), [id]: countOf(wallet, id) + 1 },
       repeats: (wallet.repeats || 0) + (repeat ? 1 : 0),
     },
     id,
+    tier: item.tier,
     repeat,
     refund,
   };

@@ -19,6 +19,8 @@ import { getSettings } from "../ui/Settings.js";
 import { startQuickGame } from "../ui/QuickGame.js";
 import { addPastelBackdrop } from "../ui/Backdrop.js";
 import { earnPoints, payoutText } from "../ui/Points.js";
+import { fitPiece, pieceKey } from "../ui/Pieces.js";
+import { addPlayers } from "../ui/Players.js";
 
 const BOARD = 336; // board width in px (cells are BOARD / size, rounded down)
 const TOP = 196;
@@ -51,6 +53,7 @@ export default class BirddokuScene extends Phaser.Scene {
   }
 
   create() {
+    addPlayers(this, "birddoku", { heather: [70, 840, 96] }); // Heather playing along + the star bird watching (ui/Players.js)
     addPastelBackdrop(this);
     // Big boards take a moment to generate — show a message first, build on the next frame
     const wait = this.add.text(GAME_WIDTH / 2, 400, "Making your puzzle…", {
@@ -258,7 +261,7 @@ export default class BirddokuScene extends Phaser.Scene {
     if (!result) return;
 
     if (result === "correct") {
-      const bird = this.add.image(this.cx(i), this.cy(i), "heather").setDisplaySize(this.cell * 0.84, this.cell * 0.84);
+      const bird = fitPiece(this.add.image(this.cx(i), this.cy(i), pieceKey(this, "birddoku", "heather", i)), this.cell * 0.84, this.cell * 0.84);
       const s = bird.scale;
       bird.setScale(s * 1.4);
       this.tweens.add({ targets: bird, scale: s, duration: 200, ease: "Back.easeOut" });
@@ -361,7 +364,7 @@ export default class BirddokuScene extends Phaser.Scene {
     solution.forEach((c, r) => {
       const i = r * size + c;
       if (!this.birdImages.has(i)) {
-        this.add.image(this.cx(i), this.cy(i), "heather").setDisplaySize(this.cell * 0.84, this.cell * 0.84).setAlpha(0.45);
+        fitPiece(this.add.image(this.cx(i), this.cy(i), pieceKey(this, "birddoku", "heather", i)), this.cell * 0.84, this.cell * 0.84).setAlpha(0.45);
       }
     });
     // Hateful Heather, then "Try again" (same size) or "Return to home"

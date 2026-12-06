@@ -13,6 +13,8 @@ import { buildFlockingTextures } from "./FlockingScene.js";
 import { buildColorFlockTextures } from "./ColorFlockScene.js";
 import { buildCardTextures } from "../ui/CardArt.js";
 import { buildBirdinationTextures } from "../ui/BirdArt.js";
+import { buildSecretPlaceholder, preloadPetArt } from "../ui/PetArt.js";
+import { removeCheatedBirds } from "../ui/Points.js";
 
 export default class BootScene extends Phaser.Scene {
   constructor() {
@@ -20,6 +22,8 @@ export default class BootScene extends Phaser.Scene {
   }
 
   preload() {
+    removeCheatedBirds(); // dev-mode birds only last one session
+    preloadPetArt(this); // pet bird + secret pictures ("Unlockable Skins", via src/assets/skins)
     preloadPieceImages(this);
     // Bird + cage art (256×256, transparent background) — used by Preening, Birddoku and the home screen
     this.load.image("heather", "assets/images/preening/heather.png");
@@ -56,7 +60,8 @@ export default class BootScene extends Phaser.Scene {
     buildFlockingTextures(this); // Flocking's bush and empty nest
     buildColorFlockTextures(this); // Color Flock's six patterned tiles
     buildCardTextures(this); // Birditaire's 52 cards + back
-    buildBirdinationTextures(this); // Birdination's 12 birds + spotlight
+    buildBirdinationTextures(this); // every Birdination bird + spotlight
+    buildSecretPlaceholder(this);
     // The title screen draws text in Pacifico and Creepster: wait until both
     // are loaded (or 2.5 s at most), so it never shows a plain fallback font
     const fonts = document.fonts

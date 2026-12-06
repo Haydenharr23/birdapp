@@ -12,9 +12,12 @@ import { feedbackCorrect } from "../ui/Feedback.js";
 import { playJumpscare } from "../ui/Jumpscare.js";
 import { addPastelBackdrop } from "../ui/Backdrop.js";
 import { getSettings, setSetting } from "../ui/Settings.js";
+import { levelOf, tierOf } from "../logic/Difficulty.js";
 import { startQuickGame } from "../ui/QuickGame.js";
 import { chime, chirp, tock, whoosh } from "../ui/Sfx.js";
 import { earnPoints, payoutText } from "../ui/Points.js";
+import { fitPiece, pieceKey } from "../ui/Pieces.js";
+import { addPlayers } from "../ui/Players.js";
 
 const T = 42; // tile width on screen
 const TOP_H = 36; // tile top-face height (squashed a little for a tilted view)
@@ -93,9 +96,11 @@ export default class ColorFlockScene extends Phaser.Scene {
   }
 
   create() {
+    addPlayers(this, "colorflock", { heather: [60, 840, 90], watcher: [300, 304, 96, { flip: true }] }); // Heather playing along + the star bird watching (ui/Players.js)
     addPastelBackdrop(this);
     buildColorFlockTextures(this);
-    this.state = createGame();
+    this.level = levelOf(getSettings().colorFlockLevel);
+    this.state = createGame({ level: this.level });
     this.ended = false;
     this.falling = false; // the scene object is reused on restart, so reset it here
     this.dialog = null;
@@ -117,15 +122,15 @@ export default class ColorFlockScene extends Phaser.Scene {
     this.tileScale = { x: this.tiles[0][0].scaleX, y: this.tiles[0][0].scaleY };
     this.paintTiles(true);
     this.shadow = this.add.ellipse(0, 0, 26, 9, 0x000000, 0.25);
-    this.bird = this.add.image(0, 0, "heather").setOrigin(0.5, 0.85).setDisplaySize(72, 72);
+    this.bird = fitPiece(this.add.image(0, 0, pieceKey(this, "colorflock")).setOrigin(0.5, 0.85), 72, 72);
     this.birdScale = this.bird.scaleX;
     this.windLines = this.add.graphics().setDepth(40);
 
     // HUD
     addHomeButton(this, () => this.askHome());
     this.muteButton = this.add.text(GAME_WIDTH - 14, 14, "", {
-      fontFamily: FONT, fontSize: "13px", fontStyle: "bold", color: UI.text,
-      backgroundColor: "#3a3226", padding: { x: 10, y: 6 },
+      fontFamily: FONT, fontSize: "22px", color: UI.text, // big, easy-to-hit 🔊 / 🔇
+      backgroundColor: "#3a3226", padding: { x: 0, y: 7 }, fixedWidth: 50, align: "center",
     }).setOrigin(1, 0).setDepth(50).setInteractive({ useHandCursor: true })
       .onTap(() => { setSetting("sfx", !getSettings().sfx); this.updateMute(); });
     this.updateMute();
@@ -338,7 +343,7 @@ export default class ColorFlockScene extends Phaser.Scene {
   }
 
   updateMute() {
-    this.muteButton.setText(getSettings().sfx ? "🔊 Sound" : "🔇 Muted");
+    this.muteButton.setText(getSettings().sfx ? "🔊" : "🔇");
   }
 
   // ---------- the end ----------
@@ -346,7 +351,7 @@ export default class ColorFlockScene extends Phaser.Scene {
   win() {
     if (this.ended) return;
     this.ended = true;
-    earnPoints(this, { won: true, tier: 2, mistakes: 0 }); // no lives here: winning at all is perfect
+    earnPoints(this, { won: true, tier: tierOf(this.level), mistakes: 0 }); // no lives here: winning at all is perfect
     feedbackCorrect(this);
     setSetting("colorFlockBest", Math.max(getSettings().colorFlockBest, WAVES_TO_WIN));
     this.time.delayedCall(500, () => showDialog(this, {

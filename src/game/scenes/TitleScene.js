@@ -1,6 +1,6 @@
 // The start-up title screen: "Falling Feathers", Heather, and three buttons —
 // Play (the game menu), Quick shuffle (all games) and Settings.
-// Easter egg: hold Space here for 5 seconds.
+// Easter egg: press and hold an empty part of the screen (or hold Space) for 5 seconds.
 // Every so often, Heather flashes into a red-filtered angry Heather for a moment.
 
 import Phaser from "phaser";
@@ -10,9 +10,11 @@ import { BACKDROP_COLORS, addPastelBackdrop, currentBackdropColor, tone } from "
 import { openSettingsPanel } from "../ui/SettingsPanel.js";
 import { startQuickGame } from "../ui/QuickGame.js";
 import { hideHatefulHeatherEgg, showHatefulHeatherEgg } from "../ui/Jumpscare.js";
+import { unlockSecret } from "../ui/Secrets.js";
+import { addHomeBirds } from "../ui/HomeBirds.js";
 import { scaryMusic } from "../ui/Music.js";
 
-const EGG_HOLD_MS = 5000; // hold Space this long for the easter egg
+const EGG_HOLD_MS = 5000; // hold this long (finger or Space) for the easter egg
 
 // Angry flash: at a random moment, Heather swaps to angry Heather (red) for a moment
 const FLASH_EVERY_MIN = 8000; // ms between flashes: at least…
@@ -49,6 +51,8 @@ export default class TitleScene extends Phaser.Scene {
       color: BACKDROP_COLORS[Math.floor(Math.random() * BACKDROP_COLORS.length)].color,
     }));
     this.featherLayer = this.add.graphics();
+    // …and your pet birds floating around (one of each kind; ui/HomeBirds.js)
+    addHomeBirds(this, { width: GAME_WIDTH, height: GAME_HEIGHT });
 
     // Title
     this.title = this.add.text(cx, 150, "Falling\nFeathers", {
@@ -130,6 +134,7 @@ export default class TitleScene extends Phaser.Scene {
     // Easter egg: Space held long enough → red, shaking hateful Heather (until it's let go)
     if (this.spaceHeldSince !== null && !this.eggOn && this.time.now - this.spaceHeldSince >= EGG_HOLD_MS) {
       this.eggOn = showHatefulHeatherEgg(this);
+      if (this.eggOn) unlockSecret("secret:hateful-heather"); // she drops a secret bird
     }
 
     const dt = Math.min(delta, 50) / 1000;
@@ -170,20 +175,44 @@ export default class TitleScene extends Phaser.Scene {
   setUpEasterEgg() {
     this.spaceHeldSince = null;
     this.eggOn = false;
+    this.eggTouch = null;
+
+    // Phones: press and hold on an empty part of the screen (not a button)
+    this.input.on("pointerdown", (p, over) => {
+      if (over.length) return; // a button
+      this.eggTouch = { x: p.x, y: p.y };
+      this.spaceHeldSince ??= this.time.now;
+    });
+    this.input.on("pointermove", (p) => {
+      // sliding the finger away cancels it (only before she appears)
+      if (this.eggTouch && !this.eggOn && Math.hypot(p.x - this.eggTouch.x, p.y - this.eggTouch.y) > 24) this.endEasterEgg();
+    });
+    const letGo = () => { if (this.eggTouch) this.endEasterEgg(); };
+    this.input.on("pointerup", letGo);
+    this.input.on("pointerupoutside", letGo);
+    // she covers the game with an HTML overlay, so also listen on the page
+    document.addEventListener("touchend", letGo);
+    document.addEventListener("touchcancel", letGo);
+    document.addEventListener("mouseup", letGo);
+
+    // Keyboards: hold Space
     const key = this.input.keyboard?.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE);
-    if (!key) return;
-    key.on("down", () => { this.spaceHeldSince ??= this.time.now; });
-    key.on("up", () => this.endEasterEgg());
+    key?.on("down", () => { this.spaceHeldSince ??= this.time.now; });
+    key?.on("up", () => this.endEasterEgg());
     const onBlur = () => this.endEasterEgg();
     window.addEventListener("blur", onBlur);
     this.events.once("shutdown", () => {
       window.removeEventListener("blur", onBlur);
+      document.removeEventListener("touchend", letGo);
+      document.removeEventListener("touchcancel", letGo);
+      document.removeEventListener("mouseup", letGo);
       this.endEasterEgg();
     });
   }
 
   endEasterEgg() {
     this.spaceHeldSince = null;
+    this.eggTouch = null;
     if (this.eggOn) {
       hideHatefulHeatherEgg();
       this.eggOn = false;

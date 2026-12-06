@@ -1,10 +1,12 @@
 // Settings → Dev mode: a password box (a real HTML input, so the phone
-// keyboard comes up). The right password adds DEV_GRANT ★ to the wallet.
+// keyboard comes up). The right password adds DEV_GRANT ★ to the wallet and
+// turns on dev mode until the app is reloaded: double-tap any bird in the
+// Aviary to unlock it (secrets too). Cheated birds vanish on reload.
 //
 // This is a testing convenience, not security: the check lives in the app.
 
 import { DEV_GRANT, isDevPassword } from "../logic/Wallet.js";
-import { getWallet, saveWallet } from "./Points.js";
+import { getWallet, saveWallet, startDevMode } from "./Points.js";
 
 /** Open the password box. onGrant() runs after ★ are added. */
 export function openDevMode(onGrant) {
@@ -22,7 +24,7 @@ export function openDevMode(onGrant) {
   });
   box.innerHTML = `
     <div style="font-size:22px;font-weight:bold;margin-bottom:6px">🛠 Dev mode</div>
-    <div style="font-size:14px;margin-bottom:14px">Enter the password to add ${DEV_GRANT.toLocaleString()} ★.</div>`;
+    <div style="font-size:14px;margin-bottom:14px">Enter the password to add ${DEV_GRANT.toLocaleString()} ★<br>and double-tap birds in the Aviary to unlock them<br><span style="font-size:12px;opacity:.7">(those go away when the app reloads)</span>.</div>`;
   const input = document.createElement("input");
   Object.assign(input, { type: "password", placeholder: "Password", autocomplete: "off", autocapitalize: "off", spellcheck: false });
   input.setAttribute("autocorrect", "off");
@@ -63,11 +65,12 @@ export function openDevMode(onGrant) {
     }
     const wallet = getWallet();
     saveWallet({ ...wallet, points: wallet.points + DEV_GRANT }); // a gift, so not counted as "earned"
+    startDevMode();
     msg.style.color = "#3f8a3a";
-    msg.textContent = `+${DEV_GRANT.toLocaleString()} ★ added!`;
+    msg.textContent = `+${DEV_GRANT.toLocaleString()} ★ added! Double-tap birds to unlock.`;
     input.blur();
     onGrant?.();
-    setTimeout(close, 900);
+    setTimeout(close, 1400);
   };
   ok.addEventListener("click", submit);
   cancel.addEventListener("click", close);

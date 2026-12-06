@@ -53,13 +53,24 @@ const OVERHEAD_KINDS = ["lamp", "table", "curtain"];
 
 export const MODES = ["story", "endless"];
 
-export function createRun({ mode = "story", random = Math.random } = {}) {
+/** Easy: slower and 4 feathers · Normal: as tuned · Hard: faster and only 2 feathers. */
+export const RETREAT_LEVELS = {
+  easy: { speed: 0.85, feathers: 4 },
+  normal: { speed: 1, feathers: 3 },
+  hard: { speed: 1.2, feathers: 2 },
+};
+
+export function createRun({ mode = "story", random = Math.random, level = "normal" } = {}) {
+  const L = RETREAT_LEVELS[level] ?? RETREAT_LEVELS.normal;
   return {
     mode,
     random,
+    level,
+    speedScale: L.speed,
+    maxFeathers: L.feathers,
     time: 0,
     distance: 0, // metres
-    speed: TUNING.startSpeed,
+    speed: TUNING.startSpeed * L.speed,
     y: 0, // feet height (≤ 0)
     vy: 0,
     onGround: true,
@@ -67,7 +78,7 @@ export function createRun({ mode = "story", random = Math.random } = {}) {
     sinceGround: 0,
     bufferedJump: -1, // time left on a buffered jump press (< 0 = none)
     jumpHeld: false,
-    feathers: TUNING.feathers,
+    feathers: L.feathers,
     hand: TUNING.handStart,
     invulnerable: 0,
     obstacles: [], // { id, kind, x (left edge, screen px), …OBSTACLES[kind] }
@@ -138,7 +149,7 @@ export function step(state, dt) {
   state.time += dt;
 
   // Speed ramps with distance
-  state.speed = Math.min(T.maxSpeed, T.startSpeed + state.distance * T.speedPerMetre);
+  state.speed = Math.min(T.maxSpeed, T.startSpeed + state.distance * T.speedPerMetre) * (state.speedScale ?? 1);
   const dx = state.speed * dt;
   state.distance += dx / T.pxPerMetre;
 

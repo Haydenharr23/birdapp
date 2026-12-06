@@ -16,7 +16,9 @@ import { getSettings, setSetting } from "../ui/Settings.js";
 import { startQuickGame } from "../ui/QuickGame.js";
 import { buildCardTextures } from "../ui/CardArt.js";
 import { cardSlide, tick, trill } from "../ui/Sfx.js";
+import { SHADES, addPastelBackdrop, followBackdrop, tone } from "../ui/Backdrop.js";
 import { earnPoints, payoutText } from "../ui/Points.js";
+import { addPlayers } from "../ui/Players.js";
 
 const CW = 50;
 const CH = Math.round((CW * 16) / 9); // the photo cards are 9:16
@@ -45,6 +47,7 @@ export default class BirditaireScene extends Phaser.Scene {
   }
 
   create() {
+    addPlayers(this, "birditaire", { heather: [36, 772, 56, { depth: 1.5 }] }); // Heather playing along + the star bird watching (ui/Players.js)
     this.mistakes = 0; // wrong moves this game: fewer = more ★ points for a win
     buildCardTextures(this);
     this.drawCount = getSettings().birditaireDraw === 3 ? 3 : 1;
@@ -82,42 +85,44 @@ export default class BirditaireScene extends Phaser.Scene {
 
   // ---------- table ----------
 
+  /** Same colour rules as the other games: the chosen pastel background, and
+   *  the card table in a darker shade of it (with shavings in nearby shades). */
   drawTable() {
+    addPastelBackdrop(this);
     const g = this.add.graphics().setDepth(0);
-    // perch-wood frame
-    g.fillStyle(0x6e4524, 1);
-    g.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
-    g.lineStyle(2, 0x5a3a1e, 0.5);
-    for (let y = 6; y < GAME_HEIGHT; y += 11) g.lineBetween(0, y, GAME_WIDTH, y + ((y * 7) % 5) - 2);
-    // pine-shaving felt
-    g.fillStyle(0xe9cf9a, 1);
-    g.fillRoundedRect(4, 74, GAME_WIDTH - 8, BAR_Y - 34 - 74, 14);
-    const rnd = new Phaser.Math.RandomDataGenerator(["shavings"]);
-    for (let k = 0; k < 420; k++) {
-      const x = rnd.between(10, GAME_WIDTH - 10);
-      const y = rnd.between(80, BAR_Y - 42);
-      g.lineStyle(rnd.between(1, 2), rnd.pick([0xd8b878, 0xf4e0b4, 0xcfa868, 0xfbe9c6]), 0.8);
-      g.beginPath();
-      g.arc(x, y, rnd.between(3, 8), rnd.realInRange(0, 6), rnd.realInRange(0, 6) + 1.6);
-      g.strokePath();
-    }
-    g.lineStyle(3, 0x3d2614, 1);
-    g.strokeRoundedRect(4, 74, GAME_WIDTH - 8, BAR_Y - 34 - 74, 14);
+    followBackdrop(this, (bg) => {
+      g.clear();
+      g.fillStyle(tone(bg, SHADES.card), 1);
+      g.fillRoundedRect(4, 74, GAME_WIDTH - 8, BAR_Y - 34 - 74, 14);
+      const rnd = new Phaser.Math.RandomDataGenerator(["shavings"]); // same pattern every time
+      const shades = [tone(bg, 0.44), tone(bg, 0.56), tone(bg, 0.62), tone(bg, 0.4)];
+      for (let k = 0; k < 420; k++) {
+        const x = rnd.between(10, GAME_WIDTH - 10);
+        const y = rnd.between(80, BAR_Y - 42);
+        g.lineStyle(rnd.between(1, 2), rnd.pick(shades), 0.8);
+        g.beginPath();
+        g.arc(x, y, rnd.between(3, 8), rnd.realInRange(0, 6), rnd.realInRange(0, 6) + 1.6);
+        g.strokePath();
+      }
+      g.lineStyle(3, 0x000000, 1);
+      g.strokeRoundedRect(4, 74, GAME_WIDTH - 8, BAR_Y - 34 - 74, 14);
+    });
   }
 
   drawHeader() {
-    const btn = (x, label, onPress, origin) => this.add.text(x, 14, label, {
-      fontFamily: FONT, fontSize: "13px", fontStyle: "bold", color: COLORS.text,
-      backgroundColor: "#3a2614", padding: { x: 10, y: 6 },
+    const btn = (x, label, onPress, origin, style) => this.add.text(x, 14, label, {
+      fontFamily: FONT, color: COLORS.text, backgroundColor: "#3a2614", ...style,
     }).setOrigin(origin, 0).setDepth(950).setInteractive({ useHandCursor: true }).onTap(onPress);
-    btn(10, "‹ Home", () => this.askHome(), 0);
-    this.muteButton = btn(GAME_WIDTH - 10, "", () => { setSetting("sfx", !getSettings().sfx); this.updateMute(); }, 1);
+    // Big, easy-to-hit Home and 🔊 buttons (same size as every game's)
+    btn(10, "‹ Home", () => this.askHome(), 0, { fontSize: "17px", fontStyle: "bold", padding: { x: 14, y: 10 } });
+    this.muteButton = btn(GAME_WIDTH - 10, "", () => { setSetting("sfx", !getSettings().sfx); this.updateMute(); }, 1,
+      { fontSize: "22px", padding: { x: 0, y: 7 }, fixedWidth: 50, align: "center" });
     this.updateMute();
     this.add.text(GAME_WIDTH / 2, 28, "Birditaire", {
-      fontFamily: "Georgia, serif", fontSize: "24px", fontStyle: "bold", color: "#fbe9c6",
+      fontFamily: "Georgia, serif", fontSize: "24px", fontStyle: "bold", color: COLORS.ink,
     }).setOrigin(0.5).setDepth(950);
     this.stats = this.add.text(GAME_WIDTH / 2, 56, "", {
-      fontFamily: FONT, fontSize: "13px", fontStyle: "bold", color: "#f4e0b4",
+      fontFamily: FONT, fontSize: "13px", fontStyle: "bold", color: COLORS.inkSoft,
     }).setOrigin(0.5).setDepth(950);
   }
 
@@ -127,12 +132,12 @@ export default class BirditaireScene extends Phaser.Scene {
     const slot = (x, y) => {
       g.fillStyle(0x000000, 0.1);
       g.fillRoundedRect(x, y, CW, CH, 6);
-      g.lineStyle(2, 0x6e4524, 0.55);
+      g.lineStyle(2, 0xffffff, 0.45);
       g.strokeRoundedRect(x, y, CW, CH, 6);
     };
     slot(colX(0), TOP);
     this.recycleIcon = this.add.text(colX(0) + CW / 2, TOP + CH / 2, "↻", {
-      fontFamily: FONT, fontSize: "26px", color: "#6e4524",
+      fontFamily: FONT, fontSize: "26px", color: "#ffffff",
     }).setOrigin(0.5).setDepth(1);
     SUITS.forEach((suit, i) => {
       slot(colX(3 + i), TOP);
@@ -140,7 +145,7 @@ export default class BirditaireScene extends Phaser.Scene {
     });
     for (let c = 0; c < 7; c++) {
       slot(colX(c), TY);
-      this.add.text(colX(c) + CW / 2, TY + CH / 2, "K", { fontFamily: "Georgia, serif", fontSize: "20px", color: "#6e4524" })
+      this.add.text(colX(c) + CW / 2, TY + CH / 2, "K", { fontFamily: "Georgia, serif", fontSize: "20px", color: "#ffffff" })
         .setOrigin(0.5).setAlpha(0.45).setDepth(1);
     }
   }
@@ -486,7 +491,7 @@ export default class BirditaireScene extends Phaser.Scene {
   }
 
   updateMute() {
-    this.muteButton.setText(getSettings().sfx ? "🔊 Sound" : "🔇 Muted");
+    this.muteButton.setText(getSettings().sfx ? "🔊" : "🔇");
   }
 
   update() {

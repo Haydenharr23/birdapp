@@ -15,6 +15,8 @@ import { addPastelBackdrop, currentBackdropColor } from "../ui/Backdrop.js";
 import { getSettings, setSetting } from "../ui/Settings.js";
 import { startQuickGame } from "../ui/QuickGame.js";
 import { earnPoints, payoutText } from "../ui/Points.js";
+import { fitPiece, pieceKey } from "../ui/Pieces.js";
+import { addPlayers } from "../ui/Players.js";
 
 const BIRD_SIZE = 84; // Heather's picture, px
 const CAGE_SIZE = 170;
@@ -38,6 +40,7 @@ export default class CageRoundUpScene extends Phaser.Scene {
   }
 
   create() {
+    addPlayers(this, "roundup", { heather: [36, 842, 56, { depth: 12 }] }); // Heather playing along + the star bird watching (ui/Players.js)
     addPastelBackdrop(this); // shows around the game on wide screens
     // Background picture: fills the screen's height and pans sideways with progress
     this.bg = this.add.image(0, 0, "cage-round-up-bg").setOrigin(0, 0);
@@ -58,7 +61,7 @@ export default class CageRoundUpScene extends Phaser.Scene {
 
     this.branchLayer = this.add.graphics();
     this.cage = this.add.image(-200, T.cageY, "cage").setDisplaySize(CAGE_SIZE, CAGE_SIZE).setVisible(false);
-    this.bird = this.add.image(T.birdX, T.birdStartY, "heather").setDisplaySize(BIRD_SIZE, BIRD_SIZE).setDepth(5);
+    this.bird = fitPiece(this.add.image(T.birdX, T.birdStartY, pieceKey(this, "roundup")), BIRD_SIZE, BIRD_SIZE).setDepth(5);
     this.birdScale = this.bird.scale;
 
     // Macaw distractions: gust streaks + a flurry of big leaves in front
@@ -78,7 +81,7 @@ export default class CageRoundUpScene extends Phaser.Scene {
       fontFamily: FONT, fontSize: "18px", fontStyle: "bold", color: COLORS.ink,
     }).setOrigin(0.5).setDepth(10);
     this.progressLayer = this.add.graphics().setDepth(10);
-    this.progressBird = this.add.image(0, 70, "heather").setDisplaySize(28, 28).setDepth(11);
+    this.progressBird = fitPiece(this.add.image(0, 70, pieceKey(this, "roundup")), 28, 28).setDepth(11);
     this.add.image(GAME_WIDTH - 30, 68, "cage").setDisplaySize(30, 30).setDepth(11);
     // (Always reset: this scene object is reused between runs, and a Macaw run
     // must never touch the hearts left over from a previous level — that froze the game.)

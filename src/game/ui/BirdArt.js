@@ -1,42 +1,12 @@
-// Birdination's 12 bird portraits, drawn in code (canvas) once at startup:
+// Birdination's bird portraits (the first 20 here, the rest in BirdArtMore.js), drawn in code (canvas) once at startup:
 // "bn-<id>", ART_SIZE × ART_SIZE (see BIRDS in logic/Birdination.js — each
 // bird's signature feature is drawn right at its spotlight focal point).
 // Also "bn-spot": the soft-edged spotlight overlay (black with a clear hole).
 
 import { ART_SIZE, BIRDS } from "../logic/Birdination.js";
 
-const LINE = "rgba(30, 22, 18, 0.9)";
-
-function path(ctx, pts, close = true) {
-  ctx.beginPath();
-  ctx.moveTo(pts[0][0], pts[0][1]);
-  for (const [x, y] of pts.slice(1)) ctx.lineTo(x, y);
-  if (close) ctx.closePath();
-}
-function fill(ctx, color, stroke = true, lw = 3) {
-  ctx.fillStyle = color;
-  ctx.fill();
-  if (stroke) { ctx.lineWidth = lw; ctx.strokeStyle = LINE; ctx.stroke(); }
-}
-function ellipse(ctx, x, y, rx, ry, rot, color, stroke = true) {
-  ctx.beginPath(); ctx.ellipse(x, y, rx, ry, rot, 0, Math.PI * 2); fill(ctx, color, stroke);
-}
-function circle(ctx, x, y, r, color, stroke = true) {
-  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); fill(ctx, color, stroke);
-}
-function eye(ctx, x, y, r = 5, iris = "#111") {
-  circle(ctx, x, y, r, iris, false);
-  circle(ctx, x + r * 0.35, y - r * 0.35, r * 0.32, "#fff", false);
-}
-function perch(ctx, y = 236) {
-  ctx.beginPath(); ctx.roundRect(30, y, 240, 14, 7); fill(ctx, "#8a5a32");
-  ctx.strokeStyle = "rgba(60,35,15,0.5)"; ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.moveTo(50, y + 7); ctx.lineTo(120, y + 6); ctx.stroke();
-}
-function feet(ctx, xs, y, color = "#c9a08a") {
-  ctx.strokeStyle = color; ctx.lineWidth = 4; ctx.lineCap = "round";
-  for (const x of xs) { ctx.beginPath(); ctx.moveTo(x, y - 14); ctx.lineTo(x, y); ctx.moveTo(x - 6, y + 2); ctx.lineTo(x + 6, y + 2); ctx.stroke(); }
-}
+import { LINE, circle, ellipse, eye, feet, fill, path, perch } from "./BirdArtKit.js";
+import { MORE_DRAW } from "./BirdArtMore.js";
 
 const DRAW = {
   cockatiel(ctx) {
@@ -287,6 +257,159 @@ const DRAW = {
     ctx.beginPath(); ctx.moveTo(200, 88); ctx.quadraticCurveTo(232, 86, 236, 104); ctx.quadraticCurveTo(234, 116, 226, 112); ctx.quadraticCurveTo(226, 104, 218, 104); ctx.lineTo(202, 108); ctx.closePath(); fill(ctx, "#f6c22a");
     feet(ctx, [140, 162], 236, "#f6c22a");
   },
+  lorikeet(ctx) {
+    perch(ctx);
+    path(ctx, [[120, 200], [84, 280], [106, 284], [140, 210]]); fill(ctx, "#2f9a44"); // long green tail
+    ellipse(ctx, 148, 168, 44, 64, -0.15, "#2fae4a");
+    ellipse(ctx, 128, 176, 24, 50, -0.1, "#24903c", false); // wing
+    // orange-red chest edged in yellow
+    ellipse(ctx, 166, 148, 28, 30, -0.1, "#f2c230", false);
+    ellipse(ctx, 166, 146, 24, 26, -0.1, "#f2542a", false);
+    ctx.fillStyle = "#3a4fd0"; ctx.beginPath(); ctx.ellipse(160, 186, 18, 12, 0, 0, Math.PI * 2); ctx.fill(); // blue belly
+    // violet-blue head (the feature) with a red hooked beak
+    circle(ctx, 174, 94, 32, "#3a4fd0");
+    ctx.fillStyle = "#6a5ae0"; ctx.beginPath(); ctx.ellipse(166, 82, 16, 10, -0.3, 0, Math.PI * 2); ctx.fill();
+    circle(ctx, 188, 90, 7, "#f2763a", false);
+    eye(ctx, 188, 90, 4);
+    ctx.beginPath(); ctx.moveTo(200, 92); ctx.quadraticCurveTo(226, 94, 222, 118); ctx.quadraticCurveTo(212, 110, 200, 110); ctx.closePath(); fill(ctx, "#e8322a");
+    feet(ctx, [146, 166], 236, "#8a8a8a");
+  },
+  africangrey(ctx) {
+    // bright red tail (the feature) hangs below the perch
+    path(ctx, [[126, 196], [94, 262], [118, 272], [140, 266], [150, 204]]); fill(ctx, "#d8202a");
+    ctx.strokeStyle = "rgba(120,10,15,0.55)"; ctx.lineWidth = 2;
+    for (const [a, b] of [[[132, 210], [112, 262]], [[142, 210], [130, 268]]]) { ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b); ctx.stroke(); }
+    perch(ctx, 206);
+    ellipse(ctx, 152, 142, 48, 66, -0.1, "#9aa0a8");
+    ellipse(ctx, 134, 150, 28, 52, -0.05, "#7a808a", false); // darker wing
+    // scalloped feathers
+    ctx.strokeStyle = "rgba(255,255,255,0.45)"; ctx.lineWidth = 2;
+    for (let r = 0; r < 4; r++) for (let c = 0; c < 3; c++) { ctx.beginPath(); ctx.arc(150 + c * 14 - r * 2, 120 + r * 16, 7, 0.2, Math.PI - 0.2); ctx.stroke(); }
+    circle(ctx, 166, 74, 32, "#a6acb4");
+    ellipse(ctx, 180, 76, 16, 15, 0, "#eef0f2", false); // pale face patch
+    circle(ctx, 182, 72, 6, "#f2e6a0", false);
+    eye(ctx, 182, 72, 3.2);
+    // black hooked beak
+    ctx.beginPath(); ctx.moveTo(194, 70); ctx.quadraticCurveTo(222, 70, 218, 96); ctx.quadraticCurveTo(208, 90, 196, 90); ctx.closePath(); fill(ctx, "#1a1a1a");
+    feet(ctx, [146, 166], 206, "#6a6a6a");
+  },
+  raven(ctx) {
+    perch(ctx);
+    path(ctx, [[96, 196], [44, 236], [56, 252], [74, 246], [120, 214]]); fill(ctx, "#1c1c26"); // wedge tail
+    ellipse(ctx, 136, 168, 66, 46, -0.35, "#1c1c26");
+    // blue-purple sheen
+    ctx.strokeStyle = "rgba(110,120,220,0.55)"; ctx.lineWidth = 3;
+    for (const k of [0, 1, 2]) { ctx.beginPath(); ctx.arc(126 + k * 10, 160 + k * 4, 30, -2.6, -1.8); ctx.stroke(); }
+    circle(ctx, 186, 104, 30, "#1c1c26");
+    // shaggy throat feathers (part of the feature)
+    ctx.beginPath(); ctx.moveTo(172, 124);
+    for (let k = 0; k < 6; k++) ctx.lineTo(176 + k * 5, 140 + (k % 2) * 8);
+    ctx.lineTo(206, 120); ctx.closePath(); fill(ctx, "#1c1c26");
+    eye(ctx, 192, 96, 4, "#3a2a1a");
+    // heavy black bill
+    ctx.beginPath(); ctx.moveTo(206, 92); ctx.quadraticCurveTo(240, 94, 248, 110); ctx.quadraticCurveTo(232, 120, 206, 118); ctx.closePath(); fill(ctx, "#262630");
+    ctx.strokeStyle = "rgba(255,255,255,0.35)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(210, 104); ctx.lineTo(240, 108); ctx.stroke();
+    feet(ctx, [146, 168], 236, "#2a2a2a");
+  },
+  goose(ctx) {
+    ctx.fillStyle = "#9ac56a"; ctx.fillRect(0, 262, 300, 38);
+    feet(ctx, [126, 150], 262, "#1a1a1a");
+    path(ctx, [[66, 190], [34, 176], [44, 206]]); fill(ctx, "#1a1a1a"); // black tail
+    ellipse(ctx, 128, 204, 72, 44, -0.08, "#8a7058");
+    ellipse(ctx, 160, 214, 36, 28, 0, "#e8e0d2", false); // pale breast
+    ellipse(ctx, 110, 196, 46, 24, -0.15, "#6e5642", false); // wing
+    ctx.strokeStyle = "rgba(240,230,215,0.6)"; ctx.lineWidth = 2;
+    for (let k = 0; k < 4; k++) { ctx.beginPath(); ctx.moveTo(80 + k * 16, 188 + k * 2); ctx.lineTo(92 + k * 16, 204 + k * 2); ctx.stroke(); }
+    // long black neck + head with the white chin strap (the feature)
+    ctx.strokeStyle = LINE; ctx.lineWidth = 26; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(170, 186); ctx.quadraticCurveTo(170, 120, 182, 84); ctx.stroke();
+    ctx.strokeStyle = "#1a1a1a"; ctx.lineWidth = 20;
+    ctx.beginPath(); ctx.moveTo(170, 186); ctx.quadraticCurveTo(170, 120, 182, 84); ctx.stroke();
+    ellipse(ctx, 188, 74, 24, 17, 0.1, "#1a1a1a");
+    ctx.beginPath(); ctx.ellipse(180, 84, 13, 8, 0.4, 0, Math.PI * 2); ctx.fillStyle = "#ffffff"; ctx.fill();
+    eye(ctx, 196, 68, 3.2);
+    path(ctx, [[208, 70], [234, 76], [208, 84]]); fill(ctx, "#1a1a1a");
+  },
+  chicken(ctx) {
+    ctx.fillStyle = "#c9a86a"; ctx.fillRect(0, 262, 300, 38);
+    feet(ctx, [134, 158], 262, "#f2b830");
+    // arching black-green tail feathers
+    for (const [a, c] of [[-0.2, "#1e3a2a"], [0.2, "#2a4a34"], [0.6, "#1e3a2a"]]) {
+      ctx.save(); ctx.translate(92, 176); ctx.rotate(a);
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(-30, -80, -4, -100); ctx.quadraticCurveTo(-6, -60, 18, -6); ctx.closePath(); fill(ctx, c);
+      ctx.restore();
+    }
+    ellipse(ctx, 140, 192, 64, 54, 0, "#c8622a");
+    ellipse(ctx, 124, 196, 36, 28, -0.2, "#a84a1e", false); // wing
+    ctx.strokeStyle = "rgba(255,210,150,0.6)"; ctx.lineWidth = 2;
+    for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.arc(124, 196, 12 + k * 8, 0.3, 1.6); ctx.stroke(); }
+    ellipse(ctx, 170, 140, 26, 40, 0.2, "#e08a3a", false); // neck hackles
+    circle(ctx, 176, 100, 24, "#e08a3a");
+    // red comb + wattles (the feature)
+    ctx.beginPath(); ctx.moveTo(158, 84);
+    for (const [x, y] of [[160, 66], [168, 76], [174, 58], [182, 74], [190, 62], [194, 80]]) ctx.lineTo(x, y);
+    ctx.quadraticCurveTo(178, 90, 158, 84); fill(ctx, "#e02a2a");
+    ellipse(ctx, 196, 120, 8, 13, 0, "#e02a2a");
+    ellipse(ctx, 180, 104, 7, 6, 0, "#e04a3a", false); // red face
+    eye(ctx, 184, 96, 3.6, "#c87a1a");
+    circle(ctx, 184, 96, 1.8, "#111", false);
+    path(ctx, [[196, 98], [214, 104], [196, 110]]); fill(ctx, "#f2b830");
+  },
+  duck(ctx) {
+    // pond
+    ctx.fillStyle = "#7ab8d8"; ctx.fillRect(0, 222, 300, 78);
+    ctx.strokeStyle = "rgba(255,255,255,0.6)"; ctx.lineWidth = 3;
+    for (const [x, y] of [[40, 248], [210, 262], [120, 284]]) { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 40, y); ctx.stroke(); }
+    ellipse(ctx, 138, 200, 76, 38, 0, "#c8c2b8");
+    ellipse(ctx, 196, 194, 28, 28, 0, "#7a3a22", false); // chestnut breast
+    ellipse(ctx, 116, 190, 48, 20, -0.08, "#8a7a6a", false); // wing
+    ctx.fillStyle = "#3a5ad8"; ctx.fillRect(96, 192, 26, 8); // blue speculum
+    // curly black tail
+    ctx.fillStyle = "#1a1a1a"; ctx.beginPath(); ctx.ellipse(64, 192, 14, 9, 0.3, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#1a1a1a"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(66, 178, 7, 0.5, Math.PI * 1.6); ctx.stroke();
+    // white neck ring, glossy green head (the feature)
+    ellipse(ctx, 188, 160, 16, 22, 0, "#7a3a22", false);
+    ellipse(ctx, 186, 138, 17, 5, 0, "#ffffff", false);
+    circle(ctx, 186, 106, 28, "#1f7a4a");
+    ctx.fillStyle = "rgba(120,80,200,0.45)"; ctx.beginPath(); ctx.ellipse(176, 96, 12, 8, -0.4, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "rgba(180,255,200,0.4)"; ctx.beginPath(); ctx.ellipse(196, 116, 8, 5, 0.4, 0, Math.PI * 2); ctx.fill();
+    eye(ctx, 196, 98, 3.4);
+    // yellow bill
+    ctx.beginPath(); ctx.moveTo(208, 102); ctx.quadraticCurveTo(240, 100, 242, 112); ctx.quadraticCurveTo(232, 120, 208, 116); ctx.closePath(); fill(ctx, "#f2c830");
+  },
+  pigeon(ctx) {
+    ctx.fillStyle = "#b8b4a8"; ctx.fillRect(0, 262, 300, 38);
+    feet(ctx, [140, 162], 262, "#e07a8a");
+    path(ctx, [[86, 196], [44, 214], [50, 230], [100, 212]]); fill(ctx, "#5a6070"); // tail
+    ellipse(ctx, 140, 196, 64, 46, -0.12, "#8f96a8");
+    ellipse(ctx, 124, 190, 40, 26, -0.12, "#aab0c0", false); // wing
+    ctx.fillStyle = "#1a1a24"; ctx.fillRect(104, 196, 34, 5); ctx.fillRect(108, 206, 34, 5); // two wing bars
+    // iridescent green-purple neck (the feature)
+    ctx.beginPath(); ctx.ellipse(178, 142, 26, 34, 0.2, 0, Math.PI * 2);
+    const g = ctx.createLinearGradient(160, 116, 196, 170); g.addColorStop(0, "#3aa070"); g.addColorStop(0.5, "#8a4ab0"); g.addColorStop(1, "#3aa070");
+    fill(ctx, g);
+    circle(ctx, 186, 104, 22, "#7a8296");
+    circle(ctx, 192, 98, 5, "#f2763a", false);
+    eye(ctx, 192, 98, 2.8);
+    ellipse(ctx, 206, 102, 5, 3, 0, "#f0f0f0", false); // white cere
+    path(ctx, [[204, 104], [222, 108], [204, 112]]); fill(ctx, "#3a3a3a");
+  },
+  dove(ctx) {
+    perch(ctx);
+    path(ctx, [[110, 194], [48, 262], [66, 268], [128, 210]]); fill(ctx, "#a88a6e"); // long pointed tail
+    ctx.strokeStyle = "#fff"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(52, 262); ctx.lineTo(64, 266); ctx.stroke();
+    ellipse(ctx, 152, 172, 58, 40, -0.25, "#d4b496");
+    // tan wing with black spots (the feature)
+    ellipse(ctx, 132, 168, 40, 24, -0.2, "#bfa080", false);
+    for (const [x, y] of [[112, 168], [124, 160], [134, 176], [146, 164], [120, 180], [140, 154]]) ellipse(ctx, x, y, 5, 3.5, -0.2, "#1a1a1a", false);
+    ellipse(ctx, 178, 160, 22, 20, 0, "#e4c4b0", false); // rosy breast
+    circle(ctx, 196, 120, 20, "#c8aa8e");
+    circle(ctx, 202, 116, 6, "#9ac8e8", false); // pale blue eye-ring
+    eye(ctx, 202, 116, 3);
+    ellipse(ctx, 200, 130, 4, 2.5, 0.3, "#1a1a1a", false); // cheek spot
+    ctx.strokeStyle = "#2a2a2a"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(214, 120); ctx.lineTo(228, 124); ctx.stroke();
+    feet(ctx, [150, 170], 236, "#d8808a");
+  },
 };
 
 export function buildBirdinationTextures(scene) {
@@ -296,7 +419,7 @@ export function buildBirdinationTextures(scene) {
     const tex = scene.textures.createCanvas(key, ART_SIZE, ART_SIZE);
     const ctx = tex.getContext();
     ctx.lineJoin = "round";
-    DRAW[bird.id](ctx);
+    (DRAW[bird.id] ?? MORE_DRAW[bird.id])(ctx);
     tex.refresh();
   }
   // Spotlight overlay: black everywhere except a soft-edged hole (radius 40 of 800)

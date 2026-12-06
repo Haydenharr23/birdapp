@@ -6,7 +6,9 @@ The app opens on a **title screen**: "Falling Feathers", with "With Happy Heathe
 
 **Every screen change** (opening a game, going home, Try again, Next level…) plays a **falling-feathers transition**: a flurry of pastel feathers tumbles down, the screen switches behind them, and they fall away. It's in `src/game/ui/FeatherTransition.js`, and `src/main.js` routes every scene change through it, so new screens get it automatically.
 
-The **game menu** has a **tab for each of the twelve games**, in two rows of six along the top (icon + name). The selected tab opens that game's page: a big logo and its name, a **Birdscription** (what the game's about, with the odd bird pun), **Modes & options** (board size, level, bird, mode or draw; or the best score for games without options), a big **▶ Play** button with **⚡ Quick** beside it (a quick game of just that game), and a short **Rules** section. The last tab you opened is remembered. **⚡ Quick game: every game** is at the bottom, and **⚙ Settings** is top-right. The page and tabs are a darker shade of the rotating background, with a black outline. It's all in `src/game/scenes/HomeScene.js`; each game's blurb, options and rules are in its `GAMES` entry there.
+The **game menu** has a **tab for each of the twelve games**, in two rows of six along the top (a big 46px icon + name). The selected tab opens that game's page: a big logo and its name, a **Birdscription** (what the game's about, with the odd bird pun), **Modes & options** (board size, level, bird, mode or draw; or the best score for games without options), a big **▶ Play** button with **⚡ Quick** beside it (a quick game of just that game), and a short **Rules** section. **Swipe left or right on the page** to flip to the next or previous game (it wraps around and slides across); the yellow **‹ ›** arrows beside the logo do the same and nudge now and then to show the cards swipe. The last game you opened is remembered. **⚡ Quick game: every game** is at the bottom, and **⚙ Settings** is top-right. The page and tabs are a darker shade of the rotating background, with a black outline. It's all in `src/game/scenes/HomeScene.js`; each game's blurb, options and rules are in its `GAMES` entry there.
+
+**Story and star birds:** each game's page opens with a story line ("Help Canariana build a nest.", "Help Maysilee fly back to Heather.", "Help Herbie collect seeds.", "Help Wednesday make a tasty snack.", "Find Espresso.", "Help TreeTrunks avoid going back in the cage."…). In every game, Heather sits at the bottom as if she's the one playing, and the game's star bird watches, big and perched right on the board (`src/game/ui/Players.js`): Canariana on Nest Building's board, Herbie on top of Seed Rush's, Wednesday inside Bubble Bird Pop's bottom corner, TreeTrunks on Color Flock's floor. Retreat and House Tour have no watcher, because Maysilee is the one running and Espresso is the one hiding. The game page scrolls inside its panel when it doesn't all fit.
 
 The games:
 - **Nest Building:** the main game, described in detail below. Tapping it opens the bird difficulty picker.
@@ -17,7 +19,7 @@ The games:
   - **Auto-cross:** squares the rules rule out are crossed off automatically, shown as lighter X's that are locked and won't take a bird. That covers squares with no cage beside them (from the start), the 8 squares around each bird, and the rest of any row or column that already has all its birds.
   - You get **3 hearts**. A bird in the wrong square costs a heart, brings up angry Heather, and leaves a permanent bold red X. Losing all 3 hearts ends the game and shows where the birds belonged.
   - A row or column number turns green once its line has all its birds.
-  - The board squares are a darker shade of the current background, like the home screen cards, with black lines between them. Seed Rush, Flocking, Bubble Bird Pop and Nest Building boards follow the same rule (`followBackdrop` + `tone` in `src/game/ui/Backdrop.js`), Retreat's house is tinted a light version of the background, and Color Flock's sky is the background colour itself.
+  - The board squares are a darker shade of the current background, like the home screen cards, with black lines between them. Seed Rush, Flocking, Bubble Bird Pop and Nest Building boards follow the same rule (`followBackdrop` + `tone` in `src/game/ui/Backdrop.js`), Retreat's house is tinted a light version of the background, Color Flock's sky is the background colour itself, and Birditaire's shaving-strewn table is a darker shade of it too.
   - The art is in `public/assets/images/pairing/`: the bird is `heather.png` (made from `new heather.png`), the cage is `cage.png`, and the wrong-guess flash is `heather-angry.png` (made from `angry heather.png`, at 512×512 so it stays sharp when shown large). All have transparent backgrounds and were trimmed and centered from the originals in `art/pairing/`. The bird and cage are 256×256. Every puzzle is generated so that it **can be solved with logic alone, without guessing**: the game only keeps a puzzle if its own deduction-only solver can finish it, which also guarantees there is exactly one answer.
 
 - **Cage Round Up:** a one-button flying game. Tap to flap Heather upward while gravity pulls her down, and she tilts with her speed. Fly through the gaps between the wooden perches (an upright stick with a crossbar, like the perches in a bird cage) and into her open cage at the end of the level, over a panning sky-and-hills background (`art/roundup/background.png`). A progress bar shows how far she is from home. It has four bird levels, like Nest Building, and each is faster, has narrower gaps and has more branches than the last:
@@ -55,10 +57,10 @@ The games:
   - **Dead ends:** if no useful move is left anywhere, not even among the cards still in the stock, "No moves left" appears with **↶ Undo** or **Give up**. Giving up brings the hateful Heather jumpscare, and **Try again** deals a new game.
   - **Sound:** soft synthesized card slides, with a 🔊/🔇 toggle. The rules are in `src/game/logic/Birditaire.js`.
 
-- **Retreat:** a side-scrolling runner. Heather runs right through a cozy house (wallpaper, a window, sofa and plants scroll past at different speeds) while a giant hand chases her from the left. **Jump** with the Jump button or a tap on the room. Hold it longer to jump higher; there's a little coyote time and a jump pressed just before landing still counts. **Duck** with the Duck button, which makes her hitbox smaller.
+- **Retreat:** a side-scrolling runner. Maysilee (drawn with Heather's picture until you play as a Maysilee) runs right through a cozy house (wallpaper, a window, sofa and plants scroll past at different speeds) while a giant hand chases her from the left. **Jump** with the Jump button, a tap on the room or a swipe up. Hold it longer to jump higher; there's a little coyote time and a jump pressed just before landing still counts. **Duck** with the Duck button or a swipe down (held), which makes her hitbox smaller.
   - **Obstacles:** on the floor to jump over are water dishes, rolling toy balls, book stacks and cords. Hanging down to duck under are pendant lamps, coffee-table edges and curtains. They're spaced so there's always time to react, and the house speeds up the further she gets.
   - **The hand:** clipping anything costs one of her 3 feathers, and the hand lunges closer, with the small angry Heather and a shake. Running clean lets her pull ahead again. When the hand is close the screen edge glows red and she chirps in alarm. Losing all 3 feathers means the hand catches her: "Caught!", then the hateful Heather jumpscare and **Try again**.
-  - **Modes** (picked on the home card; the game starts straight in that mode): **Story Run**, which ends at the bookshelf sanctuary at 1,500 m with a progress bar (reaching it gives the screech, a bird trill and "Safe in the Sanctuary!"), and **Endless**, which keeps your best distance. Quick games use the Story Run.
+  - **Modes** (picked on the home card; the game starts straight in that mode): **Story Run**, which ends with Heather waiting on top of the bookshelf at 1,500 m with a progress bar (reaching it gives the screech, a bird trill and "Safe in the Sanctuary!"), and **Endless**, which keeps your best distance. Quick games use the Story Run.
   - **Sound:** footsteps, wing flaps and warning chirps, with a 🔊/🔇 toggle. With simulated players, an accurate one always finishes the Story Run, and one whose timing wobbles by ±0.08 s finishes about 80% of the time. The rules and feel settings (`TUNING`) are in `src/game/logic/Retreat.js` and the art in `src/game/ui/RetreatArt.js`.
 
 - **Flocking:** a visual-tracking shell game on a Sudoku-style grid (no row or column labels). Every cell has a bush. Each round has three phases:
@@ -67,7 +69,7 @@ The games:
   - **Guess:** tap the bushes the birds are in.
 
   A right pick pops the bird out in a burst of colored feathers with a chirp. An empty pick shakes the bush, shows an empty nest, costs one of 3 hearts and gets the small angry Heather. Losing all 3 hearts brings the hateful Heather jumpscare, then **Try again**.
-  - **Rounds:** 3×3 for rounds 1–3, 4×4 for 4–6, then 5×5. The bird count grows from 1 to 4, and the swaps get more numerous and faster. Clearing round 10 wins ("The Whole Flock Found!").
+  - **Rounds:** 3×3 for rounds 1–3, 4×4 for 4–6, then 5×5. The bird count grows from 1 to 2 on Easy and Normal (up to 4 on Hard), and the swaps get more numerous and faster. Clearing round 10 wins ("The Whole Flock Found!").
   - **Streak** counts perfect rounds in a row, and the best one shows on the home card. The bushes keep a fixed logical id while they move, so where each bird ends up is always exact. The rules are in `src/game/logic/Flocking.js`.
 
 - **Color Flock:** timed floor-drop survival. Heather stands on an 8×8 floor of colored tiles floating over drifting clouds. There are six colors, and each has its own pattern, so they can be told apart without color: red dots, blue stripes, yellow checks, green waves, purple stars and orange diamonds. Tap a tile to hop there.
@@ -75,7 +77,7 @@ The games:
   - **Getting harder:** waves 1–3 have 10 seconds and plenty of safe tiles. Waves 4–6 have fewer safe tiles, plus wind gusts that nudge her. From wave 7 the timer shrinks by a second each wave, down to 5 seconds, and the safe tiles come in small, scattered clusters. Surviving wave 12 wins ("Still Standing!"). The best wave shows on the home card.
   - **Sound:** a tick-tock countdown, a chime for each new color, a whoosh as the floor drops and a happy chirp when she survives, with a 🔊/🔇 toggle. The rules are in `src/game/logic/ColorFlock.js`. A simulated player that walks to the nearest safe tile survives all 12 waves.
 
-- **House Tour:** a hidden-object hunt in an original pastel cutaway dollhouse with six themed rooms, all drawn in code:
+- **House Tour:** find Espresso! A hidden-object hunt in an original pastel cutaway dollhouse with six themed rooms, all drawn in code. The back door also hands out the secret Sabrina Espresso (once):
   - mint kitchen: retro fridge, teapot, window herbs
   - blush living room: velvet sofa, a staircase with a banister, framed art
   - lavender music studio: guitar, records, mic stand, amp
@@ -84,37 +86,93 @@ The games:
   - peach sunroom: hanging ferns, birdbath, cushioned bench, and a mint back door
 
   A little bird hides in one room each round, tucked behind real furniture or leaves: the house is drawn in two layers and the bird sits between them, peeking over a sofa, out from behind a post or up from the birdbath. No painted-on patches. Tap a room to zoom into it for 4 seconds, with **🔍 Zoom Out Now** to leave early. The wide sunroom zooms into the half you tapped. Press and hold on the bird to catch it: it hops out chirping, and you score 100 plus 10 for every second left. Each round has a 45-second timer. You have **3 hearts** (♥ under the timer): you pick by **pressing and holding** (about half a second, with a filling ring), so quick taps (like tapping out of a room) are always safe. A held pick on furniture that isn't hiding the bird costs a heart, with angry Heather; one on empty wall just puffs. Running out of time or hearts brings the hateful Heather jumpscare. Find the bird in all 8 rounds to win.
-  - **The back door** (easter egg): tap the sunroom's back door and the screen dims to "oh i leave quite a birdpression, five tweets to be exact" in the title screen's script font (Pacifico), in the sky blue of the *Espresso* single cover (`#86b5e6`). The game pauses; tap to go back to playing. The House Tour rules on the home screen end with "Never enter through the back door."
+  - **The back door** (easter egg): tap the sunroom's back door and the screen dims to "oh i leave quite a birdpression, five tweets to be exact" in the title screen's script font (Pacifico), in the sky blue of the *Espresso* single cover (`#86b5e6`). The game pauses; tap to go back to playing. It only opens once per match; after that the door is just a door. The House Tour rules on the home screen end with "Never enter through the back door."
   - **Getting harder:** the bird gets smaller, more tucked away and closer to the room's colors. In rounds 1–3 a soft rustle plays when you zoom into the right room. From round 4 the bird flies to another room after 3 zooms that miss it.
   - The rules (rooms, hiding spots, timers) are in `src/game/logic/HouseTour.js`. The best score shows on the home card.
 
 - **Birdination:** a spotlight bird-identification quiz. Red velvet curtains part on a pitch-black stage, and a narrow, soft-edged spotlight shows one part of a bird for 5 seconds. The part is random each round, picked from wherever the bird's picture actually has paint (about 1 round in 5 it's the bird's signature feature), so it isn't the same spot every time. After the reveal, the next bird comes on by itself after 8 seconds (a countdown shows), with no button to press. The spotlight slowly widens and drifts a little the longer you wait, and each new bird gets a smaller spotlight than the last, so the quiz gets harder as it goes. Pick the species from 4 buttons. The faster you answer, the more points (100 plus up to 150 for speed), plus a streak bonus for answers in a row.
   - After each answer the whole bird is lit up, with its name, the feature that was spotlit and a fun fact. A wrong pick or running out of time costs one of 3 hearts, with the small angry Heather. Losing all 3 brings the hateful Heather jumpscare. Name all 12 birds to win ("Bird Expert!").
-  - **The 12 birds,** all drawn in code in `src/game/ui/BirdArt.js` with exact spotlight focal points:
-    - Cockatiel: yellow crest and orange cheek
+  - **The 67 birds,** all drawn in code with exact spotlight focal points: the first 20 in `src/game/ui/BirdArt.js`, the rest in `src/game/ui/BirdArtMore.js` (most small birds are built from one shared `songbird()` shape in `src/game/ui/BirdArtKit.js`). PNG copies of every one, 300×300, are in `art/birds/<id>.png`:
+    - Cockatiel: yellow crest & orange cheek patch
     - Blue Jay: barred blue-and-black wing
     - Toco Toucan: huge orange beak
-    - Flamingo: bent black-tipped bill
-    - Snowy Owl: golden eyes and speckled face
-    - Budgerigar: wavy black-and-yellow back
-    - Northern Cardinal: red crest and black mask
+    - Flamingo: bent black-tipped pink bill
+    - Snowy Owl: golden eyes & speckled white face
+    - Budgerigar: wavy black-and-yellow back bars
+    - Northern Cardinal: red crest & black face mask
     - Atlantic Puffin: striped triangular beak
-    - Peacock: tail eye-spot
-    - Emperor Penguin: golden neck patch
-    - Ruby-throated Hummingbird: red throat
-    - Bald Eagle: white head and hooked beak
+    - Peacock: iridescent tail eye-spot
+    - Emperor Penguin: golden-yellow neck patch
+    - Ruby-throated Hummingbird: glittering red throat
+    - Bald Eagle: white head & hooked yellow beak
+    - Rainbow Lorikeet: violet-blue head & red beak
+    - African Grey Parrot: bright red tail
+    - Common Raven: heavy black bill & shaggy throat
+    - Canada Goose: black neck & white chin strap
+    - Chicken: red comb & wattles
+    - Mallard: glossy green head & yellow bill
+    - Rock Pigeon: iridescent green-and-purple neck
+    - Mourning Dove: black spots on tan wings
+    - American Robin: orange-red breast
+    - House Sparrow: black bib & grey crown
+    - American Goldfinch: black wings with white bars
+    - Northern Mockingbird: white wing patches
+    - Red-headed Woodpecker: all-red head
+    - American Crow: fan-shaped glossy black tail
+    - Carolina Wren: white eyebrow stripe
+    - Great Blue Heron: black head plume & dagger bill
+    - Wild Turkey: bare blue head & red wattle
+    - Peregrine Falcon: dark 'moustache' helmet
+    - Barn Owl: heart-shaped white face
+    - Great Horned Owl: feathery ear tufts
+    - Red-tailed Hawk: brick-red tail
+    - Harris's Hawk: chestnut shoulders
+    - Eastern Bluebird: sky-blue back & rusty breast
+    - Common Loon: checkered black-and-white back
+    - Eurasian Magpie: long green-blue tail
+    - Andean Condor: fluffy white neck ruff
+    - White Stork: long red bill
+    - Emu: blue-grey neck & shaggy body
+    - Ostrich: black body with white plumes
+    - Rockhopper Penguin: spiky yellow eyebrow crest
+    - Adélie Penguin: white eye-ring
+    - Scarlet Macaw: red, yellow & blue wings
+    - Shoebill: huge shoe-shaped bill
+    - Sulphur-crested Cockatoo: swept-forward yellow crest
+    - Blue-footed Booby: bright blue feet
+    - Ring-necked Pheasant: red face & white neck ring
+    - Great Hornbill: yellow casque on top of the bill
+    - Secretarybird: quill-like black crest
+    - Tawny Frogmouth: wide, frog-like mouth
+    - Superb Lyrebird: lyre-shaped tail
+    - European Nightjar: bark-like camouflage
+    - Greater Bird-of-Paradise: golden flank plumes
+    - Bleeding-heart Dove: red patch on a white breast
+    - Common Potoo: huge yellow eyes
+    - Kiwi: long thin bill
+    - Diamond Dove: red eye-ring
+    - Mute Swan: orange bill with a black knob
+    - Hoatzin: spiky crest & blue face
+    - Sun Conure: sunny orange face & yellow body
+    - Indian Ringneck: black-and-rose neck ring
+    - Peach-faced Lovebird: rosy peach faces
+    - Quaker Parrot: grey scalloped bib
+    - Canary: bright lemon-yellow feathers
+    - Zebra Finch: orange cheek & red beak
+    - European Starling: white-speckled shiny feathers
   - The bird data (names, focal points, facts) and the rules are in `src/game/logic/Birdination.js`. The best score shows on the home card.
 
-Every screen has a **‹ Home** button. If you'd lose progress, it asks first.
+Every screen has a big **‹ Home** button (and games with sound have a big 🔊/🔇 button beside it, sized for thumbs). If you'd lose progress, it asks first.
 
-**Home screen:** each game is a card showing its icon (from `art/Icons/`, resized to 256×256 with transparent rounded corners in `public/assets/images/icons/`). The cards are a darker shade of whatever the background is showing, so they follow it as it rotates, with a black outline. Tap the top part to play. The strip underneath holds that game's settings:
-- **Nest Building:** the four birds. Tap one to start that bird directly. Each card's strip also ends with a ⚡ quick button for that game.
-- **Birddoku / Preening:** board size, 7×7 to 12×12.
-- **Cage Round Up:** the four birds. Tap one to start that level directly.
-- **Seed Rush / Bubble Bird Pop:** the level, 1–3.
-- **Birditaire:** Draw-1 or Draw-3.
+**Difficulty (every game):** every game has a difficulty choice on its home page. Nest Building and Cage Round Up pick a bird, Birddoku and Preening a board size, Seed Rush and Bubble Bird Pop a level 1–3, and Birditaire Draw-1 or Draw-3. The rest have **Easy / Normal / Hard** chips (shared helpers in `src/game/logic/Difficulty.js`; each is remembered in settings):
+- **Retreat:** 4 / 3 / 2 feathers, and the house scrolls at 0.85× / 1× / 1.2× speed. The Story/Endless choice is on the home page too.
+- **Flocking:** Easy has fewer, slower swaps; Hard has more, faster ones. Easy and Normal hide at most 2 birds; Hard builds up to 4.
+- **Color Flock:** +3 s per wave and gentler wind on Easy; −2 s (never under 4 s) and stronger wind on Hard.
+- **House Tour:** 60 / 45 / 30 s per round, and a zoom lasts 5 / 4 / 3 s.
+- **Birdination:** the spotlight lasts 7 / 5 / 3.5 s.
+Harder levels count as a higher tier, so they pay more ★.
 
-The menu scrolls (drag it, or use the mouse wheel) when the cards don't all fit, with a thin scrollbar on the right. A drag never counts as tapping a card.
+The game icons come from `art/Icons/`, resized to 256×256 with transparent rounded corners in `public/assets/images/icons/`.
 
 **⚙ Settings** (on the title screen and below the menu's cards) opens a panel with:
 - **Sound effects** on/off: the screech, hiss and scream.
@@ -136,11 +194,36 @@ All settings are remembered on the device.
   - **What counts as a mistake:** a lost heart (Birddoku, Preening, Cage Round Up, Flocking, House Tour, Birdination), a lost feather (Retreat), a combo dropped in the wrong spot (Nest Building), a swap that doesn't match (Seed Rush), a branch drop from 6 shots without a pop (Bubble Bird Pop), or a card dropped on a pile where it isn't allowed (Birditaire; a drag that just slides back, or a tap with nowhere to go, is free). Color Flock has no lives, so any win there is perfect.
   - **Losing pays nothing.** Retreat's Endless pays a Story Run win once you reach 1,500 m.
 
-Each play pays only once, and every win dialog shows what it paid, e.g. "Perfect! +113 ★" or "+90 ★ (1 mistake)". **🐦 Aviary** (home screen, bottom right, with your balance) shows the 12 Birdination birds. Ones you don't have yet are silhouette previews marked 🔒 Locked, and tapping an adopted bird shows its fun fact. Birds have no prices. There are two ways to get one:
-  - **🥚 Hatch an egg:** 300 ★ for a random bird, any of the 12, so it can be one you already have. A repeat shows ×2, ×3… on that bird's card, counts toward the repeat tally under the grid, and gives the 300 ★ back so you can hatch again. The egg wobbles, cracks and pops open.
-  - **🔮 Feather Oracle:** opens once you have 6 birds. It costs 450 ★ a try (more than an egg, since you choose to aim at a bird you don't have) and plays one round of Birdination's spotlight game on a bird you don't have (never a repeat). Name it in time and it's yours. A wrong answer or running out of time spends the ★ without a bird.
+Each play pays only once, and every win dialog shows what it paid, e.g. "Perfect! +113 ★" or "+90 ★ (1 mistake)". **🐦 Aviary** (home screen, bottom right, with your balance) is your bird collection, sorted into **tiers**:
+  - **Common:** all 67 drawn Birdination birds.
+  - **Uncommon, Rare, Legendary:** your pet birds and their skins (Heather, Canariana, Wednesday, Herbie, Maysilee, TreeTrunks, Espresso, plus Pearl, Puffin and Butterfly). The originals live in `Unlockable Skins/Uncommon/`, `Rare/`, `Legendary/` and `Secret/`, named `Bird - Skin Name.png` (e.g. `Espresso - Witchspresso.png`, `Heather - Hexther.png`); the game shows just the skin name, and a name ending in `!` is shown with `?!` (file names can't hold `?`). **After adding or changing pictures, run `npm run skins`**: it makes 512px copies in `src/assets/skins/` (the 2000px originals are far too big for a phone), and `src/game/ui/PetArt.js` picks those up at build time, so there's no list to edit. A `Canariana/Golden.png` subfolder or a numbered `Heather 5.png` also work.
+  - **Secret:** never in any egg; earned by doing things (below). There are no hints for secrets, anywhere. A secret's picture is matched by file name in `Unlockable Skins/Secret/` (see `SECRETS` for the names). Only secrets that have a picture exist in the game (9 right now): the others' triggers do nothing and they get no Aviary slot, until their picture is added (e.g. `Wednesday Secret.png`).
+  - **The screen:** tabs along the top (All, Common, Uncommon, Rare, Legendary, Secret, each with how many you have) and the collection underneath in tier sections, scrolling (drag, flick or mouse wheel; a drag never counts as a tap). Non-common cards have a border in their tier's color. Locked birds are silhouettes. Tapping an owned bird shows its fact, or for pet birds which games you can play as it.
+  - **Three eggs** (bottom of the Aviary). A repeat shows ×2, ×3… on the card, counts toward the repeat tally, and refunds that egg's price. Tiers with no birds yet are skipped and their share is spread over the rest, and the confirm dialog shows the real odds:
+
+    | Egg | Price | Common | Uncommon | Rare | Legendary |
+    |---|---|---|---|---|---|
+    | 🥚 Speckled | 300 ★ | 80% | 16% | 3.5% | 0.5% |
+    | 🌟 Golden | 900 ★ | 45% | 35% | 16% | 4% |
+    | 🌈 Rainbow | 2,000 ★ | 10% | 35% | 38% | 17% |
+
+    The egg wobbles, cracks and pops open; **tap it to hurry it along** (each tap speeds it up). The reveal shows the bird's tier.
+  - **🔮 Feather Oracle:** opens once you have 6 birds. It only ever offers common birds. It costs 450 ★ a try (more than an egg, since you choose to aim at a bird you don't have) and plays one round of Birdination's spotlight game on a bird you don't have (never a repeat). Name it in time and it's yours. A wrong answer or running out of time spends the ★ without a bird.
   - **Birdination unlocks at 10 birds.** Until then its home tab shows a 🔒 and it's left out of the Quick game shuffle. Each quiz is 10 birds, taken from your Aviary first and topped up with ones you haven't collected.
-  - **Dev mode (for testing):** Settings → 🛠 Dev mode asks for a password, and the right one adds 5,000 ★. The password check lives in the app, so it's a convenience, not security.
+  - **Secret birds** (`src/game/ui/Secrets.js`; the list is `SECRETS` in `src/game/logic/Collection.js`). A purple banner announces each one, even over the losing screen (House Tour's shows in the back-door pop-up instead):
+    - **Sabrina Espresso** (`Sabrina Espresso Secret.png`): tap the back door in House Tour. It's handed over right in the back-door pop-up.
+    - **Hateful Heather** (`Hateful Heather Secret.png`): wake hateful Heather on the title screen (the hold-down easter egg).
+    - **Heather Secret 1** (`Heather Secret 1.png`): anger Heather (lose) 5 games in a row, any games.
+    - **Canariana / Wednesday / Herbie / Maysilee / TreeTrunks / Espresso Secret** (`Herbie Secret.png` …): beat that bird's game on its hardest level (Nest Building's Macaw, Bubble Bird Pop and Seed Rush level 3, Retreat, Color Flock and House Tour on Hard) the first time you play that level in a sitting. Losing it, playing a different level of that game, reloading, or leaving the app for 15 minutes starts it over.
+    - **Heather Secret Canariana / Wednesday / Herbie / Maysilee / TreeTrunks / Espresso** (`Heather Secret Maysilee.png` …): win that bird's game 3 times in a row (a loss in that game resets the run).
+    - **Herbie Secret 2, Maysilee Secret 2:** pictured, but there's no way to earn them yet.
+  - **Playing as your birds** (`src/game/ui/Pieces.js`):
+    - **Birddoku, Preening, Flocking:** nothing to choose. Every game, the board is filled with a fresh shuffle of all the pet birds you own, many different birds on one board. Heather's picture until you have some.
+    - **Retreat:** Maysilee only. **House Tour:** Espresso only (the one hiding). Until you collect one, that bird's first picture is used.
+    - **Cage Round Up:** Heather only. **Bubble Bird Pop / Color Flock:** the star bird or Heather, with Heather's picture by default.
+    - In those single-bird games, the game's page has a **Bird** row that opens a picker: one exact look, or **🔀 Shuffle** (a random one of the allowed birds you own, new each game).
+  - **Floating on the home screen** (`src/game/ui/HomeBirds.js`): each kind of pet bird you own (one Heather, one Maysilee, one Espresso…) floats around the title screen. Tap an owned pet bird in the Aviary and press **🏠 Float on home screen** to pick which look floats for that kind; until then it's the first one you got.
+  - **Dev mode (for testing):** Settings → 🛠 Dev mode asks for a password. The right one adds 100,000 ★ and turns on dev mode until the app reloads: **double-tap any bird in the Aviary to unlock it**, secrets included (a single tap still opens its card). Cheated birds are listed in `wallet.cheated` and taken away the next time the app starts, unless you earn one for real first (hatch it, or trigger the secret). The ★ stay. The password check lives in the app, so it's a convenience, not security.
   - **Reset (Settings → ↺ Reset Aviary):** after a confirm, sets the wallet back to 0 ★ with no birds, repeats or perfect games. All payouts and prices are in `src/game/logic/Wallet.js`; the saved wallet and the pop-up are in `src/game/ui/Points.js`, and the screen is `src/game/scenes/AviaryScene.js`.
 
 **Losing a game (every game):** the whole screen fades to about 50% black and "you've angered her..." appears in a scary font (Creepster, in `public/assets/fonts/`), black with a 2px white outline. Then hateful Heather jumps in with the scream. The whole video is shown, as large as fits the screen, with everything around it black. Tapping elsewhere doesn't dismiss it. Two seconds after she pops up, **Try again** (same level, size or bird) and **Return to home** appear, so you don't have to sit through the whole scream. Those buttons are the only way out, and pressing one stops the scream and the video immediately. In Preening, Birddoku and Cage Round Up you lose by running out of hearts; in Seed Rush, by running out of moves; in Bubble Bird Pop, by running out of shots or crossing the danger perch; in Retreat, by losing all 3 feathers; in Flocking, by losing all 3 hearts; in Color Flock, by standing on the wrong color when the floor drops; in House Tour, when the round timer runs out or you lose all 3 hearts; in Birdination, by losing all 3 hearts; in Nest Building, the wind takes the nest. The sound is `public/assets/sounds/scream.mp3`; if that file is missing, the hiss plays instead at full volume. The code is in `src/game/ui/Jumpscare.js`.
@@ -148,9 +231,12 @@ Each play pays only once, and every win dialog shows what it paid, e.g. "Perfect
 ## Files
 
 ```
+Unlockable Skins/           pet bird + secret pictures, originals (Uncommon/ Rare/ Legendary/ Secret/); run `npm run skins` after changes
+src/assets/skins/           512px copies of them that the game loads (made by scripts/prepare-skins.mjs)
 art/                        original artwork (not loaded by the game)
   Icons/                    game icons: nest building, birddoku, preening, cage round up
-  nest-building/            feathers, paper, seeds, sticks, straw
+  nest-building/            feathers, paper, seeds, sticks, straw (the game uses a lighter feathers and a more colorful paper, in public/assets/images/nest-building/)
+  birds/                    PNG exports of all 67 Birdination / Aviary birds
   preening/                 cage, new heather, angry heather, hateful heather (gif)
   cage-round-up/            background.png
   design/                   roughsketch.jpg (the original design sketch)
@@ -160,14 +246,15 @@ public/assets/              what the game actually loads
   images/preening/          Heather and the cage (256×256), angry Heather (512×512)
   images/cage-round-up/     the background (1500×844)
   sounds/                   hiss.mp3 (wrong), screach.mp3 (right), scream.mp3 (losing)
-  video/                    hateful-heather.mp4 (losing), made from the gif
+  video/                    hateful-heather.mp4 (losing + title easter egg), made from the gif; hateful-heather-phone.mp4
+                            ("phone HH version.mp4" shrunk to 720×1280), used instead on phones (touch + screen under 600px wide)
   fonts/                    Creepster (scary font) and Pacifico (script font) + their licenses
 src/game/scenes/            one file per screen: Home, NestBuilding(Menu), Birddoku, Preening, CageRoundUp, SeedRush, BubbleBirdPop, Birditaire
 src/game/logic/             the rules, with no drawing code, so they can be tested
 tests/                      nest-building-*, birddoku-preening, cage-round-up, seed-rush, bubble-bird-pop, birditaire
 ```
 
-**Easter egg (desktop):** on the title screen, hold the **space bar for 5 seconds**. Hateful Heather appears full screen with a red filter over her, looping, with the scream (if sound effects are on), and the screen shakes harder the longer she's there. She vanishes the moment you let go. Switching windows or leaving the title screen also ends it.
+**Easter egg:** on the title screen, **press and hold an empty part of the screen for 5 seconds** (or hold the space bar). Hateful Heather appears full screen with a red filter over her, looping, with the scream (if sound effects are on), and the screen shakes harder the longer she's there. She vanishes the moment you let go (sliding your finger away before she appears cancels it). Switching windows or leaving the title screen also ends it.
 
 ## Run it
 
@@ -214,7 +301,7 @@ Every bird also gets +1 bonus point for each T a combo covers. The **score bar**
 
 **Head start:** when a game begins, 2–5 of the tray's combos are already formed on the board, without overlapping, so you can match them right away. You build the rest.
 
-**Wind:** after 15 seconds without a move, the game starts shaking. Once it's shaking, moving doesn't help; only placing a combo calms the wind. If you don't place one within 10 seconds, the wind takes the nest and the game is over. A move before the shaking resets the 15 seconds, and placing a combo resets everything. The **Wind: On/Off** button next to Home turns the timer off for testing (on every bird except Macaw).
+**Wind:** after 15 seconds without a move, the game starts shaking (gently: a few pixels, building as time runs out, and the same on every screen density). Once it's shaking, moving doesn't help; only placing a combo calms the wind. If you don't place one within 10 seconds, the wind takes the nest and the game is over. A move before the shaking resets the 15 seconds, and placing a combo resets everything. The **Wind: On/Off** button next to Home turns the timer off for testing (on every bird except Macaw).
 
 ## Status
 

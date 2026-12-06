@@ -12,7 +12,7 @@
 
 import Phaser from "phaser";
 import { COLORS, DIFFICULTIES, GAME_WIDTH } from "../config.js";
-import { FONT, addHomeButton } from "../ui/Common.js";
+import { FONT, addButton, addHomeButton } from "../ui/Common.js";
 import { PUZZLE_SIZES, getSettings, setSetting } from "../ui/Settings.js";
 import { LEVELS as ROUNDUP_LEVELS } from "../logic/CageRoundUp.js";
 import { LEVELS as SEED_RUSH_LEVELS } from "../logic/SeedRush.js";
@@ -22,7 +22,9 @@ import { startQuickGame } from "../ui/QuickGame.js";
 import { openSettingsPanel } from "../ui/SettingsPanel.js";
 import { getWallet } from "../ui/Points.js";
 import { BIRDINATION_UNLOCK, birdinationUnlocked } from "../logic/Wallet.js";
+import { LEVELS, LEVEL_NAMES } from "../logic/Difficulty.js";
 import { SHADES, addPastelBackdrop, currentBackdropColor, tone } from "../ui/Backdrop.js";
+import { PIECE_GAMES, choosePiece, chosenPiece, fitPiece, isAnyGame, ownedPieces, pieceOptions } from "../ui/Pieces.js";
 
 const PAGE_SHADE = SHADES.card;
 const TAB_SHADE = SHADES.strip;
@@ -32,7 +34,7 @@ const ON_CARD_SOFT = "#f1ece2";
 const YELLOW = 0xf2d16b;
 
 const TAB_W = 58;
-const TAB_H = 54;
+const TAB_H = 70; // tall enough for a big, easy-to-see icon
 const TAB_GAP = 4;
 const TABS_LEFT = (GAME_WIDTH - (6 * TAB_W + 5 * TAB_GAP)) / 2;
 const TABS_TOP = 62;
@@ -42,11 +44,14 @@ const PAD = 18; // page padding
 const INNER_W = PAGE.w - PAD * 2;
 const LOGO = 120;
 
+// Easy / Normal / Hard (logic/Difficulty.js)
+const levelChips = (key) => ({ label: "Level", key, values: LEVELS, text: (l) => LEVEL_NAMES[l] });
 const sizeChips = (key) => ({ label: "Size", key, values: PUZZLE_SIZES, text: (n) => `${n}×${n}` });
 
 export const GAMES = [
   {
     id: "nest", tab: "Nest", icon: "icon-nest-building", scene: "NestBuildingMenuScene", title: "Nest Building",
+    story: "Help Canariana build a nest.",
     blurb: "Shuffle feathers, paper, straw and sticks into matching combos and build your nest before the wind blows it away. Tap a bird below to start at that level.",
     birds: DIFFICULTIES,
     rules: [
@@ -58,7 +63,8 @@ export const GAMES = [
   },
   {
     id: "birddoku", tab: "Birddoku", icon: "icon-birddoku", scene: "BirddokuScene", title: "Birddoku",
-    blurb: "A logic puzzle for bird brains (the good kind). Seat one Heather in every row, column and color region.",
+    story: "Help Heather seat the whole flock.",
+    blurb: "A logic puzzle for bird brains (the good kind). Seat one bird in every row, column and color region.",
     chips: sizeChips("birddokuSize"),
     rules: [
       "Place exactly one bird in every row, every column and every color region.",
@@ -69,6 +75,7 @@ export const GAMES = [
   },
   {
     id: "preening", tab: "Preening", icon: "icon-preening", scene: "PreeningScene", title: "Preening",
+    story: "Help Heather settle everyone beside their cages.",
     blurb: "Tuck one bird beside every cage without anyone bumping wings. The numbers on the edges keep everyone in line.",
     chips: sizeChips("preeningSize"),
     rules: [
@@ -80,6 +87,7 @@ export const GAMES = [
   },
   {
     id: "roundup", tab: "Round Up", icon: "icon-cage-round-up", scene: "CageRoundUpScene", title: "Cage Round Up",
+    story: "Help Heather fly home to her cage.",
     blurb: "Flap Heather through the perches and home to her cage. It's a flight of fancy, so don't wing it. Tap a bird to start that level.",
     birds: ROUNDUP_LEVELS,
     rules: [
@@ -91,6 +99,7 @@ export const GAMES = [
   },
   {
     id: "seedrush", tab: "Seed Rush", icon: "icon-seed-rush", scene: "SeedRushScene", title: "Seed Rush",
+    story: "Help Herbie collect seeds.",
     blurb: "Swap treats on the feeding board to line up 3 or more. Set off shredders and seed bombs for a seriously seedy score.",
     chips: { label: "Level", key: "seedRushLevel", values: SEED_RUSH_LEVELS.map((l) => l.level), text: (n) => `Level ${n}` },
     rules: [
@@ -102,6 +111,7 @@ export const GAMES = [
   },
   {
     id: "bubble", tab: "Bubble", icon: "icon-bubble-bird-pop", scene: "BubbleBirdPopScene", title: "Bubble Bird Pop",
+    story: "Help Wednesday make a tasty snack.",
     blurb: "Aim, bounce off the walls and pop clusters of matching fruit off the branch. A very fruitful afternoon.",
     chips: { label: "Level", key: "bubbleLevel", values: BUBBLE_LEVELS.map((l) => l.level), text: (n) => `Level ${n}` },
     rules: [
@@ -113,21 +123,27 @@ export const GAMES = [
   },
   {
     id: "retreat", tab: "Retreat", icon: "icon-retreat", scene: "RetreatScene", title: "Retreat",
-    blurb: "A giant hand is chasing Heather through the house! Jump, duck and fly the coop all the way to the bookshelf.",
-    chips: { label: "Mode", key: "retreatMode", values: ["story", "endless"], text: (m) => (m === "story" ? "Story Run" : "Endless"), wide: true },
+    story: "Help Maysilee fly back to Heather.",
+    blurb: "A giant hand is chasing Maysilee through the house! Jump, duck and fly the coop all the way to Heather on the bookshelf.",
+    chips: [
+      { label: "Mode", key: "retreatMode", values: ["story", "endless"], text: (m) => (m === "story" ? "Story Run" : "Endless"), wide: true },
+      levelChips("retreatLevel"),
+    ],
     rules: [
-      "Tap the room to jump. Hold it longer to jump higher.",
-      "Hold the Duck button to slip under lamps and curtains.",
-      "Hitting anything costs one of 3 feathers, and the hand gets closer.",
-      "Story Run ends safe at the bookshelf at 1,500 m. Endless keeps your best distance.",
+      "Tap or swipe up to jump. Hold it longer to jump higher.",
+      "Swipe down (and hold) or hold the Duck button to slip under lamps and curtains.",
+      "Hitting anything costs a feather (4 on Easy, 3 on Normal, 2 on Hard), and the hand gets closer.",
+      "Story Run ends safe with Heather on the bookshelf at 1,500 m. Endless keeps your best distance.",
     ],
   },
   {
     id: "flocking", tab: "Flocking", icon: "icon-flocking", scene: "FlockingScene", title: "Flocking",
+    story: "Help Heather keep track of her flock.",
     blurb: "Birds hop into bushes, the bushes shuffle, and you point out where the flock went. Keep a bird's-eye view.",
+    chips: levelChips("flockingLevel"),
     info: () => `3×3 → 5×5 · 10 rounds · Best streak ${getSettings().flockingBest}`,
     rules: [
-      "Watch which bushes the birds hop into.",
+      "Watch which bushes the birds hop into (up to 2 birds, or 4 on Hard).",
       "The bushes swap places, more of them and faster each round.",
       "Tap the bushes the birds are in. An empty bush costs one of 3 hearts.",
       "Find the whole flock in all 10 rounds to win.",
@@ -135,7 +151,9 @@ export const GAMES = [
   },
   {
     id: "colorflock", tab: "Color Flock", icon: "icon-color-flock", scene: "ColorFlockScene", title: "Color Flock",
+    story: "Help TreeTrunks avoid going back in the cage.",
     blurb: "A color is called and the clock is ticking. Birds of a feather stand together, on the right tiles.",
+    chips: levelChips("colorFlockLevel"),
     info: () => `${WAVES_TO_WIN_CF} waves to survive · Best wave ${getSettings().colorFlockBest}`,
     rules: [
       "Tap a tile next to Heather to hop there.",
@@ -146,21 +164,25 @@ export const GAMES = [
   },
   {
     id: "housetour", tab: "House Tour", icon: "icon-house-tour", scene: "HouseTourScene", title: "House Tour",
-    blurb: "A little bird is hiding somewhere in the dollhouse. Zoom into the rooms and find it. A real game of hide and tweet.",
-    info: () => `8 rounds · 45 s each · 3 hearts · Best ${getSettings().houseTourBest.toLocaleString()}`,
+    story: "Find Espresso.",
+    blurb: "Espresso is hiding somewhere in the dollhouse. Zoom into the rooms and find Espresso. A real game of hide and tweet.",
+    chips: levelChips("houseTourLevel"),
+    info: () => `8 rounds · 3 hearts · Best ${getSettings().houseTourBest.toLocaleString()}`,
     rules: [
-      "Tap a room to zoom in for 4 seconds. Press and hold on the bird to pick it.",
-      "Picking furniture that isn't hiding the bird costs one of 3 hearts. Quick taps are always safe.",
-      "Each round has 45 seconds, so look fast.",
-      "Find the bird in all 8 rounds to win.",
+      "Tap a room to zoom in for a few seconds. Press and hold on Espresso to scoop Espresso up.",
+      "Picking furniture that isn't hiding Espresso costs one of 3 hearts. Quick taps are always safe.",
+      "Each round is timed (60 s Easy, 45 s Normal, 30 s Hard), so look fast.",
+      "Find Espresso in all 8 rounds to win.",
       "Never enter through the back door.",
     ],
   },
   {
     id: "birdination", tab: "Birdination", icon: "icon-birdination", scene: "BirdinationScene", title: "Birdination",
+    story: "Help Heather name every bird she meets.",
     blurb: "A spotlight shows just one feature of a bird. Name that bird before the light gives it away.",
     // Opens once you've collected enough birds in the Aviary
     locked: () => !birdinationUnlocked(getWallet()),
+    chips: levelChips("birdinationLevel"),
     info: () => (birdinationUnlocked(getWallet())
       ? `10 birds · 3 hearts · Best ${getSettings().birdinationBest.toLocaleString()}`
       : `🔒 Collect ${BIRDINATION_UNLOCK} Aviary birds to play (${getWallet().birds.length}/${BIRDINATION_UNLOCK})`),
@@ -176,6 +198,7 @@ export const GAMES = [
   },
   {
     id: "birditaire", tab: "Birditaire", icon: "icon-birditaire", scene: "BirditaireScene", title: "Birditaire",
+    story: "Deal Heather in for a hand of cards.",
     blurb: "Classic Klondike solitaire with cockatiel photo cards. Send every bird home to roost.",
     chips: { label: "Draw", key: "birditaireDraw", values: [1, 3], text: (n) => `Draw ${n}`, wide: true },
     rules: [
@@ -234,6 +257,52 @@ export default class HomeScene extends Phaser.Scene {
     }).setOrigin(0.5).setInteractive({ useHandCursor: true }).onTap(() => this.scene.start("AviaryScene"));
 
     this.showPage(this.selected);
+
+    // ‹ › arrows beside the logo: show the cards can be swiped (and flip on a tap)
+    const arrowY = PAGE.y + 14 + LOGO / 2;
+    [[-1, PAGE.x + 42, "‹"], [1, PAGE.x + PAGE.w - 42, "›"]].forEach(([step, ax, glyph]) => {
+      const arrow = this.add.container(ax, arrowY).setDepth(5);
+      const disc = this.add.graphics();
+      disc.fillStyle(YELLOW, 1); disc.fillCircle(0, 0, 22);
+      disc.lineStyle(2.5, 0x000000, 1); disc.strokeCircle(0, 0, 22);
+      const t = this.add.text(step * 1.5, -3, glyph, { fontFamily: FONT, fontSize: "34px", fontStyle: "bold", color: "#1d1a14" }).setOrigin(0.5);
+      arrow.add([disc, t]);
+      // a little nudge in its direction, now and then
+      this.tweens.add({ targets: arrow, x: ax + step * 5, duration: 380, yoyo: true, repeat: -1, repeatDelay: 1600, ease: "Sine.easeInOut" });
+      this.add.zone(ax, arrowY, 56, 56).setDepth(6).setInteractive({ useHandCursor: true }).onTap(() => this.flip(step));
+    });
+
+    // Drag up / down on the page to scroll it (when it doesn't fit)
+    this.input.on("pointerdown", (p) => {
+      const ps = this.pageScroll;
+      this.pageDrag = ps?.max && p.y > ps.top && p.y < ps.bottom ? { y: p.y, from: ps.value } : null;
+    });
+    this.input.on("pointermove", (p) => {
+      if (!this.pageDrag || !p.isDown || this.__settingsBox?.scene || this.__resetBox?.scene || this.__pieceBox?.scene) return;
+      if (Math.abs(p.y - p.downY) < 8 || Math.abs(p.y - p.downY) < Math.abs(p.x - p.downX)) return;
+      this.setPageScroll(this.pageDrag.from - (p.y - this.pageDrag.y));
+    });
+    this.input.on("wheel", (p, _o, _dx, dy) => { if (p.y > PAGE.y) this.setPageScroll((this.pageScroll?.value ?? 0) + dy); });
+
+    // Swipe left / right on the game card to flip through the games
+    this.input.on("pointerup", (p) => {
+      if (this.__settingsBox?.scene || this.__resetBox?.scene || this.__pieceBox?.scene) return;
+      if (p.downY < PAGE.y || p.downY > PAGE.y + PAGE.h) return;
+      const dx = p.x - p.downX;
+      const dy = p.y - p.downY;
+      if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+      this.flip(dx < 0 ? 1 : -1);
+    });
+  }
+
+  /** Next (+1) or previous (−1) game, wrapping around. */
+  flip(step) {
+    const i = GAMES.findIndex((g) => g.id === this.selected);
+    const next = GAMES[(i + step + GAMES.length) % GAMES.length];
+    this.selected = next.id;
+    setSetting("homeTab", next.id);
+    this.tabs.forEach((p) => p());
+    this.showPage(next.id, step);
   }
 
   /** After Settings → Dev mode adds ★. */
@@ -280,9 +349,9 @@ export default class HomeScene extends Phaser.Scene {
     const x = TABS_LEFT + (i % 6) * (TAB_W + TAB_GAP);
     const y = TABS_TOP + Math.floor(i / 6) * (TAB_H + TAB_GAP);
     const g = this.add.graphics();
-    this.add.image(x + TAB_W / 2, y + 20, this.logoKey(game)).setDisplaySize(32, 32);
-    iconBorder(this.add.graphics(), x + TAB_W / 2, y + 20, 32, 1.5);
-    const label = this.add.text(x + TAB_W / 2, y + 44, game.tab, {
+    this.add.image(x + TAB_W / 2, y + 27, this.logoKey(game)).setDisplaySize(46, 46);
+    iconBorder(this.add.graphics(), x + TAB_W / 2, y + 27, 46, 1.5);
+    const label = this.add.text(x + TAB_W / 2, y + 60, game.tab, {
       fontFamily: FONT, fontSize: "10px", fontStyle: "bold", color: ON_CARD,
     }).setOrigin(0.5);
     if (label.width > TAB_W - 4) label.setFontSize(9);
@@ -314,12 +383,19 @@ export default class HomeScene extends Phaser.Scene {
 
   // ---------- the game's page ----------
 
-  showPage(id) {
+  /** dir: 0 = swap straight away; ±1 = slide in from the right / left (a swipe). */
+  showPage(id, dir = 0) {
     const game = GAMES.find((g) => g.id === id);
-    this.page?.destroy(true);
+    const old = this.page;
+    if (dir && old) {
+      this.tweens.add({ targets: old, x: -dir * GAME_WIDTH, alpha: 0, duration: 260, ease: "Cubic.easeIn", onComplete: () => old.destroy(true) });
+    } else {
+      old?.destroy(true);
+    }
     this.pageRepaints = [];
-    const page = (this.page = this.add.container(0, 0));
-    const add = (o) => { page.add(o); return o; };
+    const page = (this.page = this.add.container(dir ? dir * GAME_WIDTH : 0, 0));
+    if (dir) this.tweens.add({ targets: page, x: 0, duration: 300, ease: "Cubic.easeOut" });
+    let add = (o) => { page.add(o); return o; };
     const cx = GAME_WIDTH / 2;
     const left = PAGE.x + PAD;
 
@@ -343,6 +419,15 @@ export default class HomeScene extends Phaser.Scene {
     }).setOrigin(0.5, 0));
     y += 40;
 
+    // Everything below the name scrolls inside the panel when it doesn't fit
+    const body = add(this.add.container(0, 0));
+    const viewTop = y - 4, viewBottom = PAGE.y + PAGE.h - 8;
+    const maskShape = this.make.graphics({ add: false });
+    maskShape.fillStyle(0xffffff, 1).fillRect(0, viewTop, GAME_WIDTH, viewBottom - viewTop);
+    body.setMask(maskShape.createGeometryMask());
+    page.once("destroy", () => maskShape.destroy());
+    add = (o) => { body.add(o); return o; };
+
     const heading = (text) => {
       add(this.add.text(left, y, text.toUpperCase(), {
         fontFamily: FONT, fontSize: "11px", fontStyle: "bold", color: "#fff3c4", letterSpacing: 1.5,
@@ -352,17 +437,28 @@ export default class HomeScene extends Phaser.Scene {
 
     // Birdscription
     heading("Birdscription");
+    if (game.story) { // the story line, e.g. "Help Canariana build a nest."
+      const story = add(this.add.text(left, y, game.story, {
+        fontFamily: FONT, fontSize: "16px", fontStyle: "bold", color: "#ffffff", wordWrap: { width: INNER_W },
+      }));
+      y += story.height + 4;
+    }
     const blurb = add(this.add.text(left, y, game.blurb, {
       fontFamily: FONT, fontSize: "14px", color: ON_CARD, lineSpacing: 2, wordWrap: { width: INNER_W },
     }));
     y += blurb.height + 14;
 
     // Modes & options
-    heading(game.info ? "Details" : "Modes & options");
-    if (game.chips) this.addChoiceChips(game.chips, y + 15, add);
-    else if (game.birds) this.addBirdChips(game, y + 15, add);
-    else add(this.add.text(left, y + 15, game.info(), { fontFamily: FONT, fontSize: "13px", fontStyle: "bold", color: ON_CARD_SOFT }).setOrigin(0, 0.5));
-    y += 34 + 12;
+    // Modes & options: one or more rows of chips (mode, difficulty…) and/or a details line
+    heading(game.chips || game.birds ? "Modes & options" : "Details");
+    if (game.birds) { this.addBirdChips(game, y + 15, add); y += 40; }
+    for (const row of [].concat(game.chips ?? [])) { this.addChoiceChips(row, y + 15, add); y += 40; }
+    if (PIECE_GAMES[game.id]) { this.addPieceRow(game, y + 15, add); y += 40; }
+    if (game.info) {
+      add(this.add.text(left, y + 10, game.info(), { fontFamily: FONT, fontSize: "13px", fontStyle: "bold", color: ON_CARD_SOFT }).setOrigin(0, 0.5));
+      y += 22;
+    }
+    y += 6;
 
     // Play + Quick
     const btnH = 48;
@@ -386,9 +482,31 @@ export default class HomeScene extends Phaser.Scene {
         fontFamily: FONT, fontSize: `${size}px`, color: ON_CARD_SOFT, lineSpacing: 3, wordWrap: { width: INNER_W },
       }));
       size -= 0.5;
-    } while (y + rules.height > bottom && size >= 10);
+    } while (y + rules.height > bottom && size >= 12.5);
+    const bar = this.add.graphics();
+    page.add(bar);
+    this.pageScroll = { body, bar, top: viewTop, bottom: viewBottom, max: Math.max(0, y + rules.height + 10 - viewBottom), value: 0 };
+    this.setPageScroll(0);
 
     this.pageRepaints.forEach((p) => p(currentBackdropColor()));
+  }
+
+  /** Scroll the page's lower part; buttons scrolled out of view stop taking taps. */
+  setPageScroll(value) {
+    const ps = this.pageScroll;
+    if (!ps?.body.scene) return;
+    ps.value = Phaser.Math.Clamp(value, 0, ps.max);
+    ps.body.y = -ps.value;
+    for (const o of ps.body.list) {
+      if (!o.input) continue;
+      const y = o.y - ps.value;
+      o.input.enabled = y > ps.top && y < ps.bottom;
+    }
+    ps.bar.clear();
+    if (ps.max) {
+      const h = ps.bottom - ps.top, len = Math.max(30, (h * h) / (h + ps.max));
+      ps.bar.fillStyle(0xffffff, 0.45).fillRoundedRect(PAGE.x + PAGE.w - 8, ps.top + (ps.value / ps.max) * (h - len), 4, len, 2);
+    }
   }
 
   pageButton(add, x, y, w, h, label, fill, color, onPress) {
@@ -430,6 +548,76 @@ export default class HomeScene extends Phaser.Scene {
     };
     chips.forEach((c) => c.zone.onTap(() => { setSetting(key, c.v); paint(); }));
     this.pageRepaints.push(paint);
+  }
+
+  /** A small picture of a piece (🔀 for Shuffle, Heather's picture when it has none). */
+  pieceThumb(o, x, y, size) {
+    if (o.shuffle) return this.add.text(x, y, "🔀", { fontFamily: FONT, fontSize: `${Math.round(size * 0.8)}px` }).setOrigin(0.5);
+    return fitPiece(this.add.image(x, y, o.key && this.textures.exists(o.key) ? o.key : "heather"), size, size);
+  }
+
+  /**
+   * "Bird: [picture] Heather ›": which bird you play as here (ui/Pieces.js).
+   * Birddoku / Preening / Flocking have nothing to choose: they always shuffle
+   * every pet bird you own onto the board, so the row just says so.
+   */
+  addPieceRow(game, y, add) {
+    const left = PAGE.x + PAD;
+    add(this.add.text(left, y, isAnyGame(game.id) ? "Birds" : "Bird", { fontFamily: FONT, fontSize: "13px", fontStyle: "bold", color: ON_CARD_SOFT }).setOrigin(0, 0.5));
+    const x0 = left + 48, w = PAGE.x + PAGE.w - PAD - x0;
+    const g = add(this.add.graphics());
+    this.pageRepaints.push((bg) => {
+      g.clear().fillStyle(tone(bg, CHIP_SHADE), 1).fillRoundedRect(x0, y - 17, w, 34, 10);
+      g.lineStyle(1.5, 0x000000, 0.5).strokeRoundedRect(x0, y - 17, w, 34, 10);
+    });
+    const text = (x, label) => add(this.add.text(x, y, label, { fontFamily: FONT, fontSize: "12px", fontStyle: "bold", color: ON_CARD }).setOrigin(0, 0.5));
+    if (isAnyGame(game.id)) {
+      const owned = ownedPieces(game.id);
+      const show = owned.length ? owned.slice(0, 3) : [{ key: null }];
+      show.forEach((o, k) => add(this.pieceThumb(o, x0 + 20 + k * 22, y, 28)));
+      text(x0 + 30 + show.length * 22 - 10, owned.length > 1 ? `Shuffles your ${owned.length} pet birds` : owned.length ? "Your pet bird, more as you collect" : "Heather, until you hatch pet birds");
+      return;
+    }
+    const piece = chosenPiece(game.id);
+    const count = pieceOptions(game.id).length - 1;
+    add(this.pieceThumb(piece, x0 + 20, y, 30));
+    text(x0 + 40, `${piece.name}${count ? `  ·  ${count} more ›` : "  ·  unlock more in the Aviary"}`);
+    add(this.add.zone(x0 + w / 2, y, w, 42).setInteractive({ useHandCursor: true })).onTap(() => this.openPiecePicker(game));
+  }
+
+  /** A grid of the birds you could play as in this game. */
+  openPiecePicker(game) {
+    if (this.__pieceBox?.scene) return;
+    const options = pieceOptions(game.id);
+    const current = chosenPiece(game.id).id;
+    const box = (this.__pieceBox = this.add.container(0, 0).setDepth(50));
+    box.add(this.add.rectangle(GAME_WIDTH / 2, 422, GAME_WIDTH, 844, 0x0d0b08, 0.85).setInteractive());
+    const W = GAME_WIDTH - 40, cols = 4, cell = (W - 20) / cols;
+    const rows = Math.ceil(options.length / cols);
+    const H = Math.min(700, 120 + rows * (cell + 20));
+    const top = 422 - H / 2;
+    const g = this.add.graphics();
+    g.fillStyle(0xfdf3dc, 1).fillRoundedRect(20, top, W, H, 18).lineStyle(3, 0x000000, 1).strokeRoundedRect(20, top, W, H, 18);
+    box.add(g);
+    box.add(this.add.text(GAME_WIDTH / 2, top + 28, `Play ${game.title} as…`, { fontFamily: FONT, fontSize: "20px", fontStyle: "bold", color: "#1d1a14" }).setOrigin(0.5));
+    const rule = PIECE_GAMES[game.id];
+    box.add(this.add.text(GAME_WIDTH / 2, top + 52, `${rule.length === 1 ? `${rule[0]} only` : rule.join(" or ")}${options.some((o) => o.shuffle) ? " · 🔀 picks a new one each game" : ""}`, {
+      fontFamily: FONT, fontSize: "13px", color: "#6a5a44",
+    }).setOrigin(0.5));
+    options.slice(0, cols * 5).forEach((o, i) => {
+      const x = 30 + (i % cols) * cell + cell / 2, y = top + 80 + Math.floor(i / cols) * (cell + 20) + cell / 2;
+      const on = o.id === current;
+      const c = this.add.graphics();
+      c.fillStyle(on ? YELLOW : 0xefe2c4, 1).fillRoundedRect(x - cell / 2 + 4, y - cell / 2, cell - 8, cell + 14, 12);
+      c.lineStyle(on ? 3 : 1.5, 0x000000, on ? 1 : 0.4).strokeRoundedRect(x - cell / 2 + 4, y - cell / 2, cell - 8, cell + 14, 12);
+      box.add(c);
+      box.add(this.pieceThumb(o, x, y - 6, cell - 30));
+      box.add(this.add.text(x, y + cell / 2 - 4, o.name, { fontFamily: FONT, fontSize: o.name.length > 12 ? "9.5px" : "11px", fontStyle: "bold", color: "#1d1a14", align: "center", wordWrap: { width: cell - 14 } }).setOrigin(0.5, 0.5));
+      box.add(this.add.zone(x, y + 7, cell - 8, cell + 14).setInteractive({ useHandCursor: true }).onTap(() => {
+        choosePiece(game.id, o.id); box.destroy(); this.showPage(game.id);
+      }));
+    });
+    box.add(addButton(this, GAME_WIDTH / 2, top + H - 32, "Done", () => box.destroy(), { armDelay: 250 }));
   }
 
   /** The four bird levels (Nest Building / Cage Round Up); tapping one starts it straight away. */

@@ -5,18 +5,20 @@
 import Phaser from "phaser";
 import { COLORS, GAME_WIDTH } from "../config.js";
 import {
-  ART_SIZE, BIRDS, LIVES, REVEAL_TIME, SPOT_TIME, TOTAL_ROUNDS, answer, pickSpot, birdById, createGame, nextQuestion, spotlightAt,
+  ART_SIZE, BIRDS, LIVES, REVEAL_TIME, TOTAL_ROUNDS, answer, pickSpot, birdById, createGame, nextQuestion, spotlightAt,
 } from "../logic/Birdination.js";
 import { FONT, addHomeButton, confirmLeave, showDialog } from "../ui/Common.js";
 import { Hearts, feedbackCorrect, feedbackWrong } from "../ui/Feedback.js";
 import { playJumpscare } from "../ui/Jumpscare.js";
 import { addPastelBackdrop } from "../ui/Backdrop.js";
 import { getSettings, setSetting } from "../ui/Settings.js";
+import { levelOf, tierOf } from "../logic/Difficulty.js";
 import { startQuickGame } from "../ui/QuickGame.js";
 import { buildBirdinationTextures } from "../ui/BirdArt.js";
 import { chime, chirp, tick, trill, whoosh } from "../ui/Sfx.js";
 import { earnPoints, getWallet, payoutText, saveWallet } from "../ui/Points.js";
 import { answerDivination, birdinationUnlocked, quizBirds } from "../logic/Wallet.js";
+import { addPlayers } from "../ui/Players.js";
 
 const FRAME = 300; // on-screen size of the stage
 const FX = (GAME_WIDTH - FRAME) / 2;
@@ -40,6 +42,7 @@ export default class BirdinationScene extends Phaser.Scene {
   }
 
   create() {
+    addPlayers(this, "birdination", { heather: [70, 840, 96] }); // Heather playing along + the star bird watching (ui/Players.js)
     addPastelBackdrop(this);
     buildBirdinationTextures(this);
     // Locked until you've collected enough Aviary birds
@@ -49,7 +52,8 @@ export default class BirdinationScene extends Phaser.Scene {
       this.state.question.choices = [...this.divination.choices];
     } else {
       // Ask about your own Aviary birds; top up with ones you haven't collected yet
-      this.state = createGame({ order: quizBirds(getWallet().birds, BIRDS.map((b) => b.id), TOTAL_ROUNDS) });
+      this.level = levelOf(getSettings().birdinationLevel);
+      this.state = createGame({ order: quizBirds(getWallet().birds, BIRDS.map((b) => b.id), TOTAL_ROUNDS), level: this.level });
     }
     this.ended = false;
     this.dialog = null;
@@ -58,8 +62,8 @@ export default class BirdinationScene extends Phaser.Scene {
     // HUD
     addHomeButton(this, () => this.askHome(), this.divination ? "‹ Aviary" : "‹ Home");
     this.muteButton = this.add.text(GAME_WIDTH - 14, 14, "", {
-      fontFamily: FONT, fontSize: "13px", fontStyle: "bold", color: COLORS.text,
-      backgroundColor: "#3a3226", padding: { x: 10, y: 6 },
+      fontFamily: FONT, fontSize: "22px", color: COLORS.text, // big, easy-to-hit 🔊 / 🔇
+      backgroundColor: "#3a3226", padding: { x: 0, y: 7 }, fixedWidth: 50, align: "center",
     }).setOrigin(1, 0).setDepth(10).setInteractive({ useHandCursor: true })
       .onTap(() => { setSetting("sfx", !getSettings().sfx); this.updateMute(); });
     this.updateMute();
@@ -188,7 +192,7 @@ export default class BirdinationScene extends Phaser.Scene {
   }
 
   placeSpot(bird, elapsed) {
-    const s = spotlightAt({ focal: this.spotFocal ?? bird.focal }, elapsed, this.state.round);
+    const s = spotlightAt({ focal: this.spotFocal ?? bird.focal }, elapsed, this.state.round, this.state.spotTime);
     this.spot.setPosition(FX + s.x * ART_SCALE, FY + s.y * ART_SCALE);
     this.spot.setScale((s.r * ART_SCALE) / SPOT_HOLE);
   }
@@ -208,7 +212,7 @@ export default class BirdinationScene extends Phaser.Scene {
     this.elapsed += delta / 1000;
     const bird = birdById(this.state.question.id);
     this.placeSpot(bird, this.elapsed);
-    const left = Math.max(0, SPOT_TIME - this.elapsed);
+    const left = Math.max(0, this.state.spotTime - this.elapsed);
     const before = Math.ceil(left + delta / 1000);
     if (Math.ceil(left) !== before && left > 0 && left <= 3) tick();
     this.drawTimer(left);
@@ -218,7 +222,7 @@ export default class BirdinationScene extends Phaser.Scene {
   drawTimer(left) {
     const g = this.timerBar;
     g.clear();
-    const p = left / SPOT_TIME;
+    const p = left / this.state.spotTime;
     const y = FY + FRAME + 22;
     g.fillStyle(0x000000, 0.2); g.fillRoundedRect(FX, y, FRAME, 8, 4);
     g.fillStyle(p > 0.5 ? 0xf2d16b : p > 0.25 ? 0xf2a03a : 0xe5484d, 1);
@@ -233,7 +237,7 @@ export default class BirdinationScene extends Phaser.Scene {
   /** Answer (choice null = time ran out), then reveal the whole bird. */
   resolve(choice, button) {
     const st = this.state;
-    const left = Math.max(0, SPOT_TIME - this.elapsed);
+    const left = Math.max(0, this.state.spotTime - this.elapsed);
     const res = answer(st, choice, left);
     if (this.divination) return this.resolveDivination(res, choice, button);
     this.phase = "reveal";
@@ -343,7 +347,7 @@ export default class BirdinationScene extends Phaser.Scene {
   }
 
   updateMute() {
-    this.muteButton.setText(getSettings().sfx ? "🔊 Sound" : "🔇 Muted");
+    this.muteButton.setText(getSettings().sfx ? "🔊" : "🔇");
   }
 
   saveBest() {
@@ -351,7 +355,7 @@ export default class BirdinationScene extends Phaser.Scene {
   }
 
   win() {
-    earnPoints(this, { won: true, tier: 2, mistakes: LIVES - this.state.lives });
+    earnPoints(this, { won: true, tier: tierOf(this.level ?? "normal"), mistakes: LIVES - this.state.lives });
     this.saveBest();
     feedbackCorrect(this);
     this.time.delayedCall(250, () => trill());

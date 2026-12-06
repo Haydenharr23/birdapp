@@ -17,8 +17,15 @@ import { SOUND_WRONG } from "./Feedback.js";
 import { getSettings } from "./Settings.js";
 import { scaryMusic } from "./Music.js";
 import { resetTouch } from "./Tap.js";
+import { recordLoss } from "./Secrets.js";
 
-const VIDEO_SRC = "assets/video/hateful-heather.mp4";
+// Phones get the tall version made for a phone screen ("phone HH version.mp4",
+// shrunk to 720×1280); everything else gets the original square one.
+// Used for both the losing jumpscare and the title-screen easter egg.
+const isPhone = () => typeof window !== "undefined"
+  && window.matchMedia?.("(pointer: coarse)").matches
+  && Math.min(window.screen.width, window.screen.height) < 600;
+const VIDEO_SRC = isPhone() ? "assets/video/hateful-heather-phone.mp4" : "assets/video/hateful-heather.mp4";
 export const SOUND_SCREAM = "sfx-scream";
 
 const DIM_MS = 250; // fade to half-black
@@ -140,6 +147,7 @@ export function playJumpscare(scene, {
   onRetry = () => scene.scene.restart(),
 } = {}) {
   const { root, text, video, redTint, buttons, retry, home } = ensureElements();
+  recordLoss(scene); // loss streaks and first tries (ui/Secrets.js)
   hideHatefulHeatherEgg(); // just in case
   video.loop = false;
   video.style.filter = "";

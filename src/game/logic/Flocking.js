@@ -13,24 +13,33 @@ export const ROUNDS_TO_WIN = 10;
 export const COLUMN_LABELS = "ABCDE";
 
 /** How big, how many birds, how many swaps and how fast, for a round. */
-export function roundConfig(round) {
+// Easy: fewer, slower swaps · Hard: more, faster swaps. Easy and Normal hide
+// at most 2 birds; Hard builds up to 4.
+const FLOCK_LEVELS = {
+  easy: { swaps: 0.7, ms: 1.35, maxBirds: 2 },
+  normal: { swaps: 1, ms: 1, maxBirds: 2 },
+  hard: { swaps: 1.35, ms: 0.75, maxBirds: 4 },
+};
+
+export function roundConfig(round, level = "normal") {
+  const L = FLOCK_LEVELS[level] ?? FLOCK_LEVELS.normal;
   const size = round <= 3 ? 3 : round <= 6 ? 4 : 5;
-  const birds = Math.min(4, 1 + Math.floor((round - 1) / 2.5));
-  const swaps = 4 + Math.floor(round * 1.4); // shuffle steps
+  const birds = Math.min(L.maxBirds, 1 + Math.floor((round - 1) / 2.5));
+  const swaps = Math.max(3, Math.round((4 + Math.floor(round * 1.4)) * L.swaps)); // shuffle steps
   const pairs = round <= 3 ? 1 : round <= 7 ? 2 : 3; // pairs swapping at the same time
-  const swapMs = Math.max(260, 640 - round * 36); // how long one swap takes
+  const swapMs = Math.round(Math.max(260, 640 - round * 36) * L.ms); // how long one swap takes
   return { round, size, birds, swaps, pairs, swapMs };
 }
 
-export function createGame({ random = Math.random } = {}) {
-  const st = { random, round: 0, lives: LIVES, streak: 0, bestStreak: 0, status: "playing" };
+export function createGame({ random = Math.random, level = "normal" } = {}) {
+  const st = { random, level, round: 0, lives: LIVES, streak: 0, bestStreak: 0, status: "playing" };
   startRound(st, 1);
   return st;
 }
 
 /** Set up round n: fresh bushes, hide the birds, plan the shuffle. */
 export function startRound(st, n) {
-  const cfg = roundConfig(n);
+  const cfg = roundConfig(n, st.level);
   const cells = cfg.size * cfg.size;
   st.round = n;
   st.cfg = cfg;

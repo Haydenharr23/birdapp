@@ -7,6 +7,7 @@ import { getSettings, setSetting } from "./Settings.js";
 import { addPoints, emptyWallet, rewardFor } from "../logic/Wallet.js";
 import { BACKDROP_COLORS } from "./Backdrop.js";
 import { chime } from "./Sfx.js";
+import { recordWin } from "./Secrets.js";
 
 // Said at random when a game is won without a single mistake
 const PERFECT_LINES = [
@@ -17,6 +18,35 @@ const PERFECT_LINES = [
   "Top of the pecking order!",
   "Heather is chirping your praises!",
 ];
+
+// ---------- dev cheats ----------
+// Dev mode lasts until the app is reloaded. Birds unlocked with it are listed
+// in wallet.cheated, and taken away again the next time the app starts.
+let devMode = false;
+export const isDevMode = () => devMode;
+export const startDevMode = () => { devMode = true; };
+
+/** Dev mode: unlock a bird (even a secret) for this session only. Returns true if it was locked. */
+export function cheatBird(id) {
+  const wallet = getWallet();
+  if (wallet.birds.includes(id)) return false;
+  saveWallet({ ...wallet, birds: [...wallet.birds, id], counts: { ...wallet.counts, [id]: 1 }, cheated: [...(wallet.cheated || []), id] });
+  return true;
+}
+
+/** Earned for real (hatched, or a secret's trigger): a cheated bird stays after reload. */
+export const keepForReal = (wallet, id) =>
+  (wallet.cheated?.includes(id) ? { ...wallet, cheated: wallet.cheated.filter((c) => c !== id) } : wallet);
+
+/** On startup: take back last session's cheated birds. */
+export function removeCheatedBirds() {
+  const w = getSettings().wallet;
+  if (!w?.cheated?.length) return;
+  const gone = new Set(w.cheated);
+  const counts = { ...(w.counts || {}) };
+  for (const id of gone) delete counts[id];
+  saveWallet({ ...w, birds: (w.birds || []).filter((id) => !gone.has(id)), counts, cheated: [] });
+}
 
 export function getWallet() {
   const w = getSettings().wallet;
@@ -46,6 +76,7 @@ export function earnPoints(scene, outcome, { toast = false } = {}) {
   scene.__payout = { amount, mistakes: Math.max(0, Math.floor(outcome.mistakes || 0)) };
   if (toast) showPointsToast(scene, amount, perfect);
   if (perfect) celebratePerfect(scene);
+  recordWin(scene, outcome.tier ?? 1); // streaks and first-try secrets
   return amount;
 }
 

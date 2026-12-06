@@ -20,6 +20,8 @@ import { getSettings } from "../ui/Settings.js";
 import { startQuickGame } from "../ui/QuickGame.js";
 import { SHADES, addPastelBackdrop, currentBackdropColor, tone } from "../ui/Backdrop.js";
 import { earnPoints, payoutText } from "../ui/Points.js";
+import { fitPiece, pieceKey } from "../ui/Pieces.js";
+import { addPlayers } from "../ui/Players.js";
 
 const CLUE = 30; // width of the row-number column / height of the column-number row
 const TOP = 196;
@@ -51,6 +53,7 @@ export default class PreeningScene extends Phaser.Scene {
   }
 
   create() {
+    addPlayers(this, "preening", { heather: [70, 840, 96] }); // Heather playing along + the star bird watching (ui/Players.js)
     addPastelBackdrop(this);
     this.game_ = createPreeningGame(generatePuzzle({ size: this.size }));
     this.elapsed = 0;
@@ -226,7 +229,7 @@ export default class PreeningScene extends Phaser.Scene {
     if (!result) return;
 
     if (result === "correct") {
-      const bird = this.add.image(this.cx(i), this.cy(i), "heather").setDisplaySize(this.art, this.art);
+      const bird = fitPiece(this.add.image(this.cx(i), this.cy(i), pieceKey(this, "preening", "heather", i)), this.art, this.art);
       const s = bird.scale;
       bird.setScale(s * 1.4);
       this.tweens.add({ targets: bird, scale: s, duration: 200, ease: "Back.easeOut" });
@@ -307,7 +310,7 @@ export default class PreeningScene extends Phaser.Scene {
     // Show where the remaining birds were, then hateful Heather, then the dialog
     this.game_.puzzle.solution.forEach((isBird, i) => {
       if (isBird && !this.birdImages.has(i)) {
-        this.add.image(this.cx(i), this.cy(i), "heather").setDisplaySize(this.art, this.art).setAlpha(0.45);
+        fitPiece(this.add.image(this.cx(i), this.cy(i), pieceKey(this, "preening", "heather", i)), this.art, this.art).setAlpha(0.45);
       }
     });
     // Hateful Heather, then "Try again" (same size) or "Return to home"

@@ -12,9 +12,12 @@ import { Hearts, feedbackCorrect, feedbackWrong } from "../ui/Feedback.js";
 import { playJumpscare } from "../ui/Jumpscare.js";
 import { SHADES, addPastelBackdrop, followBackdrop, tone } from "../ui/Backdrop.js";
 import { getSettings, setSetting } from "../ui/Settings.js";
+import { levelOf, tierOf } from "../logic/Difficulty.js";
 import { startQuickGame } from "../ui/QuickGame.js";
 import { chirp, rustle } from "../ui/Sfx.js";
 import { earnPoints, payoutText } from "../ui/Points.js";
+import { fitPiece, pieceKey } from "../ui/Pieces.js";
+import { addPlayers } from "../ui/Players.js";
 
 const BOARD = 330;
 const LEFT = (GAME_WIDTH - BOARD) / 2;
@@ -69,10 +72,12 @@ export default class FlockingScene extends Phaser.Scene {
   }
 
   create() {
+    addPlayers(this, "flocking", { heather: [70, 840, 100] }); // Heather playing along + the star bird watching (ui/Players.js)
     addPastelBackdrop(this);
     this.followingBoard = null; // set up by the first drawBoard()
     buildFlockingTextures(this);
-    this.state = createGame();
+    this.level = levelOf(getSettings().flockingLevel);
+    this.state = createGame({ level: this.level });
     if (this.startAt > 1) startRound(this.state, this.startAt);
     this.ended = false;
     this.dialog = null;
@@ -83,8 +88,8 @@ export default class FlockingScene extends Phaser.Scene {
 
     addHomeButton(this, () => this.askHome());
     this.muteButton = this.add.text(GAME_WIDTH - 14, 14, "", {
-      fontFamily: FONT, fontSize: "13px", fontStyle: "bold", color: COLORS.text,
-      backgroundColor: "#3a3226", padding: { x: 10, y: 6 },
+      fontFamily: FONT, fontSize: "22px", color: COLORS.text, // big, easy-to-hit 🔊 / 🔇
+      backgroundColor: "#3a3226", padding: { x: 0, y: 7 }, fixedWidth: 50, align: "center",
     }).setOrigin(1, 0).setDepth(10).setInteractive({ useHandCursor: true })
       .onTap(() => { setSetting("sfx", !getSettings().sfx); this.updateMute(); });
     this.updateMute();
@@ -164,8 +169,8 @@ export default class FlockingScene extends Phaser.Scene {
     this.birds = [];
     const hops = [...st.birdBushes].map((id, k) => {
       const to = this.cellXY(st.pos[id]);
-      const bird = this.add.image(GAME_WIDTH / 2 + (k - (st.cfg.birds - 1) / 2) * 60, TOP - 50, "heather")
-        .setDisplaySize(birdSize, birdSize).setDepth(5);
+      const bird = fitPiece(this.add.image(GAME_WIDTH / 2 + (k - (st.cfg.birds - 1) / 2) * 60, TOP - 50, pieceKey(this, "flocking", "heather", id)),
+        birdSize, birdSize).setDepth(5);
       this.birds.push(bird);
       return this.wait(k * 220).then(async () => {
         chirp(1 + k);
@@ -235,7 +240,7 @@ export default class FlockingScene extends Phaser.Scene {
     const pos = this.cellXY(cell);
     const bush = this.bushes[res.id];
     if (res.result === "bird") {
-      this.popBird(pos);
+      this.popBird(pos, res.id);
       chirp(2 + this.state.found.size);
     } else {
       this.shakeBush(bush);
@@ -251,10 +256,10 @@ export default class FlockingScene extends Phaser.Scene {
     if (res.roundDone) this.roundCleared();
   }
 
-  popBird(pos) {
+  popBird(pos, id = 0) {
     const s = this.cellSize();
     const size = Math.min(80, s * 0.95);
-    const bird = this.add.image(pos.x, pos.y, "heather").setDisplaySize(size, size).setDepth(6);
+    const bird = fitPiece(this.add.image(pos.x, pos.y, pieceKey(this, "flocking", "heather", id)), size, size).setDepth(6);
     const full = bird.scaleX;
     bird.setScale(0);
     this.extras.push(bird);
@@ -304,7 +309,7 @@ export default class FlockingScene extends Phaser.Scene {
       const p = this.cellXY(st.pos[id]);
       this.tweens.add({ targets: this.bushes[id], alpha: 0.4, duration: 200 });
       const size = Math.min(64, this.cellSize() * 0.75);
-      this.extras.push(this.add.image(p.x, p.y, "heather").setDisplaySize(size, size).setDepth(6));
+      this.extras.push(fitPiece(this.add.image(p.x, p.y, pieceKey(this, "flocking", "heather", id)), size, size).setDepth(6));
     }
   }
 
@@ -317,7 +322,7 @@ export default class FlockingScene extends Phaser.Scene {
   }
 
   updateMute() {
-    this.muteButton.setText(getSettings().sfx ? "🔊 Sound" : "🔇 Muted");
+    this.muteButton.setText(getSettings().sfx ? "🔊" : "🔇");
   }
 
   tweenTo(target, props) {
@@ -333,7 +338,7 @@ export default class FlockingScene extends Phaser.Scene {
   win() {
     if (this.ended) return;
     this.ended = true;
-    earnPoints(this, { won: true, tier: 2, mistakes: LIVES - this.state.lives });
+    earnPoints(this, { won: true, tier: tierOf(this.level), mistakes: LIVES - this.state.lives });
     feedbackCorrect(this);
     const best = Math.max(getSettings().flockingBest, this.state.bestStreak);
     setSetting("flockingBest", best);

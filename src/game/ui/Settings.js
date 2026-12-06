@@ -17,6 +17,17 @@ const DEFAULTS = {
   houseTourBest: 0, // House Tour: best score
   birdinationBest: 0, // Birdination: best score
   birditaireDraw: 1, // Klondike draw mode (1 or 3)
+  // Easy / Normal / Hard (see logic/Difficulty.js)
+  retreatLevel: "normal",
+  flockingLevel: "normal",
+  colorFlockLevel: "normal",
+  houseTourLevel: "normal",
+  birdinationLevel: "normal",
+  winStreaks: {}, // wins in a row per starring game (ui/Secrets.js)
+  lossStreak: 0, // games lost in a row
+  aviaryTab: "all", // the Aviary tab last open
+  pieces: {}, // game → collection id (or "shuffle") of the bird you play as (ui/Pieces.js)
+  homeBirds: {}, // pet bird kind → the picture floating on the home screen (ui/HomeBirds.js)
   wallet: null, // collective points + collected birds (see ui/Points.js)
   homeTab: "nest", // the game tab last opened on the home screen
   backdrop: "rotate", // "rotate", or the index of one fixed backdrop colour

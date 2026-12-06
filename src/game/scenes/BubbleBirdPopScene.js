@@ -17,6 +17,8 @@ import { getSettings, setSetting } from "../ui/Settings.js";
 import { startQuickGame } from "../ui/QuickGame.js";
 import { chirp, pop, tick } from "../ui/Sfx.js";
 import { earnPoints, payoutText } from "../ui/Points.js";
+import { fitPiece, pieceKey } from "../ui/Pieces.js";
+import { addPlayers } from "../ui/Players.js";
 
 const FX = (GAME_WIDTH - FIELD_WIDTH) / 2; // play field's left edge on screen
 const FY = 132; // play field's top edge (the branch) on screen
@@ -34,6 +36,7 @@ export default class BubbleBirdPopScene extends Phaser.Scene {
   }
 
   create() {
+    addPlayers(this, "bubble", { heather: [352, 842, 50, { flip: true, depth: 12 }], watcher: [344, 782, 74, { flip: true, depth: 2.5 }] }); // Heather playing along + the star bird watching (ui/Players.js)
     this.mistakes = 0; // wrong moves this game: fewer = more ★ points for a win
     addPastelBackdrop(this);
     this.state = createGame({ level: this.levelNo });
@@ -47,8 +50,8 @@ export default class BubbleBirdPopScene extends Phaser.Scene {
     // HUD
     addHomeButton(this, () => this.askHome());
     this.muteButton = this.add.text(GAME_WIDTH - 14, 14, "", {
-      fontFamily: FONT, fontSize: "13px", fontStyle: "bold", color: COLORS.text,
-      backgroundColor: "#3a3226", padding: { x: 10, y: 6 },
+      fontFamily: FONT, fontSize: "22px", color: COLORS.text, // big, easy-to-hit 🔊 / 🔇
+      backgroundColor: "#3a3226", padding: { x: 0, y: 7 }, fixedWidth: 50, align: "center",
     }).setOrigin(1, 0).setDepth(10).setInteractive({ useHandCursor: true })
       .onTap(() => { setSetting("sfx", !getSettings().sfx); this.updateMute(); });
     this.updateMute();
@@ -82,7 +85,7 @@ export default class BubbleBirdPopScene extends Phaser.Scene {
     perch.fillRoundedRect(lx - 70, ly + 40, 140, 10, 5);
     perch.fillStyle(0x9a6a3c, 1);
     perch.fillRoundedRect(lx - 70, ly + 40, 140, 5, 3);
-    this.heather = this.add.image(lx - 34, ly + 14, "heather").setDisplaySize(60, 60).setDepth(3);
+    this.heather = fitPiece(this.add.image(lx - 34, ly + 14, pieceKey(this, "bubble")), 60, 60).setDepth(3);
     this.loaded = this.add.image(lx, ly, "fruit-0").setScale(FRUIT_SCALE).setDepth(4);
     this.add.text(lx + 92, ly - 6, "Next", { fontFamily: FONT, fontSize: "12px", fontStyle: "bold", color: COLORS.ink })
       .setOrigin(0.5);
@@ -200,7 +203,7 @@ export default class BubbleBirdPopScene extends Phaser.Scene {
   }
 
   updateMute() {
-    this.muteButton.setText(getSettings().sfx ? "🔊 Sound" : "🔇 Muted");
+    this.muteButton.setText(getSettings().sfx ? "🔊" : "🔇");
   }
 
   addLevelChips(y) {

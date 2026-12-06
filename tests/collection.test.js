@@ -1,0 +1,173 @@
+// Tiers, eggs and secret birds.
+import test from "node:test";
+import assert from "node:assert/strict";
+
+// A tiny in-memory localStorage for the settings-backed bits
+const store = {};
+globalThis.localStorage = { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } };
+
+const C = await import("../src/game/logic/Collection.js");
+const W = await import("../src/game/logic/Wallet.js");
+const { BIRDS } = await import("../src/game/logic/Birdination.js");
+
+const pets = [
+  { id: "pet:herbie:default:uncommon", tier: "uncommon", bird: "Herbie", name: "Herbie" },
+  { id: "pet:maysilee:default:rare", tier: "rare", bird: "Maysilee", name: "Maysilee" },
+  { id: "pet:canariana:golden:legendary", tier: "legendary", bird: "Canariana", name: "Canariana (Golden)" },
+];
+function seeded(seed) { let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
+
+test("collection: every drawn bird is common, pets keep their tier, secrets are their own tier", () => {
+  const items = C.collection(pets);
+  assert.equal(items.filter((i) => i.tier === "common").length, BIRDS.length);
+  assert.equal(items.find((i) => i.bird === "Maysilee").tier, "rare");
+  assert.equal(items.filter((i) => i.tier === "secret").length, C.SECRETS.length);
+  assert.equal(new Set(items.map((i) => i.id)).size, items.length);
+});
+
+test("collection: pricier eggs cost more and favour rare and legendary birds", () => {
+  const [a, b, c] = C.EGGS;
+  assert.ok(a.cost < b.cost && b.cost < c.cost);
+  for (const egg of C.EGGS) assert.equal(Math.round(Object.values(egg.odds).reduce((s, p) => s + p, 0)), 100);
+  assert.ok(a.odds.legendary < b.odds.legendary && b.odds.legendary < c.odds.legendary);
+  assert.ok(a.odds.rare < b.odds.rare && b.odds.rare < c.odds.rare);
+});
+
+test("collection: tiers with no birds are skipped and their share spread out", () => {
+  const onlyCommon = C.eggOdds(C.EGGS[2], C.collection([]));
+  assert.deepEqual(Object.keys(onlyCommon), ["common"]);
+  assert.equal(onlyCommon.common, 1);
+  const all = C.eggOdds(C.EGGS[2], C.collection(pets));
+  assert.ok(Math.abs(Object.values(all).reduce((s, p) => s + p, 0) - 1) < 1e-9);
+});
+
+test("collection: eggs never hatch a secret, and the rainbow egg finds far more legendaries", () => {
+  const items = C.collection(pets);
+  const tally = (egg) => {
+    const rnd = seeded(11), out = {};
+    for (let k = 0; k < 4000; k++) { const it = C.rollEgg(egg, items, rnd); out[it.tier] = (out[it.tier] || 0) + 1; }
+    return out;
+  };
+  const speckled = tally(C.EGGS[0]), rainbow = tally(C.EGGS[2]);
+  assert.equal(speckled.secret ?? 0, 0);
+  assert.equal(rainbow.secret ?? 0, 0);
+  assert.ok((rainbow.legendary ?? 0) > (speckled.legendary ?? 0) * 5);
+});
+
+test("collection: hatching an egg type charges its price, and a repeat refunds that price", () => {
+  const items = C.collection(pets);
+  const egg = C.EGGS[1];
+  let w = { ...W.emptyWallet(), points: egg.cost * 50 };
+  const rnd = seeded(3);
+  let sawRepeat = false;
+  for (let k = 0; k < 40; k++) {
+    const r = W.hatchEgg(w, rnd, egg, items);
+    assert.equal(r.wallet.points, w.points - egg.cost + (r.repeat ? egg.cost : 0));
+    assert.ok(!r.id.startsWith("secret:"));
+    sawRepeat ||= r.repeat;
+    w = r.wallet;
+  }
+  assert.ok(sawRepeat);
+  assert.equal(W.hatchEgg({ ...W.emptyWallet(), points: egg.cost - 1 }, rnd, egg, items), null);
+});
+
+test("collection: granting a secret only counts once", () => {
+  let { wallet, isNew } = C.grant(W.emptyWallet(), "secret:sabrina-espresso");
+  assert.ok(isNew);
+  ({ wallet, isNew } = C.grant(wallet, "secret:sabrina-espresso"));
+  assert.ok(!isNew);
+  assert.equal(wallet.birds.length, 1);
+});
+
+test("collection: each starring game has a first-try secret and a 3-in-a-row Heather secret", () => {
+  for (const [game, bird] of Object.entries(C.GAME_BIRDS)) {
+    assert.ok(C.secretById(`secret:hard-${game}`).name.includes(bird));
+    assert.equal(C.secretById(`secret:streak-${game}`).name, `Heather Secret ${bird}`);
+    assert.ok(C.HARD_TIER[game] >= 3);
+  }
+  for (const id of ["secret:sabrina-espresso", "secret:hateful-heather", "secret:heather-1"]) assert.ok(C.secretById(id));
+});
+
+// ---------- the secret tracker ----------
+globalThis.document = { hidden: false, addEventListener() {}, createElement: () => ({ style: {}, remove() {} }), body: { appendChild() {} } };
+globalThis.requestAnimationFrame = (f) => f();
+const S = await import("../src/game/ui/Secrets.js");
+const { getWallet, saveWallet } = await import("../src/game/ui/Points.js");
+const owned = (id) => getWallet().birds.includes(id);
+const scene = (key, extra = {}) => ({ scene: { key }, ...extra });
+
+test("secrets: 3 wins in a row of a starring game unlock Heather & its bird; a loss resets the run", () => {
+  saveWallet(W.emptyWallet());
+  const sr = scene("SeedRushScene", { levelNo: 1 });
+  S.recordWin(sr, 1); S.recordWin(sr, 1);
+  S.recordLoss(sr);
+  S.recordWin(sr, 1); S.recordWin(sr, 1);
+  assert.ok(!owned("secret:streak-seedrush"));
+  S.recordWin(sr, 1);
+  assert.ok(owned("secret:streak-seedrush"));
+});
+
+test("secrets: losing 5 games in a row unlocks Heather Secret 1; a win in between resets it", () => {
+  saveWallet(W.emptyWallet());
+  const any = scene("BirddokuScene");
+  for (let k = 0; k < 4; k++) S.recordLoss(any);
+  S.recordWin(scene("BirddokuScene"), 1);
+  for (let k = 0; k < 4; k++) S.recordLoss(any);
+  assert.ok(!owned("secret:heather-1"));
+  S.recordLoss(any);
+  assert.ok(owned("secret:heather-1"));
+});
+
+test("secrets: beating the hardest level on the first try unlocks the secret; losing it first doesn't", () => {
+  saveWallet(W.emptyWallet());
+  const hard = scene("RetreatScene", { level: "hard" });
+  S.recordLoss(hard); // failed the first try…
+  S.recordWin(hard, 3); // …so this win doesn't count
+  assert.ok(!owned("secret:hard-retreat"));
+  S.recordLoss(scene("RetreatScene", { level: "easy" })); // switching level starts it over
+  S.recordWin(hard, 3);
+  assert.ok(owned("secret:hard-retreat"));
+  S.recordWin(scene("BubbleBirdPopScene", { levelNo: 2 }), 2); // not the hardest level
+  assert.ok(!owned("secret:hard-bubble"));
+  S.recordWin(scene("BubbleBirdPopScene", { levelNo: 3 }), 3);
+  assert.ok(owned("secret:hard-bubble"));
+});
+
+test("secrets: easter-egg secrets unlock once", () => {
+  saveWallet(W.emptyWallet());
+  assert.ok(S.unlockSecret("secret:sabrina-espresso"));
+  assert.ok(!S.unlockSecret("secret:sabrina-espresso"));
+  assert.ok(!S.unlockSecret("secret:nope"));
+});
+
+test("secrets: no hints anywhere, and only secrets with a picture are in the collection", () => {
+  assert.ok(C.SECRETS.every((s) => !("hint" in s)));
+  const withArt = new Set(["secret:sabrina-espresso", "secret:heather-1"]);
+  const secrets = C.collection(pets, (id) => withArt.has(id)).filter((i) => i.tier === "secret");
+  assert.deepEqual(secrets.map((s) => s.id).sort(), [...withArt].sort());
+});
+
+test("pieces: Retreat is Maysilee only, House Tour Espresso only, Round Up Heather only, and the any-games take every pet bird", async () => {
+  const P = await import("../src/game/ui/Pieces.js");
+  const as = (bird, tier = "uncommon") => P.gamesFor({ id: `pet:${bird}`, tier, bird, url: "x.png" }).sort();
+  assert.deepEqual(as("Maysilee"), ["birddoku", "flocking", "preening", "retreat"]);
+  assert.deepEqual(as("Espresso"), ["birddoku", "flocking", "housetour", "preening"]);
+  assert.deepEqual(as("Heather"), ["birddoku", "bubble", "colorflock", "flocking", "preening", "roundup"]);
+  assert.deepEqual(as("Wednesday"), ["birddoku", "bubble", "flocking", "preening"]);
+  assert.deepEqual(P.gamesFor({ id: "robin", tier: "common", url: "x.png" }), []); // drawn birds are never pieces
+  assert.ok(P.isAnyGame("birddoku") && !P.isAnyGame("retreat"));
+  // a shuffle keeps every bird exactly once
+  const list = ["a", "b", "c", "d", "e"];
+  assert.deepEqual([...P.shuffled(list, seeded(7))].sort(), list);
+});
+
+test("dev cheats: double-tap birds last one session; earning one for real keeps it", async () => {
+  const P = await import("../src/game/ui/Points.js");
+  P.saveWallet(W.emptyWallet());
+  assert.ok(P.cheatBird("secret:heather-1") && P.cheatBird("robin"));
+  assert.ok(!P.cheatBird("robin"));
+  S.unlockSecret("secret:heather-1"); // earned for real while cheated
+  P.removeCheatedBirds(); // = the next app start
+  assert.deepEqual(P.getWallet().birds, ["secret:heather-1"]);
+  assert.equal(W.DEV_GRANT, 100000);
+});

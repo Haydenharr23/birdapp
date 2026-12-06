@@ -1,0 +1,70 @@
+// The pet bird pictures. The originals live in "Unlockable Skins/<Tier>/"
+// (Uncommon, Rare, Legendary, Secret); `npm run skins` (scripts/prepare-skins.mjs)
+// makes 512px copies in src/assets/skins/<tier>/, and Vite bundles every copy
+// and hands us its URL here, so nothing needs listing by hand.
+//
+//   <tier>/Espresso - Witchspresso.png → Espresso, shown as "Witchspresso"
+//   <tier>/Canariana/Golden.png        → Canariana, shown as "Golden"
+//   <tier>/Heather 5.png               → Heather, shown as "Heather 5"
+// A skin name ending in "!" is shown with "?!" (file names can't hold "?").
+//   secret/<file>.png             → the picture for that secret (logic/Collection.js SECRETS `art`)
+
+import { PET_BIRDS, SECRETS, collection } from "../logic/Collection.js";
+
+// (import.meta.env only exists under Vite; the Node tests get no pictures)
+const files = import.meta.env
+  ? import.meta.glob("/src/assets/skins/**/*.png", { eager: true, query: "?url", import: "default" })
+  : {};
+
+const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const knownBird = (name) => PET_BIRDS.find((b) => b.toLowerCase() === name.toLowerCase()) ?? name;
+
+export const PETS = [];
+const secretArt = {};
+for (const [path, url] of Object.entries(files).sort(([a], [b]) => a.localeCompare(b, undefined, { numeric: true }))) {
+  const parts = path.replace(/^\/src\/assets\/skins\//, "").split("/");
+  const tier = parts[0].toLowerCase();
+  const file = parts.at(-1).replace(/\.[a-z]+$/i, "").trim();
+  if (tier === "secret") {
+    const s = SECRETS.find((x) => slug(x.art) === slug(file));
+    if (s) secretArt[s.id] = url;
+    continue;
+  }
+  let bird, skin = null;
+  if (parts.length >= 3) { bird = parts[1]; skin = file; }
+  else if (file.includes(" - ")) [bird, skin] = file.split(/\s+-\s+/);
+  else { const m = file.match(/^(.*?)\s*(\d+)?$/); bird = m[1]; skin = m[2] ?? null; }
+  bird = knownBird(bird.trim());
+  const id = `pet:${slug(bird)}:${slug(skin ?? "default")}:${tier}`;
+  const shown = skin && !/^\d+$/.test(skin) ? skin.replace(/(?<!\?)!$/, "?!") : skin ? `${bird} ${skin}` : bird;
+  PETS.push({ id, tier, bird, skin, name: shown, url, key: `pet-${id}` });
+}
+/** Does this secret have a picture? (Always yes in the Node tests, which have no pictures.) */
+export const secretHasArt = (id) => !import.meta.env || !!secretArt[id];
+
+/** The whole collection (secrets only if they have a picture), with picture keys filled in. */
+export function fullCollection() {
+  return collection(PETS, secretHasArt).map((item) => (item.tier === "secret" && secretArt[item.id] ? { ...item, key: `pet-${item.id}`, url: secretArt[item.id] } : item));
+}
+
+/** Load every pet/secret picture (call from BootScene.preload). */
+export function preloadPetArt(scene) {
+  for (const item of fullCollection()) if (item.url) scene.load.image(item.key, item.url);
+}
+
+/** A ✨ placeholder for secrets that don't have a picture yet ("secret-placeholder"). */
+export function buildSecretPlaceholder(scene) {
+  if (scene.textures.exists("secret-placeholder")) return;
+  const tex = scene.textures.createCanvas("secret-placeholder", 256, 256);
+  const ctx = tex.getContext();
+  const g = ctx.createRadialGradient(128, 128, 20, 128, 128, 120);
+  g.addColorStop(0, "#f6e6ff"); g.addColorStop(1, "#8a3ab8");
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(128, 128, 112, 0, Math.PI * 2); ctx.fill();
+  ctx.lineWidth = 8; ctx.strokeStyle = "rgba(30,22,18,0.9)"; ctx.stroke();
+  ctx.font = "120px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText("✨", 128, 136);
+  tex.refresh();
+}
+
+/** The texture to show for an item (a placeholder for secrets without art). */
+export const itemKey = (scene, item) => (item.key && scene.textures.exists(item.key) ? item.key : "secret-placeholder");

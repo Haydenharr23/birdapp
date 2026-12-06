@@ -5,9 +5,11 @@
 // the HUD and pop-ups are never affected.
 
 import Phaser from "phaser";
+import { unlockSecret } from "../ui/Secrets.js";
+import { fitPiece, pieceKey } from "../ui/Pieces.js";
 import { COLORS, GAME_WIDTH } from "../config.js";
 import {
-  HOUSE_W, LIVES, ROOMS, ROUNDS_TO_WIN, ROUND_TIME, ZOOM_TIME,
+  HOUSE_W, LIVES, ROOMS, ROUNDS_TO_WIN,
   birdPosition, createGame, isBackDoor, roomAt, startRound, tapAt, tickTime, wrongTap, zoomInto,
 } from "../logic/HouseTour.js";
 import { FONT, addHomeButton, confirmLeave, showDialog } from "../ui/Common.js";
@@ -15,9 +17,11 @@ import { feedbackCorrect, feedbackWrong } from "../ui/Feedback.js";
 import { playJumpscare } from "../ui/Jumpscare.js";
 import { addPastelBackdrop } from "../ui/Backdrop.js";
 import { getSettings, setSetting } from "../ui/Settings.js";
+import { levelOf, tierOf } from "../logic/Difficulty.js";
 import { startQuickGame } from "../ui/QuickGame.js";
-import { chirp, rustle, tick, tock, trill } from "../ui/Sfx.js";
+import { chime, chirp, rustle, tick, tock, trill } from "../ui/Sfx.js";
 import { earnPoints, payoutText } from "../ui/Points.js";
+import { addPlayers } from "../ui/Players.js";
 
 const VIEW = { x: 0, y: 150, w: GAME_WIDTH, h: 630 }; // where the house is shown
 const HOME_POS = { x: (GAME_WIDTH - HOUSE_W) / 2, y: 168 }; // the house at full view
@@ -327,11 +331,14 @@ export default class HouseTourScene extends Phaser.Scene {
   }
 
   create() {
+    addPlayers(this, "housetour", { heather: [40, 842, 60] }); // Heather playing along (no watcher: Espresso is the one hiding in the house)
     addPastelBackdrop(this);
-    this.state = createGame();
+    this.level = levelOf(getSettings().houseTourLevel);
+    this.state = createGame({ level: this.level });
     this.ended = false;
     this.dialog = null;
     this.zoomed = null; // { room, timeLeft }
+    this.backDoorFound = false; // the back door only opens once a match
     this.busy = false;
 
     // The house lives in a masked container we can zoom
@@ -360,8 +367,8 @@ export default class HouseTourScene extends Phaser.Scene {
     // HUD
     addHomeButton(this, () => this.askHome());
     this.muteButton = this.add.text(GAME_WIDTH - 14, 14, "", {
-      fontFamily: FONT, fontSize: "13px", fontStyle: "bold", color: COLORS.text,
-      backgroundColor: "#3a3226", padding: { x: 10, y: 6 },
+      fontFamily: FONT, fontSize: "22px", color: COLORS.text, // big, easy-to-hit 🔊 / 🔇
+      backgroundColor: "#3a3226", padding: { x: 0, y: 7 }, fixedWidth: 50, align: "center",
     }).setOrigin(1, 0).setDepth(10).setInteractive({ useHandCursor: true })
       .onTap(() => { setSetting("sfx", !getSettings().sfx); this.updateMute(); });
     this.updateMute();
@@ -396,7 +403,7 @@ export default class HouseTourScene extends Phaser.Scene {
     this.input.on("pointerup", () => {
       if (!this.hold) return;
       this.cancelHold();
-      this.prompt.setText("Press and hold on the bird to pick it.");
+      this.prompt.setText("Press and hold to scoop Espresso up.");
     });
     this.setupRound();
   }
@@ -409,7 +416,7 @@ export default class HouseTourScene extends Phaser.Scene {
     const look = BIRD_LOOKS[(st.round - 1) % BIRD_LOOKS.length];
     makeBirdTexture(this, "ht-bird", lerpColor(look[0], room.color, st.cfg.blend), lerpColor(look[1], room.color, st.cfg.blend * 0.8));
     this.placeBird();
-    this.prompt.setText(`Round ${st.round}: a bird is hiding — tap a room to look!`);
+    this.prompt.setText(`Round ${st.round}: Espresso is hiding — tap a room to look!`);
     this.updateHearts();
     this.updateHud();
   }
@@ -424,7 +431,11 @@ export default class HouseTourScene extends Phaser.Scene {
     // bird slides that way until `cover` of it is out of sight.
     const [dx, dy] = INTO[b.spot.into] ?? [0, 0];
     const shift = size * (st.cfg.cover - 0.5);
-    this.bird.setTexture("ht-bird").setDisplaySize(size, size)
+    // Espresso hides here: the little room-coloured bird, or the picture you chose to play as
+    const piece = pieceKey(this, "housetour", "ht-bird");
+    this.bird.setTexture(piece);
+    if (piece === "ht-bird") this.bird.setDisplaySize(size, size); else fitPiece(this.bird, size, size);
+    this.bird
       .setPosition(b.x + dx * shift, b.y + dy * shift).setVisible(true).setAlpha(1).setAngle(0);
     this.bird.setFlipX(b.spot.into === "right" || (b.spot.into === "down" && b.spot.x > 0.5));
     // back between the walls and the furniture
@@ -465,12 +476,12 @@ export default class HouseTourScene extends Phaser.Scene {
       targets: this.world, x: tx, y: ty, scale, duration: ZOOM_MS, ease: "Cubic.easeInOut",
       onComplete: () => {
         this.busy = false;
-        this.zoomed = { room: roomIndex, timeLeft: ZOOM_TIME };
+        this.zoomed = { room: roomIndex, timeLeft: this.state.zoomTime };
         if (res.rustle) rustle();
       },
     });
     this.zoomOutButton.setVisible(true);
-    this.prompt.setText(res.moved ? "You hear wings flutter somewhere in the house…" : `${ROOMS[roomIndex].name}: press and hold on the bird to pick it!`);
+    this.prompt.setText(res.moved ? "You hear wings flutter somewhere in the house…" : `${ROOMS[roomIndex].name}: press and hold to scoop Espresso up!`);
     if (res.moved) chirp(1);
   }
 
@@ -499,7 +510,7 @@ export default class HouseTourScene extends Phaser.Scene {
     if (p.y < VIEW.y || p.y > VIEW.y + VIEW.h) return; // HUD / buttons
     const hx = (p.x - this.world.x) / this.world.scale;
     const hy = (p.y - this.world.y) / this.world.scale;
-    if (isBackDoor(hx, hy) && (!this.zoomed || ROOMS[this.zoomed.room].id === "sunroom")) return this.backDoor();
+    if (!this.backDoorFound && isBackDoor(hx, hy) && (!this.zoomed || ROOMS[this.zoomed.room].id === "sunroom")) return this.backDoor();
     const room = roomAt(hx, hy);
     if (!this.zoomed) {
       if (room >= 0) this.zoomIn(room, hx);
@@ -535,24 +546,46 @@ export default class HouseTourScene extends Phaser.Scene {
     feedbackWrong(this);
     this.updateHearts();
     this.prompt.setText(left ? "Not a bird! Feather mind, keep looking." : "Out of hearts!");
-    if (!left) this.lose(`Out of hearts! It was in the ${ROOMS[this.state.hide.room].name}.`);
+    if (!left) this.lose(`Out of hearts! Espresso was in the ${ROOMS[this.state.hide.room].name}.`);
   }
 
   updateHearts() {
     this.hearts.forEach((h, i) => h.setColor(i < this.state.lives ? "#e5484d" : "#c8bfb4").setAlpha(i < this.state.lives ? 1 : 0.6));
   }
 
-  /** Easter egg: someone found the back door. The game pauses until you tap. */
+  /**
+   * Easter egg: someone found the back door. The game pauses until you tap.
+   * The first time ever, the pop-up also hands over Sabrina Espresso.
+   */
   backDoor() {
+    this.backDoorFound = true;
     tock();
+    const secret = unlockSecret("secret:sabrina-espresso", { banner: false }); // Espresso's secret look
     const box = this.add.container(0, 0).setDepth(60);
     const dim = this.add.rectangle(GAME_WIDTH / 2, 422, GAME_WIDTH, 844, 0x000000, 0.78).setInteractive();
     box.add(dim);
-    box.add(this.add.text(GAME_WIDTH / 2, 380, "oh i leave quite a birdpression,\nfive tweets to be exact", {
+    const quoteY = secret ? 470 : 380;
+    if (secret) {
+      const glow = this.add.circle(GAME_WIDTH / 2, 230, 105, 0xc88ae8, 0.35);
+      const pic = this.add.image(GAME_WIDTH / 2, 230, secret.key && this.textures.exists(secret.key) ? secret.key : "secret-placeholder");
+      const full = Math.min(190 / pic.width, 190 / pic.height);
+      pic.setScale(0);
+      box.add([glow, pic]);
+      box.add(this.add.text(GAME_WIDTH / 2, 350, "✨ Secret bird unlocked! ✨", {
+        fontFamily: FONT, fontSize: "17px", fontStyle: "bold", color: "#e8c8ff",
+      }).setOrigin(0.5));
+      box.add(this.add.text(GAME_WIDTH / 2, 384, secret.name, {
+        fontFamily: FONT, fontSize: "28px", fontStyle: "bold", color: "#ffffff",
+      }).setOrigin(0.5));
+      this.tweens.add({ targets: pic, scale: full, duration: 520, delay: 200, ease: "Back.easeOut" });
+      this.tweens.add({ targets: glow, scale: 1.15, alpha: 0.15, duration: 900, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+      this.time.delayedCall(250, () => chime());
+    }
+    box.add(this.add.text(GAME_WIDTH / 2, quoteY, "oh i leave quite a birdpression,\nfive tweets to be exact", {
       fontFamily: '"Pacifico", cursive', fontSize: "25px", color: EGG_BLUE, align: "center",
       lineSpacing: 6, padding: { x: 8, y: 10 }, wordWrap: { width: GAME_WIDTH - 30 },
     }).setOrigin(0.5));
-    box.add(this.add.text(GAME_WIDTH / 2, 500, "tap to go back to playing", {
+    box.add(this.add.text(GAME_WIDTH / 2, quoteY + 120, secret ? "find it in the Aviary · tap to keep playing" : "tap to go back to playing", {
       fontFamily: FONT, fontSize: "14px", color: "#d8d0c4",
     }).setOrigin(0.5));
     box.setAlpha(0);
@@ -560,7 +593,7 @@ export default class HouseTourScene extends Phaser.Scene {
     this.dialog = box;
     const opened = this.time.now;
     dim.on("pointerup", () => {
-      if (this.time.now - opened < 300) return; // the tap that opened the door
+      if (this.time.now - opened < (secret ? 800 : 300)) return; // the tap that opened the door
       box.destroy();
       this.dialog = null;
     });
@@ -590,7 +623,7 @@ export default class HouseTourScene extends Phaser.Scene {
     if (tickTime(this.state, dt)) return this.timeUp();
     if (this.zoomed) {
       this.zoomed.timeLeft -= dt;
-      const p = Math.max(0, this.zoomed.timeLeft / ZOOM_TIME);
+      const p = Math.max(0, this.zoomed.timeLeft / this.state.zoomTime);
       this.zoomBar.clear();
       this.zoomBar.fillStyle(0x000000, 0.2); this.zoomBar.fillRoundedRect(GAME_WIDTH / 2 - 80, 830, 160, 6, 3);
       this.zoomBar.fillStyle(0xf2d16b, 1); this.zoomBar.fillRoundedRect(GAME_WIDTH / 2 - 80, 830, 160 * p, 6, 3);
@@ -607,14 +640,14 @@ export default class HouseTourScene extends Phaser.Scene {
     this.timerText.setColor(st.timeLeft <= 10 ? "#c0392b" : COLORS.ink);
     const g = this.timerBar;
     g.clear();
-    const p = st.timeLeft / ROUND_TIME;
+    const p = st.timeLeft / st.roundTime;
     g.fillStyle(0x000000, 0.18); g.fillRoundedRect(16, 99, GAME_WIDTH - 32, 7, 3.5);
     g.fillStyle(p > 0.5 ? 0x7fd67f : p > 0.22 ? 0xf2c14e : 0xe5484d, 1);
     if (p > 0) g.fillRoundedRect(16, 99, Math.max(7, (GAME_WIDTH - 32) * p), 7, 3.5);
   }
 
   updateMute() {
-    this.muteButton.setText(getSettings().sfx ? "🔊 Sound" : "🔇 Muted");
+    this.muteButton.setText(getSettings().sfx ? "🔊" : "🔇");
   }
 
   // ---------- results ----------
@@ -628,7 +661,7 @@ export default class HouseTourScene extends Phaser.Scene {
     this.time.delayedCall(140, () => chirp(5));
     this.tweens.add({ targets: this.bird, y: this.bird.y - this.birdSize * 1.2, scale: this.bird.scale * 1.6, duration: 260, yoyo: true, ease: "Back.easeOut" });
     this.tweens.add({ targets: this.bird, angle: { from: -12, to: 12 }, duration: 90, yoyo: true, repeat: 3 });
-    const pts = this.add.text(GAME_WIDTH / 2, 380, `Found it!  +${points}`, {
+    const pts = this.add.text(GAME_WIDTH / 2, 380, `Found Espresso!  +${points}`, {
       fontFamily: FONT, fontSize: "26px", fontStyle: "bold", color: "#ffffff", stroke: "#3d2a3a", strokeThickness: 6,
     }).setOrigin(0.5).setDepth(20);
     this.tweens.add({ targets: pts, y: 340, alpha: 0, delay: 700, duration: 600, onComplete: () => pts.destroy() });
@@ -644,7 +677,7 @@ export default class HouseTourScene extends Phaser.Scene {
   }
 
   timeUp() {
-    this.lose(`Time's up! It was in the ${ROOMS[this.state.hide.room].name}.`);
+    this.lose(`Time's up! Espresso was in the ${ROOMS[this.state.hide.room].name}.`);
   }
 
   lose(message) {
@@ -667,14 +700,14 @@ export default class HouseTourScene extends Phaser.Scene {
 
   win() {
     this.ended = true;
-    earnPoints(this, { won: true, tier: 2, mistakes: LIVES - this.state.lives });
+    earnPoints(this, { won: true, tier: tierOf(this.level), mistakes: LIVES - this.state.lives });
     this.saveBest();
     feedbackCorrect(this);
     this.time.delayedCall(250, () => trill());
     this.time.delayedCall(700, () => showDialog(this, {
       payout: payoutText(this),
       title: "Tour Complete!",
-      message: `You found the bird in all ${ROUNDS_TO_WIN} rounds.\n${this.state.score.toLocaleString()} points`,
+      message: `You found Espresso in all ${ROUNDS_TO_WIN} rounds.\n${this.state.score.toLocaleString()} points`,
       primary: this.quick
         ? { label: "Next game ⚡", onPress: () => startQuickGame(this, this.quick) }
         : { label: "Play Again", onPress: () => this.scene.restart() },
