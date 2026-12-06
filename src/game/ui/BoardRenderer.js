@@ -2,6 +2,7 @@
 // It never decides what's legal — it only displays what the logic says.
 
 import { CELL_SIZE, CELL_GAP, COLORS, MOVE_DURATION } from "../config.js";
+import { SHADES, currentBackdropColor, followBackdrop, tone } from "./Backdrop.js";
 
 // Cell size varies with the board (bigger boards = smaller cells); CELL_SIZE is the 5×5 default.
 import { findPiece } from "../logic/Board.js";
@@ -38,18 +39,25 @@ export default class BoardRenderer {
     const top = originY - this.cell / 2;
 
     // Board background + empty cell slots
+    // Like Preening: the slots are a darker shade of the background colour
+    // (following it as it rotates) inside a darker frame with a black outline.
     this.bg = scene.add.graphics();
-    this.bg.fillStyle(COLORS.boardBg, 1);
-    this.bg.fillRoundedRect(left - 10, top - 10, span + 20, span + 20, 16);
-
     this.cellsLayer = scene.add.graphics().setDepth(0);
-    this.cellsLayer.fillStyle(COLORS.cell, 1);
-    for (let y = 0; y < size; y++) {
-      for (let x = 0; x < size; x++) {
-        const { sx, sy } = this.toScreen(x, y);
-        this.cellsLayer.fillRoundedRect(sx - this.cell / 2, sy - this.cell / 2, this.cell, this.cell, 10);
+    followBackdrop(scene, (bgColor) => {
+      this.bg.clear();
+      this.bg.fillStyle(tone(bgColor, SHADES.chip), 1);
+      this.bg.fillRoundedRect(left - 10, top - 10, span + 20, span + 20, 16);
+      this.bg.lineStyle(3, 0x000000, 1);
+      this.bg.strokeRoundedRect(left - 10, top - 10, span + 20, span + 20, 16);
+      this.cellsLayer.clear();
+      this.cellsLayer.fillStyle(tone(bgColor, SHADES.card), 1);
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          const { sx, sy } = this.toScreen(x, y);
+          this.cellsLayer.fillRoundedRect(sx - this.cell / 2, sy - this.cell / 2, this.cell, this.cell, 10);
+        }
       }
-    }
+    });
 
     this.highlight = scene.add.graphics().setDepth(1); // cells a move would affect
     this.piecesLayer = scene.add.container(0, 0).setDepth(2);
@@ -125,7 +133,7 @@ export default class BoardRenderer {
     this.clearSelection();
     if (!selected) return;
 
-    this.highlight.fillStyle(COLORS.lineHighlight, 1);
+    this.highlight.fillStyle(tone(currentBackdropColor(), 0.64), 1);
     for (const dir of directions) {
       for (const c of getAffectedCells(board, selected.x, selected.y, dir, mode)) {
         const { sx, sy } = this.toScreen(c.x, c.y);

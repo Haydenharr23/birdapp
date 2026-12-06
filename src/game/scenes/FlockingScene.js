@@ -10,7 +10,7 @@ import {
 import { FONT, addHomeButton, confirmLeave, showDialog } from "../ui/Common.js";
 import { Hearts, feedbackCorrect, feedbackWrong } from "../ui/Feedback.js";
 import { playJumpscare } from "../ui/Jumpscare.js";
-import { addPastelBackdrop } from "../ui/Backdrop.js";
+import { SHADES, addPastelBackdrop, followBackdrop, tone } from "../ui/Backdrop.js";
 import { getSettings, setSetting } from "../ui/Settings.js";
 import { startQuickGame } from "../ui/QuickGame.js";
 import { chirp, rustle } from "../ui/Sfx.js";
@@ -69,6 +69,7 @@ export default class FlockingScene extends Phaser.Scene {
 
   create() {
     addPastelBackdrop(this);
+    this.followingBoard = null; // set up by the first drawBoard()
     buildFlockingTextures(this);
     this.state = createGame();
     if (this.startAt > 1) startRound(this.state, this.startAt);
@@ -119,22 +120,20 @@ export default class FlockingScene extends Phaser.Scene {
     this.boardLayer.removeAll(true);
     const n = this.state.size;
     const s = this.cellSize();
+    // squares in a darker shade of the background (like Preening), black lines between
     const g = this.add.graphics();
-    g.fillStyle(0x000000, 0.15);
-    g.fillRoundedRect(LEFT - 6, TOP - 2, BOARD + 12, BOARD + 12, 14);
-    g.fillStyle(0xdcefc4, 1);
-    g.fillRoundedRect(LEFT - 6, TOP - 6, BOARD + 12, BOARD + 12, 14);
-    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
-      g.fillStyle((r + c) % 2 ? 0xcfe6b2 : 0xe4f3d0, 1);
-      g.fillRect(LEFT + c * s, TOP + r * s, s, s);
-    }
-    g.lineStyle(1.5, 0x3d3529, 0.35);
-    for (let k = 1; k < n; k++) {
-      g.lineBetween(LEFT + k * s, TOP, LEFT + k * s, TOP + BOARD);
-      g.lineBetween(LEFT, TOP + k * s, LEFT + BOARD, TOP + k * s);
-    }
-    g.lineStyle(3, 0x000000, 1);
-    g.strokeRoundedRect(LEFT - 6, TOP - 6, BOARD + 12, BOARD + 12, 14);
+    this.paintBoard = (bg) => {
+      if (!g.scene) return;
+      g.clear();
+      g.fillStyle(0x000000, 1);
+      g.fillRect(LEFT - 3, TOP - 3, BOARD + 6, BOARD + 6);
+      for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+        g.fillStyle(tone(bg, SHADES.card), 1);
+        g.fillRect(LEFT + c * s + 1, TOP + r * s + 1, s - 2, s - 2);
+      }
+    };
+    if (!this.followingBoard) this.followingBoard = followBackdrop(this, (bg) => this.paintBoard?.(bg));
+    this.followingBoard();
     this.boardLayer.add(g);
     const label = { fontFamily: FONT, fontSize: "14px", fontStyle: "bold", color: COLORS.ink };
     for (let k = 0; k < n; k++) {

@@ -40,5 +40,9 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      # Until Settings → Pages → Source is "GitHub Actions", GitHub's built-in
+      # branch publisher also deploys every push (the raw source, a blank page).
+      # Waiting lets that finish first, so this real build always lands last.
+      - run: sleep 75
       - id: deployment
         uses: actions/deploy-pages@v4

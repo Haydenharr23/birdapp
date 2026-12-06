@@ -8,7 +8,7 @@ import { LEVELS, createGame, makeMove } from "../logic/SeedRush.js";
 import { FONT, addHomeButton, confirmLeave, showDialog } from "../ui/Common.js";
 import { feedbackCorrect, feedbackWrong } from "../ui/Feedback.js";
 import { playJumpscare } from "../ui/Jumpscare.js";
-import { addPastelBackdrop } from "../ui/Backdrop.js";
+import { SHADES, addPastelBackdrop, followBackdrop, tone } from "../ui/Backdrop.js";
 import { getSettings, setSetting } from "../ui/Settings.js";
 import { startQuickGame } from "../ui/QuickGame.js";
 import { boom, chirp, pop, tick, zap } from "../ui/Sfx.js";
@@ -19,11 +19,6 @@ const DRAG_START = 16; // px a drag must travel before it counts as a swap
 const SWAP_MS = 150;
 
 // Warm wood board
-const WOOD_DARK = 0x6e4524;
-const WOOD = 0x9a6a3c;
-const SHAVINGS = 0xeed6a6;
-const CELL_A = 0xf6e3b9;
-const CELL_B = 0xead19d;
 
 // Colours of the little hull bits that fly off each treat when it pops
 const HULLS = [
@@ -113,43 +108,23 @@ export default class SeedRushScene extends Phaser.Scene {
 
   // ---------- drawing ----------
 
-  /** Wooden frame, a pine-shaving floor, and a soft checkerboard of cells. */
+  /** Board squares in a darker shade of the background (like Preening),
+   *  with black lines between them; they follow the background as it rotates. */
   drawBoard() {
     const w = this.cols * CELL;
     const h = this.rows * CELL;
     const g = this.add.graphics();
-    g.fillStyle(0x000000, 0.18);
-    g.fillRoundedRect(this.left - 14, TOP - 12, w + 28, h + 28, 18);
-    g.fillStyle(WOOD_DARK, 1);
-    g.fillRoundedRect(this.left - 14, TOP - 14, w + 28, h + 28, 18);
-    g.fillStyle(WOOD, 1);
-    g.fillRoundedRect(this.left - 9, TOP - 9, w + 18, h + 18, 14);
-    // wood grain on the frame
-    g.lineStyle(1.5, WOOD_DARK, 0.35);
-    for (let k = 0; k < 6; k++) {
-      g.lineBetween(this.left - 6, TOP - 6 + k * 1.2, this.left + w + 6, TOP - 6 + k * 1.2 + (k % 2));
-      g.lineBetween(this.left - 6, TOP + h + 3 + k, this.left + w + 6, TOP + h + 3 + k);
-    }
-    g.fillStyle(SHAVINGS, 1);
-    g.fillRect(this.left, TOP, w, h);
-    for (let r = 0; r < this.rows; r++) {
-      for (let c = 0; c < this.cols; c++) {
-        g.fillStyle((r + c) % 2 ? CELL_A : CELL_B, 0.9);
-        g.fillRect(this.left + c * CELL + 1, TOP + r * CELL + 1, CELL - 2, CELL - 2);
+    followBackdrop(this, (bg) => {
+      g.clear();
+      g.fillStyle(0x000000, 1);
+      g.fillRect(this.left - 3, TOP - 3, w + 6, h + 6);
+      for (let r = 0; r < this.rows; r++) {
+        for (let c = 0; c < this.cols; c++) {
+          g.fillStyle(tone(bg, (r + c) % 2 ? SHADES.card : SHADES.card * 0.9), 1);
+          g.fillRect(this.left + c * CELL + 1, TOP + r * CELL + 1, CELL - 2, CELL - 2);
+        }
       }
-    }
-    // pine shavings: little curls scattered over the floor
-    const rnd = new Phaser.Math.RandomDataGenerator(["seed-rush-shavings"]);
-    for (let k = 0; k < 70; k++) {
-      const x = this.left + rnd.between(4, w - 4);
-      const y = TOP + rnd.between(4, h - 4);
-      g.lineStyle(1.4, rnd.pick([0xd8b77c, 0xf9ebc9, 0xc9a368]), 0.7);
-      g.beginPath();
-      g.arc(x, y, rnd.between(3, 7), rnd.realInRange(0, 3), rnd.realInRange(3.5, 6));
-      g.strokePath();
-    }
-    g.lineStyle(2.5, WOOD_DARK, 1);
-    g.strokeRect(this.left, TOP, w, h);
+    });
   }
 
   pos(r, c) {

@@ -168,9 +168,8 @@ export default class ColorFlockScene extends Phaser.Scene {
   }
 
   drawSky() {
-    const g = this.add.graphics().setDepth(0);
-    g.fillGradientStyle(0x9fd3f5, 0x9fd3f5, 0xe6f4ff, 0xe6f4ff, 1);
-    g.fillRect(0, SKY_TOP, GAME_WIDTH, 844 - SKY_TOP);
+    // The sky is simply the background colour (rotating or fixed), so nothing
+    // is drawn under the clouds: the pastel backdrop shows straight through.
     this.clouds = [];
     for (let k = 0; k < 9; k++) {
       const c = this.add.container(Phaser.Math.Between(-40, GAME_WIDTH + 40), Phaser.Math.Between(SKY_TOP + 20, 820)).setDepth(1);

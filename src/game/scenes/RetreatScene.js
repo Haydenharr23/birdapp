@@ -10,7 +10,7 @@ import {
 import { FONT, addButton, addHomeButton, confirmLeave, showDialog } from "../ui/Common.js";
 import { feedbackCorrect, feedbackWrong } from "../ui/Feedback.js";
 import { playJumpscare } from "../ui/Jumpscare.js";
-import { addPastelBackdrop } from "../ui/Backdrop.js";
+import { addPastelBackdrop, followBackdrop, tone } from "../ui/Backdrop.js";
 import { getSettings, setSetting } from "../ui/Settings.js";
 import { startQuickGame } from "../ui/QuickGame.js";
 import { flap, step as footstep, trill, warn } from "../ui/Sfx.js";
@@ -25,6 +25,20 @@ const BIRD = 64;
 /** Draw Retreat's art (BootScene calls this, so the home card can use it too). */
 export function prepareRetreatArt(scene) {
   buildRetreatTextures(scene, FLOOR_Y - PLAY_TOP, OVERHEAD_LEN);
+}
+
+/** A more (f > 1) or less colourful version of a colour, same average. */
+function saturate(color, f) {
+  const r = (color >> 16) & 255, g = (color >> 8) & 255, b = color & 255;
+  const m = (r + g + b) / 3;
+  const ch = (v) => Math.max(0, Math.min(255, Math.round(m + (v - m) * f)));
+  return (ch(r) << 16) | (ch(g) << 8) | ch(b);
+}
+
+/** Two colours multiplied together, like a tint. */
+function multiply(a, b) {
+  const ch = (sh) => Math.round((((a >> sh) & 255) * ((b >> sh) & 255)) / 255);
+  return (ch(16) << 16) | (ch(8) << 8) | ch(0);
 }
 
 export default class RetreatScene extends Phaser.Scene {
@@ -52,10 +66,20 @@ export default class RetreatScene extends Phaser.Scene {
     this.lunge = 0;
 
     // Room: wall, furniture, floor (parallax layers)
-    this.add.rectangle(0, PLAY_TOP, GAME_WIDTH, FLOOR_Y - PLAY_TOP, 0xf6e7cf).setOrigin(0);
+    const backWall = this.add.rectangle(0, PLAY_TOP, GAME_WIDTH, FLOOR_Y - PLAY_TOP, 0xf6e7cf).setOrigin(0);
     this.wall = this.add.tileSprite(0, FLOOR_Y - WALL_H, GAME_WIDTH, WALL_H, "rt-wall").setOrigin(0);
     this.mid = this.add.tileSprite(0, FLOOR_Y - MID_H, GAME_WIDTH, MID_H, "rt-mid").setOrigin(0);
     this.floor = this.add.tileSprite(0, FLOOR_Y, GAME_WIDTH, 80, "rt-floor").setOrigin(0);
+    // The house takes on the background colour as it rotates: the same idea as
+    // the Birddoku / Preening boards, but tinted LIGHT (full brightness) rather
+    // than darkened, so the room stays bright and the obstacles stand out.
+    followBackdrop(this, (bg) => {
+      const tint = tone(saturate(bg, 2.2), 0.97); // the background's hue, light but clearly coloured
+      backWall.setFillStyle(multiply(0xffffff, tone(bg, 0.95)));
+      this.wall.setTint(tint);
+      this.mid.setTint(tint);
+      this.floor.setTint(tint);
+    });
     const frame = this.add.graphics().setDepth(8);
     frame.lineStyle(3, 0x000000, 1);
     frame.strokeRect(1, PLAY_TOP, GAME_WIDTH - 2, FLOOR_Y + 80 - PLAY_TOP);

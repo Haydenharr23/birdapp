@@ -94,6 +94,23 @@ export function shade(color, f) {
   return (ch(16) << 16) | (ch(8) << 8) | ch(0);
 }
 
+/**
+ * Call draw(colour) now and again whenever the background colour changes
+ * (it rotates), for boards and scenery that follow the background.
+ * Returns a function that forces a redraw with the current colour.
+ */
+export function followBackdrop(scene, draw) {
+  let last = null;
+  const check = () => {
+    const c = currentBackdropColor();
+    if (c !== last) { last = c; draw(c); }
+  };
+  check();
+  scene.events.on("update", check);
+  scene.events.once("shutdown", () => scene.events.off("update", check));
+  return () => draw(last ?? currentBackdropColor());
+}
+
 /** Give a scene the pastel background — rotating or fixed (call in create()). */
 export function addPastelBackdrop(scene) {
   const apply = () => {

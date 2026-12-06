@@ -12,7 +12,7 @@ import {
 import { FONT, addHomeButton, confirmLeave, showDialog } from "../ui/Common.js";
 import { feedbackCorrect, feedbackWrong } from "../ui/Feedback.js";
 import { playJumpscare } from "../ui/Jumpscare.js";
-import { addPastelBackdrop } from "../ui/Backdrop.js";
+import { SHADES, addPastelBackdrop, followBackdrop, tone } from "../ui/Backdrop.js";
 import { getSettings, setSetting } from "../ui/Settings.js";
 import { startQuickGame } from "../ui/QuickGame.js";
 import { chirp, pop, tick } from "../ui/Sfx.js";
@@ -117,19 +117,23 @@ export default class BubbleBirdPopScene extends Phaser.Scene {
   // ---------- drawing ----------
 
   drawField() {
+    // the field: a darker shade of the background (like Preening), following it
     const g = this.add.graphics();
-    g.fillStyle(0x000000, 0.15);
-    g.fillRoundedRect(FX - 6, FY - 4, FIELD_WIDTH + 12, LAUNCH.y + 62, 16);
-    g.fillStyle(0xeef6ff, 0.9);
-    g.fillRoundedRect(FX - 6, FY - 6, FIELD_WIDTH + 12, LAUNCH.y + 62, 16);
-    // danger perch line
     const dy = FY + DANGER_Y;
-    g.fillStyle(0xd65a4a, 0.25);
-    g.fillRect(FX, dy, FIELD_WIDTH, 4);
-    g.lineStyle(2, 0xd65a4a, 0.8);
-    for (let x = FX; x < FX + FIELD_WIDTH; x += 16) g.lineBetween(x, dy, x + 8, dy);
+    followBackdrop(this, (bg) => {
+      g.clear();
+      g.fillStyle(tone(bg, SHADES.card), 1);
+      g.fillRoundedRect(FX - 6, FY - 6, FIELD_WIDTH + 12, LAUNCH.y + 62, 16);
+      g.lineStyle(3, 0x000000, 1);
+      g.strokeRoundedRect(FX - 6, FY - 6, FIELD_WIDTH + 12, LAUNCH.y + 62, 16);
+      // danger perch line
+      g.fillStyle(0xff8a78, 0.3);
+      g.fillRect(FX, dy, FIELD_WIDTH, 4);
+      g.lineStyle(2, 0xff8a78, 0.9);
+      for (let x = FX; x < FX + FIELD_WIDTH; x += 16) g.lineBetween(x, dy, x + 8, dy);
+    });
     this.add.text(FX + FIELD_WIDTH - 4, dy + 6, "danger perch", {
-      fontFamily: FONT, fontSize: "10px", color: "#b0473a",
+      fontFamily: FONT, fontSize: "10px", fontStyle: "bold", color: "#ffc2b8",
     }).setOrigin(1, 0);
   }
 
@@ -166,7 +170,7 @@ export default class BubbleBirdPopScene extends Phaser.Scene {
     if (this.ended) return;
     const t = traceShot(this.state, this.aim);
     let carry = 0;
-    g.fillStyle(0x3d3529, 0.6);
+    g.fillStyle(0xffffff, 0.75);
     for (let i = 1; i < t.path.length; i++) {
       const a = t.path[i - 1];
       const b = t.path[i];
@@ -177,7 +181,7 @@ export default class BubbleBirdPopScene extends Phaser.Scene {
       }
       carry = (carry + 14 - (len % 14)) % 14;
     }
-    g.lineStyle(2, 0x3d3529, 0.35);
+    g.lineStyle(2, 0xffffff, 0.45);
     g.strokeCircle(FX + t.stop.x, FY + t.stop.y, R - 2);
   }
 
