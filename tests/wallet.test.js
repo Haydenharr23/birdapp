@@ -17,36 +17,41 @@ test("wallet: wins pay more on harder tiers and for fewer mistakes, losses pay n
   assert.equal(W.rewardFor({ won: false, tier: 4, progress: 1 }), 0);
 });
 
-test("wallet: points add up, birds unlock once and cost their price", () => {
-  let w = W.addPoints(W.emptyWallet(), 120);
+test("wallet: points add up; birds have no prices", () => {
+  const w = W.addPoints(W.emptyWallet(), 120);
   assert.deepEqual([w.points, w.earned], [120, 120]);
-  assert.equal(W.unlockBird(w, "cockatiel"), null); // 150 > 120
-  w = W.unlockBird(w, "budgie");
-  assert.deepEqual([w.points, w.earned, w.birds], [20, 120, ["budgie"]]);
-  assert.equal(W.unlockBird(W.addPoints(w, 500), "budgie"), null); // already yours
-  assert.equal(W.unlockBird(w, "dodo"), null);
+  assert.equal(W.unlockBird, undefined); // no buying a specific bird
+  for (const b of W.AVIARY) assert.equal(b.cost, undefined);
 });
 
-test("wallet: the aviary has every Birdination bird exactly once, cheapest first", () => {
+test("wallet: the aviary has every Birdination bird exactly once", () => {
   const ids = W.AVIARY.map((b) => b.id);
   assert.equal(new Set(ids).size, BIRDS.length);
   for (const b of BIRDS) assert.ok(ids.includes(b.id));
-  for (let i = 1; i < W.AVIARY.length; i++) assert.ok(W.AVIARY[i].cost > W.AVIARY[i - 1].cost);
 });
 
 const seeded = (s) => () => ((s = (s * 16807) % 2147483647) / 2147483647);
 
-test("wallet: an egg costs EGG_COST and always hatches a bird you don't have", () => {
-  let w = { ...W.emptyWallet(), points: W.EGG_COST * 20 };
-  const got = new Set();
-  for (let k = 0; k < W.AVIARY.length; k++) {
-    const r = W.hatchEgg(w, seeded(k + 1));
-    assert.ok(r && !got.has(r.id) && !w.birds.includes(r.id));
-    assert.equal(r.wallet.points, w.points - W.EGG_COST);
-    got.add(r.id); w = r.wallet;
+test("wallet: an egg costs EGG_COST and can hatch any bird, repeats included", () => {
+  let w = { ...W.emptyWallet(), points: W.EGG_COST * 200 };
+  let repeats = 0;
+  const rnd = seeded(7);
+  for (let k = 0; k < 150; k++) {
+    const r = W.hatchEgg(w, rnd);
+    assert.ok(r);
+    assert.equal(r.repeat, w.birds.includes(r.id));
+    // a new bird costs the egg; a repeat gives it back (enough for a re-hatch) and is tallied
+    assert.equal(r.wallet.points, w.points - W.EGG_COST + (r.repeat ? W.EGG_COST : 0));
+    assert.equal(r.wallet.repeats || 0, (w.repeats || 0) + (r.repeat ? 1 : 0));
+    assert.equal(W.countOf(r.wallet, r.id), W.countOf(w, r.id) + 1);
+    if (r.repeat) repeats++;
+    w = r.wallet;
   }
-  assert.equal(got.size, W.AVIARY.length);
-  assert.equal(W.hatchEgg(w), null); // nothing left to hatch
+  assert.ok(repeats > 0); // repeats happen
+  assert.equal(w.repeats, repeats);
+  assert.equal(new Set(w.birds).size, w.birds.length); // each bird listed once, however many you have
+  assert.equal(w.birds.length, W.AVIARY.length); // 150 eggs find all 12
+  assert.ok(W.hatchEgg(w)); // still hatches with a full aviary
   assert.equal(W.hatchEgg({ ...W.emptyWallet(), points: W.EGG_COST - 1 }), null); // can't afford
 });
 
@@ -68,6 +73,14 @@ test("wallet: bird divination opens at 6 birds, offers a locked bird, and a righ
   const right = W.answerDivination(d.wallet, d.id, d.id);
   assert.equal(right.correct, true);
   assert.ok(right.wallet.birds.includes(d.id));
+  // no repeats: a divination only ever offers birds you don't have
+  const rnd = seeded(11);
+  for (let k = 1; k <= 40; k++) {
+    const again = W.startDivination(right.wallet, rnd);
+    assert.ok(!right.wallet.birds.includes(again.id));
+  }
+  const all = { ...W.emptyWallet(), points: 999, birds: W.AVIARY.map((b) => b.id) };
+  assert.equal(W.startDivination(all), null); // nothing left to divine
 });
 
 test("wallet: Birdination unlocks at 10 birds and quizzes your Aviary birds first", () => {

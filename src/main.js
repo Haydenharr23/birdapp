@@ -52,7 +52,10 @@ installTapHandling(game);
 const ScenePlugin = Phaser.Scenes.ScenePlugin.prototype;
 const startScene = ScenePlugin.start;
 const restartScene = ScenePlugin.restart;
-ScenePlugin.start = function (key, data) {
+// A start with no data is a fresh start: Phaser would otherwise hand the
+// scene whatever data it was last started with (e.g. a finished Bird
+// Divination or quick game leaking into a normal game). restart() still reuses it.
+ScenePlugin.start = function (key, data = {}) {
   if (this.key === "BootScene") return startScene.call(this, key, data);
   featherTransition(() => startScene.call(this, key, data));
   return this;

@@ -34,7 +34,9 @@ export default class BirdinationScene extends Phaser.Scene {
     this.quick = data?.quick ?? null;
     // Bird Divination (from the Aviary): the same spotlight game, one locked
     // bird, and a right answer adopts it. { id, choices }, already paid for.
-    this.divination = data?.divination ?? null;
+    // Used once, then removed, so the next ordinary Birdination game can never inherit it.
+    this.divination = data?.divination?.id ? data.divination : null;
+    if (data) delete data.divination;
   }
 
   create() {

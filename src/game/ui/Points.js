@@ -20,7 +20,7 @@ const PERFECT_LINES = [
 
 export function getWallet() {
   const w = getSettings().wallet;
-  return { ...emptyWallet(), ...(w || {}), birds: [...(w?.birds || [])] };
+  return { ...emptyWallet(), ...(w || {}), birds: [...(w?.birds || [])], counts: { ...(w?.counts || {}) } };
 }
 
 export function saveWallet(wallet) {

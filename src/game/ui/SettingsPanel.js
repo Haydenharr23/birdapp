@@ -3,7 +3,9 @@
 // (↻ rotate + 20 pastels — the background changes live behind it).
 
 import { COLORS, GAME_WIDTH, GAME_HEIGHT } from "../config.js";
-import { FONT, addButton } from "./Common.js";
+import { FONT, addButton, showDialog } from "./Common.js";
+import { getWallet, saveWallet } from "./Points.js";
+import { emptyWallet } from "../logic/Wallet.js";
 import { getSettings, setSetting } from "./Settings.js";
 import { isMusicOn, setMusicOn } from "./Music.js";
 import { BACKDROP_COLORS, getBackdropChoice, setBackdropChoice } from "./Backdrop.js";
@@ -89,7 +91,9 @@ export function openSettingsPanel(scene) {
   paint();
 
   // Dev mode: a password adds ★ for testing (the screen showing them refreshes)
-  box.add(addButton(scene, cx, panelTop + 470, "🛠 Dev mode", () => openDevMode(() => scene.refreshWallet?.()), { fontSize: 16, padY: 10, width: 170 }));
+  box.add(addButton(scene, cx - 82, panelTop + 470, "🛠 Dev mode", () => openDevMode(() => scene.refreshWallet?.()), { fontSize: 16, padY: 10, width: 156 }));
+  // Reset: back to 0 ★ and no birds (asks first)
+  box.add(addButton(scene, cx + 82, panelTop + 470, "↺ Reset Aviary", () => confirmReset(scene), { fontSize: 16, padY: 10, width: 156 }));
 
   box.add(addButton(scene, cx, panelTop + panelH - 52, "Done", () => { box.destroy(); scene.__settingsBox = null; }, { primary: true, fontSize: 22, padY: 14, width: 200 }));
   scene.__settingsBox = box;
@@ -124,4 +128,18 @@ function addSwitch(scene, box, labelText, y, getOn, setOn) {
   box.add(scene.add.zone(x + w / 2 - 30, y, w + 110, h + 14).setInteractive({ useHandCursor: true })
     .onTap(() => { setOn(!getOn()); paint(); }));
   paint();
+}
+
+/** "Reset the Aviary?" Wipes ★ points, birds and perfect-game count. */
+function confirmReset(scene) {
+  if (scene.__resetBox?.scene) return;
+  const w = getWallet();
+  const close = () => { scene.__resetBox?.destroy(); scene.__resetBox = null; };
+  scene.__resetBox = showDialog(scene, {
+    title: "Reset the Aviary?",
+    message: `This removes all ${w.points.toLocaleString()} ★ and all ${w.birds.length} bird${w.birds.length === 1 ? "" : "s"}.\nIt can't be undone.`,
+    primary: { label: "Keep everything", onPress: close },
+    secondary: { label: "Reset", onPress: () => { saveWallet(emptyWallet()); close(); scene.refreshWallet?.(); } },
+    depth: 40,
+  });
 }

@@ -31,24 +31,24 @@ export function rewardFor({ won, tier = 1, mistakes = 0 }) {
   return Math.round((REWARD.WIN_BASE + REWARD.PER_TIER * t) * accuracyMultiplier(mistakes));
 }
 
-export const AVIARY = [
-  { id: "budgie", cost: 100 },
-  { id: "cockatiel", cost: 150 },
-  { id: "bluejay", cost: 200 },
-  { id: "cardinal", cost: 250 },
-  { id: "puffin", cost: 300 },
-  { id: "flamingo", cost: 350 },
-  { id: "toucan", cost: 400 },
-  { id: "snowyowl", cost: 450 },
-  { id: "hummingbird", cost: 500 },
-  { id: "penguin", cost: 550 },
-  { id: "peacock", cost: 600 },
-  { id: "eagle", cost: 700 },
-];
+// The 12 collectible birds (shown in the Aviary as previews until you get them).
+// There are no prices: birds come only from eggs and Bird Divination.
+export const AVIARY = ["budgie", "cockatiel", "bluejay", "cardinal", "puffin", "flamingo", "toucan", "snowyowl",
+  "hummingbird", "penguin", "peacock", "eagle"].map((id) => ({ id }));
 
-/** A wallet: { points, earned (lifetime), perfects (perfect wins), birds: [ids unlocked] }. */
+/**
+ * A wallet: { points, earned (lifetime), perfects (perfect wins),
+ * birds: [ids unlocked], counts: { id: how many you have, eggs can repeat },
+ * repeats: how many eggs hatched a bird you already had }.
+ */
 export function emptyWallet() {
-  return { points: 0, earned: 0, perfects: 0, birds: [] };
+  return { points: 0, earned: 0, perfects: 0, birds: [], counts: {}, repeats: 0 };
+}
+
+/** How many of a bird you have (eggs can hatch repeats). */
+export function countOf(wallet, id) {
+  if (!wallet.birds.includes(id)) return 0;
+  return Math.max(1, wallet.counts?.[id] || 0);
 }
 
 export function addPoints(wallet, amount) {
@@ -56,19 +56,8 @@ export function addPoints(wallet, amount) {
   return { ...wallet, points: wallet.points + n, earned: wallet.earned + n };
 }
 
-export function costOf(id) {
-  return AVIARY.find((b) => b.id === id)?.cost ?? Infinity;
-}
-
 export function isUnlocked(wallet, id) {
   return wallet.birds.includes(id);
-}
-
-/** Spend points on a bird. Returns the new wallet, or null if it can't. */
-export function unlockBird(wallet, id) {
-  const cost = costOf(id);
-  if (isUnlocked(wallet, id) || wallet.points < cost) return null;
-  return { ...wallet, points: wallet.points - cost, birds: [...wallet.birds, id] };
 }
 
 // ---------- dev mode ----------
@@ -78,10 +67,11 @@ export const DEV_GRANT = 5000;
 const DEV_PASSWORD = "canegress";
 export const isDevPassword = (text) => String(text ?? "").trim().toLowerCase() === DEV_PASSWORD;
 
-// ---------- the three ways to get a bird ----------
-//   1. Adopt: pay that bird's price (unlockBird above).
-//   2. Hatch an egg: pay EGG_COST for a random bird you don't have yet.
-//   3. Bird Divination: once you have DIVINATION.MIN_BIRDS birds, pay
+// ---------- the two ways to get a bird ----------
+//   1. Hatch an egg: pay EGG_COST for a random bird, any of the 12, so it
+//      can be one you already have. A repeat adds to that bird's count and
+//      the repeat tally, and gives EGG_COST back, enough for a re-hatch.
+//   2. Bird Divination: once you have DIVINATION.MIN_BIRDS birds, pay
 //      DIVINATION.COST for one round of Birdination's spotlight game on a
 //      locked bird; name it in time (from DIVINATION.CHOICES options) and it's yours.
 
@@ -106,12 +96,28 @@ function shuffle(list, random) {
   return a;
 }
 
-/** Hatch an egg: { wallet, id } with a random bird you don't own yet, or null (not enough ★ / nothing left). */
+/**
+ * Hatch an egg: any of the 12 birds, repeats included. A repeat refunds
+ * the egg (refund: EGG_COST) so you can hatch again.
+ * Returns { wallet, id, repeat, refund } or null (not enough ★).
+ */
 export function hatchEgg(wallet, random = Math.random) {
-  const locked = lockedBirds(wallet);
-  if (!locked.length || wallet.points < EGG_COST) return null;
-  const id = pick(locked, random);
-  return { wallet: { ...wallet, points: wallet.points - EGG_COST, birds: [...wallet.birds, id] }, id };
+  if (wallet.points < EGG_COST) return null;
+  const id = pick(AVIARY.map((b) => b.id), random);
+  const repeat = wallet.birds.includes(id);
+  const refund = repeat ? EGG_COST : 0;
+  return {
+    wallet: {
+      ...wallet,
+      points: wallet.points - EGG_COST + refund,
+      birds: repeat ? [...wallet.birds] : [...wallet.birds, id],
+      counts: { ...(wallet.counts || {}), [id]: countOf(wallet, id) + 1 },
+      repeats: (wallet.repeats || 0) + (repeat ? 1 : 0),
+    },
+    id,
+    repeat,
+    refund,
+  };
 }
 
 export function divinationOpen(wallet) {
@@ -129,11 +135,11 @@ export function startDivination(wallet, random = Math.random) {
   return { wallet: { ...wallet, points: wallet.points - DIVINATION.COST }, id, choices: shuffle([id, ...others], random) };
 }
 
-/** Answer a divination: a right guess adds the bird. Returns { wallet, correct }. */
+/** Answer a divination (only ever a bird you don't have): a right guess adds it. Returns { wallet, correct }. */
 export function answerDivination(wallet, id, guess) {
   const correct = id === guess;
   if (!correct || wallet.birds.includes(id)) return { wallet, correct };
-  return { wallet: { ...wallet, birds: [...wallet.birds, id] }, correct };
+  return { wallet: { ...wallet, birds: [...wallet.birds, id], counts: { ...(wallet.counts || {}), [id]: 1 } }, correct };
 }
 
 export function birdinationUnlocked(wallet) {

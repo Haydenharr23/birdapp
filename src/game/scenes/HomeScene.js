@@ -219,6 +219,7 @@ export default class HomeScene extends Phaser.Scene {
 
     const saved = getSettings().homeTab;
     this.selected = GAMES.some((g) => g.id === saved) ? saved : GAMES[0].id;
+    this.lockBadges = []; // updaters for locked tabs (fresh each visit)
     this.tabs = GAMES.map((g, i) => this.addTab(g, i));
 
     // Bottom: Quick game across everything, and the Aviary (with your points)
@@ -238,6 +239,8 @@ export default class HomeScene extends Phaser.Scene {
   /** After Settings → Dev mode adds ★. */
   refreshWallet() {
     this.aviaryButton?.setText(`🐦 Aviary ★ ${getWallet().points.toLocaleString()}`);
+    this.lockBadges?.forEach((update) => update());
+    this.showPage(this.selected); // e.g. Birdination's locked / unlocked page
   }
 
   // ---------- logos ----------
@@ -283,8 +286,10 @@ export default class HomeScene extends Phaser.Scene {
       fontFamily: FONT, fontSize: "10px", fontStyle: "bold", color: ON_CARD,
     }).setOrigin(0.5);
     if (label.width > TAB_W - 4) label.setFontSize(9);
-    if (game.locked?.()) {
-      this.add.text(x + TAB_W - 4, y + 4, "🔒", { fontFamily: FONT, fontSize: "13px" }).setOrigin(1, 0);
+    if (game.locked) {
+      const badge = this.add.text(x + TAB_W - 4, y + 4, "🔒", { fontFamily: FONT, fontSize: "13px" }).setOrigin(1, 0);
+      this.lockBadges.push(() => badge.setVisible(game.locked()));
+      badge.setVisible(game.locked());
     }
     const paint = (bg = currentBackdropColor()) => {
       const on = this.selected === game.id;

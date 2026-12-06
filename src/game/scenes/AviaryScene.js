@@ -1,10 +1,9 @@
 // The Aviary: spend the points earned across every game to collect birds.
-// A grid of the 12 birds from Birdination; locked ones are silhouettes with
-// their price, unlocked ones show the bird, its name and a fun fact on tap.
-// Three ways to get a bird:
-//   1. Adopt: tap a locked bird and pay its price.
-//   2. 🥚 Hatch an egg: a random bird you don't have yet.
-//   3. 🔮 Bird Divination (from 6 birds): a round of Birdination's
+// A grid of the 12 birds from Birdination; locked ones are silhouette
+// previews, unlocked ones show the bird, its name (×N for repeats) and a fun
+// fact on tap. Two ways to get a bird (no prices on the birds themselves):
+//   1. 🥚 Hatch an egg: any random bird, repeats included.
+//   2. 🔮 Bird Divination (from 6 birds): a round of Birdination's
 //      spotlight game on a locked bird; name it in time and it's yours.
 // Prices and payouts live in logic/Wallet.js.
 
@@ -16,8 +15,7 @@ import { feedbackCorrect } from "../ui/Feedback.js";
 import { chime, chirp, tick, tock } from "../ui/Sfx.js";
 import { BIRDS } from "../logic/Birdination.js";
 import {
-  AVIARY, DIVINATION, EGG_COST, REWARD, divinationOpen, hatchEgg, isUnlocked, lockedBirds,
-  startDivination, unlockBird,
+  AVIARY, DIVINATION, EGG_COST, REWARD, countOf, divinationOpen, hatchEgg, isUnlocked, startDivination,
 } from "../logic/Wallet.js";
 import { getWallet, saveWallet } from "../ui/Points.js";
 
@@ -75,11 +73,10 @@ export default class AviaryScene extends Phaser.Scene {
       card.bg = bg;
       const wallet = getWallet();
       const owned = isUnlocked(wallet, entry.id);
-      const affordable = !owned && wallet.points >= entry.cost;
       g.clear();
       g.fillStyle(tone(bg, owned ? SHADES.card : SHADES.strip), 1);
       g.fillRoundedRect(x, y, CARD_W, CARD_H, 14);
-      g.lineStyle(affordable ? 3 : 2, affordable ? 0xf2d16b : 0x000000, 1);
+      g.lineStyle(2, 0x000000, 1);
       g.strokeRoundedRect(x, y, CARD_W, CARD_H, 14);
     };
     followBackdrop(this, (bg) => card.paint(bg));
@@ -98,9 +95,8 @@ export default class AviaryScene extends Phaser.Scene {
   refresh() {
     const wallet = getWallet();
     this.balance.setText(`★ ${wallet.points.toLocaleString()} points`);
-    const left = lockedBirds(wallet).length;
-    this.eggButton.setText(left ? `🥚 Hatch an egg\n${EGG_COST} ★` : "🥚 Hatch an egg\nAll hatched!");
-    this.eggButton.setAlpha(left && wallet.points >= EGG_COST ? 1 : 0.55);
+    this.eggButton.setText(`🥚 Hatch an egg\n${EGG_COST} ★`);
+    this.eggButton.setAlpha(wallet.points >= EGG_COST ? 1 : 0.55);
     const open = divinationOpen(wallet);
     this.divButton.setText(wallet.birds.length < DIVINATION.MIN_BIRDS
       ? `🔮 Bird Divination\n🔒 at ${DIVINATION.MIN_BIRDS} birds (${wallet.birds.length}/${DIVINATION.MIN_BIRDS})`
@@ -110,11 +106,13 @@ export default class AviaryScene extends Phaser.Scene {
       const owned = isUnlocked(wallet, c.entry.id);
       if (owned) c.img.clearTint().setAlpha(1);
       else c.img.setTintFill(0x1d1a14).setAlpha(0.55);
-      c.name.setText(owned ? c.bird.name : `🔒 ${c.entry.cost.toLocaleString()} ★`);
+      const n = countOf(wallet, c.entry.id);
+      c.name.setText(owned ? `${c.bird.name}${n > 1 ? ` ×${n}` : ""}` : "🔒 Locked");
       c.paint();
     }
     const got = wallet.birds.length;
-    this.footer.setText(`${got}/${AVIARY.length} birds · ${wallet.earned.toLocaleString()} ★ earned · ${wallet.perfects} perfect game${wallet.perfects === 1 ? "" : "s"}\n${this.howTo}`);
+    const reps = wallet.repeats || 0;
+    this.footer.setText(`${got}/${AVIARY.length} birds · ${reps} repeat${reps === 1 ? "" : "s"} · ${wallet.earned.toLocaleString()} ★ earned · ${wallet.perfects} perfect\n${this.howTo}`);
   }
 
   tapCard(card) {
@@ -132,30 +130,9 @@ export default class AviaryScene extends Phaser.Scene {
       this.dialog.add(this.add.image(GAME_WIDTH / 2, 422 - 190, `bn-${card.bird.id}`).setDisplaySize(170, 170));
       return;
     }
-    if (wallet.points < card.entry.cost) {
-      tick();
-      this.toast(`You need ${(card.entry.cost - wallet.points).toLocaleString()} more ★. Keep playing!`);
-      return;
-    }
-    this.dialog = showDialog(this, {
-      title: "Adopt this bird?",
-      message: `Spend ${card.entry.cost.toLocaleString()} ★ to add the ${card.bird.name} to your aviary.`,
-      primary: { label: "Adopt", onPress: () => { close(); this.adopt(card); } },
-      secondary: { label: "Not yet", onPress: close },
-      depth: 30,
-    });
-  }
-
-  adopt(card) {
-    const next = unlockBird(getWallet(), card.entry.id);
-    if (!next) return;
-    saveWallet(next);
-    feedbackCorrect(this);
-    chirp(4);
-    this.refresh();
-    card.img.setScale(card.img.scale * 0.6);
-    this.tweens.add({ targets: card.img, scale: card.img.scale / 0.6, duration: 380, ease: "Back.easeOut" });
-    this.toast(`Welcome to the flock, ${card.bird.name}!`);
+    // A preview: birds come from eggs and Bird Divination
+    tick();
+    this.toast("🥚 Hatch an egg or 🔮 try Bird Divination to get this bird!");
   }
 
   // ---------- 🥚 hatch an egg ----------
@@ -163,12 +140,11 @@ export default class AviaryScene extends Phaser.Scene {
   askHatch() {
     if (this.dialog) return;
     const wallet = getWallet();
-    if (!lockedBirds(wallet).length) { tick(); return this.toast("Every bird has hatched. What a flock!"); }
     if (wallet.points < EGG_COST) { tick(); return this.toast(`An egg costs ${EGG_COST} ★. You need ${(EGG_COST - wallet.points).toLocaleString()} more.`); }
     const close = () => { this.dialog?.destroy(); this.dialog = null; };
     this.dialog = showDialog(this, {
       title: "Hatch an egg?",
-      message: `Spend ${EGG_COST} ★ on a mystery egg.\nIt always hatches a bird you don't have yet.`,
+      message: `Spend ${EGG_COST} ★ on a mystery egg. It can hatch any bird.\nA repeat gives your ${EGG_COST} ★ back for a re-hatch.`,
       primary: { label: "🥚 Hatch it!", onPress: () => { close(); this.hatch(); } },
       secondary: { label: "Not yet", onPress: close },
       depth: 30,
@@ -228,11 +204,14 @@ export default class AviaryScene extends Phaser.Scene {
       this.tweens.add({ targets: img, scale: full, duration: 520, ease: "Back.easeOut" });
       chirp(4);
       this.time.delayedCall(200, () => chirp(6));
-      prompt.setText(`It's a ${bird.name}!`);
-      box.add(this.add.text(cx, cy + 128, bird.fact, {
+      prompt.setText(res.repeat ? `Another ${bird.name}!` : `It's a ${bird.name}!`);
+      const n = countOf(res.wallet, bird.id);
+      box.add(this.add.text(cx, cy + 128, res.repeat
+        ? `A repeat! You have ${n} now.\n+${res.refund} ★ back, enough for a re-hatch.`
+        : bird.fact, {
         fontFamily: FONT, fontSize: "15px", color: COLORS.muted, align: "center", wordWrap: { width: GAME_WIDTH - 60 },
       }).setOrigin(0.5, 0));
-      box.add(addButton(this, cx, 640, "Welcome to the flock!", () => {
+      box.add(addButton(this, cx, 640, res.repeat ? "Nice!" : "Welcome to the flock!", () => {
         box.destroy(); this.dialog = null; this.refresh();
         const card = this.cards.find((c) => c.entry.id === bird.id);
         card.img.setScale(card.img.scale * 0.6);
