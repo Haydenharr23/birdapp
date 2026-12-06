@@ -221,7 +221,6 @@ export default class BirdinationScene extends Phaser.Scene {
     this.updateHud();
     if (res.lost) {
       this.ended = true;
-      earnPoints(this, { won: false, progress: this.state.correct / 12 });
       this.saveBest();
       this.time.delayedCall(2200, () => playJumpscare(this, { onRetry: () => this.scene.restart({ quick: this.quick }) }));
       return;

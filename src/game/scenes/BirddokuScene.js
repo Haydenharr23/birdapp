@@ -356,7 +356,6 @@ export default class BirddokuScene extends Phaser.Scene {
   }
 
   lose() {
-    earnPoints(this, { won: false, progress: 0 });
     const { size, solution } = this.game_.puzzle;
     solution.forEach((c, r) => {
       const i = r * size + c;

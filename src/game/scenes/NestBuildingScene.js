@@ -387,7 +387,6 @@ export default class NestBuildingScene extends Phaser.Scene {
       feedbackWrong(this, { y: this.renderer.originY + ((this.state.board.size - 1) / 2) * (this.cell + CELL_GAP) });
       const lost = missCombo(this.state);
       if (this.state.status === "lost") {
-        earnPoints(this, { won: false, progress: this.state.score / this.state.difficulty.target });
         this.updateHud("Wrong spot — and on Macaw, one mistake is all it takes.");
         this.stopShaking();
         this.cancelInteractions();
@@ -426,7 +425,6 @@ export default class NestBuildingScene extends Phaser.Scene {
       this.updateHud("The wind is picking up! Place a combo to calm it.");
     }
     if (event === "blown") {
-      earnPoints(this, { won: false, progress: this.state.score / this.state.difficulty.target });
       this.stopShaking();
       this.cancelInteractions();
       // Hateful Heather, then "Try again" (same bird) or "Return to home"

@@ -97,6 +97,7 @@ export default class ColorFlockScene extends Phaser.Scene {
     buildColorFlockTextures(this);
     this.state = createGame();
     this.ended = false;
+    this.falling = false; // the scene object is reused on restart, so reset it here
     this.dialog = null;
     this.paused = false;
     this.started = false;
@@ -242,6 +243,7 @@ export default class ColorFlockScene extends Phaser.Scene {
       if (ev.tick !== null && ev.tick > 0) tock(ev.tick % 2 === 1);
       if (ev.tick !== null && ev.tick <= 3 && ev.tick > 0) this.tweens.add({ targets: this.timerText, scale: 1.25, duration: 90, yoyo: true });
       if (ev.gust) this.gustFx(ev.gust);
+      if (ev.offEdge) this.fall("Off the edge!");
       if (ev.drop) this.dropTiles(ev.fell);
       if (ev.reset) { this.paintTiles(true); this.announce(); }
       if (ev.won) this.win();
@@ -294,6 +296,24 @@ export default class ColorFlockScene extends Phaser.Scene {
     this.flashBanner("💨 Gust!");
   }
 
+  /** Heather flutters in surprise, then tumbles down into the clouds. */
+  fall(message) {
+    if (this.falling) return;
+    this.falling = true;
+    this.ended = true;
+    // drop behind the floor (tiles are depth 10+, clouds 1) so she falls under it
+    this.bird.setDepth(5);
+    if (message) this.flashBanner(message);
+    this.tweens.add({ targets: this.bird, y: this.bird.y - 24, duration: 260, yoyo: true, ease: "Sine.easeOut" });
+    this.tweens.add({ targets: this.bird, angle: 25, duration: 80, yoyo: true, repeat: 3 });
+    this.tweens.add({
+      targets: this.bird, y: this.bird.y + 380, angle: 540, scale: this.birdScale * 0.4, alpha: 0,
+      delay: 560, duration: 900, ease: "Quad.easeIn",
+    });
+    this.shadow.setVisible(false);
+    this.time.delayedCall(1500, () => this.lose());
+  }
+
   dropTiles(fell) {
     whoosh();
     const st = this.state;
@@ -309,17 +329,7 @@ export default class ColorFlockScene extends Phaser.Scene {
       });
     }
     if (fell) {
-      this.falling = true;
-      this.ended = true;
-      // Heather flutters in surprise, then tumbles down
-      this.tweens.add({ targets: this.bird, y: this.bird.y - 24, duration: 260, yoyo: true, ease: "Sine.easeOut" });
-      this.tweens.add({ targets: this.bird, angle: 25, duration: 80, yoyo: true, repeat: 3 });
-      this.tweens.add({
-        targets: this.bird, y: this.bird.y + 380, angle: 540, scale: this.birdScale * 0.4, alpha: 0,
-        delay: 560, duration: 900, ease: "Quad.easeIn",
-      });
-      this.shadow.setVisible(false);
-      this.time.delayedCall(1500, () => this.lose());
+      this.fall();
     } else {
       this.time.delayedCall(450, () => chirp(2));
       const best = getSettings().colorFlockBest;
@@ -351,7 +361,6 @@ export default class ColorFlockScene extends Phaser.Scene {
   }
 
   lose() {
-    earnPoints(this, { won: false, progress: (this.state.wave - 1) / WAVES_TO_WIN });
     playJumpscare(this, { onRetry: () => this.scene.restart({ quick: this.quick }) });
   }
 

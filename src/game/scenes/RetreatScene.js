@@ -404,8 +404,8 @@ export default class RetreatScene extends Phaser.Scene {
   lose() {
     if (this.ended) return;
     this.ended = true;
-    // Endless never "wins": 1,500 m there pays like finishing the Story Run
-    earnPoints(this, { won: this.run.distance >= 1500, tier: 2, progress: this.run.distance / 1500 });
+    // Endless never "wins": reaching 1,500 m there pays like finishing the Story Run
+    if (this.run.distance >= 1500) earnPoints(this, { won: true, tier: 2 });
     const newBest = this.saveBest();
     // The hand grabs her
     this.tweens.add({ targets: this.hand, x: TUNING.birdX + 30, duration: 260, ease: "Quad.easeIn" });

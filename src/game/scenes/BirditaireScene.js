@@ -558,7 +558,6 @@ export default class BirditaireScene extends Phaser.Scene {
   }
 
   giveUp() {
-    earnPoints(this, { won: false, progress: this.state.foundations.reduce((n, f) => n + f.length, 0) / 52 });
     this.ended = true;
     playJumpscare(this, { onRetry: () => this.scene.restart({ quick: this.quick }) });
   }

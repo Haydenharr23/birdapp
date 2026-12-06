@@ -645,7 +645,6 @@ export default class HouseTourScene extends Phaser.Scene {
   lose(message) {
     if (this.ended) return;
     this.ended = true;
-    earnPoints(this, { won: false, progress: this.state.found / ROUNDS_TO_WIN });
     this.prompt.setText(message);
     this.saveBest();
     const show = () => {

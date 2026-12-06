@@ -3,15 +3,12 @@ import assert from "node:assert/strict";
 import * as W from "../src/game/logic/Wallet.js";
 import { BIRDS } from "../src/game/logic/Birdination.js";
 
-test("wallet: wins pay more on harder tiers, losses pay a little for progress", () => {
+test("wallet: wins pay more on harder tiers, losses pay nothing", () => {
   assert.equal(W.rewardFor({ won: true, tier: 1 }), 75);
   assert.equal(W.rewardFor({ won: true, tier: 4 }), 150);
   assert.equal(W.rewardFor({ won: true, tier: 9 }), 150); // clamped
-  assert.equal(W.rewardFor({ won: false, progress: 0 }), 5);
-  assert.equal(W.rewardFor({ won: false, progress: 1 }), 40);
-  assert.equal(W.rewardFor({ won: false, progress: 7 }), 40);
-  assert.equal(W.rewardFor({ won: false, progress: NaN }), 5);
-  assert.ok(W.rewardFor({ won: false, progress: 1 }) < W.rewardFor({ won: true, tier: 1 }));
+  assert.equal(W.rewardFor({ won: false }), 0);
+  assert.equal(W.rewardFor({ won: false, tier: 4, progress: 1 }), 0);
 });
 
 test("wallet: points add up, birds unlock once and cost their price", () => {

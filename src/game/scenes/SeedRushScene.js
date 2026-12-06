@@ -454,7 +454,6 @@ export default class SeedRushScene extends Phaser.Scene {
   lose() {
     if (this.ended) return;
     this.ended = true;
-    earnPoints(this, { won: false, progress: this.state.score / (LEVELS.find((l) => l.level === this.levelNo)?.target ?? 1) });
     // Out of moves: hateful Heather, then Try again / Return to home
     this.time.delayedCall(600, () => playJumpscare(this, {
       onRetry: () => this.scene.restart({ level: this.levelNo, quick: this.quick }),

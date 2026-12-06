@@ -3,24 +3,20 @@
 //
 // In-game scores are wildly different (Nest Building tops out at 25–100,
 // Seed Rush runs into the thousands), so the wallet never adds them up.
-// Instead each finished game reports how it went and pays by these rules:
-//   - a win pays WIN_BASE + PER_TIER × tier (tier 1 = easiest … 4 = hardest)
-//   - a loss pays a little for how far you got: LOSS_MIN + LOSS_RANGE × progress
+// Instead each WON game pays WIN_BASE + PER_TIER × tier (tier 1 = easiest …
+// 4 = hardest). Losing pays nothing.
 // Every number lives here, so the whole economy is tuned in one place.
 
 export const REWARD = {
   WIN_BASE: 50,
   PER_TIER: 25, // win: 75 (tier 1) … 150 (tier 4)
-  LOSS_MIN: 5,
-  LOSS_RANGE: 35, // loss: 5 … 40
 };
 
-/** Points for one finished game. tier: 1…4 (may be fractional); progress: 0…1. */
-export function rewardFor({ won, tier = 1, progress = 0 }) {
+/** Points for one finished game: only wins pay. tier: 1…4 (may be fractional). */
+export function rewardFor({ won, tier = 1 }) {
+  if (!won) return 0;
   const t = Math.max(1, Math.min(4, tier));
-  if (won) return Math.round(REWARD.WIN_BASE + REWARD.PER_TIER * t);
-  const p = Math.max(0, Math.min(1, progress || 0));
-  return Math.round(REWARD.LOSS_MIN + REWARD.LOSS_RANGE * p);
+  return Math.round(REWARD.WIN_BASE + REWARD.PER_TIER * t);
 }
 
 // The Aviary: the 12 birds from Birdination, each with a price. Cheapest

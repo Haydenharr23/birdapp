@@ -303,7 +303,6 @@ export default class PreeningScene extends Phaser.Scene {
   }
 
   lose() {
-    earnPoints(this, { won: false, progress: 0 });
     // Show where the remaining birds were, then hateful Heather, then the dialog
     this.game_.puzzle.solution.forEach((isBird, i) => {
       if (isBird && !this.birdImages.has(i)) {

@@ -356,7 +356,6 @@ export default class FlockingScene extends Phaser.Scene {
   lose() {
     if (this.ended) return;
     this.ended = true;
-    earnPoints(this, { won: false, progress: (this.state.round - 1) / 10 });
     setSetting("flockingBest", Math.max(getSettings().flockingBest, this.state.bestStreak));
     this.revealRest();
     this.prompt.setText(`Out of hearts on round ${this.state.round}`);

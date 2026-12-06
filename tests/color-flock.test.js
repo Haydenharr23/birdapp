@@ -68,11 +68,11 @@ test("color flock: standing on any other colour at 0.0s falls", () => {
   assert.equal(st.status, "lost");
 });
 
-test("color flock: keys and tap-to-move both get Heather there, and she stays on the board", () => {
+test("color flock: keys and tap-to-move both get Heather there", () => {
   const st = C.createGame({ random: seeded(7) });
-  st.x = 1; st.y = 1;
-  run(st, 1, { x: -1, y: 0 });
-  assert.ok(st.x > 0 && st.x < 0.2); // stopped at the edge
+  st.x = 1.5; st.y = 1.5;
+  run(st, 0.2, { x: 1, y: 0 });
+  assert.ok(st.x > 1.5 && st.status === "playing");
   C.setMoveTarget(st, 6, 5);
   run(st, 2.5);
   assert.deepEqual(C.tileUnder(st), { r: 6, c: 5 });
@@ -102,4 +102,17 @@ test("color flock: a player who walks to the nearest safe tile survives every wa
     }
     assert.equal(st.status, "won", `seed ${seed} fell on wave ${st.wave}`);
   }
+});
+
+test("color flock: no walls, so walking off the edge is a fall", () => {
+  const st = C.createGame({ random: seeded(3) });
+  st.x = 0.3; st.y = 3.5;
+  let ev = { fell: false };
+  for (let i = 0; i < 40 && !ev.fell; i++) ev = C.step(st, 0.05, { x: -1, y: 0 });
+  assert.ok(ev.fell && ev.offEdge);
+  assert.equal(st.status, "lost");
+  // tapping a tile never walks her off
+  const st2 = C.createGame({ random: seeded(3) });
+  C.setMoveTarget(st2, 0, 0);
+  for (let i = 0; i < 100; i++) assert.equal(C.step(st2, 0.05).offEdge, undefined);
 });

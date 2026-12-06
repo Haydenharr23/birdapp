@@ -118,7 +118,7 @@ export function setMoveTarget(st, r, c) {
 
 /**
  * Advance by dt seconds. `dir` = { x, y } from the keys (-1…1 each; 0,0 = none).
- * Returns events: { tick: whole seconds left when it changed, drop, fell, reset, gust, won }.
+ * Returns events: { tick: whole seconds left when it changed, drop, fell, offEdge, reset, gust, won }.
  */
 export function step(st, dt, dir = { x: 0, y: 0 }) {
   const ev = { tick: null, drop: false, fell: false, reset: false, gust: null, won: false, moving: false };
@@ -159,8 +159,17 @@ export function step(st, dt, dir = { x: 0, y: 0 }) {
         ev.gust = st.gust;
       }
     }
-    st.x = Math.min(GRID - 0.05, Math.max(0.05, st.x + vx * dt));
-    st.y = Math.min(GRID - 0.05, Math.max(0.05, st.y + vy * dt));
+    st.x += vx * dt;
+    st.y += vy * dt;
+    // There are no walls: step (or get blown) off the edge and she falls
+    if (st.x < 0 || st.x >= GRID || st.y < 0 || st.y >= GRID) {
+      st.status = "lost";
+      st.moveTarget = null;
+      st.gust = null;
+      ev.fell = true;
+      ev.offEdge = true;
+      return ev;
+    }
 
     const before = Math.ceil(st.timeLeft);
     st.timeLeft = Math.max(0, st.timeLeft - dt);

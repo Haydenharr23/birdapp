@@ -42,7 +42,7 @@ export default class AviaryScene extends Phaser.Scene {
     this.footer = this.add.text(cx, TOP + 4 * (CARD_H + GAP) + 10, "", {
       fontFamily: FONT, fontSize: "13px", color: COLORS.inkSoft, align: "center", lineSpacing: 4,
     }).setOrigin(0.5, 0);
-    this.howTo = `Win any game for ${minWin}–${maxWin} ★ (harder levels pay more).\nEven a loss pays a few ★ for how far you got.`;
+    this.howTo = `Win any game for ${minWin}–${maxWin} ★ (harder levels pay more).\nOnly wins earn ★, so no losing streaks!`;
     this.refresh();
   }
 

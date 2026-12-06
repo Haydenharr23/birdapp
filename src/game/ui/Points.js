@@ -16,18 +16,17 @@ export function saveWallet(wallet) {
 }
 
 /**
- * Pay out for a finished game: { won, tier (1–4), progress (0–1) }.
- * Only pays once per play (a restart counts as a new play). Wins show a
- * "+N points" pop-up; losses pay quietly (the jumpscare has the stage).
- * Returns the points earned.
+ * Pay out for a won game: { won: true, tier (1–4) }. Losing pays nothing.
+ * Only pays once per play (a restart counts as a new play), with a
+ * "+N points" pop-up. Returns the points earned.
  */
 export function earnPoints(scene, outcome) {
-  if (scene.__pointsPaid) return 0;
+  if (!outcome.won || scene.__pointsPaid) return 0;
   scene.__pointsPaid = true;
   scene.events.once("shutdown", () => { scene.__pointsPaid = false; });
   const amount = rewardFor(outcome);
   saveWallet(addPoints(getWallet(), amount));
-  if (outcome.won) showPointsToast(scene, amount);
+  showPointsToast(scene, amount);
   return amount;
 }
 

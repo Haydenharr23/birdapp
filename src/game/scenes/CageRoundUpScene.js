@@ -316,7 +316,6 @@ export default class CageRoundUpScene extends Phaser.Scene {
   }
 
   gameOver() {
-    earnPoints(this, { won: false, progress: this.run.passed / this.level.branches });
     if (this.ended) return;
     this.ended = true;
     this.hearts?.set(0);

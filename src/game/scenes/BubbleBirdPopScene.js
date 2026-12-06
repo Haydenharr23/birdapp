@@ -359,7 +359,6 @@ export default class BubbleBirdPopScene extends Phaser.Scene {
   lose() {
     if (this.ended) return;
     this.ended = true;
-    earnPoints(this, { won: false, progress: 0.25 });
     this.aimDots.clear();
     this.time.delayedCall(600, () => playJumpscare(this, {
       onRetry: () => this.scene.restart({ level: this.levelNo, quick: this.quick }),
