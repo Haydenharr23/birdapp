@@ -147,8 +147,8 @@ export const GAMES = [
     blurb: "A little bird is hiding somewhere in the dollhouse. Zoom into the rooms and find it. A real game of hide and tweet.",
     info: () => `8 rounds · 45 s each · 3 hearts · Best ${getSettings().houseTourBest.toLocaleString()}`,
     rules: [
-      "Tap a room to zoom in for 4 seconds, then tap the bird when you spot it.",
-      "Tapping furniture that isn't hiding the bird costs one of 3 hearts.",
+      "Tap a room to zoom in for 4 seconds. Press and hold on the bird to pick it.",
+      "Picking furniture that isn't hiding the bird costs one of 3 hearts. Quick taps are always safe.",
       "Each round has 45 seconds. Chirp Hint (once a round) tells you which side it's on.",
       "Find the bird in all 8 rounds to win.",
       "Never enter through the back door.",

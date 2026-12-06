@@ -23,6 +23,10 @@ const HOME_POS = { x: (GAME_WIDTH - HOUSE_W) / 2, y: 168 }; // the house at full
 const BIRD_BASE = 13; // bird size in house units (before the round's size multiplier)
 const MAX_VIEW_W = 175; // wide rooms zoom into the half you tapped
 const ZOOM_MS = 480;
+// Picking is a press-and-hold (a "hard press"), so quick taps — like tapping
+// out of a room — can never cost a heart.
+const HOLD_MS = 450;
+const HOLD_SLOP = 14; // px the finger may wander while holding
 // The back-door easter egg: the title screen's script font, in the sky blue
 // of the "Espresso" single cover.
 const EGG_BLUE = "#86b5e6";
@@ -384,7 +388,17 @@ export default class HouseTourScene extends Phaser.Scene {
     }).setOrigin(0.5).setDepth(10).setVisible(false).setInteractive({ useHandCursor: true }).onTap(() => this.zoomOut());
     this.zoomBar = this.add.graphics().setDepth(10);
 
+    this.hold = null; // a press-and-hold pick in progress
+    this.holdRing = this.add.graphics().setDepth(40);
     this.input.on("pointerdown", (p) => this.onTap(p));
+    this.input.on("pointermove", (p) => {
+      if (this.hold && Math.hypot(p.x - this.hold.x, p.y - this.hold.y) > HOLD_SLOP) this.cancelHold();
+    });
+    this.input.on("pointerup", () => {
+      if (!this.hold) return;
+      this.cancelHold();
+      this.prompt.setText("Press and hold on the bird to pick it.");
+    });
     this.setupRound();
   }
 
@@ -459,13 +473,14 @@ export default class HouseTourScene extends Phaser.Scene {
     });
     this.hintButton.setVisible(false);
     this.zoomOutButton.setVisible(true);
-    this.prompt.setText(res.moved ? "You hear wings flutter somewhere in the house…" : `${ROOMS[roomIndex].name} — tap the bird if you see it!`);
+    this.prompt.setText(res.moved ? "You hear wings flutter somewhere in the house…" : `${ROOMS[roomIndex].name}: press and hold on the bird to pick it!`);
     if (res.moved) chirp(1);
   }
 
   zoomOut(after) {
     if (!this.zoomed && !after) return;
     this.zoomed = null;
+    this.cancelHold();
     this.busy = true;
     this.zoomBar.clear();
     this.tweens.add({
@@ -495,6 +510,17 @@ export default class HouseTourScene extends Phaser.Scene {
       return;
     }
     if (room !== this.zoomed.room) return this.zoomOut();
+    // Inside the room: start a press-and-hold; the pick happens when it fills
+    this.hold = { x: p.x, y: p.y, hx, hy, room, t: 0 };
+  }
+
+  cancelHold() {
+    this.hold = null;
+    this.holdRing?.clear();
+  }
+
+  /** The hold finished: that's a pick. */
+  pickAt(room, hx, hy) {
     const radius = Math.max(this.birdSize * 0.9, 18 / this.world.scale);
     const res = tapAt(this.state, room, hx, hy, radius);
     if (res.caught) return this.caught(res.points);
@@ -572,8 +598,21 @@ export default class HouseTourScene extends Phaser.Scene {
   // ---------- frame loop ----------
 
   update(_t, delta) {
-    if (this.ended || this.dialog) return;
+    if (this.ended || this.dialog) return this.cancelHold();
     const dt = delta / 1000;
+    if (this.hold) {
+      const h = this.hold;
+      h.t += delta;
+      const p = Math.min(1, h.t / HOLD_MS);
+      this.holdRing.clear();
+      this.holdRing.lineStyle(4, 0x000000, 0.25); this.holdRing.strokeCircle(h.x, h.y, 22);
+      this.holdRing.lineStyle(4, 0xf2d16b, 1);
+      this.holdRing.beginPath(); this.holdRing.arc(h.x, h.y, 22, -Math.PI / 2, -Math.PI / 2 + p * Math.PI * 2); this.holdRing.strokePath();
+      if (p >= 1) {
+        this.cancelHold();
+        this.pickAt(h.room, h.hx, h.hy);
+      }
+    }
     if (tickTime(this.state, dt)) return this.timeUp();
     if (this.zoomed) {
       this.zoomed.timeLeft -= dt;
