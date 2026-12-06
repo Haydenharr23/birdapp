@@ -52,7 +52,7 @@ export function startRound(st, n) {
   st.searched = new Set(); // empty bushes already picked this round
   st.missedThisRound = false;
   st.phase = "reveal"; // reveal → shuffle → guess → done
-  st.plan = planShuffle(st.random, cells, cfg.swaps, cfg.pairs);
+  st.plan = planShuffle(st.random, cells, cfg.swaps, cfg.pairs, [...st.birdBushes]); // (bush id = its starting cell)
   st.step = 0;
   return st;
 }
@@ -66,13 +66,38 @@ function shuffled(random, list) {
   return a;
 }
 
-/** A list of steps; each step is a list of disjoint [cellA, cellB] swaps. */
-export function planShuffle(random, cells, steps, pairs) {
+/**
+ * A list of steps; each step is a list of disjoint [cellA, cellB] swaps.
+ * birdCells: where the birds start. Birds always move: every step swaps a
+ * bird's bush (taking turns), and any bird that would end up back where it
+ * started gets one more swap at the end.
+ */
+export function planShuffle(random, cells, steps, pairs, birdCells = []) {
   const plan = [];
+  const at = [...birdCells]; // where each bird's bush is now
+  const apply = (step) => {
+    for (const [a, b] of step) for (let i = 0; i < at.length; i++) {
+      if (at[i] === a) at[i] = b; else if (at[i] === b) at[i] = a;
+    }
+  };
+  const swapWithBird = (i) => {
+    const empty = [...Array(cells).keys()].filter((c) => !at.includes(c) && c !== birdCells[i]);
+    const other = shuffled(random, empty.length ? empty : [...Array(cells).keys()].filter((c) => c !== at[i]))[0];
+    return [at[i], other];
+  };
   for (let s = 0; s < steps; s++) {
-    const order = shuffled(random, [...Array(cells).keys()]);
-    const step = [];
-    for (let k = 0; k < pairs && order.length >= 2; k++) step.push([order.pop(), order.pop()]);
+    const step = at.length ? [swapWithBird(s % at.length)] : [];
+    const used = new Set(step.flat());
+    const order = shuffled(random, [...Array(cells).keys()].filter((c) => !used.has(c)));
+    while (step.length < pairs && order.length >= 2) step.push([order.pop(), order.pop()]);
+    apply(step);
+    plan.push(step);
+  }
+  for (let pass = 0; pass < 5; pass++) {
+    const still = at.findIndex((cell, i) => cell === birdCells[i]);
+    if (still < 0) break;
+    const step = [swapWithBird(still)];
+    apply(step);
     plan.push(step);
   }
   return plan;

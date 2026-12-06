@@ -16,7 +16,6 @@ import { getSettings, setSetting } from "../ui/Settings.js";
 import { startQuickGame } from "../ui/QuickGame.js";
 import { earnPoints, payoutText } from "../ui/Points.js";
 import { fitPiece, pieceKey } from "../ui/Pieces.js";
-import { addPlayers } from "../ui/Players.js";
 
 const BIRD_SIZE = 84; // Heather's picture, px
 const CAGE_SIZE = 170;
@@ -40,7 +39,6 @@ export default class CageRoundUpScene extends Phaser.Scene {
   }
 
   create() {
-    addPlayers(this, "roundup", { heather: [36, 842, 56, { depth: 12 }] }); // Heather playing along + the star bird watching (ui/Players.js)
     addPastelBackdrop(this); // shows around the game on wide screens
     // Background picture: fills the screen's height and pans sideways with progress
     this.bg = this.add.image(0, 0, "cage-round-up-bg").setOrigin(0, 0);

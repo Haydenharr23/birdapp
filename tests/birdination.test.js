@@ -98,3 +98,14 @@ test("birdination: every Aviary bird has quiz data, and the new birds are in", a
   assert.deepEqual([...AVIARY.map((a) => a.id)].sort(), [...ids].sort());
   for (const id of ["lorikeet", "africangrey", "raven", "goose", "chicken", "duck", "pigeon", "dove"]) assert.ok(ids.includes(id), id);
 });
+
+test("birdination: pet birds can be asked about, and their wrong answers are other pet birds", async () => {
+  const B = await import("../src/game/logic/Birdination.js");
+  const pets = ["Heather", "Herbie", "Maysilee", "Espresso"].map((n) => ({ id: `pet-${n.toLowerCase()}`, name: n, pet: true, focal: { x: 150, y: 100, r: 42 }, feature: "x", fact: "y" }));
+  const st = B.createGame({ order: ["pet-herbie", "robin"], extra: pets });
+  assert.equal(B.birdIn(st, "pet-herbie").name, "Herbie");
+  assert.ok(st.question.choices.every((id) => id.startsWith("pet-")));
+  B.answer(st, "pet-herbie", 3);
+  B.nextQuestion(st);
+  assert.ok(st.question.choices.every((id) => !id.startsWith("pet-"))); // a drawn bird gets drawn-bird choices
+});

@@ -13,10 +13,10 @@ import { getSettings, setSetting } from "../ui/Settings.js";
 import { startQuickGame } from "../ui/QuickGame.js";
 import { boom, chirp, pop, tick, zap } from "../ui/Sfx.js";
 import { earnPoints, payoutText } from "../ui/Points.js";
-import { addPlayers } from "../ui/Players.js";
+import { addPlayers, swoopStarBird } from "../ui/Players.js";
 
 const CELL = 42;
-const TOP = 196;
+const TOP = 286; // (room above the board for Herbie to perch, big)
 const DRAG_START = 16; // px a drag must travel before it counts as a swap
 const SWAP_MS = 150;
 
@@ -39,7 +39,7 @@ export default class SeedRushScene extends Phaser.Scene {
   }
 
   create() {
-    addPlayers(this, "seedrush", { heather: [70, 840, 96], watcher: [196, 199, 70] }); // Heather playing along + the star bird watching (ui/Players.js)
+    addPlayers(this, "seedrush", { heather: [74, 846, 140], watcher: [196, 289, 150] }); // Heather playing along + the star bird watching (ui/Players.js)
     this.mistakes = 0; // wrong moves this game: fewer = more ★ points for a win
     addPastelBackdrop(this);
     this.state = createGame({ level: this.levelNo });
@@ -347,6 +347,7 @@ export default class SeedRushScene extends Phaser.Scene {
     this.shownScore += step.points;
     this.updateHud();
     const n = Math.max(1, step.cleared.length);
+    swoopStarBird(this, "seedrush", sx / n, sy / n + 16); // Herbie hops down and takes the seeds
     this.floatText(sx / n, sy / n, `+${step.points}${step.round > 1 ? `\nCascade ×${step.round}` : ""}`);
 
     await this.wait(210);

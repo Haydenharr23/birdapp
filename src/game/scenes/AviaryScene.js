@@ -14,7 +14,7 @@
 
 import Phaser from "phaser";
 import { COLORS, GAME_WIDTH } from "../config.js";
-import { FONT, POPUP_ARM_MS, addButton, addHomeButton, showDialog } from "../ui/Common.js";
+import { FONT, POPUP_ARM_MS, addButton, addHomeButton, fitText, showDialog } from "../ui/Common.js";
 import { SHADES, addPastelBackdrop, followBackdrop, tone } from "../ui/Backdrop.js";
 import { feedbackCorrect } from "../ui/Feedback.js";
 import { chime, chirp, tick, tock } from "../ui/Sfx.js";
@@ -25,7 +25,7 @@ import { cheatBird, getWallet, isDevMode, keepForReal, saveWallet } from "../ui/
 import { getSettings, setSetting } from "../ui/Settings.js";
 import { fullCollection, itemKey } from "../ui/PetArt.js";
 import { gamesFor } from "../ui/Pieces.js";
-import { chooseHomeBird, isHomeBird } from "../ui/HomeBirds.js";
+import { chooseHomeBird, clearHomeBird, isHomeBird } from "../ui/HomeBirds.js";
 
 const COLS = 4;
 const GAP = 6;
@@ -92,7 +92,14 @@ export default class AviaryScene extends Phaser.Scene {
       }).setOrigin(0.5);
       const count = this.add.text(x, TABS_Y + 8, "", { fontFamily: FONT, fontSize: "11px", color: "#ffffff" }).setOrigin(0.5);
       this.add.zone(x, TABS_Y, w, 40).setInteractive({ useHandCursor: true }).onTap(() => {
-        if (this.dialog || this.tab === t) return;
+        if (this.dialog) return;
+        // dev mode: a double-tap on a tab unlocks every bird in it
+        if (isDevMode()) {
+          const now = this.time.now;
+          if (this.lastTabTap?.t === t && now - this.lastTabTap.at < 350) { this.lastTabTap = null; return this.cheatTab(t); }
+          this.lastTabTap = { t, at: now };
+        }
+        if (this.tab === t) return;
         tick();
         this.tab = t;
         setSetting("aviaryTab", t);
@@ -163,7 +170,7 @@ export default class AviaryScene extends Phaser.Scene {
     const img = this.add.image(x + CARD_W / 2, y + 5 + ART / 2, itemKey(this, item));
     img.setScale(Math.min(ART / img.width, ART / img.height));
     const name = this.add.text(x + CARD_W / 2, y + ART + 8, item.name, {
-      fontFamily: FONT, fontSize: item.name.length > 18 ? "9.5px" : "11px", fontStyle: "bold", color: "#ffffff", align: "center", wordWrap: { width: CARD_W - 8 },
+      fontFamily: FONT, fontSize: "11px", fontStyle: "bold", color: "#ffffff", align: "center", wordWrap: { width: CARD_W - 8 },
     }).setOrigin(0.5, 0);
     const card = { item, x, y, g, img, name, bg: 0 };
     card.paint = (bg = card.bg) => {
@@ -205,7 +212,8 @@ export default class AviaryScene extends Phaser.Scene {
       if (owned) c.img.clearTint().setAlpha(1);
       else c.img.setTintFill(0x1d1a14).setAlpha(0.55);
       const n = countOf(wallet, c.item.id);
-      c.name.setText(owned ? `${c.item.name}${n > 1 ? ` ×${n}` : ""}` : c.item.tier === "secret" ? "✨ Secret" : "🔒 Locked");
+      c.name.setFontSize(11).setText(owned ? `${c.item.name}${n > 1 ? ` ×${n}` : ""}` : c.item.tier === "secret" ? "✨ Secret" : "🔒 Locked");
+      fitText(c.name, CARD_W - 8, 26, 8); // (long names shrink to fit the card)
       c.paint();
     }
     this.paintTabs();
@@ -225,6 +233,15 @@ export default class AviaryScene extends Phaser.Scene {
     }
     this.pendingTap?.timer.remove();
     this.pendingTap = { card, timer: this.time.delayedCall(300, () => { this.pendingTap = null; this.tapCard(card); }) };
+  }
+
+  /** Dev mode: unlock every bird in a tab until the app reloads. */
+  cheatTab(t) {
+    const items = this.items.filter((i) => t === "all" || i.tier === t);
+    const n = items.filter((i) => cheatBird(i.id)).length;
+    if (n) chime(); else tick();
+    this.toast(n ? `🛠 Unlocked ${n} bird${n === 1 ? "" : "s"} (until you reload)` : "You already have every bird here.");
+    this.refresh();
   }
 
   /** Dev mode: unlock this bird until the app reloads. */
@@ -251,14 +268,21 @@ export default class AviaryScene extends Phaser.Scene {
     const bird = BIRDS.find((b) => b.id === item.id);
     const games = item.url ? gamesFor(item) : [];
     const message = bird ? bird.fact
-      : `${TIER_INFO[item.tier].name} ${item.bird ?? ""}`.trim()
-        + (games.length ? `\nPlay as this bird in: ${games.map((g) => GAME_NAMES[g]).join(", ")}.` : "");
-    // Pet birds can float on the home screen (one of each kind)
+      : item.descriptionOnly ? item.description
+      : (item.description ? `✨ ${item.description}` : `${TIER_INFO[item.tier].name} ${item.bird ?? ""}`.trim())
+        + (games.length ? `\nUse this bird in: ${games.map((g) => GAME_NAMES[g]).join(", ")}.` : "");
+    // Pet birds can float on the home screen (one of each kind); a Heather
+    // takes the big spot in the middle instead
     const floats = item.url && item.bird && item.tier !== "common";
+    const heather = item.bird === "Heather";
     const onHome = floats && isHomeBird(item);
-    const secondary = !floats ? undefined : onHome
-      ? { label: "🏠 Floating on home ✓", onPress: close }
-      : { label: "🏠 Float on home screen", onPress: () => { chooseHomeBird(item); chime(); close(); this.toast(`${item.name} is floating on the home screen!`); } };
+    const secondary = !floats ? undefined
+      : onHome && heather ? { label: "↺ Classic home Heather", onPress: () => { clearHomeBird("Heather"); chime(); close(); this.toast("Classic Heather is back on the home screen."); } }
+      : onHome ? { label: "🏠 Floating on home ✓", onPress: close }
+      : { label: heather ? "🏠 Use on home screen" : "🏠 Float on home screen", onPress: () => {
+        chooseHomeBird(item); chime(); close();
+        this.toast(heather ? `${item.name} is now the home screen's Heather!` : `${item.name} is floating on the home screen!`);
+      } };
     this.dialog = showDialog(this, { title: item.name, message, primary: { label: "Lovely!", onPress: close }, secondary, depth: 30 });
     const img = this.add.image(GAME_WIDTH / 2, 422 - 190, itemKey(this, item));
     img.setScale(Math.min(170 / img.width, 170 / img.height));

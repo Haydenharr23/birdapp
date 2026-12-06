@@ -108,3 +108,37 @@ test("flocking: cells have Sudoku-style names", () => {
   assert.equal(F.cellName(st, 0), "A1");
   assert.equal(F.cellName(st, 5), "C2");
 });
+
+test("flocking: every bird's bush moves, and no bird ends the shuffle where it started", async () => {
+  const F = await import("../src/game/logic/Flocking.js");
+  for (let seed = 1; seed < 300; seed++) {
+    let s = seed; const random = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    for (const level of ["easy", "normal", "hard"]) {
+      const st = F.createGame({ random, level });
+      for (let round = 1; round <= 10; round += 3) {
+        F.startRound(st, round);
+        const start = new Map([...st.birdBushes].map((id) => [id, st.pos[id]]));
+        const pos = [...st.pos];
+        for (const step of st.plan) for (const [a, b] of step) {
+          const ia = pos.indexOf(a), ib = pos.indexOf(b); pos[ia] = b; pos[ib] = a;
+        }
+        for (const [id, cell] of start) if (pos[id] === cell) throw new Error(`bird stayed put (seed ${seed}, ${level}, round ${round})`);
+      }
+    }
+  }
+});
+
+test("color flock: the tile you're standing on is never safe next wave", async () => {
+  const CF = await import("../src/game/logic/ColorFlock.js");
+  for (let seed = 1; seed < 200; seed++) {
+    let s = seed; const random = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    const st = CF.createGame({ random });
+    for (let w = 0; w < 11; w++) {
+      st.x = Math.floor(random() * CF.GRID) + 0.5; st.y = Math.floor(random() * CF.GRID) + 0.5;
+      CF.nextWave(st);
+      const { r, c } = CF.tileUnder(st);
+      if (st.tiles[r][c].color === st.target) throw new Error(`safe under the bird (seed ${seed})`);
+      if (CF.safeCount(st) < 1) throw new Error("no safe tile");
+    }
+  }
+});

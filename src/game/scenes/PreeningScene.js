@@ -21,7 +21,6 @@ import { startQuickGame } from "../ui/QuickGame.js";
 import { SHADES, addPastelBackdrop, currentBackdropColor, tone } from "../ui/Backdrop.js";
 import { earnPoints, payoutText } from "../ui/Points.js";
 import { fitPiece, pieceKey } from "../ui/Pieces.js";
-import { addPlayers } from "../ui/Players.js";
 
 const CLUE = 30; // width of the row-number column / height of the column-number row
 const TOP = 196;
@@ -53,7 +52,6 @@ export default class PreeningScene extends Phaser.Scene {
   }
 
   create() {
-    addPlayers(this, "preening", { heather: [70, 840, 96] }); // Heather playing along + the star bird watching (ui/Players.js)
     addPastelBackdrop(this);
     this.game_ = createPreeningGame(generatePuzzle({ size: this.size }));
     this.elapsed = 0;

@@ -2,9 +2,10 @@
 // into src/assets/skins/<tier>/, which the game loads (src/game/ui/PetArt.js).
 // The originals stay untouched. Run after adding or changing pictures:
 //   npm run skins
-// Uses macOS's built-in `sips`. Copies are only remade when the original is newer.
+// Uses macOS's built-in `sips`. Each copy gets its original's timestamp, and is
+// remade whenever the two differ (so swapping two file names still updates).
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync, rmSync, statSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, rmSync, statSync, utimesSync } from "node:fs";
 import { join } from "node:path";
 
 const SRC = "Unlockable Skins";
@@ -22,9 +23,11 @@ for (const tierDir of readdirSync(SRC, { withFileTypes: true }).filter((d) => d.
       const from = join(dir, r);
       const to = join(OUT, tier, r.replace(/\.[a-z]+$/i, ".png"));
       wanted.add(to);
-      if (existsSync(to) && statSync(to).mtimeMs >= statSync(from).mtimeMs) continue;
+      const src = statSync(from);
+      if (existsSync(to) && Math.abs(statSync(to).mtimeMs - src.mtimeMs) < 1000) continue;
       mkdirSync(join(to, ".."), { recursive: true });
       execFileSync("sips", ["-s", "format", "png", "-Z", String(SIZE), from, "--out", to], { stdio: "ignore" });
+      utimesSync(to, src.atime, src.mtime);
       made++;
     }
   };

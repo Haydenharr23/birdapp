@@ -5,7 +5,7 @@
 import Phaser from "phaser";
 import { COLORS, GAME_WIDTH } from "../config.js";
 import {
-  ART_SIZE, BIRDS, LIVES, REVEAL_TIME, TOTAL_ROUNDS, answer, pickSpot, birdById, createGame, nextQuestion, spotlightAt,
+  ART_SIZE, BIRDS, LIVES, REVEAL_TIME, TOTAL_ROUNDS, answer, pickSpot, birdIn, createGame, nextQuestion, spotlightAt,
 } from "../logic/Birdination.js";
 import { FONT, addHomeButton, confirmLeave, showDialog } from "../ui/Common.js";
 import { Hearts, feedbackCorrect, feedbackWrong } from "../ui/Feedback.js";
@@ -18,7 +18,7 @@ import { buildBirdinationTextures } from "../ui/BirdArt.js";
 import { chime, chirp, tick, trill, whoosh } from "../ui/Sfx.js";
 import { earnPoints, getWallet, payoutText, saveWallet } from "../ui/Points.js";
 import { answerDivination, birdinationUnlocked, quizBirds } from "../logic/Wallet.js";
-import { addPlayers } from "../ui/Players.js";
+import { addPlayers, buildPetQuizBirds } from "../ui/Players.js";
 
 const FRAME = 300; // on-screen size of the stage
 const FX = (GAME_WIDTH - FRAME) / 2;
@@ -42,7 +42,7 @@ export default class BirdinationScene extends Phaser.Scene {
   }
 
   create() {
-    addPlayers(this, "birdination", { heather: [70, 840, 96] }); // Heather playing along + the star bird watching (ui/Players.js)
+    addPlayers(this, "birdination", { heather: [64, 846, 130] }); // Heather playing along + the star bird watching (ui/Players.js)
     addPastelBackdrop(this);
     buildBirdinationTextures(this);
     // Locked until you've collected enough Aviary birds
@@ -53,7 +53,12 @@ export default class BirdinationScene extends Phaser.Scene {
     } else {
       // Ask about your own Aviary birds; top up with ones you haven't collected yet
       this.level = levelOf(getSettings().birdinationLevel);
-      this.state = createGame({ order: quizBirds(getWallet().birds, BIRDS.map((b) => b.id), TOTAL_ROUNDS), level: this.level });
+      // …plus up to 3 of the pet birds (yours first)
+      const pets = buildPetQuizBirds(this);
+      const owned = getWallet().birds;
+      const petOrder = quizBirds(pets.filter((p) => p.owned).map((p) => p.id), pets.map((p) => p.id), 3);
+      const order = Phaser.Utils.Array.Shuffle([...quizBirds(owned, BIRDS.map((b) => b.id), TOTAL_ROUNDS - petOrder.length), ...petOrder]);
+      this.state = createGame({ order, level: this.level, extra: pets });
     }
     this.ended = false;
     this.dialog = null;
@@ -155,7 +160,7 @@ export default class BirdinationScene extends Phaser.Scene {
   startRound() {
     const st = this.state;
     const q = st.question;
-    const bird = birdById(q.id);
+    const bird = birdIn(this.state, q.id);
     this.phase = "curtain";
     this.birdImg.setTexture(`bn-${bird.id}`);
     // A random part of the bird each round (a Feather Oracle reading keeps the signature feature)
@@ -169,7 +174,7 @@ export default class BirdinationScene extends Phaser.Scene {
     q.choices.forEach((id, k) => {
       const b = this.choiceButtons[k];
       b.id = id;
-      b.label.setText(birdById(id).name);
+      b.label.setText(birdIn(this.state, id).name);
       this.paintChoice(b, "idle");
     });
     this.updateHud();
@@ -210,7 +215,7 @@ export default class BirdinationScene extends Phaser.Scene {
   update(_t, delta) {
     if (this.phase !== "spot" || this.ended || this.dialog) return;
     this.elapsed += delta / 1000;
-    const bird = birdById(this.state.question.id);
+    const bird = birdIn(this.state, this.state.question.id);
     this.placeSpot(bird, this.elapsed);
     const left = Math.max(0, this.state.spotTime - this.elapsed);
     const before = Math.ceil(left + delta / 1000);
@@ -241,11 +246,11 @@ export default class BirdinationScene extends Phaser.Scene {
     const res = answer(st, choice, left);
     if (this.divination) return this.resolveDivination(res, choice, button);
     this.phase = "reveal";
-    const bird = birdById(res.answer);
+    const bird = birdIn(this.state, res.answer);
     // light up the whole stage
     this.tweens.add({ targets: this.spot, alpha: 0, duration: 450 });
     for (const b of this.choiceButtons) this.paintChoice(b, b.id === res.answer ? "right" : b === button ? "wrong" : "dim");
-    this.revealName.setText(res.correct ? `✔ ${bird.name}!` : choice ? `✘ It was a ${bird.name}` : `⏰ Time! It was a ${bird.name}`);
+    this.revealName.setText(res.correct ? `✔ ${bird.name}!` : choice ? `✘ It was ${bird.pet ? "" : "a "}${bird.name}` : `⏰ Time! It was ${bird.pet ? "" : "a "}${bird.name}`);
     this.revealName.setColor(res.correct ? "#2a7a34" : "#b0332a");
     this.revealFact.setText(`${this.spotFocal?.signature === false ? "Its signature look" : "Spotlight"}: ${bird.feature}.\n${bird.fact}`);
     if (res.correct) {
@@ -286,12 +291,12 @@ export default class BirdinationScene extends Phaser.Scene {
   resolveDivination(res, choice, button) {
     this.phase = "reveal";
     this.ended = true;
-    const bird = birdById(res.answer);
+    const bird = birdIn(this.state, res.answer);
     const out = answerDivination(getWallet(), bird.id, choice);
     saveWallet(out.wallet);
     this.tweens.add({ targets: this.spot, alpha: 0, duration: 450 });
     for (const b of this.choiceButtons) this.paintChoice(b, b.id === res.answer ? "right" : b === button ? "wrong" : "dim");
-    this.revealName.setText(out.correct ? `✔ ${bird.name}!` : choice ? `✘ It was a ${bird.name}` : `⏰ Time! It was a ${bird.name}`);
+    this.revealName.setText(out.correct ? `✔ ${bird.name}!` : choice ? `✘ It was ${bird.pet ? "" : "a "}${bird.name}` : `⏰ Time! It was ${bird.pet ? "" : "a "}${bird.name}`);
     this.revealName.setColor(out.correct ? "#2a7a34" : "#b0332a");
     this.revealFact.setText(`Spotlight: ${bird.feature}.\n${bird.fact}`);
     this.drawTimer(0);

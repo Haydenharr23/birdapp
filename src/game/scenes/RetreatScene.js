@@ -1,5 +1,5 @@
-// Retreat — Heather runs right through a cozy house while a giant hand chases
-// her from the left. Space / Up / W or tap to jump (hold for higher), Down / S
+// Retreat — Maysilee runs right through a cozy house while a giant hand chases
+// him from the left. Space / Up / W or tap to jump (hold for higher), Down / S
 // or the Duck button to crouch. The rules live in logic/Retreat.js.
 
 import Phaser from "phaser";
@@ -18,7 +18,6 @@ import { flap, step as footstep, trill, warn } from "../ui/Sfx.js";
 import { MID_H, WALL_H, buildRetreatTextures } from "../ui/RetreatArt.js";
 import { earnPoints, payoutText } from "../ui/Points.js";
 import { fitPiece, pieceKey } from "../ui/Pieces.js";
-import { addPlayers } from "../ui/Players.js";
 
 const PLAY_TOP = 146;
 const FLOOR_Y = 560;
@@ -57,7 +56,6 @@ export default class RetreatScene extends Phaser.Scene {
   }
 
   create() {
-    addPlayers(this, "retreat", { heather: [195, 842, 56] }); // Heather playing along (no watcher: Maysilee is the one running)
     addPastelBackdrop(this);
     prepareRetreatArt(this);
     this.level = levelOf(getSettings().retreatLevel);
@@ -410,7 +408,7 @@ export default class RetreatScene extends Phaser.Scene {
     // Endless never "wins": reaching 1,500 m there pays like finishing the Story Run
     if (this.run.distance >= 1500) earnPoints(this, { won: true, tier: tierOf(this.level), mistakes: this.run.maxFeathers - this.run.feathers }, { toast: true });
     const newBest = this.saveBest();
-    // The hand grabs her
+    // The hand grabs him
     this.tweens.add({ targets: this.hand, x: TUNING.birdX + 30, duration: 260, ease: "Quad.easeIn" });
     this.tweens.add({ targets: this.bird, alpha: 0, scale: this.birdScale * 0.6, delay: 220, duration: 200 });
     const d = Math.floor(this.run.distance).toLocaleString();

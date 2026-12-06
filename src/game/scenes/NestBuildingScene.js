@@ -18,7 +18,7 @@ import { startQuickGame } from "../ui/QuickGame.js";
 import { addPastelBackdrop } from "../ui/Backdrop.js";
 import { POPUP_ARM_MS } from "../ui/Common.js";
 import { earnPoints, payoutText } from "../ui/Points.js";
-import { addPlayers } from "../ui/Players.js";
+import { addPlayers, swoopStarBird } from "../ui/Players.js";
 
 const DEFAULT_HINT = "Drag a piece to move it (or tap it, then an arrow). Drag a combo onto matching pieces.";
 const LIFT = 50; // dragged combos float above the finger so you can see them
@@ -42,7 +42,7 @@ export default class NestBuildingScene extends Phaser.Scene {
   }
 
   create() {
-    addPlayers(this, "nest", { heather: [40, 842, 62], watcher: [355, 209, 68, { flip: true }] }); // Heather playing along + the star bird watching (ui/Players.js)
+    addPlayers(this, "nest", { heather: [44, 846, 120, { depth: 1 }], watcher: [338, 211, 132, { flip: true }] }); // Heather playing along + the star bird watching (ui/Players.js)
     this.mistakes = 0; // wrong moves this game: fewer = more ★ points for a win
     // Each bird has its own board size (Parakeet 5×5 … Macaw 8×8)
     const boardSize = getDifficulty(this.difficultyId).boardSize;
@@ -69,12 +69,13 @@ export default class NestBuildingScene extends Phaser.Scene {
 
     // HUD: score bar (fills toward the target), then status + hint
     this.meter = new NestMeter(this, 16, 60, GAME_WIDTH - 32, this.state.difficulty.target);
-    this.statusText = this.add.text(GAME_WIDTH / 2, 104, "", {
+    // (status + hint sit left of centre: Canariana perches big on the board's top-right corner)
+    this.statusText = this.add.text(GAME_WIDTH / 2 - 30, 104, "", {
       fontFamily: FONT, fontSize: "17px", fontStyle: "bold", color: COLORS.ink,
     }).setOrigin(0.5);
-    this.hintText = this.add.text(GAME_WIDTH / 2, 126, "", {
+    this.hintText = this.add.text(GAME_WIDTH / 2 - 42, 126, "", {
       fontFamily: FONT, fontSize: "15px", color: COLORS.inkSoft,
-      align: "center", wordWrap: { width: GAME_WIDTH - 40 },
+      align: "center", wordWrap: { width: GAME_WIDTH - 110 },
     }).setOrigin(0.5, 0);
 
     // Play-test toggle between swap and shove movement
@@ -360,6 +361,9 @@ export default class NestBuildingScene extends Phaser.Scene {
       // and swap a new combo into the tray slot
       this.locked = true;
       this.renderer.flashCells(result.cells);
+      // Canariana hops down and takes the material for her nest
+      const mid = result.cells.reduce((m, c) => { const p = this.renderer.toScreen(c.x, c.y); return { x: m.x + p.sx / result.cells.length, y: m.y + p.sy / result.cells.length }; }, { x: 0, y: 0 });
+      swoopStarBird(this, "nest", mid.x, mid.y + 20, 120);
       feedbackCorrect(this);
       this.meter.setValue(this.state.score);
       this.tray.replace(item, result.replacement, result.slot);

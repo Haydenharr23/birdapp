@@ -46,29 +46,40 @@ export const GAME_NAMES = {
 };
 /** The hardest level's tier in each starring game (what earnPoints reports). */
 export const HARD_TIER = { nest: 4, bubble: 3, seedrush: 3, retreat: 3, colorflock: 3, housetour: 3 };
-export const STREAK_TO_UNLOCK = 3; // wins in a row of one game → Heather & that game's bird
-export const ANGER_TO_UNLOCK = 5; // losses in a row (any games) → Heather Secret 1
+export const STREAK_TO_UNLOCK = 3; // wins in a row of one game → Heather and that game's bird
+export const ANGER_TO_UNLOCK = 5; // losses in a row (any games) → Analog Heather
 
 /**
- * Every secret and how it's earned (no hints anywhere, on purpose). `art` is
+ * Every secret and how it's earned. No hints for locked secrets, on purpose;
+ * `description` only shows on a secret's card once you own it (descriptionOnly:
+ * the card shows nothing else). `art` is
  * its picture's file name in "Unlockable Skins/Secret/" (matched ignoring
  * case, spaces and punctuation). Only secrets whose picture exists are shown
  * in the Aviary or handed out (ui/PetArt.js), so dropping in a new file like
  * "Wednesday Secret.png" switches that one on. `trigger: false` = no way to
  * earn it yet.
  */
+// Secrets with their own names (the rest are "<Bird> Secret" / "Heather and <Bird>")
+const SECRET_NAMES = {
+  "secret:hard-seedrush": "Herbie and Puffin",
+  "secret:hard-retreat": "Maysilee and Wednesday",
+};
 export const SECRETS = [
-  { id: "secret:sabrina-espresso", name: "Sabrina Espresso", bird: "Espresso", art: "Sabrina Espresso Secret" },
-  { id: "secret:hateful-heather", name: "Hateful Heather", bird: "Heather", art: "Hateful Heather Secret" },
-  { id: "secret:heather-1", name: "Heather Secret 1", bird: "Heather", art: "Heather Secret 1" },
+  { id: "secret:sabrina-espresso", name: "Sabrina Espresso", bird: "Espresso", art: "Sabrina Espresso Secret", description: "Espresso knows a way in that isn't the front door…" },
+  { id: "secret:hateful-heather", name: "Hateful Heather", bird: "Heather", art: "Hateful Heather Secret", description: "Some say if you wait long enough on the title screen, she shows her true face." },
+  // typing "twin" anywhere (ui/TwinEgg.js); `description` replaces the usual card text entirely
+  { id: "secret:birdmantha", name: "Birdmantha", bird: "Birdmantha", art: "BirdMantha (1)", description: "The Wicked Jezebel", descriptionOnly: true },
+  { id: "secret:heather-1", name: "Analog Heather", bird: "Heather", art: "Heather Secret 1", description: `Anger Heather ${ANGER_TO_UNLOCK} times in a row.` },
   ...Object.entries(GAME_BIRDS).map(([game, bird]) => ({
-    id: `secret:hard-${game}`, name: `${bird} Secret`, bird, art: `${bird} Secret`, game,
+    id: `secret:hard-${game}`, name: SECRET_NAMES[`secret:hard-${game}`] ?? `${bird} Secret`, bird, art: `${bird} Secret`, game,
+    description: `Beat ${GAME_NAMES[game]} on its hardest level on your first try.`,
   })),
   ...Object.entries(GAME_BIRDS).map(([game, bird]) => ({
-    id: `secret:streak-${game}`, name: `Heather Secret ${bird}`, bird: "Heather", art: `Heather Secret ${bird}`, game,
+    id: `secret:streak-${game}`, name: `Heather and ${bird}`, bird: "Heather", art: `Heather Secret ${bird}`, game,
+    description: `Win ${GAME_NAMES[game]} ${STREAK_TO_UNLOCK} times in a row.`,
   })),
-  { id: "secret:herbie-2", name: "Herbie Secret 2", bird: "Herbie", art: "Herbie Secret 2", trigger: false },
-  { id: "secret:maysilee-2", name: "Maysilee Secret 2", bird: "Maysilee", art: "Maysilee Secret 2", trigger: false },
+  { id: "secret:herbie-2", name: "Herbie and Maysilee", bird: "Herbie", art: "Herbie Secret 2", trigger: false, description: "A secret still waiting to be revealed…" },
+  { id: "secret:maysilee-2", name: "Maysilee and Herbie", bird: "Maysilee", art: "Maysilee Secret 2", trigger: false, description: "A secret still waiting to be revealed…" },
 ];
 export const secretById = (id) => SECRETS.find((s) => s.id === id);
 

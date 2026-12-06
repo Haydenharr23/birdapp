@@ -12,7 +12,7 @@
 
 import Phaser from "phaser";
 import { COLORS, DIFFICULTIES, GAME_WIDTH } from "../config.js";
-import { FONT, addButton, addHomeButton } from "../ui/Common.js";
+import { FONT, addButton, addHomeButton, fitText } from "../ui/Common.js";
 import { PUZZLE_SIZES, getSettings, setSetting } from "../ui/Settings.js";
 import { LEVELS as ROUNDUP_LEVELS } from "../logic/CageRoundUp.js";
 import { LEVELS as SEED_RUSH_LEVELS } from "../logic/SeedRush.js";
@@ -24,7 +24,7 @@ import { getWallet } from "../ui/Points.js";
 import { BIRDINATION_UNLOCK, birdinationUnlocked } from "../logic/Wallet.js";
 import { LEVELS, LEVEL_NAMES } from "../logic/Difficulty.js";
 import { SHADES, addPastelBackdrop, currentBackdropColor, tone } from "../ui/Backdrop.js";
-import { PIECE_GAMES, choosePiece, chosenPiece, fitPiece, isAnyGame, ownedPieces, pieceOptions } from "../ui/Pieces.js";
+import { PIECE_GAMES, PIECE_PAGE, isWatcher, choosePiece, chosenPiece, fitPiece, isAnyGame, ownedPieces, pieceOptions } from "../ui/Pieces.js";
 
 const PAGE_SHADE = SHADES.card;
 const TAB_SHADE = SHADES.strip;
@@ -156,9 +156,9 @@ export const GAMES = [
     chips: levelChips("colorFlockLevel"),
     info: () => `${WAVES_TO_WIN_CF} waves to survive · Best wave ${getSettings().colorFlockBest}`,
     rules: [
-      "Tap a tile next to Heather to hop there.",
+      "Tap a tile to hop there. You have to move every wave: your tile is never safe twice.",
       "When the countdown hits zero, every tile that isn't the called color falls away.",
-      "Be standing on the right color, or Heather falls too.",
+      "Be standing on the right color, or your bird falls too.",
       "Later waves bring less time, fewer safe tiles and gusts of wind. Survive all 12 to win.",
     ],
   },
@@ -453,9 +453,12 @@ export default class HomeScene extends Phaser.Scene {
     heading(game.chips || game.birds ? "Modes & options" : "Details");
     if (game.birds) { this.addBirdChips(game, y + 15, add); y += 40; }
     for (const row of [].concat(game.chips ?? [])) { this.addChoiceChips(row, y + 15, add); y += 40; }
-    if (PIECE_GAMES[game.id]) { this.addPieceRow(game, y + 15, add); y += 40; }
+    // which bird you play as (Bubble Bird Pop also has its own Heather row)
+    for (const id of Object.keys(PIECE_GAMES).filter((p) => p === game.id || PIECE_PAGE[p] === game.id)) {
+      this.addPieceRow(game, y + 15, add, id); y += 40;
+    }
     if (game.info) {
-      add(this.add.text(left, y + 10, game.info(), { fontFamily: FONT, fontSize: "13px", fontStyle: "bold", color: ON_CARD_SOFT }).setOrigin(0, 0.5));
+      add(fitText(this.add.text(left, y + 10, game.info(), { fontFamily: FONT, fontSize: "13px", fontStyle: "bold", color: ON_CARD_SOFT }).setOrigin(0, 0.5), INNER_W, 30));
       y += 22;
     }
     y += 6;
@@ -520,7 +523,7 @@ export default class HomeScene extends Phaser.Scene {
   /** A labelled row of chips (board sizes, levels…); tapping one saves it. */
   addChoiceChips({ label, key, values, text, wide = false }, y, add) {
     const left = PAGE.x + PAD;
-    add(this.add.text(left, y, label, { fontFamily: FONT, fontSize: "13px", fontStyle: "bold", color: ON_CARD_SOFT }).setOrigin(0, 0.5));
+    add(fitText(this.add.text(left, y, label, { fontFamily: FONT, fontSize: "13px", fontStyle: "bold", color: ON_CARD_SOFT }).setOrigin(0, 0.5), 44, 30));
     const startX = left + 48;
     const room = PAGE.x + PAGE.w - PAD - startX;
     const gap = 5;
@@ -528,7 +531,7 @@ export default class HomeScene extends Phaser.Scene {
     const chips = values.map((v, k) => {
       const x = startX + k * (chipW + gap) + chipW / 2;
       const g = add(this.add.graphics());
-      const t = add(this.add.text(x, y, text(v), { fontFamily: FONT, fontSize: "12px", fontStyle: "bold", color: ON_CARD }).setOrigin(0.5));
+      const t = add(fitText(this.add.text(x, y, text(v), { fontFamily: FONT, fontSize: "12px", fontStyle: "bold", color: ON_CARD }).setOrigin(0.5), chipW - 8, 30));
       const zone = add(this.add.zone(x, y, chipW + 4, 42).setInteractive({ useHandCursor: true }));
       return { v, x, g, t, zone };
     });
@@ -561,35 +564,37 @@ export default class HomeScene extends Phaser.Scene {
    * Birddoku / Preening / Flocking have nothing to choose: they always shuffle
    * every pet bird you own onto the board, so the row just says so.
    */
-  addPieceRow(game, y, add) {
+  addPieceRow(game, y, add, pieceId = game.id) {
     const left = PAGE.x + PAD;
-    add(this.add.text(left, y, isAnyGame(game.id) ? "Birds" : "Bird", { fontFamily: FONT, fontSize: "13px", fontStyle: "bold", color: ON_CARD_SOFT }).setOrigin(0, 0.5));
+    const rule = PIECE_GAMES[pieceId];
+    const label = isAnyGame(pieceId) ? "Birds" : isWatcher(pieceId) ? "Watcher" : PIECE_PAGE[pieceId] ? rule[0] : "Bird";
+    add(fitText(this.add.text(left, y, label, { fontFamily: FONT, fontSize: "13px", fontStyle: "bold", color: ON_CARD_SOFT }).setOrigin(0, 0.5), 44, 30));
     const x0 = left + 48, w = PAGE.x + PAGE.w - PAD - x0;
     const g = add(this.add.graphics());
     this.pageRepaints.push((bg) => {
       g.clear().fillStyle(tone(bg, CHIP_SHADE), 1).fillRoundedRect(x0, y - 17, w, 34, 10);
       g.lineStyle(1.5, 0x000000, 0.5).strokeRoundedRect(x0, y - 17, w, 34, 10);
     });
-    const text = (x, label) => add(this.add.text(x, y, label, { fontFamily: FONT, fontSize: "12px", fontStyle: "bold", color: ON_CARD }).setOrigin(0, 0.5));
-    if (isAnyGame(game.id)) {
-      const owned = ownedPieces(game.id);
+    const text = (x, label) => add(fitText(this.add.text(x, y, label, { fontFamily: FONT, fontSize: "12px", fontStyle: "bold", color: ON_CARD }).setOrigin(0, 0.5), x0 + w - x - 8, 30));
+    if (isAnyGame(pieceId)) {
+      const owned = ownedPieces(pieceId);
       const show = owned.length ? owned.slice(0, 3) : [{ key: null }];
       show.forEach((o, k) => add(this.pieceThumb(o, x0 + 20 + k * 22, y, 28)));
       text(x0 + 30 + show.length * 22 - 10, owned.length > 1 ? `Shuffles your ${owned.length} pet birds` : owned.length ? "Your pet bird, more as you collect" : "Heather, until you hatch pet birds");
       return;
     }
-    const piece = chosenPiece(game.id);
-    const count = pieceOptions(game.id).length - 1;
+    const piece = chosenPiece(pieceId);
+    const count = pieceOptions(pieceId).length - 1;
     add(this.pieceThumb(piece, x0 + 20, y, 30));
     text(x0 + 40, `${piece.name}${count ? `  ·  ${count} more ›` : "  ·  unlock more in the Aviary"}`);
-    add(this.add.zone(x0 + w / 2, y, w, 42).setInteractive({ useHandCursor: true })).onTap(() => this.openPiecePicker(game));
+    add(this.add.zone(x0 + w / 2, y, w, 42).setInteractive({ useHandCursor: true })).onTap(() => this.openPiecePicker(game, pieceId));
   }
 
   /** A grid of the birds you could play as in this game. */
-  openPiecePicker(game) {
+  openPiecePicker(game, pieceId = game.id) {
     if (this.__pieceBox?.scene) return;
-    const options = pieceOptions(game.id);
-    const current = chosenPiece(game.id).id;
+    const options = pieceOptions(pieceId);
+    const current = chosenPiece(pieceId).id;
     const box = (this.__pieceBox = this.add.container(0, 0).setDepth(50));
     box.add(this.add.rectangle(GAME_WIDTH / 2, 422, GAME_WIDTH, 844, 0x0d0b08, 0.85).setInteractive());
     const W = GAME_WIDTH - 40, cols = 4, cell = (W - 20) / cols;
@@ -599,11 +604,13 @@ export default class HomeScene extends Phaser.Scene {
     const g = this.add.graphics();
     g.fillStyle(0xfdf3dc, 1).fillRoundedRect(20, top, W, H, 18).lineStyle(3, 0x000000, 1).strokeRoundedRect(20, top, W, H, 18);
     box.add(g);
-    box.add(this.add.text(GAME_WIDTH / 2, top + 28, `Play ${game.title} as…`, { fontFamily: FONT, fontSize: "20px", fontStyle: "bold", color: "#1d1a14" }).setOrigin(0.5));
-    const rule = PIECE_GAMES[game.id];
-    box.add(this.add.text(GAME_WIDTH / 2, top + 52, `${rule.length === 1 ? `${rule[0]} only` : rule.join(" or ")}${options.some((o) => o.shuffle) ? " · 🔀 picks a new one each game" : ""}`, {
+    box.add(this.add.text(GAME_WIDTH / 2, top + 28, isWatcher(pieceId) ? `${PIECE_GAMES[pieceId][0]} watching` : PIECE_PAGE[pieceId] ? `Your ${PIECE_GAMES[pieceId][0]} in ${game.title}` : `Play ${game.title} as…`, { fontFamily: FONT, fontSize: "20px", fontStyle: "bold", color: "#1d1a14" }).setOrigin(0.5));
+    fitText(box.last, W - 24, 28);
+    const rule = PIECE_GAMES[pieceId];
+    box.add(this.add.text(GAME_WIDTH / 2, top + 52, options.length === 1 && (isWatcher(pieceId) || options[0].name !== "Heather") ? `Collect more ${rule[0]} looks in the Aviary` : options.length === 1 && rule[0] !== "Heather" ? `Heather until you unlock a ${rule[0]}` : `${rule[0]} only${options.some((o) => o.shuffle) ? " · 🔀 picks a new one each game" : ""}`, {
       fontFamily: FONT, fontSize: "13px", color: "#6a5a44",
     }).setOrigin(0.5));
+    fitText(box.last, W - 24, 20);
     options.slice(0, cols * 5).forEach((o, i) => {
       const x = 30 + (i % cols) * cell + cell / 2, y = top + 80 + Math.floor(i / cols) * (cell + 20) + cell / 2;
       const on = o.id === current;
@@ -612,9 +619,9 @@ export default class HomeScene extends Phaser.Scene {
       c.lineStyle(on ? 3 : 1.5, 0x000000, on ? 1 : 0.4).strokeRoundedRect(x - cell / 2 + 4, y - cell / 2, cell - 8, cell + 14, 12);
       box.add(c);
       box.add(this.pieceThumb(o, x, y - 6, cell - 30));
-      box.add(this.add.text(x, y + cell / 2 - 4, o.name, { fontFamily: FONT, fontSize: o.name.length > 12 ? "9.5px" : "11px", fontStyle: "bold", color: "#1d1a14", align: "center", wordWrap: { width: cell - 14 } }).setOrigin(0.5, 0.5));
+      box.add(fitText(this.add.text(x, y + cell / 2 - 4, o.name, { fontFamily: FONT, fontSize: "11px", fontStyle: "bold", color: "#1d1a14", align: "center", wordWrap: { width: cell - 14 } }).setOrigin(0.5, 0.5), cell - 14, 24, 8));
       box.add(this.add.zone(x, y + 7, cell - 8, cell + 14).setInteractive({ useHandCursor: true }).onTap(() => {
-        choosePiece(game.id, o.id); box.destroy(); this.showPage(game.id);
+        choosePiece(pieceId, o.id); box.destroy(); this.showPage(game.id);
       }));
     });
     box.add(addButton(this, GAME_WIDTH / 2, top + H - 32, "Done", () => box.destroy(), { armDelay: 250 }));
@@ -635,7 +642,7 @@ export default class HomeScene extends Phaser.Scene {
         g.lineStyle(2, d.color, 1);
         g.strokeRoundedRect(x - chipW / 2, y - 17, chipW, 34, 10);
       });
-      add(this.add.text(x, y, d.bird, { fontFamily: FONT, fontSize: "12px", fontStyle: "bold", color: ON_CARD }).setOrigin(0.5));
+      add(fitText(this.add.text(x, y, d.bird, { fontFamily: FONT, fontSize: "12px", fontStyle: "bold", color: ON_CARD }).setOrigin(0.5), chipW - 8, 30));
       add(this.add.zone(x, y, chipW + 4, 42).setInteractive({ useHandCursor: true }).onTap(() => {
         if (game.id === "nest") {
           this.registry.set("difficulty", d.id);

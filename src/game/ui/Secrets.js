@@ -5,8 +5,8 @@
 //   unlockSecret(id)        ← the easter eggs call this directly
 //
 // Rules:
-//   • Win the same starring game 3 times in a row → "Heather & <bird>".
-//   • Lose 5 games in a row, any games → "Heather Secret 1".
+//   • Win the same starring game 3 times in a row → "Heather and <bird>".
+//   • Lose 5 games in a row, any games → "Analog Heather".
 //   • Beat a starring game's hardest level the first time you play that level
 //     in a sitting → "Secret <bird>". Losing it, playing a different level of
 //     that game, reloading, or leaving the app for 15 minutes starts it over.

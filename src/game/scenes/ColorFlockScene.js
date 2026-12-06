@@ -23,7 +23,7 @@ const T = 42; // tile width on screen
 const TOP_H = 36; // tile top-face height (squashed a little for a tilted view)
 const SIDE = 7; // tile thickness
 const LEFT = (GAME_WIDTH - GRID * T) / 2;
-const TOP = 300;
+const TOP = 350; // (room above the floor for TreeTrunks to perch, big)
 const SKY_TOP = 196;
 
 // ---- art: one tile per colour, each with its own pattern ----
@@ -96,7 +96,7 @@ export default class ColorFlockScene extends Phaser.Scene {
   }
 
   create() {
-    addPlayers(this, "colorflock", { heather: [60, 840, 90], watcher: [300, 304, 96, { flip: true }] }); // Heather playing along + the star bird watching (ui/Players.js)
+    addPlayers(this, "colorflock", { heather: [70, 846, 140] }); // Heather playing along (TreeTrunks is on the board, so no watcher)
     addPastelBackdrop(this);
     buildColorFlockTextures(this);
     this.level = levelOf(getSettings().colorFlockLevel);
@@ -155,7 +155,7 @@ export default class ColorFlockScene extends Phaser.Scene {
     }).setOrigin(1, 0.5);
     this.bar = this.add.graphics();
 
-    this.help = this.add.text(GAME_WIDTH / 2, TOP + GRID * TOP_H + 60, "Tap a tile to hop there", {
+    this.help = this.add.text(GAME_WIDTH / 2, TOP + GRID * TOP_H + 60, "Tap a tile to hop there · find a new spot every wave", {
       fontFamily: FONT, fontSize: "12px", color: "#ffffff", stroke: "#3d3529", strokeThickness: 3,
     }).setOrigin(0.5).setDepth(40);
 
@@ -306,7 +306,7 @@ export default class ColorFlockScene extends Phaser.Scene {
     if (this.falling) return;
     this.falling = true;
     this.ended = true;
-    // drop behind the floor (tiles are depth 10+, clouds 1) so she falls under it
+    // drop behind the floor (tiles are depth 10+, clouds 1) so the bird falls under it
     this.bird.setDepth(5);
     if (message) this.flashBanner(message);
     this.tweens.add({ targets: this.bird, y: this.bird.y - 24, duration: 260, yoyo: true, ease: "Sine.easeOut" });

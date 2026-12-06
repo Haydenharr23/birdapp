@@ -4,7 +4,8 @@
 // target colour and starts a countdown; get Heather onto a tile of that colour.
 // At 0.0 s every other tile falls away — if she's on one, she falls too. The
 // safe tiles stay, the fallen ones pop back with fresh colours, and the next
-// wave begins: fewer safe tiles, wind gusts, then a shorter timer.
+// wave begins: fewer safe tiles, wind gusts, then a shorter timer. The tile
+// you're standing on is never safe in the next wave, so you always have to move.
 //
 // Positions are in tile units: Heather's (x, y) is a point on the floor,
 // 0…GRID; the tile under her is (floor(x), floor(y)).
@@ -77,11 +78,13 @@ export function nextWave(st) {
     t.present = true;
     while (t.color === st.target) t.color = Math.floor(r() * COLORS.length);
   }
-  // Grow the safe clusters
+  // Grow the safe clusters (never on the tile you're standing on: no staying put)
+  const here = tileUnder(st);
+  const isHere = (rr, cc) => rr === here.r && cc === here.c;
   for (let k = 0; k < cfg.clusters; k++) {
     const want = cfg.clusterSize[0] + Math.floor(r() * (cfg.clusterSize[1] - cfg.clusterSize[0] + 1));
-    let cr = Math.floor(r() * GRID);
-    let cc = Math.floor(r() * GRID);
+    let cr, cc;
+    do { cr = Math.floor(r() * GRID); cc = Math.floor(r() * GRID); } while (isHere(cr, cc));
     const cluster = [[cr, cc]];
     st.tiles[cr][cc].color = st.target;
     let guard = 0;
@@ -89,7 +92,7 @@ export function nextWave(st) {
       [cr, cc] = cluster[Math.floor(r() * cluster.length)];
       const [dr, dc] = [[1, 0], [-1, 0], [0, 1], [0, -1]][Math.floor(r() * 4)];
       const nr = cr + dr, nc = cc + dc;
-      if (!inside(nr, nc) || st.tiles[nr][nc].color === st.target) continue;
+      if (!inside(nr, nc) || isHere(nr, nc) || st.tiles[nr][nc].color === st.target) continue;
       st.tiles[nr][nc].color = st.target;
       cluster.push([nr, nc]);
     }

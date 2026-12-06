@@ -20,7 +20,6 @@ import { startQuickGame } from "../ui/QuickGame.js";
 import { addPastelBackdrop } from "../ui/Backdrop.js";
 import { earnPoints, payoutText } from "../ui/Points.js";
 import { fitPiece, pieceKey } from "../ui/Pieces.js";
-import { addPlayers } from "../ui/Players.js";
 
 const BOARD = 336; // board width in px (cells are BOARD / size, rounded down)
 const TOP = 196;
@@ -53,7 +52,6 @@ export default class BirddokuScene extends Phaser.Scene {
   }
 
   create() {
-    addPlayers(this, "birddoku", { heather: [70, 840, 96] }); // Heather playing along + the star bird watching (ui/Players.js)
     addPastelBackdrop(this);
     // Big boards take a moment to generate — show a message first, build on the next frame
     const wait = this.add.text(GAME_WIDTH / 2, 400, "Making your puzzle…", {

@@ -1,10 +1,10 @@
 // Retreat — a side-scrolling runner. Pure logic, no Phaser.
 //
-// Heather runs right through a cozy house while a giant hand chases her from
+// Maysilee runs right through a cozy house while a giant hand chases him from
 // the left. Jump (Space / Up / tap) over things on the floor; crouch (Down) under
-// things hanging overhead. Clipping something costs one of her 3 feathers and
-// the hand lunges closer; running clean lets her pull ahead again. The house
-// scrolls faster the further she gets.
+// things hanging overhead. Clipping something costs one of his 3 feathers and
+// the hand lunges closer; running clean lets him pull ahead again. The house
+// scrolls faster the further he gets.
 //
 //   Story Run — reach the bookshelf sanctuary at 1,500 m.
 //   Endless   — run as far as you can (best distance is kept).
@@ -13,7 +13,7 @@
 // heights above it are negative (so the bird's feet are at state.y ≤ 0).
 
 export const TUNING = {
-  birdX: 120, // where Heather runs on screen (the world scrolls past her)
+  birdX: 120, // where Maysilee runs on screen (the world scrolls past him)
   birdW: 30,
   standH: 42,
   crouchH: 22,

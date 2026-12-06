@@ -38,6 +38,42 @@ export function cheatBird(id) {
 export const keepForReal = (wallet, id) =>
   (wallet.cheated?.includes(id) ? { ...wallet, cheated: wallet.cheated.filter((c) => c !== id) } : wallet);
 
+// Skin pictures that were renamed (so their ids changed): old id → new id.
+// Applied once per device (settings.skinIds), all at the same time, so
+// owned birds keep their picture. Add a new step when renaming again.
+const SKIN_RENAMES = [
+  { version: 1, ids: {
+    "pet:heather:sunny-heather:uncommon": "pet:heather:heather:uncommon",
+    "pet:maysilee:meadowsilee:uncommon": "pet:maysilee:maysilee:uncommon",
+    "pet:herbie:perchie-herbie:uncommon": "pet:herbie:herbie:uncommon",
+    "pet:espresso:single-shot:uncommon": "pet:espresso:espresso:uncommon",
+    "pet:espresso:grumpspresso:uncommon": "pet:espresso:single-shot:uncommon",
+    "pet:espresso:fluffspresso:uncommon": "pet:espresso:double-shot:uncommon",
+  } },
+];
+
+/** On startup: move owned birds and choices over to renamed skins' new ids. */
+export function migrateSkinIds() {
+  const settings = getSettings();
+  let done = settings.skinIds || 0;
+  for (const step of SKIN_RENAMES) {
+    if (step.version <= done) continue;
+    const to = (id) => step.ids[id] ?? id;
+    const w = getSettings().wallet;
+    if (w) {
+      const counts = {};
+      for (const [id, n] of Object.entries(w.counts || {})) counts[to(id)] = n;
+      saveWallet({ ...w, birds: (w.birds || []).map(to), counts, cheated: (w.cheated || []).map(to) });
+    }
+    for (const key of ["pieces", "homeBirds"]) {
+      const map = getSettings()[key] || {};
+      setSetting(key, Object.fromEntries(Object.entries(map).map(([k, v]) => [k, to(v)])));
+    }
+    done = step.version;
+  }
+  if (done !== (settings.skinIds || 0)) setSetting("skinIds", done);
+}
+
 /** On startup: take back last session's cheated birds. */
 export function removeCheatedBirds() {
   const w = getSettings().wallet;

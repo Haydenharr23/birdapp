@@ -162,10 +162,14 @@ function shuffled(random, list) {
   return a;
 }
 
-/** order: the birds to ask about (ids); default a random TOTAL_ROUNDS of them. */
-export function createGame({ random = Math.random, order = null, level = "normal" } = {}) {
+/**
+ * order: the birds to ask about (ids); default a random TOTAL_ROUNDS of them.
+ * extra: more birds to ask about besides BIRDS (the pet birds, built by the scene:
+ * { id, name, focal, feature, fact, pet: true }).
+ */
+export function createGame({ random = Math.random, order = null, level = "normal", extra = [] } = {}) {
   const st = {
-    random, level, spotTime: SPOT_TIMES[level] ?? SPOT_TIME, round: 0, score: 0, lives: LIVES, streak: 0, bestStreak: 0, correct: 0,
+    random, level, pool: [...BIRDS, ...extra], spotTime: SPOT_TIMES[level] ?? SPOT_TIME, round: 0, score: 0, lives: LIVES, streak: 0, bestStreak: 0, correct: 0,
     order: (order ?? shuffled(random, BIRDS.map((b) => b.id))).slice(0, TOTAL_ROUNDS), status: "playing", question: null,
   };
   nextQuestion(st);
@@ -177,12 +181,18 @@ export function nextQuestion(st) {
   if (st.round >= TOTAL_ROUNDS) return null;
   const id = st.order[st.round];
   st.round += 1;
-  const others = shuffled(st.random, BIRDS.filter((b) => b.id !== id)).slice(0, 3).map((b) => b.id);
+  // wrong answers come from the same kind of bird (pet birds vs drawn birds) when there are enough
+  const pool = st.pool ?? BIRDS;
+  const me = pool.find((b) => b.id === id);
+  const same = pool.filter((b) => b.id !== id && !!b.pet === !!me?.pet);
+  const others = shuffled(st.random, same.length >= 3 ? same : pool.filter((b) => b.id !== id)).slice(0, 3).map((b) => b.id);
   st.question = { id, choices: shuffled(st.random, [id, ...others]), answered: false, timeLeft: st.spotTime ?? SPOT_TIME };
   return st.question;
 }
 
 export const birdById = (id) => BIRDS.find((b) => b.id === id);
+/** A bird from this game's pool (drawn birds + any pet birds). */
+export const birdIn = (st, id) => (st.pool ?? BIRDS).find((b) => b.id === id);
 
 /** The spotlight starts this much bigger on bird 1 and shrinks steadily to SPOT_LAST on the last bird. */
 export const SPOT_FIRST = 1.3;

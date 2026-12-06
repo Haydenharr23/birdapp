@@ -32,6 +32,20 @@ export function addButton(scene, x, y, label, onPress, { primary = false, fontSi
  * Full-screen dialog with a title, a message and up to two buttons.
  * Returns the container (destroy it to close).
  */
+/**
+ * Shrink a text's font until it fits maxW × maxH (wrapped text keeps
+ * wrapping at maxW). Never below `min` px. Returns the text.
+ */
+export function fitText(text, maxW, maxH = Infinity, min = 9) {
+  let size = parseFloat(text.style.fontSize) || 16;
+  if (text.style.wordWrapWidth) text.setWordWrapWidth(maxW);
+  while (size > min && (text.width > maxW + 0.5 || text.height > maxH + 0.5)) {
+    size = Math.max(min, size - 0.5);
+    text.setFontSize(size);
+  }
+  return text;
+}
+
 export function showDialog(scene, { title, message, primary, secondary, payout, depth = 30 }) {
   const cx = GAME_WIDTH / 2;
   const cy = GAME_HEIGHT / 2;
@@ -44,14 +58,14 @@ export function showDialog(scene, { title, message, primary, secondary, payout, 
       backgroundColor: "#f2d16b", padding: { x: 14, y: 7 },
     }).setOrigin(0.5));
   }
-  box.add(scene.add.text(cx, cy - 60, title, {
-    fontFamily: FONT, fontSize: "28px", fontStyle: "bold", color: COLORS.text,
-    align: "center", wordWrap: { width: GAME_WIDTH - 40 },
-  }).setOrigin(0.5));
-  box.add(scene.add.text(cx, cy - 16, message, {
+  // (long titles and messages shrink to fit between the title line and the buttons)
+  box.add(fitText(scene.add.text(cx, cy - 60, title, {
+    fontFamily: FONT, fontSize: "28px", fontStyle: "bold", color: COLORS.text, align: "center",
+  }).setOrigin(0.5), GAME_WIDTH - 40, 40, 16));
+  box.add(fitText(scene.add.text(cx, cy - 13, message, {
     fontFamily: FONT, fontSize: "16px", color: COLORS.muted,
     align: "center", wordWrap: { width: GAME_WIDTH - 40 },
-  }).setOrigin(0.5));
+  }).setOrigin(0.5), GAME_WIDTH - 40, 54, 11));
   // Pop-up buttons ignore touches for a moment, so a tap already in progress can't press them
   if (primary) box.add(addButton(scene, cx, cy + 44, primary.label, primary.onPress, { primary: true, armDelay: POPUP_ARM_MS }));
   if (secondary) box.add(addButton(scene, cx, cy + 108, secondary.label, secondary.onPress, { fontSize: 17, armDelay: POPUP_ARM_MS }));

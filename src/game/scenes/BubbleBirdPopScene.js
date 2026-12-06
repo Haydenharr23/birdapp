@@ -18,6 +18,9 @@ import { startQuickGame } from "../ui/QuickGame.js";
 import { chirp, pop, tick } from "../ui/Sfx.js";
 import { earnPoints, payoutText } from "../ui/Points.js";
 import { fitPiece, pieceKey } from "../ui/Pieces.js";
+
+/** Is a Wednesday the bird at the launcher (rather than Heather)? */
+const wednesdayLaunching = (scene) => pieceKey(scene, "bubble") !== "heather";
 import { addPlayers } from "../ui/Players.js";
 
 const FX = (GAME_WIDTH - FIELD_WIDTH) / 2; // play field's left edge on screen
@@ -36,7 +39,13 @@ export default class BubbleBirdPopScene extends Phaser.Scene {
   }
 
   create() {
-    addPlayers(this, "bubble", { heather: [352, 842, 50, { flip: true, depth: 12 }], watcher: [344, 782, 74, { flip: true, depth: 2.5 }] }); // Heather playing along + the star bird watching (ui/Players.js)
+    // Whoever isn't at the launcher sits out: with a Wednesday launching, Heather
+    // sits at the bottom; with Heather launching, Wednesday watches from the corner
+    const wed = wednesdayLaunching(this);
+    addPlayers(this, "bubble", {
+      heather: wed ? [348, 846, 96, { flip: true, depth: 12, key: pieceKey(this, "bubble-heather") }] : null,
+      watcher: wed ? null : [342, 784, 122, { flip: true, depth: 2.5 }],
+    });
     this.mistakes = 0; // wrong moves this game: fewer = more ★ points for a win
     addPastelBackdrop(this);
     this.state = createGame({ level: this.levelNo });

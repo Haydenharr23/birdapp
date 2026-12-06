@@ -17,7 +17,6 @@ import { startQuickGame } from "../ui/QuickGame.js";
 import { chirp, rustle } from "../ui/Sfx.js";
 import { earnPoints, payoutText } from "../ui/Points.js";
 import { fitPiece, pieceKey } from "../ui/Pieces.js";
-import { addPlayers } from "../ui/Players.js";
 
 const BOARD = 330;
 const LEFT = (GAME_WIDTH - BOARD) / 2;
@@ -72,7 +71,6 @@ export default class FlockingScene extends Phaser.Scene {
   }
 
   create() {
-    addPlayers(this, "flocking", { heather: [70, 840, 100] }); // Heather playing along + the star bird watching (ui/Players.js)
     addPastelBackdrop(this);
     this.followingBoard = null; // set up by the first drawBoard()
     buildFlockingTextures(this);

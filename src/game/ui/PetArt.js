@@ -39,6 +39,11 @@ for (const [path, url] of Object.entries(files).sort(([a], [b]) => a.localeCompa
   const shown = skin && !/^\d+$/.test(skin) ? skin.replace(/(?<!\?)!$/, "?!") : skin ? `${bird} ${skin}` : bird;
   PETS.push({ id, tier, bird, skin, name: shown, url, key: `pet-${id}` });
 }
+/** Sort order for one bird's pictures: lowest tier first, and its plain default ("Heather - Heather") first of all. */
+export const defaultFirst = (a, b) =>
+  (["uncommon", "rare", "legendary", "secret"].indexOf(a.tier) - ["uncommon", "rare", "legendary", "secret"].indexOf(b.tier))
+  || ((a.skin === a.bird ? 0 : 1) - (b.skin === b.bird ? 0 : 1));
+
 /** Does this secret have a picture? (Always yes in the Node tests, which have no pictures.) */
 export const secretHasArt = (id) => !import.meta.env || !!secretArt[id];
 

@@ -82,7 +82,7 @@ test("collection: granting a secret only counts once", () => {
 test("collection: each starring game has a first-try secret and a 3-in-a-row Heather secret", () => {
   for (const [game, bird] of Object.entries(C.GAME_BIRDS)) {
     assert.ok(C.secretById(`secret:hard-${game}`).name.includes(bird));
-    assert.equal(C.secretById(`secret:streak-${game}`).name, `Heather Secret ${bird}`);
+    assert.equal(C.secretById(`secret:streak-${game}`).name, `Heather and ${bird}`);
     assert.ok(C.HARD_TIER[game] >= 3);
   }
   for (const id of ["secret:sabrina-espresso", "secret:hateful-heather", "secret:heather-1"]) assert.ok(C.secretById(id));
@@ -107,7 +107,7 @@ test("secrets: 3 wins in a row of a starring game unlock Heather & its bird; a l
   assert.ok(owned("secret:streak-seedrush"));
 });
 
-test("secrets: losing 5 games in a row unlocks Heather Secret 1; a win in between resets it", () => {
+test("secrets: losing 5 games in a row unlocks Analog Heather; a win in between resets it", () => {
   saveWallet(W.emptyWallet());
   const any = scene("BirddokuScene");
   for (let k = 0; k < 4; k++) S.recordLoss(any);
@@ -141,18 +141,19 @@ test("secrets: easter-egg secrets unlock once", () => {
 });
 
 test("secrets: no hints anywhere, and only secrets with a picture are in the collection", () => {
-  assert.ok(C.SECRETS.every((s) => !("hint" in s)));
+  assert.ok(C.SECRETS.every((s) => !("hint" in s))); // (descriptions only show once you own a secret)
   const withArt = new Set(["secret:sabrina-espresso", "secret:heather-1"]);
   const secrets = C.collection(pets, (id) => withArt.has(id)).filter((i) => i.tier === "secret");
   assert.deepEqual(secrets.map((s) => s.id).sort(), [...withArt].sort());
 });
 
-test("pieces: Retreat is Maysilee only, House Tour Espresso only, Round Up Heather only, and the any-games take every pet bird", async () => {
+test("pieces: each star bird's game is that bird only, Round Up is Heather only, and the any-games take every pet bird", async () => {
   const P = await import("../src/game/ui/Pieces.js");
   const as = (bird, tier = "uncommon") => P.gamesFor({ id: `pet:${bird}`, tier, bird, url: "x.png" }).sort();
   assert.deepEqual(as("Maysilee"), ["birddoku", "flocking", "preening", "retreat"]);
   assert.deepEqual(as("Espresso"), ["birddoku", "flocking", "housetour", "preening"]);
-  assert.deepEqual(as("Heather"), ["birddoku", "bubble", "colorflock", "flocking", "preening", "roundup"]);
+  assert.deepEqual(as("Heather"), ["birddoku", "bubble", "flocking", "preening", "roundup"]); // (bubble = the Heather by the launcher)
+  assert.deepEqual(as("TreeTrunks"), ["birddoku", "colorflock", "flocking", "preening"]);
   assert.deepEqual(as("Wednesday"), ["birddoku", "bubble", "flocking", "preening"]);
   assert.deepEqual(P.gamesFor({ id: "robin", tier: "common", url: "x.png" }), []); // drawn birds are never pieces
   assert.ok(P.isAnyGame("birddoku") && !P.isAnyGame("retreat"));
@@ -170,4 +171,26 @@ test("dev cheats: double-tap birds last one session; earning one for real keeps 
   P.removeCheatedBirds(); // = the next app start
   assert.deepEqual(P.getWallet().birds, ["secret:heather-1"]);
   assert.equal(W.DEV_GRANT, 100000);
+});
+
+test("skin renames: owned birds and choices move to the new ids once, swaps included", async () => {
+  const P = await import("../src/game/ui/Points.js");
+  const { getSettings, setSetting } = await import("../src/game/ui/Settings.js");
+  setSetting("skinIds", 0);
+  P.saveWallet({ ...W.emptyWallet(), birds: ["pet:espresso:single-shot:uncommon", "pet:espresso:grumpspresso:uncommon"], counts: { "pet:espresso:single-shot:uncommon": 2 } });
+  setSetting("pieces", { housetour: "pet:espresso:grumpspresso:uncommon" });
+  P.migrateSkinIds();
+  P.migrateSkinIds(); // a second start changes nothing
+  assert.deepEqual(P.getWallet().birds, ["pet:espresso:espresso:uncommon", "pet:espresso:single-shot:uncommon"]);
+  assert.equal(P.getWallet().counts["pet:espresso:espresso:uncommon"], 2);
+  assert.equal(getSettings().pieces.housetour, "pet:espresso:single-shot:uncommon");
+  assert.equal(C.secretById("secret:heather-1").name, "Analog Heather");
+  assert.equal(C.secretById("secret:hard-seedrush").name, "Herbie and Puffin");
+  assert.equal(C.secretById("secret:herbie-2").name, "Herbie and Maysilee");
+});
+
+test("secrets: Birdmantha's card says only 'The Wicked Jezebel'", () => {
+  const s = C.secretById("secret:birdmantha");
+  assert.equal(s.name, "Birdmantha");
+  assert.equal(s.description, "The Wicked Jezebel");
 });

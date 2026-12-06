@@ -4,17 +4,22 @@
 //   • Birddoku, Preening, Flocking ("any"): no choosing. Every game the board
 //     is filled with a fresh shuffle of all the pet birds you've collected,
 //     lots of different birds on one board. Heather's picture until you have some.
-//   • Retreat: Maysilee only. House Tour: Espresso only. Until you collect one,
-//     the bird's first picture is used.
-//   • Cage Round Up: Heather only. Bubble Bird Pop / Color Flock: the star
-//     bird or Heather. Heather's picture is the default.
-//   In the single-bird games you pick on the game's home page: one exact
-//   picture, or 🔀 Shuffle (a random one of the allowed birds you own, every game).
+//   • Each star bird's game is that bird only, once you've unlocked one of
+//     them: Bubble Bird Pop → Wednesday, Retreat → Maysilee, Color Flock →
+//     TreeTrunks, House Tour → Espresso. Until then: Retreat, Color Flock and
+//     House Tour use that bird's plain picture (so the story always fits),
+//     Bubble Bird Pop uses Heather.
+//   • Cage Round Up: Heather only. Bubble Bird Pop also lets you dress the
+//     Heather sitting by the launcher separately ("bubble-heather").
+//   • The star birds watching the board (Nest Building → Canariana, Seed Rush
+//     → Herbie, Bubble Bird Pop → Wednesday) can be dressed too
+//     ("<game>-watcher"); their default is the bird's plain picture.
+//   In those games you pick on the game's home page: one exact picture, or
+//   🔀 Shuffle (a random one of the allowed birds you own, every game).
 //
 // Within one run of a game the choice stays put (cached on the scene until it shuts down).
 
-import { TIERS } from "../logic/Collection.js";
-import { fullCollection } from "./PetArt.js";
+import { defaultFirst, fullCollection } from "./PetArt.js";
 import { getSettings, setSetting } from "./Settings.js";
 import { getWallet } from "./Points.js";
 
@@ -22,14 +27,24 @@ import { getWallet } from "./Points.js";
 export const PIECE_GAMES = {
   birddoku: "any", preening: "any", flocking: "any",
   roundup: ["Heather"],
-  bubble: ["Wednesday", "Heather"],
-  colorflock: ["TreeTrunks", "Heather"],
+  bubble: ["Wednesday"],
+  "bubble-heather": ["Heather"],
+  "nest-watcher": ["Canariana"],
+  "seedrush-watcher": ["Herbie"],
+  "bubble-watcher": ["Wednesday"],
+  colorflock: ["TreeTrunks"],
   retreat: ["Maysilee"],
   housetour: ["Espresso"],
 };
+/** Extra choices shown on another game's page: piece id → the game it belongs to. */
+export const PIECE_PAGE = {
+  "bubble-heather": "bubble",
+  "nest-watcher": "nest", "seedrush-watcher": "seedrush", "bubble-watcher": "bubble",
+};
+export const isWatcher = (id) => id.endsWith("-watcher");
 export const SHUFFLE = "shuffle";
 export const isAnyGame = (game) => PIECE_GAMES[game] === "any";
-/** Games whose only bird isn't Heather: their default is that bird, not Heather. */
+/** Games whose only bird isn't Heather: Heather is only offered until you own one of that bird. */
 const ownBird = (game) => {
   const rule = PIECE_GAMES[game];
   return Array.isArray(rule) && rule.length === 1 && rule[0] !== "Heather" ? rule[0] : null;
@@ -42,7 +57,7 @@ const allowed = (game, item) => {
 };
 
 /** The games you could play as this item in. */
-export const gamesFor = (item) => Object.keys(PIECE_GAMES).filter((g) => allowed(g, item));
+export const gamesFor = (item) => [...new Set(Object.keys(PIECE_GAMES).filter((g) => allowed(g, item)).map((g) => PIECE_PAGE[g] ?? g))];
 
 /** The allowed pet birds you own for this game. */
 export function ownedPieces(game) {
@@ -50,19 +65,24 @@ export function ownedPieces(game) {
   return fullCollection().filter((i) => allowed(game, i) && wallet.birds.includes(i.id));
 }
 
-/** The default piece: Heather's picture, or (Retreat/House Tour) that bird's first picture. */
+/** Games that start as their own bird's plain picture rather than Heather. */
+const STARTS_AS_BIRD = new Set(["retreat", "colorflock", "housetour"]);
+
+/** The default piece: Heather's classic picture (watchers and STARTS_AS_BIRD games: the bird's plain picture). */
 function defaultPiece(game) {
-  const bird = ownBird(game);
-  if (!bird) return { id: null, name: "Heather", key: null };
-  const first = fullCollection().filter((i) => i.bird === bird && i.url && i.tier !== "secret")
-    .sort((a, b) => TIERS.indexOf(a.tier) - TIERS.indexOf(b.tier))[0];
-  return { id: null, name: bird, key: first?.key ?? null };
+  if (!isWatcher(game) && !STARTS_AS_BIRD.has(game)) return { id: null, name: "Heather", key: null };
+  const bird = PIECE_GAMES[game][0];
+  const first = fullCollection().filter((i) => i.bird === bird && i.url && i.tier !== "secret").sort(defaultFirst)[0];
+  return { id: null, name: first?.name ?? bird, key: first?.key ?? null };
 }
 
-/** A single-bird game's choices: the default (not offered for Retreat/House Tour once you own one), 🔀 Shuffle (2+ owned), then each one owned. */
+/** A single-bird game's choices: classic Heather (star-bird games: only until you own that bird), 🔀 Shuffle (2+ owned), then each one owned. */
 export function pieceOptions(game) {
   const owned = ownedPieces(game);
-  const base = ownBird(game) && owned.length ? [] : [defaultPiece(game)];
+  const def = defaultPiece(game);
+  const base = isWatcher(game)
+    ? (owned.some((o) => o.key === def.key) ? [] : [def]) // (a watcher's plain picture you own is already in the list)
+    : ownBird(game) && owned.length ? [] : [def];
   const shuffle = owned.length >= 2 ? [{ id: SHUFFLE, name: "Shuffle", key: null, shuffle: true }] : [];
   return [...base, ...shuffle, ...owned];
 }
@@ -71,7 +91,7 @@ export function pieceOptions(game) {
 export function chosenPiece(game) {
   const id = getSettings().pieces?.[game];
   const options = pieceOptions(game);
-  return options.find((o) => o.id === id) ?? options[0];
+  return options.find((o) => o.id === id) ?? options.find((o) => !o.shuffle) ?? options[0]; // (nothing picked: a real bird, not Shuffle)
 }
 
 export function choosePiece(game, id) {

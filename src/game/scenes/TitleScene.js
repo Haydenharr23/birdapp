@@ -11,7 +11,7 @@ import { openSettingsPanel } from "../ui/SettingsPanel.js";
 import { startQuickGame } from "../ui/QuickGame.js";
 import { hideHatefulHeatherEgg, showHatefulHeatherEgg } from "../ui/Jumpscare.js";
 import { unlockSecret } from "../ui/Secrets.js";
-import { addHomeBirds } from "../ui/HomeBirds.js";
+import { addHomeBirds, titleHeatherKey } from "../ui/HomeBirds.js";
 import { scaryMusic } from "../ui/Music.js";
 
 const EGG_HOLD_MS = 5000; // hold this long (finger or Space) for the easter egg
@@ -51,7 +51,7 @@ export default class TitleScene extends Phaser.Scene {
       color: BACKDROP_COLORS[Math.floor(Math.random() * BACKDROP_COLORS.length)].color,
     }));
     this.featherLayer = this.add.graphics();
-    // …and your pet birds floating around (one of each kind; ui/HomeBirds.js)
+    // …and your other pet birds floating around (one of each kind; ui/HomeBirds.js)
     addHomeBirds(this, { width: GAME_WIDTH, height: GAME_HEIGHT });
 
     // Title
@@ -67,8 +67,9 @@ export default class TitleScene extends Phaser.Scene {
     };
     this.setSubtitleWord(false);
 
-    // Heather, bobbing gently
-    this.heather = this.add.image(cx, 400, "heather").setDisplaySize(HEATHER_SIZE, HEATHER_SIZE);
+    // Heather, bobbing gently (whichever Heather you picked in the Aviary; ui/HomeBirds.js)
+    this.heather = this.add.image(cx, 400, titleHeatherKey(this));
+    this.heather.setScale(Math.min(HEATHER_SIZE / this.heather.width, HEATHER_SIZE / this.heather.height));
 
     // …and the angry Heather she sometimes flashes into: red-tinted, with an
     // additive copy on top for a blown-out, over-exposed look

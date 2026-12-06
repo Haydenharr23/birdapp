@@ -14,7 +14,7 @@ import { buildColorFlockTextures } from "./ColorFlockScene.js";
 import { buildCardTextures } from "../ui/CardArt.js";
 import { buildBirdinationTextures } from "../ui/BirdArt.js";
 import { buildSecretPlaceholder, preloadPetArt } from "../ui/PetArt.js";
-import { removeCheatedBirds } from "../ui/Points.js";
+import { migrateSkinIds, removeCheatedBirds } from "../ui/Points.js";
 
 export default class BootScene extends Phaser.Scene {
   constructor() {
@@ -22,6 +22,7 @@ export default class BootScene extends Phaser.Scene {
   }
 
   preload() {
+    migrateSkinIds(); // renamed skin pictures keep belonging to you
     removeCheatedBirds(); // dev-mode birds only last one session
     preloadPetArt(this); // pet bird + secret pictures ("Unlockable Skins", via src/assets/skins)
     preloadPieceImages(this);

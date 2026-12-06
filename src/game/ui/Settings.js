@@ -28,6 +28,7 @@ const DEFAULTS = {
   aviaryTab: "all", // the Aviary tab last open
   pieces: {}, // game → collection id (or "shuffle") of the bird you play as (ui/Pieces.js)
   homeBirds: {}, // pet bird kind → the picture floating on the home screen (ui/HomeBirds.js)
+  skinIds: 0, // which renamed-skin steps have been applied (ui/Points.js migrateSkinIds)
   wallet: null, // collective points + collected birds (see ui/Points.js)
   homeTab: "nest", // the game tab last opened on the home screen
   backdrop: "rotate", // "rotate", or the index of one fixed backdrop colour

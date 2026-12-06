@@ -1,7 +1,11 @@
-// Your pet birds floating around the home (title) screen: one per kind of
-// pet bird you've collected (one Heather, one Maysilee, one Espresso…).
-// Which picture floats for each kind is picked in the Aviary (tap a bird you
-// own → "Float on the home screen"); until then it's the first one you got.
+// Your pet birds on the home (title) screen: one per kind of pet bird you've
+// collected (one Maysilee, one Espresso…). They take turns flying across the
+// screen, a couple at a time, so it never gets crowded. Which picture flies
+// for each kind is picked in the Aviary (tap a bird you own → "Float on home
+// screen"); until then it's the rarest one you own (secret > legendary > rare > uncommon).
+// Heather doesn't float: she's already the big bird in the middle. Picking a
+// Heather in the Aviary swaps that middle picture instead (classic Heather
+// until you do).
 
 import Phaser from "phaser";
 import { TIERS } from "../logic/Collection.js";
@@ -9,7 +13,7 @@ import { fullCollection } from "./PetArt.js";
 import { getSettings, setSetting } from "./Settings.js";
 import { getWallet } from "./Points.js";
 
-const ORDER = [...TIERS, "secret"];
+const RARITY = [...TIERS, "secret"]; // rarest last
 
 /** The pictures of one kind of pet bird that you own (secrets with a picture included). */
 export function homeBirdOptions(bird) {
@@ -30,8 +34,8 @@ export function homeBirds() {
   return [...kinds].map(([bird, items]) => ({
     bird,
     item: items.find((i) => i.id === picks[bird])
-      ?? items.sort((a, b) => owned.indexOf(a.id) - owned.indexOf(b.id))[0], // the first one you got
-  }));
+      ?? (bird === "Heather" ? null : items.sort((a, b) => RARITY.indexOf(b.tier) - RARITY.indexOf(a.tier))[0]), // the rarest one
+  })).filter((h) => h.item);
 }
 
 export const isHomeBird = (item) => homeBirds().some((h) => h.item.id === item.id);
@@ -40,29 +44,58 @@ export function chooseHomeBird(item) {
   setSetting("homeBirds", { ...(getSettings().homeBirds || {}), [item.bird]: item.id });
 }
 
-/** Let them loose: each one drifts from spot to spot, bobbing and facing where it flies. */
-export function addHomeBirds(scene, { width, height, depth = 0 } = {}) {
-  const out = [];
-  for (const { item } of homeBirds()) {
-    if (!scene.textures.exists(item.key)) continue;
-    const size = 64 + Math.random() * 16;
-    const img = scene.add.image(30 + Math.random() * (width - 60), 80 + Math.random() * (height - 160), item.key).setDepth(depth).setAlpha(0.95);
+/** Back to the classic picture (only used for Heather). */
+export function clearHomeBird(bird) {
+  const picks = { ...(getSettings().homeBirds || {}) };
+  delete picks[bird];
+  setSetting("homeBirds", picks);
+}
+
+/** The picture for the big Heather in the middle of the title screen. */
+export function titleHeatherKey(scene) {
+  const key = homeBirds().find((h) => h.bird === "Heather")?.item.key;
+  return key && scene.textures.exists(key) ? key : "heather";
+}
+
+/**
+ * Let them loose: one at a time (at most `max` on screen), a bird flies in
+ * from one side, drifts across with a bob, and flies off the other side.
+ */
+export function addHomeBirds(scene, { width, height, depth = 0, max = 2 } = {}) {
+  const flock = homeBirds().filter(({ bird, item }) => bird !== "Heather" && scene.textures.exists(item.key)); // (Heather is the one in the middle)
+  if (!flock.length) return;
+  let order = [], flying = 0;
+  const next = () => {
+    if (!order.length) order = Phaser.Utils.Array.Shuffle([...flock]);
+    return order.pop();
+  };
+  const launch = () => {
+    if (!scene.sys.isActive() || flying >= Math.min(max, flock.length)) return;
+    const { item } = next();
+    flying++;
+    const size = 70 + Math.random() * 20;
+    const fromLeft = Math.random() < 0.5;
+    const y0 = 90 + Math.random() * (height - 200);
+    const img = scene.add.image(fromLeft ? -60 : width + 60, y0, item.key).setDepth(depth).setFlipX(!fromLeft);
     img.setScale(Math.min(size / img.width, size / img.height));
     const base = img.scale;
-    scene.tweens.add({ targets: img, angle: { from: -6, to: 6 }, duration: 900 + Math.random() * 500, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
-    const wander = () => {
-      if (!img.active) return;
-      const x = 30 + Math.random() * (width - 60), y = 70 + Math.random() * (height - 140);
-      img.setFlipX(x < img.x);
-      const d = Phaser.Math.Distance.Between(img.x, img.y, x, y);
-      scene.tweens.add({
-        targets: img, x, y, duration: 2200 + d * 9, ease: "Sine.easeInOut",
-        onUpdate: (tw) => img.setScale(base * (1 + 0.06 * Math.sin(tw.progress * Math.PI))),
-        onComplete: () => scene.time.delayedCall(400 + Math.random() * 1600, wander),
-      });
-    };
-    scene.time.delayedCall(Math.random() * 800, wander);
-    out.push(img);
-  }
-  return out;
+    const mid = { x: width * (0.3 + Math.random() * 0.4), y: Phaser.Math.Clamp(y0 + (Math.random() - 0.5) * 220, 80, height - 100) };
+    const end = { x: fromLeft ? width + 70 : -70, y: Phaser.Math.Clamp(mid.y + (Math.random() - 0.5) * 220, 60, height - 80) };
+    const bob = scene.tweens.add({ targets: img, angle: { from: -7, to: 7 }, duration: 380, yoyo: true, repeat: -1, ease: "Sine.easeInOut" }); // flapping wobble
+    scene.tweens.chain({
+      targets: img,
+      tweens: [
+        { x: mid.x, y: mid.y, duration: 2600 + Math.random() * 900, ease: "Sine.easeOut" },
+        { y: mid.y - 14, scale: base * 1.05, duration: 700, yoyo: true, ease: "Sine.easeInOut" }, // a little hover
+        { x: end.x, y: end.y, duration: 2600 + Math.random() * 900, ease: "Sine.easeIn" },
+      ],
+      onComplete: () => {
+        bob.remove(); img.destroy(); flying--;
+        scene.time.delayedCall(1500 + Math.random() * 3000, launch);
+      },
+    });
+    // the next one follows a little later
+    scene.time.delayedCall(2500 + Math.random() * 2500, launch);
+  };
+  scene.time.delayedCall(600, launch);
 }

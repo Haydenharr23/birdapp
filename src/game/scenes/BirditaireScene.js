@@ -47,7 +47,7 @@ export default class BirditaireScene extends Phaser.Scene {
   }
 
   create() {
-    addPlayers(this, "birditaire", { heather: [36, 772, 56, { depth: 1.5 }] }); // Heather playing along + the star bird watching (ui/Players.js)
+    addPlayers(this, "birditaire", { heather: [56, 784, 130, { depth: 1.5 }] }); // Heather playing along + the star bird watching (ui/Players.js)
     this.mistakes = 0; // wrong moves this game: fewer = more ★ points for a win
     buildCardTextures(this);
     this.drawCount = getSettings().birditaireDraw === 3 ? 3 : 1;

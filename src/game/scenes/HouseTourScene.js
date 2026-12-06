@@ -331,7 +331,7 @@ export default class HouseTourScene extends Phaser.Scene {
   }
 
   create() {
-    addPlayers(this, "housetour", { heather: [40, 842, 60] }); // Heather playing along (no watcher: Espresso is the one hiding in the house)
+    addPlayers(this, "housetour", { heather: [56, 846, 110, { depth: 12 }] }); // Heather playing along (no watcher: Espresso is the one hiding in the house)
     addPastelBackdrop(this);
     this.level = levelOf(getSettings().houseTourLevel);
     this.state = createGame({ level: this.level });
@@ -431,8 +431,8 @@ export default class HouseTourScene extends Phaser.Scene {
     // bird slides that way until `cover` of it is out of sight.
     const [dx, dy] = INTO[b.spot.into] ?? [0, 0];
     const shift = size * (st.cfg.cover - 0.5);
-    // Espresso hides here: the little room-coloured bird, or the picture you chose to play as
-    const piece = pieceKey(this, "housetour", "ht-bird");
+    // Espresso hides here (Heather's picture until you unlock an Espresso)
+    const piece = pieceKey(this, "housetour");
     this.bird.setTexture(piece);
     if (piece === "ht-bird") this.bird.setDisplaySize(size, size); else fitPiece(this.bird, size, size);
     this.bird

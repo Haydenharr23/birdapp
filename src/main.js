@@ -6,6 +6,7 @@ import { featherTransition } from "./game/ui/FeatherTransition.js";
 import { installTapHandling } from "./game/ui/Tap.js";
 import { RES, installHiDpi, installHiDpiInput } from "./game/ui/HiDpi.js";
 import { musicState } from "./game/ui/Music.js";
+import { installTwinEgg } from "./game/ui/TwinEgg.js";
 import HomeScene from "./game/scenes/HomeScene.js";
 import AviaryScene from "./game/scenes/AviaryScene.js";
 import NestBuildingMenuScene from "./game/scenes/NestBuildingMenuScene.js";
@@ -25,6 +26,7 @@ import BirditaireScene from "./game/scenes/BirditaireScene.js";
 // Draw at the screen's real pixel density so text and lines are sharp on retina
 // screens. Scenes still lay things out on the 390×844 logical screen (see ui/HiDpi.js).
 installHiDpi();
+installTwinEgg(); // type "twin" for a secret (ui/TwinEgg.js)
 
 const game = new Phaser.Game({
   type: Phaser.AUTO,
