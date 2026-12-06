@@ -23,6 +23,7 @@ import { chime, chirp, rustle, tick, tock, trill } from "../ui/Sfx.js";
 import { earnPoints, payoutText } from "../ui/Points.js";
 import { addPlayers } from "../ui/Players.js";
 import { takeGraveNext } from "../ui/DevMode.js";
+import { mapFor } from "../ui/Maps.js";
 
 const VIEW = { x: 0, y: 150, w: GAME_WIDTH, h: 630 }; // where the house is shown
 const HOME_POS = { x: (GAME_WIDTH - HOUSE_W) / 2, y: 168 }; // the house at full view
@@ -71,10 +72,10 @@ const WOOD_DARK = 0x8a5a32;
 // bird hides behind). The bird sits between them, so it really is tucked
 // behind things instead of under a painted-on patch.
 
-function drawHouse(g) {
-  // ground + path
-  g.fillStyle(0x9fd88a, 1); g.fillRoundedRect(-20, 566, HOUSE_W + 40, 40, 14);
-  g.fillStyle(0xf6e7cf, 1); g.fillRect(150, 566, 60, 34);
+function drawHouse(g, winter = false) {
+  // ground + path (Winter: snow)
+  g.fillStyle(winter ? 0xf4f8ff : 0x9fd88a, 1); g.fillRoundedRect(-20, 566, HOUSE_W + 40, 40, 14);
+  g.fillStyle(winter ? 0xd8e4f0 : 0xf6e7cf, 1); g.fillRect(150, 566, 60, 34);
   // chimney first, so the roof covers its base and it grows out of the roof
   g.fillStyle(0xc9a0f2, 1); g.fillRect(262, 6, 26, 96);
   g.lineStyle(3, OUT, 1); g.strokeRect(262, 6, 26, 96);
@@ -95,6 +96,29 @@ function drawHouse(g) {
   // house body
   g.fillStyle(0xfff6ee, 1); g.fillRect(10, 150, 340, 420);
   g.lineStyle(3, OUT, 1); g.strokeRect(10, 150, 340, 420);
+}
+
+/** Winter (a supporter map, ui/Maps.js): snow on the roof and chimney, icicles, a snowman. Drawn over the house. */
+function drawWinter(g) {
+  // snow along both roof edges and on the chimney
+  g.fillStyle(0xffffff, 1);
+  g.beginPath(); g.moveTo(180, -22); g.lineTo(-8, 158); g.lineTo(6, 160);
+  for (let k = 1; k <= 8; k++) g.lineTo(-8 + k * 23.5, 158 - k * 22.5 + 9 + (k % 2) * 5);
+  g.lineTo(180, -8); g.closePath(); g.fillPath();
+  g.beginPath(); g.moveTo(180, -22); g.lineTo(368, 158); g.lineTo(354, 160);
+  for (let k = 1; k <= 8; k++) g.lineTo(368 - k * 23.5, 158 - k * 22.5 + 9 + (k % 2) * 5);
+  g.lineTo(180, -8); g.closePath(); g.fillPath();
+  g.fillRoundedRect(254, -6, 42, 10, 5);
+  // icicles under the eaves
+  g.fillStyle(0xd8eefc, 1);
+  for (let x = 4; x < 356; x += 14) g.fillTriangle(x, 158, x + 8, 158, x + 4, 166 + ((x * 7) % 9));
+  // a snowman on the lawn
+  const sx = 256; // (between the path and where Feather's gravestone stands)
+  g.fillStyle(0xffffff, 1); g.fillCircle(sx, 584, 14); g.fillCircle(sx, 562, 10);
+  g.lineStyle(1.5, OUT, 0.8); g.strokeCircle(sx, 584, 14); g.strokeCircle(sx, 562, 10);
+  g.fillStyle(0x1d1a14, 1); g.fillCircle(sx - 3, 560, 1.4); g.fillCircle(sx + 3, 560, 1.4);
+  g.fillStyle(0xf08a24, 1); g.fillTriangle(sx, 563, sx, 566, sx + 7, 564);
+  g.fillStyle(0xe5484d, 1); g.fillRect(sx - 9, 569, 18, 4);
 }
 
 /** Drawing helpers in room fractions. Outlined shapes count as "objects"
@@ -374,14 +398,21 @@ export default class HouseTourScene extends Phaser.Scene {
     const house = this.add.graphics();
     const front = this.add.graphics();
     this.objects = []; // furniture boxes, for "that's not the bird" taps
-    drawHouse(house);
+    this.map = mapFor("housetour");
+    drawHouse(house, this.map === "winter");
     ROOMS.forEach((room) => ROOM_ART[room.id](house, front, room, this.objects));
+    if (this.map === "winter") drawWinter(house); // (on the house layer: behind the bird and furniture)
     // room outlines (walls between rooms), over everything
     front.lineStyle(3, OUT, 1);
     for (const room of ROOMS) if (room.id !== "attic") front.strokeRect(room.rect.x, room.rect.y, room.rect.w, room.rect.h);
     this.bird = this.add.image(0, 0, "__DEFAULT").setVisible(false);
     this.fx = this.add.graphics();
     this.world.add([house, this.bird, front, this.fx]);
+    if (this.map === "winter") {
+      // snow falling past the screen
+      this.snow = Array.from({ length: 40 }, () => this.add.circle(Math.random() * GAME_WIDTH, VIEW.y + Math.random() * VIEW.h, 1.5 + Math.random() * 2, 0xffffff, 0.85).setDepth(2));
+      this.snow.forEach((f) => { f.speed = 20 + Math.random() * 30; f.sway = Math.random() * 6; });
+    } else this.snow = null;
     // Every 5th game (or the next one after dev mode's "RIP"), a gravestone stands outside
     const games = (getSettings().houseTourGames || 0) + 1;
     setSetting("houseTourGames", games);
@@ -667,6 +698,11 @@ export default class HouseTourScene extends Phaser.Scene {
   // ---------- frame loop ----------
 
   update(_t, delta) {
+    for (const f of this.snow ?? []) {
+      f.y += (f.speed * delta) / 1000; f.sway += delta / 900;
+      f.x += Math.sin(f.sway) * 0.3;
+      if (f.y > VIEW.y + VIEW.h) { f.y = VIEW.y; f.x = Math.random() * GAME_WIDTH; }
+    }
     if (this.ended || this.dialog) return this.cancelHold();
     const dt = delta / 1000;
     // iOS can swallow the touch end (system gesture, notification): stop if the finger is gone

@@ -4,6 +4,7 @@
 // seamlessly between screens. The page around the game follows too.
 
 import { getSettings, setSetting } from "./Settings.js";
+import { isSupporter } from "./Supporter.js";
 
 // 20 light pastels — all light enough that dark text stays readable on them
 export const BACKDROP_COLORS = [
@@ -29,6 +30,23 @@ export const BACKDROP_COLORS = [
   { name: "Sand", color: 0xead9bf },
 ];
 const COLORS = BACKDROP_COLORS.map((c) => c.color);
+
+// 10 more for supporters (logic/Supporter.js): picked by index 20…29, never in the rotation
+export const SUPPORTER_COLORS = [
+  { name: "Cotton candy", color: 0xf7c6e6 },
+  { name: "Robin's egg", color: 0xb9e4ea },
+  { name: "Honeydew", color: 0xdff2c4 },
+  { name: "Marigold", color: 0xf8d68e },
+  { name: "Orchid", color: 0xe7c3ef },
+  { name: "Glacier", color: 0xc7dcf2 },
+  { name: "Melon", color: 0xf9c8b4 },
+  { name: "Key lime", color: 0xe6f0a6 },
+  { name: "Heather grey", color: 0xd9d9de },
+  { name: "Rose gold", color: 0xf0cdc2 },
+];
+const ALL_COLORS = [...COLORS, ...SUPPORTER_COLORS.map((c) => c.color)];
+/** Is colour choice k a supporter colour? */
+export const isSupporterColor = (k) => typeof k === "number" && k >= COLORS.length;
 
 // "rotate" or a colour index — read once, updated by setBackdropChoice()
 let choice = getSettings().backdrop;
@@ -64,7 +82,9 @@ export function backdropColor(now = performance.now()) {
 
 /** The background colour showing right now (rotating or fixed). */
 export function currentBackdropColor() {
-  return choice === "rotate" || COLORS[choice] === undefined ? backdropColor() : COLORS[choice];
+  if (choice === "rotate" || ALL_COLORS[choice] === undefined) return backdropColor();
+  if (isSupporterColor(choice) && !isSupporter()) return backdropColor(); // (supporter colours need support)
+  return ALL_COLORS[choice];
 }
 
 // How dark the home screen cards (and boards that match them) are. These are

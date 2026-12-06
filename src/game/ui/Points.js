@@ -8,6 +8,7 @@ import { addPoints, emptyWallet, rewardFor } from "../logic/Wallet.js";
 import { BACKDROP_COLORS } from "./Backdrop.js";
 import { chime } from "./Sfx.js";
 import { recordWin } from "./Secrets.js";
+import { starBoost } from "./Supporter.js";
 
 // Said at random when a game is won without a single mistake
 const PERFECT_LINES = [
@@ -156,7 +157,7 @@ export function earnPoints(scene, outcome, { toast = false } = {}) {
   if (!outcome.won || scene.__pointsPaid) return 0;
   scene.__pointsPaid = true;
   scene.events.once("shutdown", () => { scene.__pointsPaid = false; scene.__payout = null; });
-  const amount = rewardFor(outcome);
+  const amount = Math.round(rewardFor(outcome) * starBoost()); // (supporters earn +25%)
   const perfect = !outcome.mistakes;
   const wallet = addPoints(getWallet(), amount);
   if (perfect) wallet.perfects = (wallet.perfects || 0) + 1;

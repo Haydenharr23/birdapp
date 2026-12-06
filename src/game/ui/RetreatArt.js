@@ -226,3 +226,306 @@ export function buildRetreatTextures(scene, playH, overheadLen) {
     ctx.beginPath(); ctx.moveTo(0, -12); ctx.lineTo(0, 15); ctx.strokeStyle = "#7a5a4a"; ctx.stroke();
   });
 }
+
+// ---------- supporter maps (ui/Maps.js): the same layers, re-drawn ----------
+//   "rt-wall-garden" / "rt-mid-garden" / "rt-floor-garden"       outside in the garden
+//   "rt-wall-midnight" / "rt-mid-midnight" / "rt-floor-midnight" the house at night
+
+const star = (ctx, x, y, r, color) => {
+  ctx.fillStyle = color; ctx.beginPath();
+  for (let k = 0; k < 10; k++) { const a = (k / 10) * Math.PI * 2 - Math.PI / 2; const rr2 = k % 2 ? r * 0.45 : r; ctx.lineTo(x + Math.cos(a) * rr2, y + Math.sin(a) * rr2); }
+  ctx.closePath(); ctx.fill();
+};
+const flower = (ctx, x, y, r, petal, middle = "#f2d16b") => {
+  ctx.fillStyle = petal;
+  for (let k = 0; k < 5; k++) { const a = (k / 5) * Math.PI * 2; ctx.beginPath(); ctx.arc(x + Math.cos(a) * r, y + Math.sin(a) * r, r * 0.75, 0, Math.PI * 2); ctx.fill(); }
+  ctx.fillStyle = middle; ctx.beginPath(); ctx.arc(x, y, r * 0.6, 0, Math.PI * 2); ctx.fill();
+};
+
+export function buildRetreatMapTextures(scene, overheadLen) {
+  buildRetreatMapObstacles(scene, overheadLen);
+  // ---- the Garden ----
+  canvas(scene, "rt-wall-garden", 780, WALL_H, (ctx, w, h) => {
+    const sky = ctx.createLinearGradient(0, 0, 0, h);
+    sky.addColorStop(0, "#9fd4f2"); sky.addColorStop(1, "#e4f4fb");
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, w, h);
+    // the sun and clouds
+    ctx.fillStyle = "#fff3a8"; ctx.beginPath(); ctx.arc(640, 80, 34, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,0.95)";
+    for (const [x, y, s] of [[120, 70, 1], [380, 110, 0.8], [560, 50, 0.7]]) {
+      for (const [dx, dy, r] of [[0, 0, 24], [24, 6, 18], [-24, 6, 18], [10, -12, 16]]) { ctx.beginPath(); ctx.arc(x + dx * s, y + dy * s, r * s, 0, Math.PI * 2); ctx.fill(); }
+    }
+    // rolling hills
+    ctx.fillStyle = "#a9d98a";
+    ctx.beginPath(); ctx.moveTo(0, 270);
+    for (let x = 0; x <= w; x += 10) ctx.lineTo(x, 262 + Math.sin((x / w) * Math.PI * 4) * 18);
+    ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath(); ctx.fill();
+    // a far-off tree
+    ctx.fillStyle = "#7a5a3a"; ctx.fillRect(266, 196, 10, 70);
+    ctx.fillStyle = "#6fb050"; ctx.beginPath(); ctx.arc(271, 186, 36, 0, Math.PI * 2); ctx.fill();
+    // the picket fence
+    for (let x = 4; x < w; x += 26) {
+      ctx.beginPath(); ctx.moveTo(x, h - 26); ctx.lineTo(x, 292); ctx.lineTo(x + 9, 280); ctx.lineTo(x + 18, 292); ctx.lineTo(x + 18, h - 26); ctx.closePath();
+      ctx.fillStyle = "#fffaf0"; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = "rgba(90,70,50,0.5)"; ctx.stroke();
+    }
+    ctx.fillStyle = "#f3eadb"; ctx.fillRect(0, 312, w, 9); ctx.fillRect(0, 350, w, 9);
+    // flowers along the fence
+    const petals = ["#f2a0b8", "#f6d36b", "#c9a0f2", "#ffffff", "#f08a6a"];
+    for (let x = 14, k = 0; x < w; x += 34, k++) {
+      ctx.strokeStyle = "#4f8a3a"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x, h - 26); ctx.lineTo(x, h - 52 - (k % 3) * 8); ctx.stroke();
+      flower(ctx, x, h - 54 - (k % 3) * 8, 6, petals[k % petals.length]);
+    }
+    // the grass edge
+    ctx.fillStyle = "#7cc25a"; ctx.fillRect(0, h - 26, w, 26);
+    ctx.fillStyle = "#68ad48"; ctx.fillRect(0, h - 26, w, 4);
+  });
+  canvas(scene, "rt-mid-garden", 900, MID_H, (ctx, w, h) => {
+    ctx.globalAlpha = 0.6;
+    // a bench
+    ctx.fillStyle = "#a8743f"; ctx.fillRect(40, 70, 220, 14); ctx.fillRect(40, 100, 220, 14);
+    ctx.fillStyle = "#7a5a3a"; ctx.fillRect(56, 84, 10, 86); ctx.fillRect(234, 84, 10, 86); ctx.fillRect(56, 40, 8, 44); ctx.fillRect(236, 40, 8, 44);
+    // a bird bath
+    ctx.fillStyle = "#c9cdd4"; ctx.fillRect(380, 80, 22, 90);
+    ctx.beginPath(); ctx.ellipse(391, 76, 50, 14, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#9fd4f2"; ctx.beginPath(); ctx.ellipse(391, 72, 40, 8, 0, 0, Math.PI * 2); ctx.fill();
+    // sunflowers
+    for (const [x, top] of [[510, 20], [548, 40], [586, 14]]) {
+      ctx.strokeStyle = "#4f8a3a"; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(x, h); ctx.lineTo(x, top + 20); ctx.stroke();
+      flower(ctx, x, top + 18, 13, "#f5c518", "#7a4e2a");
+    }
+    // a hedge
+    ctx.fillStyle = "#4f9a3a";
+    for (let x = 650; x < 880; x += 34) { ctx.beginPath(); ctx.arc(x, 110, 40, 0, Math.PI * 2); ctx.fill(); }
+    ctx.fillRect(620, 110, 270, 60);
+    ctx.globalAlpha = 1;
+  });
+  canvas(scene, "rt-floor-garden", 240, 80, (ctx, w, h) => {
+    ctx.fillStyle = "#7cc25a"; ctx.fillRect(0, 0, w, h);
+    // stepping stones on the grass
+    ctx.fillStyle = "#c9c2b4";
+    for (const [x, y] of [[30, 30], [110, 46], [190, 28]]) { ctx.beginPath(); ctx.ellipse(x, y, 30, 13, 0, 0, Math.PI * 2); ctx.fill(); }
+    ctx.strokeStyle = "#5f9a3a"; ctx.lineWidth = 2;
+    for (let x = 6; x < w; x += 12) { ctx.beginPath(); ctx.moveTo(x, h); ctx.lineTo(x + 3, h - 10 - (x % 7)); ctx.stroke(); }
+    ctx.fillStyle = "rgba(255,255,255,0.15)"; ctx.fillRect(0, 0, w, 3);
+  });
+
+  // ---- Midnight ----
+  canvas(scene, "rt-wall-midnight", 780, WALL_H, (ctx, w, h) => {
+    ctx.fillStyle = "#2a2f5a"; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = "#323866";
+    for (let x = 0; x < w; x += 30) ctx.fillRect(x, 0, 12, h);
+    for (let x = 18; x < w; x += 60) for (let y = 24; y < h - 40; y += 54) star(ctx, x, y + ((x / 60) % 2) * 27, 4, "rgba(242,209,107,0.35)");
+    // the window: a starry sky and a big moon
+    rr(ctx, 80, 70, 150, 170, 6, "#4a3a5a");
+    rr(ctx, 90, 80, 130, 150, 2, "#121636", null);
+    ctx.fillStyle = "#fdf3c4"; ctx.beginPath(); ctx.arc(175, 120, 22, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#121636"; ctx.beginPath(); ctx.arc(186, 113, 19, 0, Math.PI * 2); ctx.fill();
+    for (const [x, y] of [[105, 100], [130, 150], [110, 200], [200, 190], [160, 210], [140, 95]]) star(ctx, x, y, 3, "#ffffff");
+    ctx.fillStyle = "#4a3a5a"; ctx.fillRect(152, 80, 6, 150); ctx.fillRect(90, 152, 130, 6);
+    rr(ctx, 70, 236, 170, 12, 3, "#5a4a6a");
+    // frames, the clock and a glowing night-light
+    rr(ctx, 320, 90, 90, 70, 4, "#6a5a7a"); rr(ctx, 330, 100, 70, 50, 2, "#3a4070", null);
+    star(ctx, 365, 125, 12, "#f2d16b");
+    rr(ctx, 440, 110, 56, 70, 28, "#5a4a6a"); rr(ctx, 448, 118, 40, 54, 20, "#3a4a6a", null);
+    ctx.beginPath(); ctx.arc(600, 120, 32, 0, Math.PI * 2); ctx.fillStyle = "#e8e2f0"; ctx.fill();
+    ctx.lineWidth = 5; ctx.strokeStyle = "#5a4a6a"; ctx.stroke();
+    ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(600, 120); ctx.lineTo(600, 96); ctx.moveTo(600, 120); ctx.lineTo(604, 98); ctx.stroke(); // nearly midnight
+    const glow = ctx.createRadialGradient(640, 300, 4, 640, 300, 60);
+    glow.addColorStop(0, "rgba(255,226,140,0.7)"); glow.addColorStop(1, "rgba(255,226,140,0)");
+    ctx.fillStyle = glow; ctx.fillRect(560, 230, 160, 140);
+    rr(ctx, 628, 288, 24, 24, 8, "#ffe28c", null);
+    ctx.fillStyle = "#1e2246"; ctx.fillRect(0, h - 26, w, 26);
+    ctx.fillStyle = "#3a3f70"; ctx.fillRect(0, h - 26, w, 4);
+  });
+  canvas(scene, "rt-mid-midnight", 900, MID_H, (ctx, w, h) => {
+    ctx.globalAlpha = 0.7;
+    rr(ctx, 40, 50, 260, 80, 24, "#4a4078", null);
+    rr(ctx, 20, 80, 50, 70, 18, "#3e3668", null);
+    rr(ctx, 270, 80, 50, 70, 18, "#3e3668", null);
+    rr(ctx, 60, 110, 220, 40, 10, "#554a88", null);
+    // the lamp, glowing
+    ctx.fillStyle = "#2a2440"; ctx.fillRect(388, 30, 5, h - 30);
+    const glow = ctx.createRadialGradient(390, 26, 4, 390, 26, 70);
+    glow.addColorStop(0, "rgba(255,226,140,0.8)"); glow.addColorStop(1, "rgba(255,226,140,0)");
+    ctx.fillStyle = glow; ctx.fillRect(310, 0, 160, 110);
+    ctx.beginPath(); ctx.moveTo(365, 40); ctx.lineTo(415, 40); ctx.lineTo(405, 5); ctx.lineTo(375, 5); ctx.closePath();
+    ctx.fillStyle = "#ffe28c"; ctx.fill();
+    rr(ctx, 480, 110, 50, 60, 8, "#5a3a5a", null);
+    ctx.fillStyle = "#2f5a4a";
+    for (let i = 0; i < 7; i++) { ctx.beginPath(); ctx.ellipse(505 + Math.cos(i) * 22, 80 - (i % 3) * 18, 12, 30, i - 3, 0, Math.PI * 2); ctx.fill(); }
+    rr(ctx, 620, 60, 140, 90, 26, "#3e5a70", null);
+    rr(ctx, 640, 105, 100, 45, 10, "#4a6a80", null);
+    // Heather's cage, covered for the night
+    ctx.fillStyle = "#2a2440"; ctx.fillRect(810, 100, 70, 10); ctx.fillRect(815, 110, 6, 60); ctx.fillRect(868, 110, 6, 60);
+    ctx.fillStyle = "#6a4a8a"; ctx.beginPath(); ctx.moveTo(812, 100); ctx.quadraticCurveTo(845, 20, 878, 100); ctx.closePath(); ctx.fill();
+    ctx.globalAlpha = 1;
+  });
+  canvas(scene, "rt-floor-midnight", 240, 80, (ctx, w, h) => {
+    ctx.fillStyle = "#5a4a5a"; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = "#4a3a4a";
+    for (let y = 0; y < h; y += 20) ctx.fillRect(0, y, w, 2);
+    ctx.fillStyle = "#3a2a3a";
+    for (let row = 0; row < 4; row++) ctx.fillRect(((row * 70) % w) + 20, row * 20, 2, 20);
+    ctx.fillStyle = "rgba(200,210,255,0.12)"; ctx.fillRect(0, 0, w, 3); // moonlight on the boards
+  });
+}
+
+// ---------- each map's own obstacles (same sizes as the house ones, so the hitboxes match) ----------
+//   garden:   flower pot, apple, watering can, hose, bird feeder, vines, picnic table
+//   midnight: slipper, ball of yarn, pillows, fairy lights, star lantern, starry curtain, nightstand
+const glow = (ctx, x, y, r, color) => {
+  const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+  g.addColorStop(0, color); g.addColorStop(1, "rgba(255,240,180,0)");
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+};
+
+function buildRetreatMapObstacles(scene, overheadLen) {
+  // ---- the Garden ----
+  canvas(scene, "rt-dish-garden", 40, 20, (ctx) => { // a flower pot with a little seedling
+    ctx.strokeStyle = "#4f8a3a"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(20, 6); ctx.lineTo(20, 1); ctx.stroke();
+    ctx.fillStyle = "#6fbf4a"; ctx.beginPath(); ctx.ellipse(16, 2, 4, 2, -0.4, 0, Math.PI * 2); ctx.ellipse(24, 2, 4, 2, 0.4, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(5, 7); ctx.lineTo(35, 7); ctx.lineTo(31, 19); ctx.lineTo(9, 19); ctx.closePath();
+    ctx.fillStyle = "#d0703f"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = OUT; ctx.stroke();
+    rr(ctx, 2, 4, 36, 5, 2, "#e08a55");
+  });
+  canvas(scene, "rt-ball-garden", 32, 32, (ctx) => { // a rolling apple
+    ctx.beginPath(); ctx.arc(11, 17, 11, 0, Math.PI * 2); ctx.arc(21, 17, 11, 0, Math.PI * 2);
+    ctx.fillStyle = "#d8403a"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = OUT; ctx.stroke();
+    ctx.fillStyle = "#d8403a"; ctx.fillRect(10, 9, 12, 18);
+    ctx.strokeStyle = "#5a3a1e"; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(16, 9); ctx.lineTo(17, 2); ctx.stroke();
+    ctx.fillStyle = "#6fbf4a"; ctx.beginPath(); ctx.ellipse(22, 4, 5, 2.5, -0.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,0.55)"; ctx.beginPath(); ctx.arc(9, 13, 3, 0, Math.PI * 2); ctx.fill();
+  });
+  canvas(scene, "rt-books-garden", 34, 42, (ctx) => { // a watering can
+    ctx.strokeStyle = OUT; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(22, 26); ctx.lineTo(32, 12); ctx.lineWidth = 4; ctx.strokeStyle = "#3f8f8a"; ctx.stroke(); // spout
+    rr(ctx, 29, 8, 5, 6, 1, "#3f8f8a");
+    ctx.beginPath(); ctx.arc(14, 14, 8, Math.PI, 0); ctx.lineWidth = 3; ctx.strokeStyle = "#2f6f6a"; ctx.stroke(); // handle
+    rr(ctx, 2, 14, 24, 27, 4, "#4fb0a8");
+    ctx.fillStyle = "rgba(255,255,255,0.35)"; ctx.fillRect(5, 17, 4, 20);
+    ctx.fillStyle = "#a8dcff"; for (const [x, y] of [[33, 18], [31, 22]]) { ctx.beginPath(); ctx.arc(x, y, 1.5, 0, Math.PI * 2); ctx.fill(); }
+  });
+  canvas(scene, "rt-cord-garden", 66, 12, (ctx) => { // a garden hose and its nozzle
+    ctx.beginPath(); ctx.moveTo(0, 8);
+    for (let x = 0; x <= 50; x += 4) ctx.lineTo(x, 7 + Math.sin(x / 6) * 3);
+    ctx.lineWidth = 5; ctx.strokeStyle = "#3f9a3a"; ctx.lineCap = "round"; ctx.stroke();
+    rr(ctx, 48, 3, 8, 8, 2, "#e8c040");
+    rr(ctx, 55, 4, 10, 6, 2, "#c0c0c0");
+  });
+  canvas(scene, "rt-lamp-garden", 40, overheadLen, (ctx, w, h) => { // a hanging bird feeder
+    ctx.fillStyle = "#8a6a3a"; ctx.fillRect(19, 0, 2, h - 34);
+    ctx.beginPath(); ctx.moveTo(0, h - 22); ctx.lineTo(20, h - 36); ctx.lineTo(40, h - 22); ctx.closePath();
+    ctx.fillStyle = "#c0504d"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = OUT; ctx.stroke();
+    rr(ctx, 7, h - 22, 26, 16, 2, "#e8c890");
+    ctx.fillStyle = "#3a2a1a"; ctx.beginPath(); ctx.arc(20, h - 14, 4, 0, Math.PI * 2); ctx.fill();
+    rr(ctx, 3, h - 6, 34, 5, 2, "#a8743f");
+    ctx.fillStyle = "#d8b060"; for (const x of [9, 14, 27, 31]) { ctx.beginPath(); ctx.arc(x, h - 7, 1.5, 0, Math.PI * 2); ctx.fill(); }
+  });
+  canvas(scene, "rt-curtain-garden", 56, overheadLen, (ctx, w, h) => { // vines hanging from a branch
+    rr(ctx, 0, 0, w, 8, 4, "#7a5a32");
+    for (let k = 0; k < 5; k++) {
+      const x = 6 + k * 11, end = h - 2 - (k % 2) * 8;
+      ctx.strokeStyle = "#3f7a2a"; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(x, 6); ctx.quadraticCurveTo(x + (k % 2 ? 4 : -4), end / 2, x, end); ctx.stroke();
+      for (let y = 14; y < end; y += 12) {
+        ctx.fillStyle = (y / 12 + k) % 2 < 1 ? "#6fbf4a" : "#4f9a3a";
+        ctx.beginPath(); ctx.ellipse(x + ((y / 12) % 2 < 1 ? 4 : -4), y, 5, 3, (y / 12) % 2 < 1 ? 0.6 : -0.6, 0, Math.PI * 2); ctx.fill();
+      }
+      flower(ctx, x, end, 2.5, k % 2 ? "#f2a0b8" : "#ffffff");
+    }
+  });
+  canvas(scene, "rt-table-garden", 100, 170, (ctx, w, h) => { // a picnic table with a pie and a basket
+    rr(ctx, 2, h - 18, 96, 16, 3, "#b88a52");
+    ctx.strokeStyle = "rgba(90,58,30,0.5)"; ctx.lineWidth = 1.5;
+    for (const x of [26, 50, 74]) { ctx.beginPath(); ctx.moveTo(x, h - 17); ctx.lineTo(x, h - 3); ctx.stroke(); }
+    // checked cloth
+    ctx.fillStyle = "#ffffff"; ctx.fillRect(10, h - 22, 80, 6);
+    ctx.fillStyle = "#e0505a"; for (let x = 10; x < 90; x += 8) ctx.fillRect(x, h - 22, 4, 6);
+    // a pie
+    ctx.fillStyle = "#e8b060"; ctx.beginPath(); ctx.ellipse(30, h - 26, 16, 6, 0, 0, Math.PI * 2); ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = OUT; ctx.stroke();
+    ctx.strokeStyle = "#b8803a"; ctx.lineWidth = 1.5; for (const x of [22, 30, 38]) { ctx.beginPath(); ctx.moveTo(x, h - 31); ctx.lineTo(x, h - 21); ctx.stroke(); }
+    // a picnic basket
+    rr(ctx, 54, h - 46, 32, 24, 4, "#c89050");
+    ctx.strokeStyle = "rgba(90,58,30,0.6)"; ctx.lineWidth = 1;
+    for (let y = h - 42; y < h - 22; y += 5) { ctx.beginPath(); ctx.moveTo(55, y); ctx.lineTo(85, y); ctx.stroke(); }
+    ctx.beginPath(); ctx.arc(70, h - 46, 12, Math.PI, 0); ctx.lineWidth = 3; ctx.strokeStyle = "#9a6a32"; ctx.stroke();
+    flower(ctx, 62, h - 50, 4, "#f2d16b", "#e0735a");
+  });
+
+  // ---- Midnight ----
+  canvas(scene, "rt-dish-midnight", 40, 20, (ctx) => { // a fuzzy slipper
+    ctx.beginPath(); ctx.moveTo(2, 18); ctx.quadraticCurveTo(0, 6, 12, 6); ctx.lineTo(28, 8); ctx.quadraticCurveTo(39, 10, 38, 18); ctx.closePath();
+    ctx.fillStyle = "#c9a0f2"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = OUT; ctx.stroke();
+    ctx.fillStyle = "#f6efff"; ctx.beginPath(); ctx.ellipse(13, 8, 10, 4, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(31, 9, 4, 0, Math.PI * 2); ctx.fill(); // pompom
+    rr(ctx, 1, 16, 38, 3, 1, "#7a5aa0", null);
+  });
+  canvas(scene, "rt-ball-midnight", 32, 32, (ctx) => { // a ball of yarn
+    ctx.beginPath(); ctx.arc(16, 16, 14, 0, Math.PI * 2); ctx.fillStyle = "#5a8ae0"; ctx.fill();
+    ctx.save(); ctx.clip();
+    ctx.strokeStyle = "#8ab4ff"; ctx.lineWidth = 1.5;
+    for (let k = -3; k <= 3; k++) { ctx.beginPath(); ctx.ellipse(16 + k * 4, 16, 6, 16, 0.5, 0, Math.PI * 2); ctx.stroke(); }
+    for (let k = -2; k <= 2; k++) { ctx.beginPath(); ctx.moveTo(0, 16 + k * 6); ctx.lineTo(32, 10 + k * 6); ctx.stroke(); }
+    ctx.restore();
+    ctx.beginPath(); ctx.arc(16, 16, 14, 0, Math.PI * 2); ctx.lineWidth = 2; ctx.strokeStyle = OUT; ctx.stroke();
+  });
+  canvas(scene, "rt-books-midnight", 34, 42, (ctx) => { // a pile of pillows
+    rr(ctx, 1, 28, 32, 13, 6, "#7f8fe0");
+    rr(ctx, 3, 15, 28, 13, 6, "#f2a0b8");
+    rr(ctx, 5, 3, 25, 12, 6, "#f6efdc");
+    star(ctx, 17, 9, 4, "#f2d16b"); star(ctx, 10, 34, 3, "#ffffff"); star(ctx, 24, 34, 3, "#ffffff");
+  });
+  canvas(scene, "rt-cord-midnight", 66, 12, (ctx) => { // a string of fairy lights
+    ctx.beginPath(); ctx.moveTo(0, 6);
+    for (let x = 0; x <= 66; x += 3) ctx.lineTo(x, 5 + Math.sin(x / 6) * 2);
+    ctx.lineWidth = 1.5; ctx.strokeStyle = "#2a3a2a"; ctx.stroke();
+    const cols = ["#ffe070", "#ff8ab0", "#8ad8ff", "#a0ff9a"];
+    for (let k = 0; k < 6; k++) {
+      const x = 5 + k * 11, y = 7 + Math.sin(x / 6) * 2;
+      glow(ctx, x, y, 6, "rgba(255,240,180,0.6)");
+      ctx.fillStyle = cols[k % 4]; ctx.beginPath(); ctx.ellipse(x, y + 1, 2.5, 3.5, 0, 0, Math.PI * 2); ctx.fill();
+    }
+  });
+  canvas(scene, "rt-lamp-midnight", 40, overheadLen, (ctx, w, h) => { // a glowing paper star lantern
+    ctx.fillStyle = "#c8c0d8"; ctx.fillRect(19, 0, 2, h - 36);
+    glow(ctx, 20, h - 18, 22, "rgba(255,230,140,0.55)");
+    star(ctx, 20, h - 18, 17, "#f2d16b");
+    ctx.lineWidth = 2; ctx.strokeStyle = OUT; ctx.stroke();
+    star(ctx, 20, h - 18, 8, "#fff6c0");
+  });
+  canvas(scene, "rt-curtain-midnight", 56, overheadLen, (ctx, w, h) => { // a navy curtain with stars and moons
+    ctx.fillStyle = "#3a2a3a"; ctx.fillRect(0, 0, w, 6);
+    ctx.beginPath(); ctx.moveTo(2, 6); ctx.lineTo(54, 6);
+    for (let x = 54; x >= 2; x -= 13) ctx.quadraticCurveTo(x - 6, h + 4, x - 13, h - 4);
+    ctx.closePath();
+    ctx.fillStyle = "#2a3a7a"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = OUT; ctx.stroke();
+    ctx.save(); ctx.clip();
+    for (let y = 24, k = 0; y < h; y += 34, k++) {
+      for (let x = 8 + (k % 2) * 12; x < w; x += 24) {
+        if ((x + y) % 3 === 0) { ctx.fillStyle = "#f2e6a0"; ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = "#2a3a7a"; ctx.beginPath(); ctx.arc(x + 2, y - 1, 3.5, 0, Math.PI * 2); ctx.fill(); }
+        else star(ctx, x, y, 3.5, "#f2e6a0");
+      }
+    }
+    ctx.restore();
+    ctx.strokeStyle = "rgba(0,0,30,0.4)";
+    for (let x = 10; x < w; x += 13) { ctx.beginPath(); ctx.moveTo(x, 8); ctx.lineTo(x, h - 6); ctx.stroke(); }
+  });
+  canvas(scene, "rt-table-midnight", 100, 170, (ctx, w, h) => { // a nightstand with a little lamp and an alarm clock
+    rr(ctx, 2, h - 18, 96, 16, 3, "#5a3a4a");
+    ctx.fillStyle = "#6e4a5a"; ctx.fillRect(4, h - 18, 92, 4);
+    rr(ctx, 40, h - 14, 20, 8, 2, "#7a5a6a"); ctx.fillStyle = "#e8c890"; ctx.fillRect(48, h - 11, 4, 2); // drawer knob
+    // the bedside lamp, glowing
+    glow(ctx, 30, h - 58, 34, "rgba(255,225,140,0.5)");
+    rr(ctx, 27, h - 46, 6, 28, 2, "#c8b090");
+    rr(ctx, 20, h - 20, 20, 4, 2, "#a89070");
+    ctx.beginPath(); ctx.moveTo(14, h - 44); ctx.lineTo(46, h - 44); ctx.lineTo(38, h - 70); ctx.lineTo(22, h - 70); ctx.closePath();
+    ctx.fillStyle = "#ffe8a8"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = OUT; ctx.stroke();
+    // the alarm clock: nearly midnight
+    ctx.fillStyle = "#c0504d"; for (const x of [63, 81]) { ctx.beginPath(); ctx.arc(x, h - 40, 4, 0, Math.PI * 2); ctx.fill(); }
+    ctx.beginPath(); ctx.arc(72, h - 30, 11, 0, Math.PI * 2); ctx.fillStyle = "#e0505a"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = OUT; ctx.stroke();
+    ctx.beginPath(); ctx.arc(72, h - 30, 8, 0, Math.PI * 2); ctx.fillStyle = "#fff6e0"; ctx.fill();
+    ctx.strokeStyle = "#3a2a1a"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(72, h - 30); ctx.lineTo(72, h - 36); ctx.moveTo(72, h - 30); ctx.lineTo(71, h - 35); ctx.stroke();
+    ctx.fillStyle = "#3a2a1a"; ctx.fillRect(65, h - 20, 2, 3); ctx.fillRect(77, h - 20, 2, 3);
+  });
+}

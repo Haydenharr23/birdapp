@@ -12,11 +12,26 @@ export const PIECE_IMAGES = {
   T: "seeds",
 };
 
+// Forest Floor (a supporter map, ui/Maps.js) brings back the first piece art:
+// feathers, leaves, grass, sticks and rock, in nest-building/forest/
+export const FOREST_IMAGES = {
+  X: "forest/feathers",
+  O: "forest/leaves",
+  L: "forest/grass",
+  V: "forest/sticks",
+  T: "forest/rock",
+};
+const SETS = { "": PIECE_IMAGES, "forest-": FOREST_IMAGES };
+
 const TEXTURE_SIZE = 256;
+
+// which set the pieces are drawn from right now ("" = the classic Meadow; NestBuildingScene sets it)
+let pieceSet = "";
+export function setPieceSet(map) { pieceSet = map === "forest" ? "forest-" : ""; }
 
 /** Load the raw images (call from a scene's preload). */
 export function preloadPieceImages(scene) {
-  for (const name of Object.values(PIECE_IMAGES)) {
+  for (const set of Object.values(SETS)) for (const name of Object.values(set)) {
     scene.load.image(name, `assets/images/nest-building/${name}.png`);
   }
 }
@@ -30,8 +45,8 @@ export function buildPieceTextures(scene) {
   const radius = size * 0.15;
   const border = size * 0.035;
 
-  for (const [type, name] of Object.entries(PIECE_IMAGES)) {
-    const key = `piece-${type}`;
+  for (const [prefix, set] of Object.entries(SETS)) for (const [type, name] of Object.entries(set)) {
+    const key = `piece-${prefix}${type}`;
     if (scene.textures.exists(key)) continue;
 
     const tex = scene.textures.createCanvas(key, size, size);
@@ -66,5 +81,5 @@ function roundedRect(ctx, x, y, w, h, r) {
 
 /** A piece image of `type`, `size` pixels square, centred on its position. */
 export function createPieceSprite(scene, type, size) {
-  return scene.add.image(0, 0, `piece-${type}`).setDisplaySize(size, size);
+  return scene.add.image(0, 0, `piece-${pieceSet}${type}`).setDisplaySize(size, size);
 }

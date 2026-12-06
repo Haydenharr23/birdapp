@@ -15,7 +15,8 @@ import { getSettings, setSetting } from "../ui/Settings.js";
 import { levelOf, tierOf } from "../logic/Difficulty.js";
 import { startQuickGame } from "../ui/QuickGame.js";
 import { flap, step as footstep, trill, warn } from "../ui/Sfx.js";
-import { MID_H, WALL_H, buildRetreatTextures } from "../ui/RetreatArt.js";
+import { MID_H, WALL_H, buildRetreatMapTextures, buildRetreatTextures } from "../ui/RetreatArt.js";
+import { mapFor } from "../ui/Maps.js";
 import { earnPoints, payoutText } from "../ui/Points.js";
 import { fitPiece, pieceKey } from "../ui/Pieces.js";
 
@@ -69,15 +70,19 @@ export default class RetreatScene extends Phaser.Scene {
     this.warnTimer = 0;
     this.lunge = 0;
 
-    // Room: wall, furniture, floor (parallax layers)
-    const backWall = this.add.rectangle(0, PLAY_TOP, GAME_WIDTH, FLOOR_Y - PLAY_TOP, 0xf6e7cf).setOrigin(0);
-    this.wall = this.add.tileSprite(0, FLOOR_Y - WALL_H, GAME_WIDTH, WALL_H, "rt-wall").setOrigin(0);
-    this.mid = this.add.tileSprite(0, FLOOR_Y - MID_H, GAME_WIDTH, MID_H, "rt-mid").setOrigin(0);
-    this.floor = this.add.tileSprite(0, FLOOR_Y, GAME_WIDTH, 80, "rt-floor").setOrigin(0);
+    // Room: wall, furniture, floor (parallax layers), in the chosen map (ui/Maps.js)
+    const map = mapFor("retreat");
+    if (map !== "house") buildRetreatMapTextures(this, OVERHEAD_LEN);
+    const sfx = map === "house" ? "" : `-${map}`;
+    this.sfx = sfx; // the obstacles are drawn for the map too
+    const backWall = this.add.rectangle(0, PLAY_TOP, GAME_WIDTH, FLOOR_Y - PLAY_TOP, { house: 0xf6e7cf, garden: 0x9fd4f2, midnight: 0x2a2f5a }[map]).setOrigin(0);
+    this.wall = this.add.tileSprite(0, FLOOR_Y - WALL_H, GAME_WIDTH, WALL_H, `rt-wall${sfx}`).setOrigin(0);
+    this.mid = this.add.tileSprite(0, FLOOR_Y - MID_H, GAME_WIDTH, MID_H, `rt-mid${sfx}`).setOrigin(0);
+    this.floor = this.add.tileSprite(0, FLOOR_Y, GAME_WIDTH, 80, `rt-floor${sfx}`).setOrigin(0);
     // The house takes on the background colour as it rotates: the same idea as
     // the Birddoku / Preening boards, but tinted LIGHT (full brightness) rather
     // than darkened, so the room stays bright and the obstacles stand out.
-    followBackdrop(this, (bg) => {
+    if (map === "house") followBackdrop(this, (bg) => { // (the supporter maps keep their own colours)
       const tint = tone(saturate(bg, 2.2), 0.97); // the background's hue, light but clearly coloured
       backWall.setFillStyle(multiply(0xffffff, tone(bg, 0.95)));
       this.wall.setTint(tint);
@@ -306,17 +311,18 @@ export default class RetreatScene extends Phaser.Scene {
   addObstacle(o) {
     const c = this.add.container(o.x, 0).setDepth(3);
     switch (o.kind) {
-      case "ball": c.add(this.add.image(o.w / 2, FLOOR_Y - o.h / 2, "rt-ball")); break;
-      case "dish": c.add(this.add.image(0, FLOOR_Y, "rt-dish").setOrigin(0, 1)); break;
-      case "books": c.add(this.add.image(0, FLOOR_Y, "rt-books").setOrigin(0, 1)); break;
-      case "cord": c.add(this.add.image(0, FLOOR_Y, "rt-cord").setOrigin(0, 1)); break;
-      case "lamp": c.add(this.add.image(0, FLOOR_Y - OVERHANG, "rt-lamp").setOrigin(0, 1)); break;
-      case "curtain": c.add(this.add.image(-1, FLOOR_Y - OVERHANG, "rt-curtain").setOrigin(0, 1)); break;
+      case "ball": c.add(this.add.image(o.w / 2, FLOOR_Y - o.h / 2, `rt-ball${this.sfx}`)); break;
+      case "dish": c.add(this.add.image(0, FLOOR_Y, `rt-dish${this.sfx}`).setOrigin(0, 1)); break;
+      case "books": c.add(this.add.image(0, FLOOR_Y, `rt-books${this.sfx}`).setOrigin(0, 1)); break;
+      case "cord": c.add(this.add.image(0, FLOOR_Y, `rt-cord${this.sfx}`).setOrigin(0, 1)); break;
+      case "lamp": c.add(this.add.image(0, FLOOR_Y - OVERHANG, `rt-lamp${this.sfx}`).setOrigin(0, 1)); break;
+      case "curtain": c.add(this.add.image(-1, FLOOR_Y - OVERHANG, `rt-curtain${this.sfx}`).setOrigin(0, 1)); break;
       case "table":
         // back legs, faded, so it reads as a table you can run under
-        c.add(this.add.rectangle(8, FLOOR_Y, 6, OVERHANG, 0x5a3a1e, 0.45).setOrigin(0, 1));
-        c.add(this.add.rectangle(o.w - 14, FLOOR_Y, 6, OVERHANG, 0x5a3a1e, 0.45).setOrigin(0, 1));
-        c.add(this.add.image(-2, FLOOR_Y - OVERHANG + 2, "rt-table").setOrigin(0, 1));
+        { const leg = { "": 0x5a3a1e, "-garden": 0x8a6a3a, "-midnight": 0x3a2a3a }[this.sfx];
+          c.add(this.add.rectangle(8, FLOOR_Y, 6, OVERHANG, leg, 0.45).setOrigin(0, 1));
+          c.add(this.add.rectangle(o.w - 14, FLOOR_Y, 6, OVERHANG, leg, 0.45).setOrigin(0, 1)); }
+        c.add(this.add.image(-2, FLOOR_Y - OVERHANG + 2, `rt-table${this.sfx}`).setOrigin(0, 1));
         break;
       default: break;
     }

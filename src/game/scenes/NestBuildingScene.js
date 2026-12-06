@@ -21,6 +21,8 @@ import { POPUP_ARM_MS, fitText } from "../ui/Common.js";
 const HINT_W = 156; // the hint's width between the two perched birds
 import { earnPoints, payoutText } from "../ui/Points.js";
 import { addPlayers, swoopStarBird } from "../ui/Players.js";
+import { mapFor } from "../ui/Maps.js";
+import { setPieceSet } from "../ui/PieceArt.js";
 
 const DEFAULT_HINT = "Drag a piece to move it (or tap it, then an arrow). Drag a combo onto matching pieces.";
 const LIFT = 50; // dragged combos float above the finger so you can see them
@@ -44,6 +46,7 @@ export default class NestBuildingScene extends Phaser.Scene {
   }
 
   create() {
+    setPieceSet(mapFor("nest")); // Meadow or Forest Floor (ui/Maps.js)
     // Heather and Canariana perch on the board's top corners, either side of the HUD
     // (the combo tray fills the bottom of the screen, so Heather doesn't sit down there)
     addPlayers(this, "nest", { heather: [48, 214, 104, { depth: 20 }], watcher: [338, 211, 132, { flip: true }] }); // (ui/Players.js)

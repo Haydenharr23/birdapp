@@ -10,7 +10,8 @@ import { getWallet, saveWallet } from "./Points.js";
 import { emptyWallet } from "../logic/Wallet.js";
 import { getSettings, setSetting } from "./Settings.js";
 import { isMusicOn, setMusicOn } from "./Music.js";
-import { BACKDROP_COLORS, getBackdropChoice, setBackdropChoice } from "./Backdrop.js";
+import { BACKDROP_COLORS, SUPPORTER_COLORS, getBackdropChoice, isSupporterColor, setBackdropChoice } from "./Backdrop.js";
+import { isSupporter } from "./Supporter.js";
 import { openDevMode } from "./DevMode.js";
 
 /**
@@ -23,8 +24,8 @@ export function openSettingsPanel(scene) {
   const box = scene.add.container(0, 0).setDepth(30);
   // Light dimming only, so you can see the background change behind the panel
   box.add(scene.add.rectangle(cx, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, 0x000000, 0.25).setInteractive());
-  const panelTop = 52;
-  const panelH = 724;
+  const panelTop = 36;
+  const panelH = 772;
   const panel = scene.add.graphics();
   panel.fillStyle(0xfbf8f2, 1);
   panel.fillRoundedRect(16, panelTop, GAME_WIDTH - 32, panelH, 20);
@@ -49,10 +50,12 @@ export function openSettingsPanel(scene) {
   box.add(scene.add.text(cx, panelTop + 304, "Background color", {
     fontFamily: FONT, fontSize: "17px", fontStyle: "bold", color: COLORS.ink,
   }).setOrigin(0.5));
-  const options = ["rotate", ...BACKDROP_COLORS.map((_, k) => k)];
-  const cols = 7;
-  const r = 20;
+  // (the last 10 are supporter colours: 💛 until you've donated)
+  const options = ["rotate", ...BACKDROP_COLORS.map((_, k) => k), ...SUPPORTER_COLORS.map((_, k) => BACKDROP_COLORS.length + k)];
+  const cols = 8;
+  const r = 17;
   const gap = 8;
+  const allColors = [...BACKDROP_COLORS, ...SUPPORTER_COLORS];
   const startX = cx - ((cols - 1) * (2 * r + gap)) / 2;
   const startY = panelTop + 348;
   const pos = (k) => ({ x: startX + (k % cols) * (2 * r + gap), y: startY + Math.floor(k / cols) * (2 * r + gap + 4) });
@@ -70,21 +73,26 @@ export function openSettingsPanel(scene) {
         g.fillPath();
       });
     } else {
-      g.fillStyle(BACKDROP_COLORS[opt].color, 1);
+      g.fillStyle(allColors[opt].color, 1);
       g.fillCircle(x, y, r);
     }
+    const locked = isSupporterColor(opt) && !isSupporter();
     g.lineStyle(1.5, 0x3d3529, 0.4);
     g.strokeCircle(x, y, r);
     box.add(g);
     if (opt === "rotate") {
       box.add(scene.add.text(x, y, "↻", { fontFamily: FONT, fontSize: "18px", fontStyle: "bold", color: COLORS.ink }).setOrigin(0.5));
     }
+    if (locked) box.add(scene.add.text(x, y, "💛", { fontSize: "13px" }).setOrigin(0.5).setAlpha(0.9));
     box.add(scene.add.zone(x, y, 2 * r + gap, 2 * r + gap).setInteractive({ useHandCursor: true })
-      .onTap(() => { setBackdropChoice(opt); paint(); }));
+      .onTap(() => {
+        if (isSupporterColor(opt) && !isSupporter()) return label.setText(`💛 ${allColors[opt].name} is a supporter colour`);
+        setBackdropChoice(opt); paint();
+      }));
   });
 
   const ring = scene.add.graphics();
-  const label = scene.add.text(cx, panelTop + 512, "", {
+  const label = scene.add.text(cx, panelTop + 538, "", {
     fontFamily: FONT, fontSize: "14px", color: COLORS.inkSoft,
   }).setOrigin(0.5);
   box.add([ring, label]);
@@ -94,15 +102,17 @@ export function openSettingsPanel(scene) {
     ring.clear();
     ring.lineStyle(3, 0x3d3529, 1);
     ring.strokeCircle(x, y, r + 5);
-    label.setText(current === "rotate" ? "Rotating through all 20 colors" : BACKDROP_COLORS[current]?.name ?? "");
+    label.setText(current === "rotate" ? "Rotating through all 20 colors" : allColors[current]?.name ?? "");
   };
   paint();
 
   // Dev mode: a password adds ★ for testing (the screen showing them refreshes)
-  box.add(addButton(scene, cx - 82, panelTop + 566, "🛠 Dev mode", () => openDevMode(() => scene.refreshWallet?.()), { fontSize: 16, padY: 10, width: 156 }));
+  box.add(addButton(scene, cx - 82, panelTop + 588, "🛠 Dev mode", () => openDevMode(() => scene.refreshWallet?.()), { fontSize: 16, padY: 10, width: 156 }));
   // Reset: back to 0 ★ and no birds (asks first)
-  box.add(addButton(scene, cx + 82, panelTop + 566, "↺ Reset Aviary", () => confirmReset(scene), { fontSize: 16, padY: 10, width: 156 }));
+  box.add(addButton(scene, cx + 82, panelTop + 588, "↺ Reset Aviary", () => confirmReset(scene), { fontSize: 16, padY: 10, width: 156 }));
 
+  // 💛 Support the game (the Donate screen)
+  box.add(addButton(scene, cx, panelTop + 648, isSupporter() ? "💛 Thank you, supporter!" : "💛 Support Falling Feathers", () => { box.destroy(); scene.__settingsBox = null; scene.scene.start("DonateScene", { back: scene.scene.key }); }, { fontSize: 17, padY: 11, width: 320, primary: !isSupporter() }));
   box.add(addButton(scene, cx, panelTop + panelH - 52, "Done", () => { box.destroy(); scene.__settingsBox = null; }, { primary: true, fontSize: 22, padY: 14, width: 200 }));
   scene.__settingsBox = box;
 }

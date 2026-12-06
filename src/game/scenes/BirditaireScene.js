@@ -19,6 +19,7 @@ import { cardSlide, tick, trill } from "../ui/Sfx.js";
 import { SHADES, addPastelBackdrop, followBackdrop, tone } from "../ui/Backdrop.js";
 import { earnPoints, payoutText } from "../ui/Points.js";
 import { addPlayers } from "../ui/Players.js";
+import { mapFor } from "../ui/Maps.js";
 
 const CW = 50;
 const CH = Math.round((CW * 16) / 9); // the photo cards are 9:16
@@ -35,7 +36,9 @@ const SLIDE_MS = 150;
 
 const colX = (i) => LEFT + i * (CW + GAP);
 const SUIT_INDEX = new Map(SUITS.map((s, i) => [s.id, i]));
-const texFor = (card) => (card.faceUp ? `card-${card.suit}-${card.rank}` : "card-back");
+// the deck (ui/Maps.js): classic, or the Starlight supporter deck ("sl")
+let deck = "";
+const texFor = (card) => (card.faceUp ? `card-${deck}${card.suit}-${card.rank}` : `card-back${deck ? "-sl" : ""}`);
 
 export default class BirditaireScene extends Phaser.Scene {
   constructor() {
@@ -50,6 +53,7 @@ export default class BirditaireScene extends Phaser.Scene {
     addPlayers(this, "birditaire", { heather: [56, 784, 130, { depth: 1.5 }] }); // Heather playing along + the star bird watching (ui/Players.js)
     this.mistakes = 0; // wrong moves this game: fewer = more ★ points for a win
     buildCardTextures(this);
+    deck = mapFor("birditaire") === "starlight" ? "sl-" : "";
     this.drawCount = getSettings().birditaireDraw === 3 ? 3 : 1;
     this.state = createGame({ drawCount: this.drawCount });
     this.sprites = new Map(); // card id → image

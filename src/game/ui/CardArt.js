@@ -73,6 +73,59 @@ function drawBack(ctx) {
   roundRect(ctx, 8, 8, W - 16, H - 16, 7); ctx.stroke();
 }
 
+// ---------- the Starlight deck (a supporter deck, ui/Maps.js) ----------
+//   "card-sl-<suit>-<rank>"  the same photos in a midnight-blue frame with gold stars
+//   "card-back-sl"           a starry night sky with a crescent moon
+const NAVY = "#1c2150";
+const GOLD = "#f2c84a";
+function starShape(ctx, x, y, r) {
+  ctx.beginPath();
+  for (let k = 0; k < 10; k++) { const a = (k / 10) * Math.PI * 2 - Math.PI / 2; const rr = k % 2 ? r * 0.45 : r; ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
+  ctx.closePath();
+}
+function drawFaceStarlight(ctx, source, suit, rank) {
+  const W = CARD_TEX_W, H = CARD_TEX_H, B = 6;
+  roundRect(ctx, 0, 0, W, H, 10); ctx.fillStyle = NAVY; ctx.fill();
+  ctx.save(); roundRect(ctx, B, B, W - B * 2, H - B * 2, 7); ctx.clip();
+  ctx.drawImage(source, B, B, W - B * 2, H - B * 2);
+  ctx.restore();
+  ctx.lineWidth = 2; ctx.strokeStyle = GOLD; roundRect(ctx, B, B, W - B * 2, H - B * 2, 7); ctx.stroke();
+  ctx.fillStyle = GOLD;
+  for (const [x, y] of [[B + 1, H - B - 1], [W - B - 1, H - B - 1], [W - B - 1, B + 1]]) { starShape(ctx, x, y, 6); ctx.fill(); }
+  // rank badge: midnight blue with gold
+  const label = RANK_NAMES[rank];
+  const w = label.length > 1 ? 40 : 30;
+  roundRect(ctx, 8, 37, w, 28, 7); ctx.fillStyle = NAVY; ctx.fill();
+  ctx.lineWidth = 3; ctx.strokeStyle = css(suit.hex); ctx.stroke();
+  ctx.fillStyle = "#ffffff"; ctx.font = "bold 23px system-ui, Arial, sans-serif";
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText(label, 8 + w / 2, 52);
+  roundRect(ctx, 1, 1, W - 2, H - 2, 10); ctx.lineWidth = 2; ctx.strokeStyle = "rgba(10,10,30,0.9)"; ctx.stroke();
+}
+function drawBackStarlight(ctx) {
+  const W = CARD_TEX_W, H = CARD_TEX_H;
+  roundRect(ctx, 1, 1, W - 2, H - 2, 10);
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, "#141a40"); g.addColorStop(1, "#3c2f72");
+  ctx.fillStyle = g; ctx.fill();
+  ctx.lineWidth = 2; ctx.strokeStyle = "rgba(10,10,30,0.9)"; ctx.stroke();
+  let seed = 11;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  ctx.fillStyle = "rgba(255,255,255,0.85)";
+  for (let k = 0; k < 40; k++) { ctx.beginPath(); ctx.arc(10 + rnd() * (W - 20), 10 + rnd() * (H - 20), 0.6 + rnd() * 1.3, 0, Math.PI * 2); ctx.fill(); }
+  ctx.fillStyle = GOLD;
+  for (const [x, y, r] of [[30, 40, 6], [92, 64, 4], [40, 170, 5], [88, 182, 7]]) { starShape(ctx, x, y, r); ctx.fill(); }
+  // the crescent moon, with a feather resting on it
+  ctx.fillStyle = "#fdf3c4"; ctx.beginPath(); ctx.arc(W / 2, H / 2, 30, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#2a2560"; ctx.beginPath(); ctx.arc(W / 2 + 13, H / 2 - 9, 26, 0, Math.PI * 2); ctx.fill();
+  ctx.save(); ctx.translate(W / 2 - 4, H / 2 + 18); ctx.rotate(-0.9);
+  ctx.beginPath(); ctx.ellipse(0, 0, 6, 18, 0, 0, Math.PI * 2); ctx.fillStyle = GOLD; ctx.fill();
+  ctx.lineWidth = 1.5; ctx.strokeStyle = "#8a6400"; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(0, -17); ctx.lineTo(0, 22); ctx.stroke();
+  ctx.restore();
+  ctx.lineWidth = 2; ctx.strokeStyle = GOLD; roundRect(ctx, 8, 8, W - 16, H - 16, 7); ctx.stroke();
+}
+
 export function buildCardTextures(scene) {
   const make = (key, w, h, draw) => {
     if (scene.textures.exists(key)) return;
@@ -86,6 +139,7 @@ export function buildCardTextures(scene) {
       if (!scene.textures.exists(src)) continue;
       const image = scene.textures.get(src).getSourceImage();
       make(`card-${suit.id}-${rank}`, CARD_TEX_W, CARD_TEX_H, (ctx) => drawFace(ctx, image, suit, rank));
+      make(`card-sl-${suit.id}-${rank}`, CARD_TEX_W, CARD_TEX_H, (ctx) => drawFaceStarlight(ctx, image, suit, rank));
     }
     make(`suit-${suit.id}`, 48, 48, (ctx) => {
       roundRect(ctx, 4, 4, 40, 40, 9);
@@ -98,4 +152,5 @@ export function buildCardTextures(scene) {
     });
   }
   make("card-back", CARD_TEX_W, CARD_TEX_H, drawBack);
+  make("card-back-sl", CARD_TEX_W, CARD_TEX_H, drawBackStarlight);
 }

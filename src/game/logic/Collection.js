@@ -50,7 +50,7 @@ export const ALL_EGGS = [...EGGS, ...BIRD_EGGS];
 export const eggById = (id) => ALL_EGGS.find((e) => e.id === id) ?? EGGS[0];
 
 /** The items an egg can hatch: a bird egg, only its bird's pets; a standard egg, everything but egg-only pictures. */
-export const eggPool = (egg, items) => items.filter((i) => i.tier !== "secret"
+export const eggPool = (egg, items) => items.filter((i) => i.tier !== "secret" && !i.supporterOnly
   && (egg.bird ? i.bird === egg.bird && i.tier !== "common" : !i.eggOnly));
 export const GAME_BIRDS = {
   nest: "Canariana",
@@ -94,6 +94,8 @@ export const SECRETS = [
   // the gravestone outside House Tour's house (every 5th game). `placeholder`:
   // in the game before her picture exists ("Feather.png" in "Unlockable Skins/Secret/" switches it in)
   { id: "secret:feather", name: "Feather", bird: "Feather", fixed: true, placeholder: true, art: "Feather", description: "🌼 Feather\nRIP 03-28-26 🌼", descriptionOnly: true },
+  // a thank-you for supporters (logic/Supporter.js), given with a donation ("Avayna.png" switches its picture in)
+  { id: "secret:avayna", name: "Avayna", bird: "Avayna", fixed: true, placeholder: true, supporterOnly: true, art: "Avayna", description: "💛 A thank-you from Avayna (and the birds on top of her).", descriptionOnly: true },
   { id: "secret:heather-1", name: "Analog Heather", bird: "Heather", fixed: true, art: "Heather Secret 1", description: `Anger Heather ${ANGER_TO_UNLOCK} times in a row.` },
   ...Object.entries(GAME_BIRDS).map(([game, bird]) => ({
     id: `secret:hard-${game}`, name: SECRET_NAMES[`secret:hard-${game}`] ?? `${bird} Secret`, bird, art: `${bird} Secret`, game,

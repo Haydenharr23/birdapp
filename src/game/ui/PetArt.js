@@ -9,6 +9,8 @@
 // A skin name ending in "!" is shown with "?!" (file names can't hold "?").
 //   <tier>/Heather - Moonther [egg].png → egg-only: hatches only from the
 //                                  Heather Egg, never from standard eggs
+//   Legendary/Heather - Cat Nap [supporter].png → a supporter bird: given to
+//                                  everyone who donates (logic/Supporter.js), never hatched
 //   secret/<file>.png             → the picture for that secret (logic/Collection.js SECRETS `art`)
 
 import { PET_BIRDS, SECRETS, collection } from "../logic/Collection.js";
@@ -37,11 +39,12 @@ for (const [path, url] of Object.entries(files).sort(([a], [b]) => a.localeCompa
   else if (file.includes(" - ")) [bird, skin] = file.split(/\s+-\s+/);
   else { const m = file.match(/^(.*?)\s*(\d+)?$/); bird = m[1]; skin = m[2] ?? null; }
   const eggOnly = /\[egg\]/i.test(skin ?? "");
-  if (skin) skin = skin.replace(/\s*\[egg\]\s*/gi, " ").trim();
+  const supporterOnly = /\[supporter\]/i.test(skin ?? ""); // a thank-you bird: given to supporters, never hatched
+  if (skin) skin = skin.replace(/\s*\[(egg|supporter)\]\s*/gi, " ").trim();
   bird = knownBird(bird.trim());
   const id = `pet:${slug(bird)}:${slug(skin ?? "default")}:${tier}`;
   const shown = skin && !/^\d+$/.test(skin) ? skin.replace(/(?<!\?)!$/, "?!") : skin ? `${bird} ${skin}` : bird;
-  PETS.push({ id, tier, bird, skin, name: shown, url, key: `pet-${id}`, ...(eggOnly && { eggOnly }) });
+  PETS.push({ id, tier, bird, skin, name: shown, url, key: `pet-${id}`, ...(eggOnly && { eggOnly }), ...(supporterOnly && { supporterOnly }) });
 }
 /** Sort order for one bird's pictures: lowest tier first, and its plain default ("Heather - Heather") first of all. */
 export const defaultFirst = (a, b) =>

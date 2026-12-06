@@ -24,6 +24,7 @@ import { getWallet } from "../ui/Points.js";
 import { BIRDINATION_UNLOCK, birdinationUnlocked } from "../logic/Wallet.js";
 import { LEVELS, LEVEL_NAMES, numberedName } from "../logic/Difficulty.js";
 import { SHADES, addPastelBackdrop, currentBackdropColor, tone } from "../ui/Backdrop.js";
+import { MAPS, chooseMap, mapFor, mapLocked } from "../ui/Maps.js";
 import { dailyPrize, dailyTried, dailyWonToday, startDaily } from "../ui/Daily.js";
 import { PIECE_GAMES, PIECE_PAGE, isWatcher, choosePiece, chosenPiece, fitPiece, isAnyGame, ownedPieces, pieceOptions } from "../ui/Pieces.js";
 
@@ -233,9 +234,14 @@ export default class HomeScene extends Phaser.Scene {
       fontFamily: FONT, fontSize: "24px", fontStyle: "bold", color: COLORS.text,
       backgroundColor: "#3a3226", padding: { x: 0, y: 4 }, fixedWidth: 46, align: "center", // fixedWidth includes padding
     }).setOrigin(1, 0).setDepth(10).setInteractive({ useHandCursor: true }).onTap(() => openSettingsPanel(this));
-    this.add.text(cx, 34, "Falling Feathers", {
+    // 💛 support the game
+    this.add.text(GAME_WIDTH - 66, 14, "💛", {
+      fontFamily: FONT, fontSize: "22px", color: COLORS.text,
+      backgroundColor: "#3a3226", padding: { x: 0, y: 6 }, fixedWidth: 46, align: "center",
+    }).setOrigin(1, 0).setDepth(10).setInteractive({ useHandCursor: true }).onTap(() => this.scene.start("DonateScene", { back: "HomeScene" }));
+    fitText(this.add.text(cx - 12, 34, "Falling Feathers", {
       fontFamily: FONT, fontSize: "22px", fontStyle: "bold", color: COLORS.ink,
-    }).setOrigin(0.5);
+    }).setOrigin(0.5), 150, 30, 15);
 
     this.repaints = []; // painters that depend on the background colour (tabs)
     this.pageRepaints = []; // the same, for the current page (rebuilt on tab change)
@@ -455,6 +461,16 @@ export default class HomeScene extends Phaser.Scene {
     heading(game.chips || game.birds ? "Modes & options" : "Details");
     if (game.birds) { this.addBirdChips(game, y + 15, add); y += 40; }
     for (const row of [].concat(game.chips ?? [])) { this.addChoiceChips(row, y + 15, add); y += 40; }
+    // 🗺 maps (ui/Maps.js): the classic one, plus supporter maps
+    if (MAPS[game.id]) {
+      const maps = MAPS[game.id];
+      this.addChoiceChips({
+        label: game.id === "birditaire" ? "Deck" : "Map", values: maps.map((m) => m.id), wide: true,
+        text: (id) => maps.find((m) => m.id === id).name.replace(" deck", ""),
+        get: () => mapFor(game.id), set: (id) => chooseMap(game.id, id), locked: (id) => mapLocked(maps.find((m) => m.id === id)),
+      }, y + 15, add);
+      y += 40;
+    }
     // which bird you play as, and who watches
     for (const id of Object.keys(PIECE_GAMES).filter((p) => p === game.id || PIECE_PAGE[p] === game.id)) {
       this.addPieceRow(game, y + 15, add, id); y += 40;
@@ -536,7 +552,7 @@ export default class HomeScene extends Phaser.Scene {
   }
 
   /** A labelled row of chips (board sizes, levels…); tapping one saves it. */
-  addChoiceChips({ label, key, values, text, wide = false }, y, add) {
+  addChoiceChips({ label, key, values, text, wide = false, get = () => getSettings()[key], set = (v) => setSetting(key, v), locked = () => false }, y, add) {
     const left = PAGE.x + PAD;
     add(fitText(this.add.text(left, y, label, { fontFamily: FONT, fontSize: "13px", fontStyle: "bold", color: ON_CARD_SOFT }).setOrigin(0, 0.5), 44, 30));
     const startX = left + 48;
@@ -546,14 +562,14 @@ export default class HomeScene extends Phaser.Scene {
     const chips = values.map((v, k) => {
       const x = startX + k * (chipW + gap) + chipW / 2;
       const g = add(this.add.graphics());
-      const t = add(fitText(this.add.text(x, y, text(v), { fontFamily: FONT, fontSize: "12px", fontStyle: "bold", color: ON_CARD }).setOrigin(0.5), chipW - 8, 30));
+      const t = add(fitText(this.add.text(x, y, `${locked(v) ? "💛 " : ""}${text(v)}`, { fontFamily: FONT, fontSize: "12px", fontStyle: "bold", color: ON_CARD }).setOrigin(0.5), chipW - 8, 30));
       const zone = add(this.add.zone(x, y, chipW + 4, 42).setInteractive({ useHandCursor: true }));
       return { v, x, g, t, zone };
     });
     let bg = currentBackdropColor();
     const paint = (newBg = bg) => {
       bg = newBg;
-      const current = getSettings()[key];
+      const current = get();
       for (const c of chips) {
         const on = c.v === current;
         c.g.clear();
@@ -564,7 +580,10 @@ export default class HomeScene extends Phaser.Scene {
         c.t.setColor(on ? "#1d1a14" : ON_CARD);
       }
     };
-    chips.forEach((c) => c.zone.onTap(() => { setSetting(key, c.v); paint(); }));
+    chips.forEach((c) => c.zone.onTap(() => {
+      if (locked(c.v)) return this.scene.start("DonateScene", { back: "HomeScene" }); // a supporter map: see how to unlock it
+      set(c.v); paint();
+    }));
     this.pageRepaints.push(paint);
   }
 

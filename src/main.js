@@ -24,6 +24,7 @@ import ColorFlockScene from "./game/scenes/ColorFlockScene.js";
 import HouseTourScene from "./game/scenes/HouseTourScene.js";
 import BirdinationScene from "./game/scenes/BirdinationScene.js";
 import BirditaireScene from "./game/scenes/BirditaireScene.js";
+import DonateScene from "./game/scenes/DonateScene.js";
 
 // Draw at the screen's real pixel density so text and lines are sharp on retina
 // screens. Scenes still lay things out on the 390×844 logical screen (see ui/HiDpi.js).
@@ -46,7 +47,7 @@ const game = new Phaser.Game({
     autoCenter: Phaser.Scale.CENTER_BOTH,
   },
   // The first scene listed starts first. TitleScene is the start-up screen; HomeScene is the game menu.
-  scene: [BootScene, TitleScene, HomeScene, AviaryScene, NestBuildingMenuScene, NestBuildingScene, BirddokuScene, PreeningScene, CageRoundUpScene, SeedRushScene, BubbleBirdPopScene, RetreatScene, FlockingScene, ColorFlockScene, HouseTourScene, BirdinationScene, BirditaireScene],
+  scene: [BootScene, TitleScene, HomeScene, AviaryScene, NestBuildingMenuScene, NestBuildingScene, BirddokuScene, PreeningScene, CageRoundUpScene, SeedRushScene, BubbleBirdPopScene, RetreatScene, FlockingScene, ColorFlockScene, HouseTourScene, BirdinationScene, BirditaireScene, DonateScene],
 });
 
 installHiDpiInput(game);

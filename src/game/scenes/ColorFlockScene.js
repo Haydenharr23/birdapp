@@ -5,7 +5,7 @@
 import Phaser from "phaser";
 import { COLORS as UI, GAME_WIDTH } from "../config.js";
 import {
-  COLORS, GRID, WAVES_TO_WIN, createGame, setMoveTarget, step,
+  COLORS, GRID, STARRY_COLORS, WAVES_TO_WIN, createGame, setMoveTarget, step,
 } from "../logic/ColorFlock.js";
 import { FONT, addHomeButton, confirmLeave, showDialog } from "../ui/Common.js";
 import { feedbackCorrect } from "../ui/Feedback.js";
@@ -18,6 +18,7 @@ import { chime, chirp, tock, whoosh } from "../ui/Sfx.js";
 import { earnPoints, payoutText } from "../ui/Points.js";
 import { fitPiece, pieceKey } from "../ui/Pieces.js";
 import { addPlayers } from "../ui/Players.js";
+import { mapFor } from "../ui/Maps.js";
 
 const T = 42; // tile width on screen
 const TOP_H = 36; // tile top-face height (squashed a little for a tilted view)
@@ -27,9 +28,9 @@ const TOP = 350; // (room above the floor for TreeTrunks to perch, big)
 const SKY_TOP = 196;
 
 // ---- art: one tile per colour, each with its own pattern ----
-export function buildColorFlockTextures(scene) {
-  COLORS.forEach((col, i) => {
-    const key = `cf-tile-${i}`;
+export function buildColorFlockTextures(scene, palette = COLORS, prefix = "cf-tile-") {
+  palette.forEach((col, i) => {
+    const key = `${prefix}${i}`;
     if (scene.textures.exists(key)) return;
     const W = 64, H = 54, S = 11;
     const tex = scene.textures.createCanvas(key, W, H + S);
@@ -98,7 +99,11 @@ export default class ColorFlockScene extends Phaser.Scene {
   create() {
     addPlayers(this, "colorflock", { heather: [70, 846, 140] }); // Heather playing along (TreeTrunks is on the board, so no watcher)
     addPastelBackdrop(this);
-    buildColorFlockTextures(this);
+    // the map (ui/Maps.js): Starry Night has its own colours and a night sky
+    this.map = mapFor("colorflock");
+    this.palette = this.map === "starry" ? STARRY_COLORS : COLORS;
+    this.tilePrefix = this.map === "starry" ? "cf-star-" : "cf-tile-";
+    buildColorFlockTextures(this, this.palette, this.tilePrefix);
     this.level = levelOf(getSettings().colorFlockLevel);
     this.state = createGame({ level: this.level });
     this.ended = false;
@@ -114,7 +119,7 @@ export default class ColorFlockScene extends Phaser.Scene {
     for (let r = 0; r < GRID; r++) {
       this.tiles.push([]);
       for (let c = 0; c < GRID; c++) {
-        const img = this.add.image(LEFT + c * T + T / 2, TOP + r * TOP_H, "cf-tile-0").setOrigin(0.5, 0)
+        const img = this.add.image(LEFT + c * T + T / 2, TOP + r * TOP_H, `${this.tilePrefix}0`).setOrigin(0.5, 0)
           .setDisplaySize(T, TOP_H + SIDE).setDepth(10 + r);
         this.tiles[r].push(img);
       }
@@ -147,7 +152,7 @@ export default class ColorFlockScene extends Phaser.Scene {
     card.fillRoundedRect(16, 82, GAME_WIDTH - 32, 100, 16);
     card.lineStyle(3, 0x000000, 1);
     card.strokeRoundedRect(16, 82, GAME_WIDTH - 32, 100, 16);
-    this.swatch = this.add.image(62, 122, "cf-tile-0").setDisplaySize(64, 65);
+    this.swatch = this.add.image(62, 122, `${this.tilePrefix}0`).setDisplaySize(64, 65);
     this.add.text(110, 100, "Stand on", { fontFamily: FONT, fontSize: "13px", color: UI.inkSoft }).setOrigin(0, 0.5);
     this.targetName = this.add.text(110, 128, "", { fontFamily: FONT, fontSize: "30px", fontStyle: "bold", color: UI.ink }).setOrigin(0, 0.5);
     this.timerText = this.add.text(GAME_WIDTH - 30, 122, "", {
@@ -177,12 +182,23 @@ export default class ColorFlockScene extends Phaser.Scene {
   drawSky() {
     // The sky is simply the background colour (rotating or fixed), so nothing
     // is drawn under the clouds: the pastel backdrop shows straight through.
+    // Starry Night: a night sky with a moon and twinkling stars instead.
     this.clouds = [];
+    if (this.map === "starry") {
+      const sky = this.add.graphics().setDepth(0.5);
+      sky.fillGradientStyle(0x1a1f4a, 0x1a1f4a, 0x3a2f6a, 0x3a2f6a, 1).fillRoundedRect(8, SKY_TOP, GAME_WIDTH - 16, 844 - SKY_TOP - 8, 18);
+      sky.fillStyle(0xfdf3c4, 1).fillCircle(GAME_WIDTH - 64, SKY_TOP + 52, 26);
+      sky.fillStyle(0x1f2350, 1).fillCircle(GAME_WIDTH - 52, SKY_TOP + 44, 22);
+      for (let k = 0; k < 46; k++) {
+        const s = this.add.circle(Phaser.Math.Between(16, GAME_WIDTH - 16), Phaser.Math.Between(SKY_TOP + 10, 830), Phaser.Math.FloatBetween(1, 2.4), 0xffffff, 0.9).setDepth(0.6);
+        this.tweens.add({ targets: s, alpha: 0.2, duration: Phaser.Math.Between(700, 1800), yoyo: true, repeat: -1, delay: Phaser.Math.Between(0, 1500) });
+      }
+    }
     for (let k = 0; k < 9; k++) {
       const c = this.add.container(Phaser.Math.Between(-40, GAME_WIDTH + 40), Phaser.Math.Between(SKY_TOP + 20, 820)).setDepth(1);
       const s = Phaser.Math.FloatBetween(0.6, 1.3);
       for (const [dx, dy, r] of [[0, 0, 26], [24, 6, 20], [-24, 6, 20], [10, -12, 18]]) {
-        c.add(this.add.circle(dx * s, dy * s, r * s, 0xffffff, 0.85));
+        c.add(this.add.circle(dx * s, dy * s, r * s, this.map === "starry" ? 0x8a8ac8 : 0xffffff, this.map === "starry" ? 0.35 : 0.85));
       }
       c.speed = Phaser.Math.FloatBetween(6, 16);
       this.clouds.push(c);
@@ -195,7 +211,7 @@ export default class ColorFlockScene extends Phaser.Scene {
     for (let r = 0; r < GRID; r++) for (let c = 0; c < GRID; c++) {
       const img = this.tiles[r][c];
       const t = st.tiles[r][c];
-      img.setTexture(`cf-tile-${t.color}`);
+      img.setTexture(`${this.tilePrefix}${t.color}`);
       if (popIn && !img.visible) {
         img.setVisible(true).setAlpha(1).setAngle(0);
         img.x = LEFT + c * T + T / 2;
@@ -208,8 +224,8 @@ export default class ColorFlockScene extends Phaser.Scene {
 
   announce() {
     const st = this.state;
-    const col = COLORS[st.target];
-    this.swatch.setTexture(`cf-tile-${st.target}`);
+    const col = this.palette[st.target];
+    this.swatch.setTexture(`${this.tilePrefix}${st.target}`);
     this.targetName.setText(col.name.toUpperCase());
     this.targetName.setColor(`#${Phaser.Display.Color.IntegerToColor(col.hex).darken(15).color.toString(16).padStart(6, "0")}`);
     this.tweens.add({ targets: [this.swatch, this.targetName], scale: "*=1.15", duration: 140, yoyo: true });

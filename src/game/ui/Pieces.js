@@ -25,6 +25,7 @@ import { defaultFirst, fullCollection } from "./PetArt.js";
 import { getSettings, setSetting } from "./Settings.js";
 import { getWallet } from "./Points.js";
 import { titleHeatherKey } from "./HomeBirds.js";
+import { canPlayAnyBird } from "./Supporter.js";
 
 /** "any", or the list of birds allowed. */
 export const PIECE_GAMES = {
@@ -54,6 +55,7 @@ const ownBird = (game) => {
 const allowed = (game, item) => {
   const rule = PIECE_GAMES[game];
   if (!rule || item.tier === "common" || !item.url || !item.bird) return false;
+  if (rule !== "any" && !isWatcher(game) && canPlayAnyBird()) return true; // $10+ supporters play any bird in any game
   return rule === "any" || rule.includes(item.bird);
 };
 

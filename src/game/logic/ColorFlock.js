@@ -19,6 +19,15 @@ export const COLORS = [
   { key: "purple", name: "Purple", hex: 0x8e5bd0, pattern: "stars" },
   { key: "orange", name: "Orange", hex: 0xf08a24, pattern: "diamonds" },
 ];
+/** The Starry Night map's colours (a supporter map, ui/Maps.js): same patterns, brand new colours. */
+export const STARRY_COLORS = [
+  { key: "pink", name: "Pink", hex: 0xff6fae, pattern: "dots" },
+  { key: "teal", name: "Teal", hex: 0x1fb5a8, pattern: "stripes" },
+  { key: "lime", name: "Lime", hex: 0x9be03c, pattern: "checks" },
+  { key: "indigo", name: "Indigo", hex: 0x5a5ee0, pattern: "waves" },
+  { key: "coral", name: "Coral", hex: 0xff7f5c, pattern: "stars" },
+  { key: "lavender", name: "Lavender", hex: 0xc39bf0, pattern: "diamonds" },
+];
 export const WAVES_TO_WIN = 12;
 export const DROP_TIME = 1.5; // s the floor takes to fall away
 export const RESET_TIME = 0.7; // s for the fallen tiles to pop back

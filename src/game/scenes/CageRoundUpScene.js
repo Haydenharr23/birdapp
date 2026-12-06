@@ -16,6 +16,7 @@ import { getSettings, setSetting } from "../ui/Settings.js";
 import { startQuickGame } from "../ui/QuickGame.js";
 import { earnPoints, payoutText } from "../ui/Points.js";
 import { fitPiece, pieceKey } from "../ui/Pieces.js";
+import { mapFor } from "../ui/Maps.js";
 
 const BIRD_SIZE = 84; // Heather's picture, px
 const CAGE_SIZE = 170;
@@ -27,6 +28,59 @@ const WOOD = 0xd9b07c;
 const WOOD_LIGHT = 0xecc995;
 const WOOD_DARK = 0x9c6b3c;
 const WOOD_OUTLINE = 0x5a3a1e;
+
+// Night Flight (a supporter map, ui/Maps.js): silver birch perches…
+const NIGHT_WOOD = { WOOD: 0xe8e4dc, WOOD_LIGHT: 0xffffff, WOOD_DARK: 0x6a6670, WOOD_OUTLINE: 0x2a2838 };
+
+/** …under a moonlit sky: a 1500×844 background drawn in code (the same shape as the daytime picture). */
+function buildNightBackground(scene) {
+  const key = "cage-round-up-night";
+  if (scene.textures.exists(key)) return key;
+  const W = 1500, H = 844, G = T.groundY;
+  const tex = scene.textures.createCanvas(key, W, H);
+  const ctx = tex.getContext();
+  const sky = ctx.createLinearGradient(0, 0, 0, G);
+  sky.addColorStop(0, "#141a40"); sky.addColorStop(1, "#3c3a78");
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+  // stars (a fixed scatter, so every night looks the same)
+  let seed = 7;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  for (let k = 0; k < 260; k++) {
+    ctx.fillStyle = `rgba(255,255,255,${0.35 + rnd() * 0.6})`;
+    ctx.beginPath(); ctx.arc(rnd() * W, rnd() * (G - 120), 0.6 + rnd() * 1.6, 0, Math.PI * 2); ctx.fill();
+  }
+  // the moon
+  const glow = ctx.createRadialGradient(1180, 150, 20, 1180, 150, 140);
+  glow.addColorStop(0, "rgba(255,244,200,0.45)"); glow.addColorStop(1, "rgba(255,244,200,0)");
+  ctx.fillStyle = glow; ctx.fillRect(1040, 10, 280, 280);
+  ctx.fillStyle = "#fdf3c4"; ctx.beginPath(); ctx.arc(1180, 150, 52, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "rgba(220,205,150,0.6)";
+  for (const [x, y, r] of [[1162, 136, 9], [1196, 170, 7], [1190, 128, 5]]) { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); }
+  // far hills and a line of treetops
+  ctx.fillStyle = "#2a2e5c";
+  ctx.beginPath(); ctx.moveTo(0, G);
+  for (let x = 0; x <= W; x += 20) ctx.lineTo(x, G - 120 - Math.sin(x / 170) * 40 - Math.sin(x / 61) * 12);
+  ctx.lineTo(W, G); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = "#1c2048";
+  for (let x = -20; x < W + 40; x += 46 + ((x * 13) % 30)) {
+    const h = 70 + ((x * 7) % 60);
+    ctx.beginPath(); ctx.moveTo(x - 26, G); ctx.lineTo(x, G - h); ctx.lineTo(x + 26, G); ctx.closePath(); ctx.fill();
+  }
+  // fireflies
+  for (let k = 0; k < 40; k++) {
+    const x = rnd() * W, y = G - 30 - rnd() * 260;
+    const f = ctx.createRadialGradient(x, y, 0, x, y, 8);
+    f.addColorStop(0, "rgba(255,240,140,0.95)"); f.addColorStop(1, "rgba(255,240,140,0)");
+    ctx.fillStyle = f; ctx.fillRect(x - 8, y - 8, 16, 16);
+  }
+  // the ground: dark grass with a moonlit edge
+  ctx.fillStyle = "#24402e"; ctx.fillRect(0, G, W, H - G);
+  ctx.fillStyle = "#3a6a4a"; ctx.fillRect(0, G, W, 5);
+  ctx.strokeStyle = "#2f5a3c"; ctx.lineWidth = 2;
+  for (let x = 4; x < W; x += 9) { ctx.beginPath(); ctx.moveTo(x, G + 4); ctx.lineTo(x + 2, G - 6 - (x % 5)); ctx.stroke(); }
+  tex.refresh();
+  return key;
+}
 
 export default class CageRoundUpScene extends Phaser.Scene {
   constructor() {
@@ -41,7 +95,9 @@ export default class CageRoundUpScene extends Phaser.Scene {
   create() {
     addPastelBackdrop(this); // shows around the game on wide screens
     // Background picture: fills the screen's height and pans sideways with progress
-    this.bg = this.add.image(0, 0, "cage-round-up-bg").setOrigin(0, 0);
+    this.map = mapFor("roundup");
+    this.wood = this.map === "night" ? NIGHT_WOOD : { WOOD, WOOD_LIGHT, WOOD_DARK, WOOD_OUTLINE };
+    this.bg = this.add.image(0, 0, this.map === "night" ? buildNightBackground(this) : "cage-round-up-bg").setOrigin(0, 0);
     this.bg.setDisplaySize(this.bg.width * (GAME_HEIGHT / this.bg.height), GAME_HEIGHT);
     this.run = createRun(this.levelId);
     this.level = this.run.settings;
@@ -95,6 +151,9 @@ export default class CageRoundUpScene extends Phaser.Scene {
     this.countText = this.add.text(GAME_WIDTH / 2, 134, "", {
       fontFamily: FONT, fontSize: "14px", color: COLORS.inkSoft,
     }).setOrigin(0.5).setDepth(10);
+    if (this.map === "night") { // light HUD text over the night sky
+      for (const o of this.children.list) if (o.type === "Text" && o.depth === 10) o.setColor("#f6ecd2");
+    }
     this.message = this.add.text(GAME_WIDTH / 2, 300, "Tap to round Heather up\nand fly her home", {
       fontFamily: FONT, fontSize: "21px", fontStyle: "bold", color: COLORS.ink,
       align: "center", backgroundColor: "rgba(255,255,255,0.55)", padding: { x: 16, y: 10 },
@@ -196,6 +255,7 @@ export default class CageRoundUpScene extends Phaser.Scene {
 
   /** An upright dowel with a highlight down one side and a few grain marks. */
   drawStick(g, r) {
+    const { WOOD, WOOD_LIGHT, WOOD_DARK, WOOD_OUTLINE } = this.wood;
     const top = r.y - 12;
     const h = r.h + 24; // runs off the screen edge / into the ground
     g.fillStyle(WOOD, 1);
@@ -213,6 +273,7 @@ export default class CageRoundUpScene extends Phaser.Scene {
 
   /** The perch crossbar: a rounded bar with knobbed ends. */
   drawCrossbar(g, r) {
+    const { WOOD, WOOD_LIGHT, WOOD_DARK, WOOD_OUTLINE } = this.wood;
     const knob = r.h * 0.75;
     g.fillStyle(WOOD, 1);
     g.fillRoundedRect(r.x, r.y, r.w, r.h, r.h / 2);

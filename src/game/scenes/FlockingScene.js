@@ -17,6 +17,7 @@ import { startQuickGame } from "../ui/QuickGame.js";
 import { chirp, rustle } from "../ui/Sfx.js";
 import { earnPoints, payoutText } from "../ui/Points.js";
 import { fitPiece, pieceKey } from "../ui/Pieces.js";
+import { mapFor } from "../ui/Maps.js";
 
 const BOARD = 330;
 const LEFT = (GAME_WIDTH - BOARD) / 2;
@@ -47,6 +48,26 @@ export function buildFlockingTextures(scene) {
     }
     ctx.fillStyle = "#e0485a"; // a few berries
     for (const [x, y] of [[54, 84], [86, 64], [40, 60]]) { ctx.beginPath(); ctx.arc(x, y, 3.5, 0, Math.PI * 2); ctx.fill(); }
+  });
+  // Pumpkin Patch (a supporter map, ui/Maps.js): the birds hide behind pumpkins
+  make("fl-pumpkin", 128, 128, (ctx) => {
+    ctx.fillStyle = "rgba(0,0,0,0.18)";
+    ctx.beginPath(); ctx.ellipse(64, 114, 52, 10, 0, 0, Math.PI * 2); ctx.fill();
+    // ribs, outer first
+    const ribs = [[30, 28], [98, 28], [46, 34], [82, 34], [64, 38]];
+    for (const [x, rx] of ribs) {
+      const g = ctx.createRadialGradient(x - 8, 62, 4, x, 74, 46);
+      g.addColorStop(0, "#ffb347"); g.addColorStop(1, "#e0731f");
+      ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(x, 76, rx, 38, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.lineWidth = 3; ctx.strokeStyle = "rgba(120, 50, 10, 0.85)"; ctx.stroke();
+    }
+    ctx.fillStyle = "rgba(255,255,255,0.28)";
+    ctx.beginPath(); ctx.ellipse(50, 60, 6, 12, -0.3, 0, Math.PI * 2); ctx.fill();
+    // stem and a curly vine leaf
+    ctx.fillStyle = "#6a8a3a"; ctx.beginPath(); ctx.roundRect(58, 22, 12, 22, 4); ctx.fill();
+    ctx.lineWidth = 2.5; ctx.strokeStyle = "#3e5a24"; ctx.stroke();
+    ctx.fillStyle = "#7cb85a"; ctx.beginPath(); ctx.ellipse(84, 30, 16, 8, -0.4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = "#5f9a3a"; ctx.beginPath(); ctx.arc(44, 30, 7, 0, Math.PI * 1.6); ctx.stroke();
   });
   make("fl-nest", 96, 60, (ctx) => {
     ctx.fillStyle = "#8a5a32";
@@ -155,7 +176,7 @@ export default class FlockingScene extends Phaser.Scene {
     const s = this.cellSize();
     this.bushes = st.pos.map((cell) => {
       const p = this.cellXY(cell);
-      return this.add.image(p.x, p.y, "fl-bush").setDisplaySize(s * 0.9, s * 0.9).setDepth(3);
+      return this.add.image(p.x, p.y, mapFor("flocking") === "pumpkin" ? "fl-pumpkin" : "fl-bush").setDisplaySize(s * 0.9, s * 0.9).setDepth(3);
     });
     this.bushScale = this.bushes[0].scaleX;
     this.bushes.forEach((b) => { b.setScale(0); this.tweens.add({ targets: b, scale: this.bushScale, duration: 260, ease: "Back.easeOut" }); });
@@ -192,7 +213,7 @@ export default class FlockingScene extends Phaser.Scene {
       await this.wait(60);
     }
 
-    this.prompt.setText(st.cfg.birds === 1 ? "Which bush is the bird in?" : `Find the ${st.cfg.birds} birds!`);
+    this.prompt.setText(st.cfg.birds === 1 ? `Which ${mapFor("flocking") === "pumpkin" ? "pumpkin" : "bush"} is the bird in?` : `Find the ${st.cfg.birds} birds!`);
     this.busy = false;
   }
 
