@@ -18,7 +18,7 @@ import { playJumpscare } from "../ui/Jumpscare.js";
 import { getSettings } from "../ui/Settings.js";
 import { startQuickGame } from "../ui/QuickGame.js";
 import { addPastelBackdrop } from "../ui/Backdrop.js";
-import { earnPoints } from "../ui/Points.js";
+import { earnPoints, payoutText } from "../ui/Points.js";
 
 const BOARD = 336; // board width in px (cells are BOARD / size, rounded down)
 const TOP = 196;
@@ -110,7 +110,7 @@ export default class BirddokuScene extends Phaser.Scene {
       fontFamily: FONT, fontSize: "13px", color: T.inkSoft, align: "center", lineSpacing: 5,
     }).setOrigin(0.5, 0);
 
-    this.addPill(GAME_WIDTH / 2, below + 92, 150, 40, this.quick ? "Skip ⚡" : "New puzzle", () => this.askRestart());
+    this.addPill(GAME_WIDTH / 2, below + 92, 150, 40, "New puzzle", () => this.askRestart());
 
     this.redraw();
   }
@@ -343,9 +343,10 @@ export default class BirddokuScene extends Phaser.Scene {
   // ---------- end of game ----------
 
   win() {
-    earnPoints(this, { won: true, tier: 1 + (this.size - 7) * 0.6 });
+    earnPoints(this, { won: true, tier: 1 + (this.size - 7) * 0.6, mistakes: START_HEARTS - this.game_.hearts });
     this.time.delayedCall(500, () => {
       showDialog(this, {
+        payout: payoutText(this),
         title: "Every bird has a perch!",
         message: `Solved in ${formatTime(this.elapsed)} with ${this.game_.hearts} ♥ left.`,
         primary: { label: this.quick ? "Next level ⚡" : "New puzzle", onPress: () => this.next() },
@@ -371,10 +372,15 @@ export default class BirddokuScene extends Phaser.Scene {
 
   /** Next puzzle (a new one, or the next Quick-game level); asks first if this one is in progress. */
   askRestart() {
-    if (this.game_.status !== "playing" || !this.started) return this.next();
+    if (this.game_.status !== "playing" || !this.started) return this.newPuzzle();
     if (this.dialog) return;
     this.dialog = confirmLeave(this, "Start a new puzzle? This one's progress will be lost.",
-      () => { this.dialog = null; }, () => this.next());
+      () => { this.dialog = null; }, () => this.newPuzzle());
+  }
+
+  /** Fresh puzzle of the same game: never hops to another game mid-play. */
+  newPuzzle() {
+    this.scene.restart({ size: this.size, quick: this.quick });
   }
 
   next() {

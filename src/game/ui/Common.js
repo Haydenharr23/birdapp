@@ -8,21 +8,23 @@ export const FONT = "system-ui, sans-serif";
 export const POPUP_ARM_MS = 700;
 
 /** "‹ Home" button in the top-left corner (label can be changed). */
-export function addHomeButton(scene, onPress, label = "‹ Home") {
+export function addHomeButton(scene, onPress, label = "‹ Home", { big = false } = {}) {
   return scene.add.text(14, 14, label, {
-    fontFamily: FONT, fontSize: "13px", fontStyle: "bold", color: COLORS.text,
-    backgroundColor: "#3a3226", padding: { x: 10, y: 6 },
+    fontFamily: FONT, fontSize: big ? "17px" : "13px", fontStyle: "bold", color: COLORS.text,
+    backgroundColor: "#3a3226", padding: big ? { x: 14, y: 10 } : { x: 10, y: 6 },
   }).setOrigin(0, 0).setDepth(10).setInteractive({ useHandCursor: true })
     .onTap(onPress);
 }
 
 /** A text button. `primary` = yellow, otherwise dark. `armDelay` (ms): ignore touches right after it appears. */
-export function addButton(scene, x, y, label, onPress, { primary = false, fontSize = 18, armDelay = 0 } = {}) {
+export function addButton(scene, x, y, label, onPress, { primary = false, fontSize = 18, armDelay = 0, padY = 11, width = 0, bold = primary } = {}) {
   return scene.add.text(x, y, label, {
-    fontFamily: FONT, fontSize: `${fontSize}px`, fontStyle: primary ? "bold" : "normal",
+    fontFamily: FONT, fontSize: `${fontSize}px`, fontStyle: bold ? "bold" : "normal",
     color: primary ? "#1d1a14" : COLORS.text,
     backgroundColor: primary ? "#f2d16b" : "#3a3226",
-    padding: { x: 20, y: 11 },
+    padding: { x: 20, y: padY },
+    // width: a fixed, easy-to-hit width (text centred), instead of hugging the label
+    ...(width ? { fixedWidth: width, align: "center" } : {}), // (fixedWidth includes the padding)
   }).setOrigin(0.5).setInteractive({ useHandCursor: true }).onTap(onPress, { armDelay });
 }
 
@@ -30,11 +32,18 @@ export function addButton(scene, x, y, label, onPress, { primary = false, fontSi
  * Full-screen dialog with a title, a message and up to two buttons.
  * Returns the container (destroy it to close).
  */
-export function showDialog(scene, { title, message, primary, secondary, depth = 30 }) {
+export function showDialog(scene, { title, message, primary, secondary, payout, depth = 30 }) {
   const cx = GAME_WIDTH / 2;
   const cy = GAME_HEIGHT / 2;
   const box = scene.add.container(0, 0).setDepth(depth);
   box.add(scene.add.rectangle(cx, cy, GAME_WIDTH, GAME_HEIGHT, 0x0d0b08, 0.82).setInteractive());
+  // What this win paid into the Aviary wallet, e.g. "Perfect! +113 ★" or "+90 ★ (1 mistake)"
+  if (payout) {
+    box.add(scene.add.text(cx, cy - 116, payout, {
+      fontFamily: FONT, fontSize: "18px", fontStyle: "bold", color: "#1d1a14",
+      backgroundColor: "#f2d16b", padding: { x: 14, y: 7 },
+    }).setOrigin(0.5));
+  }
   box.add(scene.add.text(cx, cy - 60, title, {
     fontFamily: FONT, fontSize: "28px", fontStyle: "bold", color: COLORS.text,
     align: "center", wordWrap: { width: GAME_WIDTH - 40 },

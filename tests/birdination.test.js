@@ -61,7 +61,18 @@ test("birdination: wrong answers and timeouts cost lives; three ends the game", 
 test("birdination: the spotlight widens and drifts a little as time passes", () => {
   const bird = B.birdById("toucan");
   const a = B.spotlightAt(bird, 0), b = B.spotlightAt(bird, 5);
-  assert.equal(a.r, bird.focal.r);
+  assert.equal(a.r, bird.focal.r * B.SPOT_FIRST);
   assert.ok(b.r > a.r * 1.3);
   assert.ok(Math.hypot(b.x - bird.focal.x, b.y - bird.focal.y) < 12);
+});
+
+test("birdination: the spotlight gets smaller with every bird", () => {
+  const bird = B.birdById("toucan");
+  let prev = Infinity;
+  for (let r = 1; r <= B.TOTAL_ROUNDS; r++) {
+    const s = B.spotlightAt(bird, 0, r).r;
+    assert.ok(s < prev);
+    prev = s;
+  }
+  assert.ok(Math.abs(prev - bird.focal.r * B.SPOT_LAST) < 1e-9);
 });

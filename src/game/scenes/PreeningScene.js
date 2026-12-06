@@ -19,7 +19,7 @@ import { playJumpscare } from "../ui/Jumpscare.js";
 import { getSettings } from "../ui/Settings.js";
 import { startQuickGame } from "../ui/QuickGame.js";
 import { SHADES, addPastelBackdrop, currentBackdropColor, tone } from "../ui/Backdrop.js";
-import { earnPoints } from "../ui/Points.js";
+import { earnPoints, payoutText } from "../ui/Points.js";
 
 const CLUE = 30; // width of the row-number column / height of the column-number row
 const TOP = 196;
@@ -114,7 +114,7 @@ export default class PreeningScene extends Phaser.Scene {
       fontFamily: FONT, fontSize: "13px", color: COLORS.inkSoft, align: "center", lineSpacing: 5,
     }).setOrigin(0.5, 0);
 
-    this.add.text(GAME_WIDTH / 2, TOP + this.grid + 160, this.quick ? "Skip ⚡" : "New puzzle", {
+    this.add.text(GAME_WIDTH / 2, TOP + this.grid + 160, "New puzzle", {
       fontFamily: FONT, fontSize: "16px", color: COLORS.text,
       backgroundColor: "#3a3226", padding: { x: 18, y: 10 },
     }).setOrigin(0.5).setInteractive({ useHandCursor: true }).onTap(() => this.askNew());
@@ -290,9 +290,10 @@ export default class PreeningScene extends Phaser.Scene {
   // ---------- end of game ----------
 
   win() {
-    earnPoints(this, { won: true, tier: 1 + (this.size - 7) * 0.6 });
+    earnPoints(this, { won: true, tier: 1 + (this.size - 7) * 0.6, mistakes: START_HEARTS - this.game_.hearts });
     this.time.delayedCall(500, () => {
       showDialog(this, {
+        payout: payoutText(this),
         title: "Every bird is paired!",
         message: `Solved in ${formatTime(this.elapsed)} with ${this.game_.hearts} ♥ left.`,
         primary: { label: this.quick ? "Next level ⚡" : "New puzzle", onPress: () => this.next() },
@@ -316,14 +317,19 @@ export default class PreeningScene extends Phaser.Scene {
   }
 
   askNew() {
-    if (this.game_.status !== "playing" || !this.started) return this.next();
+    if (this.game_.status !== "playing" || !this.started) return this.newPuzzle();
     if (this.dialog) return;
     this.dialog = confirmLeave(this, "Start a new puzzle? This one's progress will be lost.",
       () => { this.dialog = null; },
-      () => this.next());
+      () => this.newPuzzle());
   }
 
   /** A new puzzle of the same size, or the next Quick-game level. */
+  /** Fresh puzzle of the same game: never hops to another game mid-play. */
+  newPuzzle() {
+    this.scene.restart({ size: this.size, quick: this.quick });
+  }
+
   next() {
     if (this.quick) startQuickGame(this, this.quick);
     else this.scene.restart({ size: this.size });

@@ -1,10 +1,22 @@
 // The shared wallet, saved with the other settings, plus the "+N points"
-// pop-up. Games call earnPoints() once when they end (win or lose).
+// pop-up and the perfect-game celebration. Games call earnPoints() when they're won.
 
 import { GAME_WIDTH } from "../config.js";
 import { FONT } from "./Common.js";
 import { getSettings, setSetting } from "./Settings.js";
 import { addPoints, emptyWallet, rewardFor } from "../logic/Wallet.js";
+import { BACKDROP_COLORS } from "./Backdrop.js";
+import { chime } from "./Sfx.js";
+
+// Said at random when a game is won without a single mistake
+const PERFECT_LINES = [
+  "Not a feather out of place!",
+  "Flawless flight!",
+  "Simply tweet-perfect!",
+  "You're on a wing and a prayer, minus the prayer!",
+  "Top of the pecking order!",
+  "Heather is chirping your praises!",
+];
 
 export function getWallet() {
   const w = getSettings().wallet;
@@ -16,25 +28,99 @@ export function saveWallet(wallet) {
 }
 
 /**
- * Pay out for a won game: { won: true, tier (1–4) }. Losing pays nothing.
- * Only pays once per play (a restart counts as a new play), with a
- * "+N points" pop-up. Returns the points earned.
+ * Pay out for a won game: { won: true, tier (1–4), mistakes }. Losing pays
+ * nothing; a perfect game (0 mistakes) pays the most.
+ * Only pays once per play (a restart counts as a new play). The win dialog
+ * shows the amount (pass `payout: payoutText(scene)`); `toast: true` adds a
+ * pop-up instead, for an ending with no dialog. Returns the points earned.
  */
-export function earnPoints(scene, outcome) {
+export function earnPoints(scene, outcome, { toast = false } = {}) {
   if (!outcome.won || scene.__pointsPaid) return 0;
   scene.__pointsPaid = true;
-  scene.events.once("shutdown", () => { scene.__pointsPaid = false; });
+  scene.events.once("shutdown", () => { scene.__pointsPaid = false; scene.__payout = null; });
   const amount = rewardFor(outcome);
-  saveWallet(addPoints(getWallet(), amount));
-  showPointsToast(scene, amount);
+  const perfect = !outcome.mistakes;
+  const wallet = addPoints(getWallet(), amount);
+  if (perfect) wallet.perfects = (wallet.perfects || 0) + 1;
+  saveWallet(wallet);
+  scene.__payout = { amount, mistakes: Math.max(0, Math.floor(outcome.mistakes || 0)) };
+  if (toast) showPointsToast(scene, amount, perfect);
+  if (perfect) celebratePerfect(scene);
   return amount;
 }
 
-export function showPointsToast(scene, amount) {
-  const t = scene.add.text(GAME_WIDTH / 2, 70, `+${amount} ★ points`, {
+/** "Perfect! +113 ★" or "+90 ★ (1 mistake)": what this play paid, for the win dialog. */
+export function payoutLabel(amount, mistakes) {
+  if (!mistakes) return `Perfect! +${amount} ★`;
+  return `+${amount} ★ (${mistakes} mistake${mistakes === 1 ? "" : "s"})`;
+}
+
+export function payoutText(scene) {
+  const p = scene.__payout;
+  return p ? payoutLabel(p.amount, p.mistakes) : undefined;
+}
+
+export function showPointsToast(scene, amount, perfect = false) {
+  const t = scene.add.text(GAME_WIDTH / 2, 70, `${perfect ? "Perfect! " : ""}+${amount} ★ points`, {
     fontFamily: FONT, fontSize: "18px", fontStyle: "bold", color: "#1d1a14",
     backgroundColor: "#f2d16b", padding: { x: 14, y: 7 },
   }).setOrigin(0.5).setDepth(5000).setScrollFactor(0).setAlpha(0);
   scene.tweens.add({ targets: t, alpha: 1, y: 82, duration: 260, ease: "Back.easeOut" });
   scene.tweens.add({ targets: t, alpha: 0, delay: 2600, duration: 500, onComplete: () => t.destroy() });
+}
+
+/**
+ * A perfect game: a big "Perfect game!" banner with a line of praise, a burst
+ * of pastel feathers and a chime. It sits above the win dialog's text (the
+ * dialog's buttons stay clear) and nothing in it takes taps.
+ */
+export function celebratePerfect(scene) {
+  const cx = GAME_WIDTH / 2;
+  const y = 196;
+  chime();
+  scene.time.delayedCall(180, () => chime());
+  const box = scene.add.container(cx, y).setDepth(5001).setScrollFactor(0);
+  const bg = scene.add.graphics();
+  bg.fillStyle(0xfff6d8, 1); bg.fillRoundedRect(-165, -46, 330, 92, 22);
+  bg.lineStyle(4, 0xf2b705, 1); bg.strokeRoundedRect(-165, -46, 330, 92, 22);
+  bg.lineStyle(2, 0x000000, 1); bg.strokeRoundedRect(-169, -50, 338, 100, 25);
+  box.add(bg);
+  box.add(scene.add.text(0, -14, "★ Perfect game! ★", {
+    fontFamily: FONT, fontSize: "28px", fontStyle: "bold", color: "#b8860b", stroke: "#ffffff", strokeThickness: 4,
+  }).setOrigin(0.5));
+  box.add(scene.add.text(0, 22, PERFECT_LINES[Math.floor(Math.random() * PERFECT_LINES.length)], {
+    fontFamily: FONT, fontSize: "15px", fontStyle: "bold", color: "#3d2a3a", align: "center", wordWrap: { width: 310 },
+  }).setOrigin(0.5));
+  box.setScale(0.3).setAlpha(0);
+  scene.tweens.add({ targets: box, scale: 1, alpha: 1, duration: 420, ease: "Back.easeOut" });
+  scene.tweens.add({ targets: box, angle: { from: -2, to: 2 }, duration: 260, yoyo: true, repeat: 3, delay: 420 });
+  scene.tweens.add({ targets: box, alpha: 0, y: y - 30, delay: 3200, duration: 500, onComplete: () => box.destroy() });
+
+  // a burst of feathers from the banner
+  const g = scene.add.graphics().setDepth(5000).setScrollFactor(0);
+  const bits = Array.from({ length: 34 }, () => ({
+    x: cx + (Math.random() * 2 - 1) * 120, y: y + (Math.random() * 2 - 1) * 20,
+    vx: (Math.random() * 2 - 1) * 260, vy: -160 - Math.random() * 260,
+    spin: Math.random() * Math.PI * 2, rate: (Math.random() * 2 - 1) * 8,
+    color: BACKDROP_COLORS[Math.floor(Math.random() * BACKDROP_COLORS.length)].color,
+  }));
+  let life = 0;
+  const tick = (_t, dtMs) => {
+    const dt = dtMs / 1000;
+    life += dt;
+    g.clear();
+    for (const b of bits) {
+      b.vy += 420 * dt; b.vx *= 0.99;
+      b.x += b.vx * dt; b.y += b.vy * dt; b.spin += b.rate * dt;
+      const a = Math.max(0, 1 - life / 2.6);
+      const cos = Math.cos(b.spin), sin = Math.sin(b.spin);
+      const pt = (px, py) => ({ x: b.x + px * cos - py * sin, y: b.y + px * sin + py * cos });
+      const p1 = pt(-9, 0), p2 = pt(0, -3.5), p3 = pt(9, 0), p4 = pt(0, 3.5);
+      g.fillStyle(b.color, a); g.fillTriangle(p1.x, p1.y, p2.x, p2.y, p3.x, p3.y); g.fillTriangle(p1.x, p1.y, p3.x, p3.y, p4.x, p4.y);
+      g.lineStyle(1, 0x000000, a * 0.5); g.lineBetween(p1.x, p1.y, p3.x, p3.y);
+    }
+    if (life > 2.6) { scene.events.off("update", tick); g.destroy(); }
+  };
+  scene.events.on("update", tick);
+  scene.events.once("shutdown", () => { scene.events.off("update", tick); });
 }

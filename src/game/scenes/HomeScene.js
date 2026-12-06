@@ -21,6 +21,7 @@ import { WAVES_TO_WIN as WAVES_TO_WIN_CF } from "../logic/ColorFlock.js";
 import { startQuickGame } from "../ui/QuickGame.js";
 import { openSettingsPanel } from "../ui/SettingsPanel.js";
 import { getWallet } from "../ui/Points.js";
+import { BIRDINATION_UNLOCK, birdinationUnlocked } from "../logic/Wallet.js";
 import { SHADES, addPastelBackdrop, currentBackdropColor, tone } from "../ui/Backdrop.js";
 
 const PAGE_SHADE = SHADES.card;
@@ -82,7 +83,7 @@ export const GAMES = [
     blurb: "Flap Heather through the perches and home to her cage. It's a flight of fancy, so don't wing it. Tap a bird to start that level.",
     birds: ROUNDUP_LEVELS,
     rules: [
-      "Tap (or press Space) to flap. Gravity pulls Heather back down.",
+      "Tap to flap. Gravity pulls Heather back down.",
       "Fly through the gaps between the perches and into the open cage at the end.",
       "Hitting a perch, the ground or the ceiling, or missing the cage, costs a heart.",
       "Each bird is faster, with narrower gaps. Macaw adds gusts of wind.",
@@ -104,7 +105,7 @@ export const GAMES = [
     blurb: "Aim, bounce off the walls and pop clusters of matching fruit off the branch. A very fruitful afternoon.",
     chips: { label: "Level", key: "bubbleLevel", values: BUBBLE_LEVELS.map((l) => l.level), text: (n) => `Level ${n}` },
     rules: [
-      "Aim with the dotted line and release to shoot. Tap the next fruit (or press Space) to swap it.",
+      "Aim with the dotted line and release to shoot. Tap the next fruit to swap it.",
       "3 or more touching fruits of the same kind pop. Anything left hanging falls for double points.",
       "Every 6 shots without a pop, the branch drops a row.",
       "Clear every fruit to win. Run out of shots, or let fruit cross the danger perch, and you lose.",
@@ -115,8 +116,8 @@ export const GAMES = [
     blurb: "A giant hand is chasing Heather through the house! Jump, duck and fly the coop all the way to the bookshelf.",
     chips: { label: "Mode", key: "retreatMode", values: ["story", "endless"], text: (m) => (m === "story" ? "Story Run" : "Endless"), wide: true },
     rules: [
-      "Jump with Space, ↑ or a tap. Hold it longer to jump higher.",
-      "Duck with ↓ or the Duck button to slip under lamps and curtains.",
+      "Tap the room to jump. Hold it longer to jump higher.",
+      "Hold the Duck button to slip under lamps and curtains.",
       "Hitting anything costs one of 3 feathers, and the hand gets closer.",
       "Story Run ends safe at the bookshelf at 1,500 m. Endless keeps your best distance.",
     ],
@@ -137,7 +138,7 @@ export const GAMES = [
     blurb: "A color is called and the clock is ticking. Birds of a feather stand together, on the right tiles.",
     info: () => `${WAVES_TO_WIN_CF} waves to survive · Best wave ${getSettings().colorFlockBest}`,
     rules: [
-      "Move with the arrow keys or WASD, or tap a tile to hop there.",
+      "Tap a tile next to Heather to hop there.",
       "When the countdown hits zero, every tile that isn't the called color falls away.",
       "Be standing on the right color, or Heather falls too.",
       "Later waves bring less time, fewer safe tiles and gusts of wind. Survive all 12 to win.",
@@ -158,12 +159,19 @@ export const GAMES = [
   {
     id: "birdination", tab: "Birdination", icon: "icon-birdination", scene: "BirdinationScene", title: "Birdination",
     blurb: "A spotlight shows just one feature of a bird. Name that bird before the light gives it away.",
-    info: () => `12 birds · 3 hearts · Best ${getSettings().birdinationBest.toLocaleString()}`,
+    // Opens once you've collected enough birds in the Aviary
+    locked: () => !birdinationUnlocked(getWallet()),
+    info: () => (birdinationUnlocked(getWallet())
+      ? `10 birds · 3 hearts · Best ${getSettings().birdinationBest.toLocaleString()}`
+      : `🔒 Collect ${BIRDINATION_UNLOCK} Aviary birds to play (${getWallet().birds.length}/${BIRDINATION_UNLOCK})`),
     rules: [
+      `Unlocks once you've collected ${BIRDINATION_UNLOCK} birds in the Aviary.`,
+      "The quiz uses the birds in your Aviary.",
       "The spotlight shows one feature, and slowly widens the longer you wait.",
+      "Each new bird gets a smaller spotlight than the last.",
       "Pick the bird from 4 choices. Faster answers and streaks score more.",
       "A wrong pick or running out of time costs one of 3 hearts.",
-      "Name all 12 birds to win.",
+      "Name all 10 birds to win.",
     ],
   },
   {
@@ -195,12 +203,12 @@ export default class HomeScene extends Phaser.Scene {
   create() {
     const cx = GAME_WIDTH / 2;
     addPastelBackdrop(this);
-    addHomeButton(this, () => this.scene.start("TitleScene"), "‹ Title");
-    this.add.text(GAME_WIDTH - 14, 14, "⚙ Settings", {
-      fontFamily: FONT, fontSize: "13px", fontStyle: "bold", color: COLORS.text,
-      backgroundColor: "#3a3226", padding: { x: 10, y: 6 },
+    addHomeButton(this, () => this.scene.start("TitleScene"), "‹ Title", { big: true });
+    this.add.text(GAME_WIDTH - 14, 14, "⚙", {
+      fontFamily: FONT, fontSize: "24px", fontStyle: "bold", color: COLORS.text,
+      backgroundColor: "#3a3226", padding: { x: 0, y: 4 }, fixedWidth: 46, align: "center", // fixedWidth includes padding
     }).setOrigin(1, 0).setDepth(10).setInteractive({ useHandCursor: true }).onTap(() => openSettingsPanel(this));
-    this.add.text(cx, 40, "Falling Feathers", {
+    this.add.text(cx, 34, "Falling Feathers", {
       fontFamily: FONT, fontSize: "22px", fontStyle: "bold", color: COLORS.ink,
     }).setOrigin(0.5);
 
@@ -215,22 +223,27 @@ export default class HomeScene extends Phaser.Scene {
 
     // Bottom: Quick game across everything, and the Aviary (with your points)
     const qy = 812;
-    this.add.text(cx - 92, qy, "⚡ Quick game", {
-      fontFamily: FONT, fontSize: "17px", fontStyle: "bold", color: "#1d1a14",
-      backgroundColor: "#f2d16b", padding: { x: 16, y: 9 },
+    this.add.text(cx - 91, qy, "⚡ Quick game", {
+      fontFamily: FONT, fontSize: "18px", fontStyle: "bold", color: "#1d1a14",
+      backgroundColor: "#f2d16b", padding: { x: 6, y: 13 }, fixedWidth: 166, align: "center",
     }).setOrigin(0.5).setInteractive({ useHandCursor: true }).onTap(() => startQuickGame(this, "all"));
-    this.add.text(cx + 92, qy, `🐦 Aviary · ★ ${getWallet().points.toLocaleString()}`, {
+    this.aviaryButton = this.add.text(cx + 91, qy, `🐦 Aviary ★ ${getWallet().points.toLocaleString()}`, {
       fontFamily: FONT, fontSize: "16px", fontStyle: "bold", color: ON_CARD,
-      backgroundColor: "#3a3226", padding: { x: 14, y: 9 },
+      backgroundColor: "#3a3226", padding: { x: 6, y: 14 }, fixedWidth: 166, align: "center",
     }).setOrigin(0.5).setInteractive({ useHandCursor: true }).onTap(() => this.scene.start("AviaryScene"));
 
     this.showPage(this.selected);
   }
 
+  /** After Settings → Dev mode adds ★. */
+  refreshWallet() {
+    this.aviaryButton?.setText(`🐦 Aviary ★ ${getWallet().points.toLocaleString()}`);
+  }
+
   // ---------- logos ----------
 
-  /** Big logos need crisp art: icons are loaded at 256 px; Birditaire (whose
-   *  icon file is still missing) gets one composed from the photo Aces. */
+  /** Big logos need crisp art: icons are loaded at 256 px. If Birditaire's
+   *  icon ever fails to load, one is composed from the photo Aces instead. */
   buildLogos() {
     const key = "home-logo-birditaire";
     if (this.textures.exists("icon-birditaire") || this.textures.exists(key)) return;
@@ -270,6 +283,9 @@ export default class HomeScene extends Phaser.Scene {
       fontFamily: FONT, fontSize: "10px", fontStyle: "bold", color: ON_CARD,
     }).setOrigin(0.5);
     if (label.width > TAB_W - 4) label.setFontSize(9);
+    if (game.locked?.()) {
+      this.add.text(x + TAB_W - 4, y + 4, "🔒", { fontFamily: FONT, fontSize: "13px" }).setOrigin(1, 0);
+    }
     const paint = (bg = currentBackdropColor()) => {
       const on = this.selected === game.id;
       g.clear();
@@ -341,13 +357,17 @@ export default class HomeScene extends Phaser.Scene {
     if (game.chips) this.addChoiceChips(game.chips, y + 15, add);
     else if (game.birds) this.addBirdChips(game, y + 15, add);
     else add(this.add.text(left, y + 15, game.info(), { fontFamily: FONT, fontSize: "13px", fontStyle: "bold", color: ON_CARD_SOFT }).setOrigin(0, 0.5));
-    y += 30 + 12;
+    y += 34 + 12;
 
     // Play + Quick
-    const btnH = 40;
+    const btnH = 48;
     const playW = INNER_W - 110;
-    this.pageButton(add, left, y, playW, btnH, "▶ Play", YELLOW, "#1d1a14", () => this.scene.start(game.scene));
-    this.pageButton(add, left + playW + 10, y, 100, btnH, "⚡ Quick", 0x3a3226, ON_CARD, () => startQuickGame(this, game.id));
+    if (game.locked?.()) {
+      this.pageButton(add, left, y, INNER_W, btnH, "🔒 Collect birds in the Aviary", 0x3a3226, ON_CARD, () => this.scene.start("AviaryScene"));
+    } else {
+      this.pageButton(add, left, y, playW, btnH, "▶ Play", YELLOW, "#1d1a14", () => this.scene.start(game.scene));
+      this.pageButton(add, left + playW + 10, y, 100, btnH, "⚡ Quick", 0x3a3226, ON_CARD, () => startQuickGame(this, game.id));
+    }
     y += btnH + 16;
 
     // Rules
@@ -370,7 +390,7 @@ export default class HomeScene extends Phaser.Scene {
     const g = add(this.add.graphics());
     g.fillStyle(fill, 1); g.fillRoundedRect(x, y, w, h, 12);
     g.lineStyle(2, 0x000000, 0.9); g.strokeRoundedRect(x, y, w, h, 12);
-    add(this.add.text(x + w / 2, y + h / 2, label, { fontFamily: FONT, fontSize: "17px", fontStyle: "bold", color }).setOrigin(0.5));
+    add(this.add.text(x + w / 2, y + h / 2, label, { fontFamily: FONT, fontSize: "19px", fontStyle: "bold", color }).setOrigin(0.5));
     add(this.add.zone(x + w / 2, y + h / 2, w, h).setInteractive({ useHandCursor: true }).onTap(onPress));
   }
 
@@ -386,7 +406,7 @@ export default class HomeScene extends Phaser.Scene {
       const x = startX + k * (chipW + gap) + chipW / 2;
       const g = add(this.add.graphics());
       const t = add(this.add.text(x, y, text(v), { fontFamily: FONT, fontSize: "12px", fontStyle: "bold", color: ON_CARD }).setOrigin(0.5));
-      const zone = add(this.add.zone(x, y, chipW, 34).setInteractive({ useHandCursor: true }));
+      const zone = add(this.add.zone(x, y, chipW + 4, 42).setInteractive({ useHandCursor: true }));
       return { v, x, g, t, zone };
     });
     let bg = currentBackdropColor();
@@ -397,9 +417,9 @@ export default class HomeScene extends Phaser.Scene {
         const on = c.v === current;
         c.g.clear();
         c.g.fillStyle(on ? YELLOW : tone(bg, CHIP_SHADE), 1);
-        c.g.fillRoundedRect(c.x - chipW / 2, y - 15, chipW, 30, 10);
+        c.g.fillRoundedRect(c.x - chipW / 2, y - 17, chipW, 34, 10);
         c.g.lineStyle(1.5, 0x000000, on ? 0.9 : 0.4);
-        c.g.strokeRoundedRect(c.x - chipW / 2, y - 15, chipW, 30, 10);
+        c.g.strokeRoundedRect(c.x - chipW / 2, y - 17, chipW, 34, 10);
         c.t.setColor(on ? "#1d1a14" : ON_CARD);
       }
     };
@@ -418,12 +438,12 @@ export default class HomeScene extends Phaser.Scene {
       this.pageRepaints.push((bg) => {
         g.clear();
         g.fillStyle(tone(bg, CHIP_SHADE), 1);
-        g.fillRoundedRect(x - chipW / 2, y - 15, chipW, 30, 10);
+        g.fillRoundedRect(x - chipW / 2, y - 17, chipW, 34, 10);
         g.lineStyle(2, d.color, 1);
-        g.strokeRoundedRect(x - chipW / 2, y - 15, chipW, 30, 10);
+        g.strokeRoundedRect(x - chipW / 2, y - 17, chipW, 34, 10);
       });
       add(this.add.text(x, y, d.bird, { fontFamily: FONT, fontSize: "12px", fontStyle: "bold", color: ON_CARD }).setOrigin(0.5));
-      add(this.add.zone(x, y, chipW, 34).setInteractive({ useHandCursor: true }).onTap(() => {
+      add(this.add.zone(x, y, chipW + 4, 42).setInteractive({ useHandCursor: true }).onTap(() => {
         if (game.id === "nest") {
           this.registry.set("difficulty", d.id);
           this.scene.start("NestBuildingScene", { difficulty: d.id });

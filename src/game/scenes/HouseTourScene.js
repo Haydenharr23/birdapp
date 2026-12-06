@@ -17,7 +17,7 @@ import { addPastelBackdrop } from "../ui/Backdrop.js";
 import { getSettings, setSetting } from "../ui/Settings.js";
 import { startQuickGame } from "../ui/QuickGame.js";
 import { chirp, rustle, tick, tock, trill } from "../ui/Sfx.js";
-import { earnPoints } from "../ui/Points.js";
+import { earnPoints, payoutText } from "../ui/Points.js";
 
 const VIEW = { x: 0, y: 150, w: GAME_WIDTH, h: 630 }; // where the house is shown
 const HOME_POS = { x: (GAME_WIDTH - HOUSE_W) / 2, y: 168 }; // the house at full view
@@ -27,7 +27,7 @@ const ZOOM_MS = 480;
 // Picking is a press-and-hold (a "hard press"), so quick taps — like tapping
 // out of a room — can never cost a heart.
 const HOLD_MS = 450;
-const HOLD_SLOP = 14; // px the finger may wander while holding
+const HOLD_SLOP = 20; // px the finger may wander while holding (fingers jiggle more than mice)
 // The back-door easter egg: the title screen's script font, in the sky blue
 // of the "Espresso" single cover.
 const EGG_BLUE = "#86b5e6";
@@ -392,6 +392,7 @@ export default class HouseTourScene extends Phaser.Scene {
     this.input.on("pointermove", (p) => {
       if (this.hold && Math.hypot(p.x - this.hold.x, p.y - this.hold.y) > HOLD_SLOP) this.cancelHold();
     });
+    this.input.on("pointerupoutside", () => this.cancelHold());
     this.input.on("pointerup", () => {
       if (!this.hold) return;
       this.cancelHold();
@@ -506,7 +507,8 @@ export default class HouseTourScene extends Phaser.Scene {
     }
     if (room !== this.zoomed.room) return this.zoomOut();
     // Inside the room: start a press-and-hold; the pick happens when it fills
-    this.hold = { x: p.x, y: p.y, hx, hy, room, t: 0 };
+    // A fingertip covers a small ring, so touches get a bigger one that shows around it
+    this.hold = { x: p.x, y: p.y, hx, hy, room, t: 0, pointer: p, r: p.wasTouch ? 40 : 22 };
   }
 
   cancelHold() {
@@ -569,14 +571,17 @@ export default class HouseTourScene extends Phaser.Scene {
   update(_t, delta) {
     if (this.ended || this.dialog) return this.cancelHold();
     const dt = delta / 1000;
+    // iOS can swallow the touch end (system gesture, notification): stop if the finger is gone
+    if (this.hold && !this.hold.pointer.isDown) this.cancelHold();
     if (this.hold) {
       const h = this.hold;
       h.t += delta;
       const p = Math.min(1, h.t / HOLD_MS);
       this.holdRing.clear();
-      this.holdRing.lineStyle(4, 0x000000, 0.25); this.holdRing.strokeCircle(h.x, h.y, 22);
-      this.holdRing.lineStyle(4, 0xf2d16b, 1);
-      this.holdRing.beginPath(); this.holdRing.arc(h.x, h.y, 22, -Math.PI / 2, -Math.PI / 2 + p * Math.PI * 2); this.holdRing.strokePath();
+      const w = h.r > 30 ? 6 : 4;
+      this.holdRing.lineStyle(w, 0x000000, 0.3); this.holdRing.strokeCircle(h.x, h.y, h.r);
+      this.holdRing.lineStyle(w, 0xf2d16b, 1);
+      this.holdRing.beginPath(); this.holdRing.arc(h.x, h.y, h.r, -Math.PI / 2, -Math.PI / 2 + p * Math.PI * 2); this.holdRing.strokePath();
       if (p >= 1) {
         this.cancelHold();
         this.pickAt(h.room, h.hx, h.hy);
@@ -662,11 +667,12 @@ export default class HouseTourScene extends Phaser.Scene {
 
   win() {
     this.ended = true;
-    earnPoints(this, { won: true, tier: 2 });
+    earnPoints(this, { won: true, tier: 2, mistakes: LIVES - this.state.lives });
     this.saveBest();
     feedbackCorrect(this);
     this.time.delayedCall(250, () => trill());
     this.time.delayedCall(700, () => showDialog(this, {
+      payout: payoutText(this),
       title: "Tour Complete!",
       message: `You found the bird in all ${ROUNDS_TO_WIN} rounds.\n${this.state.score.toLocaleString()} points`,
       primary: this.quick

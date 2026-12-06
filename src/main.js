@@ -4,6 +4,7 @@ import BootScene from "./game/scenes/BootScene.js";
 import TitleScene from "./game/scenes/TitleScene.js";
 import { featherTransition } from "./game/ui/FeatherTransition.js";
 import { installTapHandling } from "./game/ui/Tap.js";
+import { RES, installHiDpi, installHiDpiInput } from "./game/ui/HiDpi.js";
 import { musicState } from "./game/ui/Music.js";
 import HomeScene from "./game/scenes/HomeScene.js";
 import AviaryScene from "./game/scenes/AviaryScene.js";
@@ -21,11 +22,15 @@ import HouseTourScene from "./game/scenes/HouseTourScene.js";
 import BirdinationScene from "./game/scenes/BirdinationScene.js";
 import BirditaireScene from "./game/scenes/BirditaireScene.js";
 
+// Draw at the screen's real pixel density so text and lines are sharp on retina
+// screens. Scenes still lay things out on the 390×844 logical screen (see ui/HiDpi.js).
+installHiDpi();
+
 const game = new Phaser.Game({
   type: Phaser.AUTO,
   parent: "game",
-  width: GAME_WIDTH,
-  height: GAME_HEIGHT,
+  width: GAME_WIDTH * RES,
+  height: GAME_HEIGHT * RES,
   backgroundColor: COLORS.background,
   scale: {
     // Scale the fixed-size game to fit any screen while keeping its shape.
@@ -35,6 +40,8 @@ const game = new Phaser.Game({
   // The first scene listed starts first. TitleScene is the start-up screen; HomeScene is the game menu.
   scene: [BootScene, TitleScene, HomeScene, AviaryScene, NestBuildingMenuScene, NestBuildingScene, BirddokuScene, PreeningScene, CageRoundUpScene, SeedRushScene, BubbleBirdPopScene, RetreatScene, FlockingScene, ColorFlockScene, HouseTourScene, BirdinationScene, BirditaireScene],
 });
+
+installHiDpiInput(game);
 
 // Reliable taps: buttons need the finger to go down AND up on them (see ui/Tap.js)
 installTapHandling(game);

@@ -16,7 +16,7 @@ import { getSettings, setSetting } from "../ui/Settings.js";
 import { startQuickGame } from "../ui/QuickGame.js";
 import { buildCardTextures } from "../ui/CardArt.js";
 import { cardSlide, tick, trill } from "../ui/Sfx.js";
-import { earnPoints } from "../ui/Points.js";
+import { earnPoints, payoutText } from "../ui/Points.js";
 
 const CW = 50;
 const CH = Math.round((CW * 16) / 9); // the photo cards are 9:16
@@ -45,6 +45,7 @@ export default class BirditaireScene extends Phaser.Scene {
   }
 
   create() {
+    this.mistakes = 0; // wrong moves this game: fewer = more ★ points for a win
     buildCardTextures(this);
     this.drawCount = getSettings().birditaireDraw === 3 ? 3 : 1;
     this.state = createGame({ drawCount: this.drawCount });
@@ -318,22 +319,31 @@ export default class BirditaireScene extends Phaser.Scene {
     const cx = lead.x + CW / 2;
     const cy = lead.y + CH / 2;
     let ok = false;
+    let aimed = false; // released over a pile other than the one it came from
     if (cy < TY - 6) {
       const f = Math.round((cx - LEFT - CW / 2) / (CW + GAP)) - 3;
       if (d.items.length === 1 && cx > colX(3) - GAP - CW / 2) {
         // Aimed slot first, then the card's own suit pile anywhere in the row
         ok = (f >= 0 && f < 4 && moveToFoundation(this.state, d.source, f)) || moveToFoundation(this.state, d.source);
+        aimed = f >= 0 && f < 4 && d.source.type !== "foundation";
       }
     } else {
       // nearest column the run can legally go to (within reach)
       const order = [...Array(7).keys()].sort((a, b) => Math.abs(colX(a) + CW / 2 - cx) - Math.abs(colX(b) + CW / 2 - cx));
+      // Aimed at another pile = the nearest column isn't the one it came from and the card is mostly over it
+      const near = order[0];
+      aimed = !(d.source.type === "tableau" && d.source.column === near) && Math.abs(colX(near) + CW / 2 - cx) < CW * 0.6;
       for (const c of order.slice(0, 2)) {
         if (Math.abs(colX(c) + CW / 2 - cx) > CW * 1.1) break;
         if (moveToTableau(this.state, d.source, c)) { ok = true; break; }
       }
     }
     if (ok) { this.startClock(); cardSlide(); this.afterMove(); }
-    else this.render(true); // slide back
+    else {
+      // Only an illegal drop onto another pile is a mistake; a fumble that just slides back is free
+      if (aimed) this.mistakes += 1;
+      this.render(true);
+    }
   }
 
   /** Tap / double-tap: foundation if possible, else the best tableau spot. */
@@ -353,7 +363,7 @@ export default class BirditaireScene extends Phaser.Scene {
       if (pointless && !st.tableau[c].length) continue;
       if (moveToTableau(st, source, c)) { this.startClock(); cardSlide(); this.afterMove(); return; }
     }
-    // Nowhere to go: put everything back where it belongs, then a little shake
+    // Nowhere to go: put everything back where it belongs, then a little shake (not a mistake)
     tick();
     this.render(false);
     for (const card of cards) {
@@ -510,7 +520,7 @@ export default class BirditaireScene extends Phaser.Scene {
   }
 
   win() {
-    earnPoints(this, { won: true, tier: (this.drawCount === 3 ? 3 : 2) });
+    earnPoints(this, { won: true, tier: (this.drawCount === 3 ? 3 : 2), mistakes: this.mistakes });
     if (this.ended) return;
     this.ended = true;
     this.busy = true;
@@ -534,6 +544,7 @@ export default class BirditaireScene extends Phaser.Scene {
     });
     const st = this.state;
     this.time.delayedCall(600 + cards.length * 45 + 900, () => showDialog(this, {
+      payout: payoutText(this),
       title: "You Win!",
       message: `All 52 birds are home to roost.\n${st.moves} moves · ${formatTime(this.elapsed)} · ${st.score} points`,
       primary: this.quick

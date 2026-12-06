@@ -39,7 +39,7 @@ export const BIRDS = [
     fact: "Bald Eagles build the biggest nests of any North American bird, adding to them year after year." },
 ];
 
-export const TOTAL_ROUNDS = BIRDS.length;
+export const TOTAL_ROUNDS = 10; // birds per quiz (the scene picks them from your Aviary first)
 
 function shuffled(random, list) {
   const a = [...list];
@@ -50,10 +50,11 @@ function shuffled(random, list) {
   return a;
 }
 
-export function createGame({ random = Math.random } = {}) {
+/** order: the birds to ask about (ids); default a random TOTAL_ROUNDS of them. */
+export function createGame({ random = Math.random, order = null } = {}) {
   const st = {
     random, round: 0, score: 0, lives: LIVES, streak: 0, bestStreak: 0, correct: 0,
-    order: shuffled(random, BIRDS.map((b) => b.id)), status: "playing", question: null,
+    order: (order ?? shuffled(random, BIRDS.map((b) => b.id))).slice(0, TOTAL_ROUNDS), status: "playing", question: null,
   };
   nextQuestion(st);
   return st;
@@ -71,13 +72,24 @@ export function nextQuestion(st) {
 
 export const birdById = (id) => BIRDS.find((b) => b.id === id);
 
-/** Spotlight radius and drift after `elapsed` seconds: it widens ~40% and wanders a little. */
-export function spotlightAt(bird, elapsed) {
+/** The spotlight starts this much bigger on bird 1 and shrinks steadily to SPOT_LAST on the last bird. */
+export const SPOT_FIRST = 1.3;
+export const SPOT_LAST = 0.65;
+export function spotlightScale(round = 1) {
+  const k = TOTAL_ROUNDS > 1 ? (Math.max(1, Math.min(TOTAL_ROUNDS, round)) - 1) / (TOTAL_ROUNDS - 1) : 0;
+  return SPOT_FIRST + (SPOT_LAST - SPOT_FIRST) * k;
+}
+
+/**
+ * Spotlight radius and drift after `elapsed` seconds on bird number `round`:
+ * each bird's light is smaller than the last; within a round it widens ~40% and wanders a little.
+ */
+export function spotlightAt(bird, elapsed, round = 1) {
   const t = Math.min(1, elapsed / SPOT_TIME);
   return {
     x: bird.focal.x + Math.sin(elapsed * 1.3) * 6 * t,
     y: bird.focal.y + Math.cos(elapsed * 1.1) * 5 * t,
-    r: bird.focal.r * (1 + 0.4 * t),
+    r: bird.focal.r * spotlightScale(round) * (1 + 0.4 * t),
   };
 }
 

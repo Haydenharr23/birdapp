@@ -14,7 +14,7 @@ import { playJumpscare } from "../ui/Jumpscare.js";
 import { addPastelBackdrop, currentBackdropColor } from "../ui/Backdrop.js";
 import { getSettings, setSetting } from "../ui/Settings.js";
 import { startQuickGame } from "../ui/QuickGame.js";
-import { earnPoints } from "../ui/Points.js";
+import { earnPoints, payoutText } from "../ui/Points.js";
 
 const BIRD_SIZE = 84; // Heather's picture, px
 const CAGE_SIZE = 170;
@@ -327,7 +327,7 @@ export default class CageRoundUpScene extends Phaser.Scene {
   }
 
   win() {
-    earnPoints(this, { won: true, tier: ["parakeet", "conure", "cockatiel", "macaw"].indexOf(this.levelId) + 1 });
+    earnPoints(this, { won: true, tier: ["parakeet", "conure", "cockatiel", "macaw"].indexOf(this.levelId) + 1, mistakes: this.level.lives - this.run.hearts });
     if (this.ended) return;
     this.ended = true;
     feedbackCorrect(this);
@@ -342,6 +342,7 @@ export default class CageRoundUpScene extends Phaser.Scene {
     const next = LEVELS[index + 1];
     this.time.delayedCall(900, () => {
       showDialog(this, {
+        payout: payoutText(this),
         title: "Home Sweet Home!",
         message: `Heather is back in her cage on ${this.level.bird}.`,
         primary: this.quick

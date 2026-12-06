@@ -14,7 +14,7 @@ import { addPastelBackdrop } from "../ui/Backdrop.js";
 import { getSettings, setSetting } from "../ui/Settings.js";
 import { startQuickGame } from "../ui/QuickGame.js";
 import { chime, chirp, tock, whoosh } from "../ui/Sfx.js";
-import { earnPoints } from "../ui/Points.js";
+import { earnPoints, payoutText } from "../ui/Points.js";
 
 const T = 42; // tile width on screen
 const TOP_H = 36; // tile top-face height (squashed a little for a tilted view)
@@ -150,7 +150,7 @@ export default class ColorFlockScene extends Phaser.Scene {
     }).setOrigin(1, 0.5);
     this.bar = this.add.graphics();
 
-    this.help = this.add.text(GAME_WIDTH / 2, TOP + GRID * TOP_H + 60, "Arrow keys / WASD to move · or tap a tile to hop there", {
+    this.help = this.add.text(GAME_WIDTH / 2, TOP + GRID * TOP_H + 60, "Tap a tile to hop there", {
       fontFamily: FONT, fontSize: "12px", color: "#ffffff", stroke: "#3d3529", strokeThickness: 3,
     }).setOrigin(0.5).setDepth(40);
 
@@ -346,10 +346,11 @@ export default class ColorFlockScene extends Phaser.Scene {
   win() {
     if (this.ended) return;
     this.ended = true;
-    earnPoints(this, { won: true, tier: 2 });
+    earnPoints(this, { won: true, tier: 2, mistakes: 0 }); // no lives here: winning at all is perfect
     feedbackCorrect(this);
     setSetting("colorFlockBest", Math.max(getSettings().colorFlockBest, WAVES_TO_WIN));
     this.time.delayedCall(500, () => showDialog(this, {
+      payout: payoutText(this),
       title: "Still Standing!",
       message: `Heather survived all ${WAVES_TO_WIN} waves.`,
       primary: this.quick

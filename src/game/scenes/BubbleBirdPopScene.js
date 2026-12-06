@@ -16,7 +16,7 @@ import { SHADES, addPastelBackdrop, followBackdrop, tone } from "../ui/Backdrop.
 import { getSettings, setSetting } from "../ui/Settings.js";
 import { startQuickGame } from "../ui/QuickGame.js";
 import { chirp, pop, tick } from "../ui/Sfx.js";
-import { earnPoints } from "../ui/Points.js";
+import { earnPoints, payoutText } from "../ui/Points.js";
 
 const FX = (GAME_WIDTH - FIELD_WIDTH) / 2; // play field's left edge on screen
 const FY = 132; // play field's top edge (the branch) on screen
@@ -34,6 +34,7 @@ export default class BubbleBirdPopScene extends Phaser.Scene {
   }
 
   create() {
+    this.mistakes = 0; // wrong moves this game: fewer = more ★ points for a win
     addPastelBackdrop(this);
     this.state = createGame({ level: this.levelNo });
     this.busy = false;
@@ -87,7 +88,7 @@ export default class BubbleBirdPopScene extends Phaser.Scene {
       .setOrigin(0.5);
     this.nextImage = this.add.image(lx + 92, ly + 22, "fruit-0").setScale(FRUIT_SCALE * 0.8).setDepth(4)
       .setInteractive({ useHandCursor: true }).onTap(() => this.swap());
-    this.add.text(lx - 112, ly + 8, "Space\nto swap", {
+    this.add.text(lx - 112, ly + 8, "Tap\nto swap", {
       fontFamily: FONT, fontSize: "11px", color: COLORS.inkSoft, align: "center",
     }).setOrigin(0.5);
     this.addLevelChips(ly + 74);
@@ -290,6 +291,7 @@ export default class BubbleBirdPopScene extends Phaser.Scene {
 
     // Branch drops a row
     if (res.ceilingDropped) {
+      this.mistakes += 1; // 6 shots in a row without a pop
       feedbackWrong(this, { subtle: true });
       this.drawBranch();
       const all = [...this.sprites.values()];
@@ -337,12 +339,13 @@ export default class BubbleBirdPopScene extends Phaser.Scene {
   win() {
     if (this.ended) return;
     this.ended = true;
-    earnPoints(this, { won: true, tier: this.levelNo });
+    earnPoints(this, { won: true, tier: this.levelNo, mistakes: this.mistakes });
     this.aimDots.clear();
     feedbackCorrect(this);
     const next = LEVELS.find((l) => l.level === this.levelNo + 1);
     this.time.delayedCall(500, () => {
       showDialog(this, {
+        payout: payoutText(this),
         title: "Branch Cleared!",
         message: `${this.state.score.toLocaleString()} points with ${this.state.shotsLeft} shots to spare.`,
         primary: this.quick

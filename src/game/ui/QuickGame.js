@@ -19,6 +19,8 @@ import { PUZZLE_SIZES, getSettings } from "./Settings.js";
 import { LEVELS as ROUNDUP_LEVELS } from "../logic/CageRoundUp.js";
 import { LEVELS as SEED_RUSH_LEVELS } from "../logic/SeedRush.js";
 import { LEVELS as BUBBLE_LEVELS } from "../logic/BubbleBirdPop.js";
+import { birdinationUnlocked } from "../logic/Wallet.js";
+import { getWallet } from "./Points.js";
 
 export const GAMES = ["nest", "birddoku", "preening", "roundup", "seedrush", "bubble", "retreat", "flocking", "colorflock", "housetour", "birdination", "birditaire"];
 
@@ -36,7 +38,10 @@ function pickDifferent(list, last) {
 
 export function startQuickGame(scene, pool = "all") {
   const registry = scene.registry;
-  const game = pool === "all" ? pickDifferent(GAMES, registry.get("quickLastGame")) : pool;
+  // Birdination stays out of the shuffle until it's unlocked in the Aviary
+  const open = birdinationUnlocked(getWallet()) ? GAMES : GAMES.filter((g) => g !== "birdination");
+  if (pool === "birdination" && !open.includes("birdination")) return scene.scene.start("HomeScene");
+  const game = pool === "all" ? pickDifferent(open, registry.get("quickLastGame")) : pool;
   registry.set("quickLastGame", game);
 
   if (game === "nest") {

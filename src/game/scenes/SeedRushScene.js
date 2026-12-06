@@ -12,7 +12,7 @@ import { SHADES, addPastelBackdrop, followBackdrop, tone } from "../ui/Backdrop.
 import { getSettings, setSetting } from "../ui/Settings.js";
 import { startQuickGame } from "../ui/QuickGame.js";
 import { boom, chirp, pop, tick, zap } from "../ui/Sfx.js";
-import { earnPoints } from "../ui/Points.js";
+import { earnPoints, payoutText } from "../ui/Points.js";
 
 const CELL = 42;
 const TOP = 196;
@@ -38,6 +38,7 @@ export default class SeedRushScene extends Phaser.Scene {
   }
 
   create() {
+    this.mistakes = 0; // wrong moves this game: fewer = more ★ points for a win
     addPastelBackdrop(this);
     this.state = createGame({ level: this.levelNo });
     this.rows = this.state.rows;
@@ -273,6 +274,7 @@ export default class SeedRushScene extends Phaser.Scene {
 
     if (!result.valid) {
       // No match: bounce back, and a little angry Heather in the corner (game keeps going)
+      this.mistakes += 1;
       feedbackWrong(this, { subtle: true });
       await this.tweenTo([[sA.box, pa], [sB.box, pb]], SWAP_MS + 60, "Back.easeOut");
       this.busy = false;
@@ -433,11 +435,12 @@ export default class SeedRushScene extends Phaser.Scene {
   win() {
     if (this.ended) return;
     this.ended = true;
-    earnPoints(this, { won: true, tier: this.levelNo });
+    earnPoints(this, { won: true, tier: this.levelNo, mistakes: this.mistakes });
     feedbackCorrect(this);
     const next = LEVELS.find((l) => l.level === this.levelNo + 1);
     this.time.delayedCall(500, () => {
       showDialog(this, {
+        payout: payoutText(this),
         title: "Level Complete!",
         message: `${this.state.score.toLocaleString()} points with ${this.state.movesLeft} moves to spare.`,
         primary: this.quick

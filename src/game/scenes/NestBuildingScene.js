@@ -17,7 +17,7 @@ import { playJumpscare } from "../ui/Jumpscare.js";
 import { startQuickGame } from "../ui/QuickGame.js";
 import { addPastelBackdrop } from "../ui/Backdrop.js";
 import { POPUP_ARM_MS } from "../ui/Common.js";
-import { earnPoints } from "../ui/Points.js";
+import { earnPoints, payoutText } from "../ui/Points.js";
 
 const DEFAULT_HINT = "Drag a piece to move it (or tap it, then an arrow). Drag a combo onto matching pieces.";
 const LIFT = 50; // dragged combos float above the finger so you can see them
@@ -41,6 +41,7 @@ export default class NestBuildingScene extends Phaser.Scene {
   }
 
   create() {
+    this.mistakes = 0; // wrong moves this game: fewer = more ★ points for a win
     // Each bird has its own board size (Parakeet 5×5 … Macaw 8×8)
     const boardSize = getDifficulty(this.difficultyId).boardSize;
     const board = createRandomBoard(boardSize);
@@ -372,7 +373,7 @@ export default class NestBuildingScene extends Phaser.Scene {
         this.renderer.settle(this.state.board, () => {
           this.locked = false;
           if (this.state.status === "won") {
-            earnPoints(this, { won: true, tier: ["parakeet", "conure", "cockatiel", "macaw"].indexOf(this.state.difficulty.id) + 1 });
+            earnPoints(this, { won: true, tier: ["parakeet", "conure", "cockatiel", "macaw"].indexOf(this.state.difficulty.id) + 1, mistakes: this.mistakes });
             this.time.delayedCall(400, () => this.showEnd("Nest complete!", `You reached ${this.state.score} points in ${this.state.turn} moves.`));
           }
         });
@@ -385,6 +386,7 @@ export default class NestBuildingScene extends Phaser.Scene {
       // and on hardcore (Macaw) that first mistake ends the game
       this.renderer.flashCells(item.combo.cells.map((c) => ({ x: anchor.x + c.dx, y: anchor.y + c.dy })), COLORS.matchBad);
       feedbackWrong(this, { y: this.renderer.originY + ((this.state.board.size - 1) / 2) * (this.cell + CELL_GAP) });
+      this.mistakes += 1;
       const lost = missCombo(this.state);
       if (this.state.status === "lost") {
         this.updateHud("Wrong spot — and on Macaw, one mistake is all it takes.");
@@ -529,6 +531,13 @@ export default class NestBuildingScene extends Phaser.Scene {
     const cx = GAME_WIDTH / 2;
     const cy = GAME_HEIGHT / 2;
     this.add.rectangle(cx, cy, GAME_WIDTH, GAME_HEIGHT, 0x0d0b08, 0.82).setDepth(20).setInteractive();
+    const payout = payoutText(this); // only set after a win
+    if (payout) {
+      this.add.text(cx, cy - 116, payout, {
+        fontFamily: FONT, fontSize: "18px", fontStyle: "bold", color: "#1d1a14",
+        backgroundColor: "#f2d16b", padding: { x: 14, y: 7 },
+      }).setOrigin(0.5).setDepth(21);
+    }
     this.add.text(cx, cy - 60, title, {
       fontFamily: FONT, fontSize: "30px", fontStyle: "bold", color: COLORS.text,
       align: "center", wordWrap: { width: GAME_WIDTH - 40 },

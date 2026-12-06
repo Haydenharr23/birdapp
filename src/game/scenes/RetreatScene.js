@@ -7,7 +7,7 @@ import { COLORS, GAME_WIDTH } from "../config.js";
 import {
   OBSTACLES, TUNING, createRun, pressJump, releaseJump, setCrouch, step,
 } from "../logic/Retreat.js";
-import { FONT, addButton, addHomeButton, confirmLeave, showDialog } from "../ui/Common.js";
+import { FONT, addHomeButton, confirmLeave, showDialog } from "../ui/Common.js";
 import { feedbackCorrect, feedbackWrong } from "../ui/Feedback.js";
 import { playJumpscare } from "../ui/Jumpscare.js";
 import { addPastelBackdrop, followBackdrop, tone } from "../ui/Backdrop.js";
@@ -15,7 +15,7 @@ import { getSettings, setSetting } from "../ui/Settings.js";
 import { startQuickGame } from "../ui/QuickGame.js";
 import { flap, step as footstep, trill, warn } from "../ui/Sfx.js";
 import { MID_H, WALL_H, buildRetreatTextures } from "../ui/RetreatArt.js";
-import { earnPoints } from "../ui/Points.js";
+import { earnPoints, payoutText } from "../ui/Points.js";
 
 const PLAY_TOP = 146;
 const FLOOR_Y = 560;
@@ -48,7 +48,7 @@ export default class RetreatScene extends Phaser.Scene {
   }
 
   init(data) {
-    this.mode = data?.mode ?? null; // null → show the start screen
+    this.mode = data?.mode ?? getSettings().retreatMode; // chosen on the home page
     this.quick = data?.quick ?? null;
     if (this.quick) this.mode = "story";
   }
@@ -56,7 +56,7 @@ export default class RetreatScene extends Phaser.Scene {
   create() {
     addPastelBackdrop(this);
     prepareRetreatArt(this);
-    this.run = createRun({ mode: this.mode ?? getSettings().retreatMode });
+    this.run = createRun({ mode: this.mode });
     this.started = false;
     this.ended = false;
     this.dialog = null;
@@ -117,8 +117,7 @@ export default class RetreatScene extends Phaser.Scene {
 
     this.addControls();
     this.updateHud();
-    if (this.mode) this.countIn();
-    else this.showStartScreen();
+    this.countIn();
   }
 
   // ---------- controls ----------
@@ -146,7 +145,7 @@ export default class RetreatScene extends Phaser.Scene {
     };
     mk(GAME_WIDTH / 2 - 92, "▼ Duck", () => this.crouch(true), () => this.crouch(false));
     mk(GAME_WIDTH / 2 + 92, "▲ Jump", () => this.jump(true), () => this.jump(false));
-    this.add.text(GAME_WIDTH / 2, y + 58, "Space / ↑ / tap the room to jump (hold = higher)  ·  ↓ to duck", {
+    this.add.text(GAME_WIDTH / 2, y + 58, "Tap the room to jump (hold = higher)  ·  Duck button to duck", {
       fontFamily: FONT, fontSize: "11px", color: COLORS.inkSoft,
     }).setOrigin(0.5);
 
@@ -181,43 +180,6 @@ export default class RetreatScene extends Phaser.Scene {
   }
 
   // ---------- start / count-in ----------
-
-  showStartScreen() {
-    const box = this.add.container(0, 0).setDepth(20);
-    box.add(this.add.rectangle(GAME_WIDTH / 2, 420, GAME_WIDTH, 844, 0x000000, 0.35).setInteractive());
-    const g = this.add.graphics();
-    g.fillStyle(0xfbf8f2, 1);
-    g.fillRoundedRect(24, 210, GAME_WIDTH - 48, 380, 20);
-    g.lineStyle(3, 0x000000, 1);
-    g.strokeRoundedRect(24, 210, GAME_WIDTH - 48, 380, 20);
-    box.add(g);
-    box.add(this.add.text(GAME_WIDTH / 2, 250, "Retreat!", {
-      fontFamily: FONT, fontSize: "28px", fontStyle: "bold", color: COLORS.ink,
-    }).setOrigin(0.5));
-    box.add(this.add.text(GAME_WIDTH / 2, 312, [
-      "A giant hand is coming for Heather!",
-      "Jump over things on the floor, duck",
-      "under things hanging down. Each bump",
-      "costs a feather and lets the hand closer.",
-    ].join("\n"), { fontFamily: FONT, fontSize: "14px", color: COLORS.inkSoft, align: "center", lineSpacing: 4 }).setOrigin(0.5));
-    const best = getSettings().retreatBest;
-    const choose = (mode) => {
-      setSetting("retreatMode", mode);
-      box.destroy();
-      this.run = createRun({ mode });
-      this.mode = mode;
-      this.updateHud();
-      this.countIn();
-    };
-    box.add(addButton(this, GAME_WIDTH / 2, 410, "📚 Story Run", () => choose("story"), { primary: true, fontSize: 20, armDelay: 300 }));
-    box.add(this.add.text(GAME_WIDTH / 2, 446, "Reach the bookshelf sanctuary at 1,500 m", {
-      fontFamily: FONT, fontSize: "12px", color: COLORS.inkSoft,
-    }).setOrigin(0.5));
-    box.add(addButton(this, GAME_WIDTH / 2, 500, "♾ Endless", () => choose("endless"), { fontSize: 20, armDelay: 300 }));
-    box.add(this.add.text(GAME_WIDTH / 2, 536, best ? `Best: ${best.toLocaleString()} m` : "How far can you get?", {
-      fontFamily: FONT, fontSize: "12px", color: COLORS.inkSoft,
-    }).setOrigin(0.5));
-  }
 
   countIn() {
     const t = this.add.text(GAME_WIDTH / 2, 330, "Ready…", {
@@ -383,7 +345,7 @@ export default class RetreatScene extends Phaser.Scene {
   win() {
     if (this.ended) return;
     this.ended = true;
-    earnPoints(this, { won: true, tier: 2 });
+    earnPoints(this, { won: true, tier: 2, mistakes: TUNING.feathers - this.run.feathers });
     setCrouch(this.run, false);
     feedbackCorrect(this);
     trill();
@@ -391,6 +353,7 @@ export default class RetreatScene extends Phaser.Scene {
     this.tweens.add({ targets: this.bird, x: this.shelf.x + 65, y: FLOOR_Y - 140, duration: 700, ease: "Quad.easeOut" });
     this.tweens.add({ targets: this.hand, x: -40, duration: 900 });
     this.time.delayedCall(1200, () => showDialog(this, {
+      payout: payoutText(this),
       title: "Safe in the Sanctuary!",
       message: `Heather made it to the bookshelf with ${this.run.feathers} feather${this.run.feathers === 1 ? "" : "s"} left.`,
       primary: this.quick
@@ -405,7 +368,7 @@ export default class RetreatScene extends Phaser.Scene {
     if (this.ended) return;
     this.ended = true;
     // Endless never "wins": reaching 1,500 m there pays like finishing the Story Run
-    if (this.run.distance >= 1500) earnPoints(this, { won: true, tier: 2 });
+    if (this.run.distance >= 1500) earnPoints(this, { won: true, tier: 2, mistakes: TUNING.feathers - this.run.feathers }, { toast: true });
     const newBest = this.saveBest();
     // The hand grabs her
     this.tweens.add({ targets: this.hand, x: TUNING.birdX + 30, duration: 260, ease: "Quad.easeIn" });

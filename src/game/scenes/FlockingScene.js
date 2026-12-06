@@ -5,7 +5,7 @@
 import Phaser from "phaser";
 import { COLORS, GAME_WIDTH } from "../config.js";
 import {
-  COLUMN_LABELS, LIVES, ROUNDS_TO_WIN, birdCells, createGame, guess, shuffleStep, startRound,
+  LIVES, ROUNDS_TO_WIN, birdCells, createGame, guess, shuffleStep, startRound,
 } from "../logic/Flocking.js";
 import { FONT, addHomeButton, confirmLeave, showDialog } from "../ui/Common.js";
 import { Hearts, feedbackCorrect, feedbackWrong } from "../ui/Feedback.js";
@@ -14,10 +14,10 @@ import { SHADES, addPastelBackdrop, followBackdrop, tone } from "../ui/Backdrop.
 import { getSettings, setSetting } from "../ui/Settings.js";
 import { startQuickGame } from "../ui/QuickGame.js";
 import { chirp, rustle } from "../ui/Sfx.js";
-import { earnPoints } from "../ui/Points.js";
+import { earnPoints, payoutText } from "../ui/Points.js";
 
 const BOARD = 330;
-const LEFT = (GAME_WIDTH - BOARD) / 2 + 10; // room for the row numbers
+const LEFT = (GAME_WIDTH - BOARD) / 2;
 const TOP = 236;
 
 // ---- art, drawn in code once (from BootScene) ----
@@ -136,11 +136,6 @@ export default class FlockingScene extends Phaser.Scene {
     if (!this.followingBoard) this.followingBoard = followBackdrop(this, (bg) => this.paintBoard?.(bg));
     this.followingBoard();
     this.boardLayer.add(g);
-    const label = { fontFamily: FONT, fontSize: "14px", fontStyle: "bold", color: COLORS.ink };
-    for (let k = 0; k < n; k++) {
-      this.boardLayer.add(this.add.text(LEFT + k * s + s / 2, TOP - 18, COLUMN_LABELS[k], label).setOrigin(0.5));
-      this.boardLayer.add(this.add.text(LEFT - 20, TOP + k * s + s / 2, String(k + 1), label).setOrigin(0.5));
-    }
   }
 
   // ---------- a round ----------
@@ -338,11 +333,12 @@ export default class FlockingScene extends Phaser.Scene {
   win() {
     if (this.ended) return;
     this.ended = true;
-    earnPoints(this, { won: true, tier: 2 });
+    earnPoints(this, { won: true, tier: 2, mistakes: LIVES - this.state.lives });
     feedbackCorrect(this);
     const best = Math.max(getSettings().flockingBest, this.state.bestStreak);
     setSetting("flockingBest", best);
     this.time.delayedCall(900, () => showDialog(this, {
+      payout: payoutText(this),
       title: "The Whole Flock Found!",
       message: `All ${ROUNDS_TO_WIN} rounds cleared with ${this.state.lives} heart${this.state.lives === 1 ? "" : "s"} left.\nBest streak: ${this.state.bestStreak}`,
       primary: this.quick

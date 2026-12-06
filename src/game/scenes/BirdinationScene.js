@@ -5,7 +5,7 @@
 import Phaser from "phaser";
 import { COLORS, GAME_WIDTH } from "../config.js";
 import {
-  ART_SIZE, LIVES, SPOT_TIME, TOTAL_ROUNDS, answer, birdById, createGame, nextQuestion, spotlightAt,
+  ART_SIZE, BIRDS, LIVES, SPOT_TIME, TOTAL_ROUNDS, answer, birdById, createGame, nextQuestion, spotlightAt,
 } from "../logic/Birdination.js";
 import { FONT, addHomeButton, confirmLeave, showDialog } from "../ui/Common.js";
 import { Hearts, feedbackCorrect, feedbackWrong } from "../ui/Feedback.js";
@@ -15,7 +15,8 @@ import { getSettings, setSetting } from "../ui/Settings.js";
 import { startQuickGame } from "../ui/QuickGame.js";
 import { buildBirdinationTextures } from "../ui/BirdArt.js";
 import { chime, chirp, tick, trill, whoosh } from "../ui/Sfx.js";
-import { earnPoints } from "../ui/Points.js";
+import { earnPoints, getWallet, payoutText, saveWallet } from "../ui/Points.js";
+import { answerDivination, birdinationUnlocked, quizBirds } from "../logic/Wallet.js";
 
 const FRAME = 300; // on-screen size of the stage
 const FX = (GAME_WIDTH - FRAME) / 2;
@@ -31,26 +32,37 @@ export default class BirdinationScene extends Phaser.Scene {
 
   init(data) {
     this.quick = data?.quick ?? null;
+    // Bird Divination (from the Aviary): the same spotlight game, one locked
+    // bird, and a right answer adopts it. { id, choices }, already paid for.
+    this.divination = data?.divination ?? null;
   }
 
   create() {
     addPastelBackdrop(this);
     buildBirdinationTextures(this);
-    this.state = createGame();
+    // Locked until you've collected enough Aviary birds
+    if (!this.divination && !birdinationUnlocked(getWallet())) return this.showLocked();
+    if (this.divination) {
+      this.state = createGame({ order: [this.divination.id] });
+      this.state.question.choices = [...this.divination.choices];
+    } else {
+      // Ask about your own Aviary birds; top up with ones you haven't collected yet
+      this.state = createGame({ order: quizBirds(getWallet().birds, BIRDS.map((b) => b.id), TOTAL_ROUNDS) });
+    }
     this.ended = false;
     this.dialog = null;
     this.phase = "curtain"; // curtain → spot → reveal
 
     // HUD
-    addHomeButton(this, () => this.askHome());
+    addHomeButton(this, () => this.askHome(), this.divination ? "‹ Aviary" : "‹ Home");
     this.muteButton = this.add.text(GAME_WIDTH - 14, 14, "", {
       fontFamily: FONT, fontSize: "13px", fontStyle: "bold", color: COLORS.text,
       backgroundColor: "#3a3226", padding: { x: 10, y: 6 },
     }).setOrigin(1, 0).setDepth(10).setInteractive({ useHandCursor: true })
       .onTap(() => { setSetting("sfx", !getSettings().sfx); this.updateMute(); });
     this.updateMute();
-    this.add.text(GAME_WIDTH / 2, 50, "Birdination", {
-      fontFamily: FONT, fontSize: "28px", fontStyle: "bold", color: COLORS.ink,
+    this.add.text(GAME_WIDTH / 2, 50, this.divination ? "🔮 Bird Divination" : "Birdination", {
+      fontFamily: FONT, fontSize: this.divination ? "23px" : "28px", fontStyle: "bold", color: COLORS.ink,
     }).setOrigin(0.5);
     const hud = { fontFamily: FONT, fontSize: "14px", fontStyle: "bold", color: COLORS.ink };
     this.roundText = this.add.text(16, 96, "", hud).setOrigin(0, 0.5);
@@ -101,6 +113,9 @@ export default class BirdinationScene extends Phaser.Scene {
     this.nextButton = this.add.text(GAME_WIDTH / 2, 790, "Next bird ▶", {
       fontFamily: FONT, fontSize: "18px", fontStyle: "bold", color: "#1d1a14", backgroundColor: "#f2d16b", padding: { x: 20, y: 10 },
     }).setOrigin(0.5).setVisible(false).setInteractive({ useHandCursor: true }).onTap(() => this.next());
+
+    // A divination is one bird: no hearts or score to play for
+    if (this.divination) { this.hearts.icons.forEach((h) => h.setVisible(false)); this.scoreText.setVisible(false); }
 
     this.startRound();
   }
@@ -156,7 +171,7 @@ export default class BirdinationScene extends Phaser.Scene {
   }
 
   placeSpot(bird, elapsed) {
-    const s = spotlightAt(bird, elapsed);
+    const s = spotlightAt(bird, elapsed, this.state.round);
     this.spot.setPosition(FX + s.x * ART_SCALE, FY + s.y * ART_SCALE);
     this.spot.setScale((s.r * ART_SCALE) / SPOT_HOLE);
   }
@@ -203,6 +218,7 @@ export default class BirdinationScene extends Phaser.Scene {
     const st = this.state;
     const left = Math.max(0, SPOT_TIME - this.elapsed);
     const res = answer(st, choice, left);
+    if (this.divination) return this.resolveDivination(res, choice, button);
     this.phase = "reveal";
     const bird = birdById(res.answer);
     // light up the whole stage
@@ -233,6 +249,41 @@ export default class BirdinationScene extends Phaser.Scene {
     this.nextButton.setVisible(true);
   }
 
+  /** Bird Divination: same reveal, then a right answer adopts the bird. */
+  resolveDivination(res, choice, button) {
+    this.phase = "reveal";
+    this.ended = true;
+    const bird = birdById(res.answer);
+    const out = answerDivination(getWallet(), bird.id, choice);
+    saveWallet(out.wallet);
+    this.tweens.add({ targets: this.spot, alpha: 0, duration: 450 });
+    for (const b of this.choiceButtons) this.paintChoice(b, b.id === res.answer ? "right" : b === button ? "wrong" : "dim");
+    this.revealName.setText(out.correct ? `✔ ${bird.name}!` : choice ? `✘ It was a ${bird.name}` : `⏰ Time! It was a ${bird.name}`);
+    this.revealName.setColor(out.correct ? "#2a7a34" : "#b0332a");
+    this.revealFact.setText(`Spotlight: ${bird.feature}.\n${bird.fact}`);
+    this.drawTimer(0);
+    if (out.correct) { feedbackCorrect(this); chirp(4); this.time.delayedCall(250, () => trill()); }
+    else feedbackWrong(this, { subtle: true });
+    this.time.delayedCall(1800, () => showDialog(this, {
+      title: out.correct ? "Adopted!" : "The vision fades…",
+      message: out.correct ? `Your divination was true!\nThe ${bird.name} joined your aviary.` : `It was a ${bird.name}.\nTry another divination in the Aviary.`,
+      primary: { label: "Back to the Aviary", onPress: () => this.scene.start("AviaryScene") },
+      secondary: { label: "Home", onPress: () => this.scene.start("HomeScene") },
+      depth: 30,
+    }));
+  }
+
+  /** Opened while still locked (normally the home page won't let you). */
+  showLocked() {
+    this.ended = true;
+    showDialog(this, {
+      title: "Birdination is locked",
+      message: "Collect 10 birds in the Aviary to play.",
+      primary: { label: "Go to the Aviary", onPress: () => this.scene.start("AviaryScene") },
+      secondary: { label: "Home", onPress: () => this.scene.start("HomeScene") },
+    });
+  }
+
   next() {
     if (this.phase !== "reveal" || this.ended) return;
     this.nextButton.setVisible(false);
@@ -255,7 +306,7 @@ export default class BirdinationScene extends Phaser.Scene {
 
   updateHud() {
     const st = this.state;
-    this.roundText.setText(`${this.quick ? "⚡ " : ""}Bird ${st.round}/${TOTAL_ROUNDS}`);
+    this.roundText.setText(this.divination ? "Name it to adopt it" : `${this.quick ? "⚡ " : ""}Bird ${st.round}/${TOTAL_ROUNDS}`);
     this.scoreText.setText(`Score ${st.score.toLocaleString()}`);
     this.hearts.set(st.lives);
   }
@@ -269,12 +320,13 @@ export default class BirdinationScene extends Phaser.Scene {
   }
 
   win() {
-    earnPoints(this, { won: true, tier: 2 });
+    earnPoints(this, { won: true, tier: 2, mistakes: LIVES - this.state.lives });
     this.saveBest();
     feedbackCorrect(this);
     this.time.delayedCall(250, () => trill());
     const st = this.state;
     this.time.delayedCall(700, () => showDialog(this, {
+      payout: payoutText(this),
       title: "Bird Expert!",
       message: `${st.correct} of ${TOTAL_ROUNDS} birds named · best streak ${st.bestStreak}\n${st.score.toLocaleString()} points`,
       primary: this.quick
@@ -286,6 +338,13 @@ export default class BirdinationScene extends Phaser.Scene {
   }
 
   askHome() {
+    if (this.divination) {
+      if (this.ended) return this.scene.start("AviaryScene");
+      if (this.dialog) return;
+      this.dialog = confirmLeave(this, "Leaving ends this divination, and its ★ stay spent.",
+        () => { this.dialog = null; }, () => this.scene.start("AviaryScene"));
+      return;
+    }
     if (this.ended || (this.state.round === 1 && !this.state.question.answered)) return this.scene.start("HomeScene");
     if (this.dialog) return;
     this.dialog = confirmLeave(this, "Your progress in this game will be lost.",

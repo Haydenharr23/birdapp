@@ -7,6 +7,7 @@ import { FONT, addButton } from "./Common.js";
 import { getSettings, setSetting } from "./Settings.js";
 import { isMusicOn, setMusicOn } from "./Music.js";
 import { BACKDROP_COLORS, getBackdropChoice, setBackdropChoice } from "./Backdrop.js";
+import { openDevMode } from "./DevMode.js";
 
 /**
  * Settings pop-up: sound effects on/off, music on/off, and the background
@@ -40,8 +41,8 @@ export function openSettingsPanel(scene) {
   }).setOrigin(0.5));
   const options = ["rotate", ...BACKDROP_COLORS.map((_, k) => k)];
   const cols = 7;
-  const r = 17;
-  const gap = 10;
+  const r = 20;
+  const gap = 8;
   const startX = cx - ((cols - 1) * (2 * r + gap)) / 2;
   const startY = panelTop + 252;
   const pos = (k) => ({ x: startX + (k % cols) * (2 * r + gap), y: startY + Math.floor(k / cols) * (2 * r + gap + 4) });
@@ -68,12 +69,12 @@ export function openSettingsPanel(scene) {
     if (opt === "rotate") {
       box.add(scene.add.text(x, y, "↻", { fontFamily: FONT, fontSize: "18px", fontStyle: "bold", color: COLORS.ink }).setOrigin(0.5));
     }
-    box.add(scene.add.zone(x, y, 2 * r + 6, 2 * r + 6).setInteractive({ useHandCursor: true })
+    box.add(scene.add.zone(x, y, 2 * r + gap, 2 * r + gap).setInteractive({ useHandCursor: true })
       .onTap(() => { setBackdropChoice(opt); paint(); }));
   });
 
   const ring = scene.add.graphics();
-  const label = scene.add.text(cx, panelTop + 392, "", {
+  const label = scene.add.text(cx, panelTop + 416, "", {
     fontFamily: FONT, fontSize: "14px", color: COLORS.inkSoft,
   }).setOrigin(0.5);
   box.add([ring, label]);
@@ -87,7 +88,10 @@ export function openSettingsPanel(scene) {
   };
   paint();
 
-  box.add(addButton(scene, cx, panelTop + panelH - 52, "Done", () => { box.destroy(); scene.__settingsBox = null; }, { primary: true }));
+  // Dev mode: a password adds ★ for testing (the screen showing them refreshes)
+  box.add(addButton(scene, cx, panelTop + 470, "🛠 Dev mode", () => openDevMode(() => scene.refreshWallet?.()), { fontSize: 16, padY: 10, width: 170 }));
+
+  box.add(addButton(scene, cx, panelTop + panelH - 52, "Done", () => { box.destroy(); scene.__settingsBox = null; }, { primary: true, fontSize: 22, padY: 14, width: 200 }));
   scene.__settingsBox = box;
 }
 
@@ -96,8 +100,8 @@ function addSwitch(scene, box, labelText, y, getOn, setOn) {
   box.add(scene.add.text(44, y, labelText, {
     fontFamily: FONT, fontSize: "18px", fontStyle: "bold", color: COLORS.ink,
   }).setOrigin(0, 0.5));
-  const w = 60;
-  const h = 32;
+  const w = 72;
+  const h = 40;
   const x = GAME_WIDTH - 44 - w;
   const g = scene.add.graphics();
   const state = scene.add.text(x - 10, y, "", {
@@ -117,7 +121,7 @@ function addSwitch(scene, box, labelText, y, getOn, setOn) {
     g.strokeCircle(on ? x + w - h / 2 : x + h / 2, y, h / 2 - 4);
     state.setText(on ? "On" : "Off");
   };
-  box.add(scene.add.zone(x + w / 2 - 20, y, w + 80, h + 12).setInteractive({ useHandCursor: true })
+  box.add(scene.add.zone(x + w / 2 - 30, y, w + 110, h + 14).setInteractive({ useHandCursor: true })
     .onTap(() => { setOn(!getOn()); paint(); }));
   paint();
 }

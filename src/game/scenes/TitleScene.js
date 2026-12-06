@@ -75,12 +75,13 @@ export default class TitleScene extends Phaser.Scene {
     this.scheduleAngryFlash();
 
     // Buttons
-    addButton(this, cx, 560, "▶  Play", () => this.scene.start("HomeScene"), { primary: true, fontSize: 26 });
-    addButton(this, cx, 640, "⚡ Quick shuffle", () => startQuickGame(this, "all"), { fontSize: 19 });
-    this.add.text(cx, 680, "All games, back to back", {
-      fontFamily: FONT, fontSize: "13px", color: COLORS.inkSoft,
+    // Big, easy thumb targets
+    addButton(this, cx, 566, "▶  Play", () => this.scene.start("HomeScene"), { primary: true, fontSize: 30, padY: 16, width: 270 });
+    addButton(this, cx, 652, "⚡ Quick shuffle", () => startQuickGame(this, "all"), { fontSize: 22, padY: 14, width: 270, bold: true });
+    this.add.text(cx, 696, "All games, back to back", {
+      fontFamily: FONT, fontSize: "14px", color: COLORS.inkSoft,
     }).setOrigin(0.5);
-    addButton(this, cx, 736, "⚙ Settings", () => openSettingsPanel(this), { fontSize: 17 });
+    addButton(this, cx, 756, "⚙ Settings", () => openSettingsPanel(this), { fontSize: 20, padY: 13, width: 220, bold: true });
     this.setUpEasterEgg();
     // Leaving mid-flash: let go of the scary music
     this.events.once("shutdown", () => scaryMusic(false, "flash"));

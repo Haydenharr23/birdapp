@@ -334,7 +334,26 @@ test("quick game: the master button never repeats a game twice in a row", async 
   for (let k = 0; k < 500; k++) startQuickGame(s, "all"); // enough picks that every one of the 12 games shows up
   const keys = s.started.map((x) => x.key);
   for (let k = 1; k < keys.length; k++) assert.notEqual(keys[k], keys[k - 1]);
-  assert.equal(new Set(keys).size, GAMES.length); // every game shows up
+  // Birdination is locked until 10 Aviary birds: every other game shows up
+  assert.equal(new Set(keys).size, GAMES.length - 1);
+  assert.ok(!keys.includes("BirdinationScene"));
+});
+
+test("quick game: Birdination joins the shuffle once 10 Aviary birds are collected", async () => {
+  const { startQuickGame, GAMES } = await import("../src/game/ui/QuickGame.js");
+  const { setSetting } = await import("../src/game/ui/Settings.js");
+  const { AVIARY } = await import("../src/game/logic/Wallet.js");
+  const had = globalThis.localStorage;
+  const mem = new Map(); // node has no localStorage: a stand-in so the wallet can be saved
+  globalThis.localStorage = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, String(v)) };
+  try {
+    setSetting("wallet", { points: 0, earned: 0, perfects: 0, birds: AVIARY.slice(0, 10).map((b) => b.id) });
+    const s = fakeScene();
+    for (let k = 0; k < 500; k++) startQuickGame(s, "all");
+    assert.equal(new Set(s.started.map((x) => x.key)).size, GAMES.length);
+  } finally {
+    if (had) globalThis.localStorage = had; else delete globalThis.localStorage;
+  }
 });
 
 test("settings: sound effects and music default to on", async () => {

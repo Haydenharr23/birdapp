@@ -2,8 +2,7 @@
 
 import Phaser from "phaser";
 import { COLORS, DIFFICULTIES, GAME_WIDTH } from "../config.js";
-import { addButton, addHomeButton } from "../ui/Common.js";
-import { startQuickGame } from "../ui/QuickGame.js";
+import { addHomeButton } from "../ui/Common.js";
 import { addPastelBackdrop } from "../ui/Backdrop.js";
 
 const FONT = "system-ui, sans-serif";
@@ -31,12 +30,6 @@ export default class NestBuildingMenuScene extends Phaser.Scene {
     const top = 186;
     DIFFICULTIES.forEach((d, i) => this.addCard(d, cx, top + i * (CARD_H + CARD_GAP) + CARD_H / 2));
 
-    // Quick game: a random bird every level
-    const below = top + DIFFICULTIES.length * (CARD_H + CARD_GAP) + 18;
-    addButton(this, cx, below + 6, "⚡ Quick game", () => startQuickGame(this, "nest"), { primary: true, fontSize: 19 });
-    this.add.text(cx, below + 44, "A random bird every level", {
-      fontFamily: FONT, fontSize: "13px", color: COLORS.inkSoft,
-    }).setOrigin(0.5);
   }
 
   addCard(d, cx, cy) {
