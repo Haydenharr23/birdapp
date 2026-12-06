@@ -178,6 +178,14 @@ export const GAMES = [
   },
 ];
 
+/** A black outline that hugs an icon's rounded corners (icons are cut with a
+ *  40/256 corner radius). */
+function iconBorder(g, x, y, size, width) {
+  g.lineStyle(width, 0x000000, 1);
+  g.strokeRoundedRect(x - size / 2, y - size / 2, size, size, (size * 40) / 256);
+  return g;
+}
+
 export default class HomeScene extends Phaser.Scene {
   constructor() {
     super("HomeScene");
@@ -252,6 +260,7 @@ export default class HomeScene extends Phaser.Scene {
     const y = TABS_TOP + Math.floor(i / 6) * (TAB_H + TAB_GAP);
     const g = this.add.graphics();
     this.add.image(x + TAB_W / 2, y + 20, this.logoKey(game)).setDisplaySize(32, 32);
+    iconBorder(this.add.graphics(), x + TAB_W / 2, y + 20, 32, 1.5);
     const label = this.add.text(x + TAB_W / 2, y + 44, game.tab, {
       fontFamily: FONT, fontSize: "10px", fontStyle: "bold", color: ON_CARD,
     }).setOrigin(0.5);
@@ -301,6 +310,7 @@ export default class HomeScene extends Phaser.Scene {
     // logo + name
     let y = PAGE.y + 14;
     add(this.add.image(cx, y + LOGO / 2, this.logoKey(game)).setDisplaySize(LOGO, LOGO));
+    iconBorder(add(this.add.graphics()), cx, y + LOGO / 2, LOGO, 3);
     y += LOGO + 8;
     add(this.add.text(cx, y, game.title, {
       fontFamily: FONT, fontSize: "26px", fontStyle: "bold", color: ON_CARD, stroke: "#00000055", strokeThickness: 2,
