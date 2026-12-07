@@ -34,10 +34,10 @@ test("collection: pricier eggs cost more and favour rare and legendary birds", (
 });
 
 test("collection: tiers with no birds are skipped and their share spread out", () => {
-  const onlyCommon = C.eggOdds(C.EGGS[2], C.collection([]));
+  const onlyCommon = C.eggOdds(C.EGGS[1], C.collection([]));
   assert.deepEqual(Object.keys(onlyCommon), ["common"]);
   assert.equal(onlyCommon.common, 1);
-  const all = C.eggOdds(C.EGGS[2], C.collection(pets));
+  const all = C.eggOdds(C.EGGS[1], C.collection(pets));
   assert.ok(Math.abs(Object.values(all).reduce((s, p) => s + p, 0) - 1) < 1e-9);
 });
 
@@ -184,7 +184,7 @@ test("pieces: each star bird's game is that bird only, Round Up is Heather only,
   const as = (bird, tier = "uncommon") => P.gamesFor({ id: `pet:${bird}`, tier, bird, url: "x.png" }).sort();
   assert.deepEqual(as("Maysilee"), ["birddoku", "flocking", "preening", "retreat"]);
   assert.deepEqual(as("Espresso"), ["birddoku", "flocking", "housetour", "preening"]);
-  assert.deepEqual(as("Heather"), ["birddoku", "bubble", "flocking", "preening", "roundup"]); // (Heather launches in Bubble Bird Pop; Wednesday watches) // (the Heather at the bottom of games is your default Heather, set in the Aviary)
+  assert.deepEqual(as("Heather"), ["birddoku", "birdination", "birditaire", "bubble", "colorflock", "flocking", "housetour", "nest", "preening", "roundup", "seedrush"]); // (Heather launches in Bubble Bird Pop, and sits at the bottom of the others)
   assert.deepEqual(as("TreeTrunks"), ["birddoku", "colorflock", "flocking", "preening"]);
   assert.deepEqual(as("Wednesday"), ["birddoku", "bubble", "flocking", "preening"]); // (as the watcher)
   assert.deepEqual(P.gamesFor({ id: "robin", tier: "common", url: "x.png" }), []); // drawn birds are never pieces
@@ -265,4 +265,41 @@ test("HH24: a fixed Heather secret with its description and how it's found", () 
   assert.equal(s.description, "Let's go chirping. I'll buy a seed bag.");
   assert.match(s.found, /rock/i);
   assert.deepEqual(C.secretPool("secret:hh24"), ["secret:hh24"]); // its own task, never a random pick
+});
+
+test("pieces: Heather choices use the default Heather, else your pick, else a shuffle of Heathers", async () => {
+  const P = await import("../src/game/ui/Pieces.js");
+  const classic = { id: null, name: "Heather", key: null };
+  const queen = { id: "pet:heather:queen", name: "Queen Heather", bird: "Heather", key: "q" };
+  const bat = { id: "pet:heather:bat", name: "Batther", bird: "Heather", key: "b" };
+  const witch = { id: "pet:espresso:witch", name: "Witchspresso", bird: "Espresso", key: "w" };
+  // no default Heather, nothing picked → shuffle classic Heather and the Heathers you own (never the witch look)
+  let opts = P.buildOptions("bubble", [queen, bat, witch], classic, null);
+  assert.ok(P.pickOption(opts, undefined).shuffle);
+  assert.deepEqual(P.shufflePool("bubble", opts).map((o) => o.name), ["Heather", "Queen Heather", "Batther"]);
+  assert.equal(P.pickOption(opts, "pet:heather:bat"), bat); // a pick
+  assert.equal(P.pickOption(opts, null), classic); // classic Heather, picked on purpose
+  // no Heathers owned: just classic Heather
+  assert.equal(P.pickOption(P.buildOptions("nest-heather", [], classic, null), undefined), classic);
+  // a default Heather from the Aviary: always that one (a witch look can still be picked in Bubble Bird Pop)
+  opts = P.buildOptions("seedrush-heather", [queen, bat], classic, queen);
+  assert.equal(opts.length, 1);
+  assert.equal(P.pickOption(opts, "pet:heather:bat").id, queen.id);
+  opts = P.buildOptions("bubble", [queen, bat, witch], classic, bat);
+  assert.equal(P.pickOption(opts, undefined).id, bat.id);
+  assert.equal(P.pickOption(opts, witch.id), witch);
+});
+
+test("pieces: a star bird's game with nothing picked shuffles that bird's looks you own", async () => {
+  const P = await import("../src/game/ui/Pieces.js");
+  const plain = { id: null, name: "Maysilee", key: "plain" };
+  const a = { id: "pet:maysilee:a", name: "Flysilee", bird: "Maysilee", key: "a" };
+  const b = { id: "pet:maysilee:b", name: "Blossomsilee", bird: "Maysilee", key: "b" };
+  assert.equal(P.pickOption(P.buildOptions("retreat", [], plain), undefined), plain); // none owned: the plain picture
+  assert.equal(P.pickOption(P.buildOptions("retreat", [a], plain), undefined), a);
+  const opts = P.buildOptions("retreat", [a, b], plain);
+  assert.ok(P.pickOption(opts, undefined).shuffle);
+  assert.deepEqual(P.shufflePool("retreat", opts), [a, b]);
+  assert.equal(P.pickOption(opts, b.id), b);
+  assert.ok(P.pickOption(P.buildOptions("nest-watcher", [a, b], { id: null, name: "Canariana", key: "c" }), undefined).shuffle);
 });

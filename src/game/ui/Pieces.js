@@ -10,14 +10,21 @@
 //     House Tour use that bird's plain picture (so the story always fits),
 //     Bubble Bird Pop uses Heather.
 //   • Cage Round Up: Heather only. Bubble Bird Pop: Heather, or any bird's witch look.
-//   • Heather sitting at the bottom of a game, and Heather standing in for a
-//     bird you don't have yet, is your default Heather (picked in the
-//     Aviary, ui/HomeBirds.js titleHeatherKey), the same one as on the title screen.
+//   • Heather sitting at the bottom of a game ("<game>-heather": Nest Building,
+//     Seed Rush, Color Flock, House Tour, Birditaire, Birdination) is picked
+//     on that game's page too.
+//   • Every Heather choice (those, Cage Round Up and Bubble Bird Pop): with a
+//     default Heather picked in the Aviary (ui/HomeBirds.js titleHeatherKey),
+//     it's always that one (Bubble Bird Pop can still pick a witch look).
+//     With no default you pick one here; pick nothing and every game
+//     shuffles classic Heather and the Heathers you own.
 //   • The star birds watching the board (Nest Building → Canariana, Seed Rush
 //     → Herbie, Bubble Bird Pop → Wednesday) can be dressed too
 //     ("<game>-watcher"); their default is the bird's plain picture.
 //   In those games you pick on the game's home page: one exact picture, or
 //   🔀 Shuffle (a random one of the allowed birds you own, every game).
+//   Pick nothing and it's 🔀 Shuffle as soon as there are 2 to shuffle (a
+//   star bird's or watcher's looks you own; before you own any, its plain picture).
 //
 // Within one run of a game the choice stays put (cached on the scene until it shuts down).
 
@@ -25,7 +32,7 @@ import { defaultFirst, fullCollection } from "./PetArt.js";
 import { isWitchLook } from "../logic/Collection.js";
 import { getSettings, setSetting } from "./Settings.js";
 import { getWallet } from "./Points.js";
-import { titleHeatherKey } from "./HomeBirds.js";
+import { defaultHeather, titleHeatherKey } from "./HomeBirds.js";
 
 /** "any", or the list of birds allowed. */
 export const PIECE_GAMES = {
@@ -38,13 +45,20 @@ export const PIECE_GAMES = {
   colorflock: ["TreeTrunks"],
   retreat: ["Maysilee"],
   housetour: ["Espresso"],
+  // Heather sitting at the bottom of the game, playing along (ui/Players.js)
+  "nest-heather": ["Heather"], "seedrush-heather": ["Heather"], "colorflock-heather": ["Heather"],
+  "housetour-heather": ["Heather"], "birditaire-heather": ["Heather"], "birdination-heather": ["Heather"],
 };
 /** More looks a game allows besides its birds: Bubble Bird Pop takes any bird's witch look (Witchspresso, Witcherbie…). */
 export const PIECE_EXTRAS = { bubble: isWitchLook };
 /** Extra choices shown on another game's page: piece id → the game it belongs to. */
 export const PIECE_PAGE = {
   "nest-watcher": "nest", "seedrush-watcher": "seedrush", "bubble-watcher": "bubble",
+  "nest-heather": "nest", "seedrush-heather": "seedrush", "colorflock-heather": "colorflock",
+  "housetour-heather": "housetour", "birditaire-heather": "birditaire", "birdination-heather": "birdination",
 };
+/** A Heather choice: Cage Round Up, Bubble Bird Pop's launcher, and Heather at the bottom of a game. */
+export const isHeatherPiece = (game) => { const r = PIECE_GAMES[game]; return Array.isArray(r) && r.length === 1 && r[0] === "Heather"; };
 export const isWatcher = (id) => id.endsWith("-watcher");
 export const SHUFFLE = "shuffle";
 export const isAnyGame = (game) => PIECE_GAMES[game] === "any";
@@ -105,22 +119,51 @@ function defaultPiece(game) {
   return { id: null, name: first?.name ?? bird, key: first?.key ?? null };
 }
 
-/** A single-bird game's choices: classic Heather (star-bird games: only until you own that bird), 🔀 Shuffle (2+ owned), then each one owned. */
-export function pieceOptions(game) {
-  const owned = ownedPieces(game);
-  const def = defaultPiece(game);
+/**
+ * A single-bird game's choices (pure: tests call it directly).
+ *   owned: the allowed birds you own; def: the default piece (classic Heather / the bird's plain picture);
+ *   heather: your default Heather from the Aviary (Heather choices only), or null.
+ * Heather choices: with a default Heather, just that one (+ witch looks in Bubble Bird Pop);
+ * otherwise classic Heather, 🔀 Shuffle (once you own a Heather), then each Heather you own.
+ * Others: the plain picture (star-bird games: only until you own that bird), 🔀 Shuffle (2+ owned), then each one owned.
+ */
+export function buildOptions(game, owned, def, heather = null) {
+  const shuffle = { id: SHUFFLE, name: "Shuffle", key: null, shuffle: true };
+  if (isHeatherPiece(game)) {
+    const heathers = owned.filter((o) => o.bird === "Heather");
+    const extras = owned.filter((o) => o.bird !== "Heather"); // (Bubble Bird Pop's witch looks of other birds)
+    if (heather) return [{ ...heather, isDefault: true }, ...extras];
+    return [def, ...(heathers.length ? [shuffle] : []), ...heathers, ...extras];
+  }
   const base = isWatcher(game)
     ? (owned.some((o) => o.key === def.key) ? [] : [def]) // (a watcher's plain picture you own is already in the list)
     : ownBird(game) && owned.length ? [] : [def];
-  const shuffle = owned.length >= 2 ? [{ id: SHUFFLE, name: "Shuffle", key: null, shuffle: true }] : [];
-  return [...base, ...shuffle, ...owned];
+  return [...base, ...(owned.length >= 2 ? [shuffle] : []), ...owned];
 }
 
-/** The chosen option (the first one if nothing, or something no longer owned, is chosen). */
-export function chosenPiece(game) {
-  const id = getSettings().pieces?.[game];
-  const options = pieceOptions(game);
-  return options.find((o) => o.id === id) ?? options.find((o) => !o.shuffle) ?? options[0]; // (nothing picked: a real bird, not Shuffle)
+export function pieceOptions(game) {
+  return buildOptions(game, ownedPieces(game), defaultPiece(game), isHeatherPiece(game) ? defaultHeather() : null);
+}
+
+/**
+ * The chosen option from a list (pure): the one you picked, if it's still there;
+ * picked nothing (or it's gone) → 🔀 Shuffle when there's one, else the first.
+ * (A default Heather from the Aviary comes first and has no Shuffle, so it wins.)
+ */
+export function pickOption(options, id) {
+  if (id !== undefined) {
+    const picked = options.find((o) => o.id === id);
+    if (picked) return picked;
+  }
+  return options.find((o) => o.shuffle) ?? options[0];
+}
+
+export const chosenPiece = (game) => pickOption(pieceOptions(game), getSettings().pieces?.[game]);
+
+/** The birds 🔀 Shuffle picks from (pure): a Heather choice shuffles classic Heather and your Heathers; others, the looks you own. */
+export function shufflePool(game, options) {
+  const real = options.filter((o) => !o.shuffle);
+  return isHeatherPiece(game) ? real.filter((o) => !o.bird || o.bird === "Heather") : real.filter((o) => o.id);
 }
 
 export function choosePiece(game, id) {
@@ -140,9 +183,12 @@ function runKeys(scene, game, fallback) {
   let keys;
   if (isAnyGame(game)) keys = shuffled(boardPool().map((i) => i.key).filter(has));
   else {
-    const pick = chosenPiece(game);
-    const owned = ownedPieces(game).filter((i) => has(i.key));
-    keys = [pick.shuffle ? owned[Math.floor(Math.random() * owned.length)]?.key : pick.key].filter(has);
+    const options = pieceOptions(game);
+    const pick = pickOption(options, getSettings().pieces?.[game]);
+    const classic = isHeatherPiece(game) ? "heather" : fallback; // (classic Heather's picture; the bird's plain one)
+    const keyOf = (o) => o.key ?? classic;
+    const pool = pick.shuffle ? shufflePool(game, options).map(keyOf).filter(has) : [];
+    keys = [pick.shuffle ? pool[Math.floor(Math.random() * pool.length)] : keyOf(pick)].filter(has);
   }
   if (!keys.length) keys = [fallback];
   if (!scene.__pieceKeys) {

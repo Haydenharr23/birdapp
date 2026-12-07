@@ -50,6 +50,9 @@ export function clearHomeBird(bird) {
   setSetting("homeBirds", picks);
 }
 
+/** Your default Heather (picked in the Aviary), or null: classic Heather on the title screen, and the games let you pick or shuffle. */
+export const defaultHeather = () => homeBirds().find((h) => h.bird === "Heather")?.item ?? null;
+
 /** The picture for the big Heather in the middle of the title screen. */
 export function titleHeatherKey(scene) {
   const key = homeBirds().find((h) => h.bird === "Heather")?.item.key;
