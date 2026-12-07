@@ -25,7 +25,7 @@ export const TIER_INFO = {
 export const EGGS = [
   { id: "speckled", name: "Speckled Egg", emoji: "🥚", cost: 300, odds: { common: 80, uncommon: 16.5, rare: 3.5, legendary: 0 } },
   { id: "golden", name: "Golden Egg", emoji: "🌟", cost: 900, odds: { common: 45, uncommon: 35, rare: 19, legendary: 1 } },
-  { id: "rainbow", name: "Rainbow Egg", emoji: "🌈", cost: 2000, odds: { common: 10, uncommon: 35, rare: 50, legendary: 5 } },
+  { id: "rainbow", name: "Rainbow Egg", emoji: "🌈", cost: 2000, odds: { common: 0, uncommon: 40, rare: 55, legendary: 5 } },
 ];
 /** Standard eggs come in packs: buy 1, 3 or 5 at a time into the Incubator. */
 export const EGG_PACKS = [1, 3, 5];

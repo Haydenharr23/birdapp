@@ -66,3 +66,8 @@ test("magic egg: 25,000 ★ for a random bird egg, 1 in 5 for the Egg secret", a
   assert.equal(r.secret, true);
   assert.equal(buyMagicEgg({ ...emptyWallet(), points: 25000 }, () => 0.5).secret, false);
 });
+
+test("eggs: the rainbow egg never hatches a common bird", () => {
+  assert.equal(eggOdds(eggById("rainbow"), [...pets, { id: "c2", tier: "common" }]).common, undefined);
+  for (let k = 0; k < 200; k++) assert.notEqual(rollEgg(eggById("rainbow"), pets, Math.random).tier, "common");
+});
