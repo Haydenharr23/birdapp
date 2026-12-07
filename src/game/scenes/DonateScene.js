@@ -18,7 +18,7 @@ import { isDevMode } from "../ui/Points.js";
 import { getSettings } from "../ui/Settings.js";
 import { chime, tick } from "../ui/Sfx.js";
 import { APP_STORE } from "../Release.js";
-import { buyTier, loadPrices, restorePurchases, storeAvailable } from "../ui/Store.js";
+import { FALLBACK_PRICES, buyTier, loadPrices, restorePurchases, storeAvailable } from "../ui/Store.js";
 import { payOnWeb, restoreFinish, restoreStart, webPaymentsReady } from "../ui/WebPayments.js";
 
 const VIEW = { top: 98, bottom: 756 }; // the cards always fit here (no scrolling)
@@ -236,7 +236,7 @@ export default class DonateScene extends Phaser.Scene {
     const px = (n) => `${n}px`;
     const headH = Math.round(size * 3); // the coloured header strip
     const parts = [];
-    const price = APP_STORE ? (this.prices[tier.id] ?? money(tier.min)) : `${money(tier.min)}+`; // (the card shows the real minimum, $3+; the amount box still suggests $5)
+    const price = APP_STORE ? (this.prices[tier.id] ?? FALLBACK_PRICES[tier.id] ?? money(tier.min)) : `${money(tier.min)}+`; // (the card shows the real minimum, $3+; the amount box still suggests $5)
     const head = this.add.text(CARD_X + pad, top + headH / 2, `${tier.emoji} ${price}  ${tier.title}`, {
       fontFamily: FONT, fontSize: px(Math.round(size * 1.4)), fontStyle: "bold", color: "#1d1a14",
     }).setOrigin(0, 0.5);

@@ -77,7 +77,7 @@ Create one **Non-Consumable** in-app purchase. The product ID has to match `src/
 
 | Reference name | Product ID | Suggested price | Display name | Description (55 max) |
 |---|---|---|---|---|
-| Supporter | com.fallingfeathers.game.supporter | $2.99 | Supporter | Extra maps, colors, a card deck and more stars |
+| Supporter | com.fallingfeathers.game.supporter | $4.99 | Supporter | Extra maps, colors, a card deck and more stars |
 
 - The game shows Apple's real price on the card, so you can pick any price in App Store Connect.
 - Review screenshot: `appstore/screenshots/iap-review-support-screen.png`.

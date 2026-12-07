@@ -17,9 +17,11 @@ const tierOf = (productId) => Object.keys(PRODUCT_IDS).find((t) => PRODUCT_IDS[t
 /** Can this device buy things here (the iPhone app, with purchases allowed)? */
 export const storeAvailable = () => Capacitor.isNativePlatform();
 
-let prices = null; // tier id → the App Store's price text ("$2.99"), once loaded
+let prices = null; // tier id → the App Store's price text ("$4.99"), once loaded
+/** What a card shows if the App Store's price can't be loaded (keep in step with App Store Connect). */
+export const FALLBACK_PRICES = { supporter: "$4.99" };
 
-/** The App Store prices of the tiers (tier id → "$2.99"), or {} if they can't be loaded. */
+/** The App Store prices of the tiers (tier id → "$4.99"), or {} if they can't be loaded. */
 export async function loadPrices() {
   if (prices) return prices;
   if (!storeAvailable()) return {};
