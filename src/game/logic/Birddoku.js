@@ -414,11 +414,11 @@ export function createBirddokuGame(puzzle, hearts = START_HEARTS) {
 /** Most puzzles start with one bird already in place (a starting spot), to make them a little easier. */
 export const STARTING_BIRD_CHANCE = 0.8;
 
-/** About a third of puzzles have one colour that's a single square (only one bird can go there). */
-export const SINGLE_SQUARE_CHANCE = 1 / 3;
+/** 9 in 10 puzzles have one colour that's a single square (only one bird can go there): a starting point. */
+export const SINGLE_SQUARE_CHANCE = 0.9;
 
 /**
- * A new game: a third of the time (SINGLE_SQUARE_CHANCE) one colour is a
+ * A new game: 9 times in 10 (SINGLE_SQUARE_CHANCE) one colour is a
  * single square that only one bird can take; no bird is ever placed for you.
  * game.single says which.
  */

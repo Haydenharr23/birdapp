@@ -264,7 +264,9 @@ test("house tour: one look per room each turn, and a shorter win", () => {
 test("seed rush: orbs only show up when asked for", () => {
   const off = SR.createGame({ random: seeded(12) });
   assert.ok(!SR.allTiles(off).some((t) => t.kind === SR.ORB));
-  assert.ok(SR.ORB_CHANCE > 0 && SR.ORB_CHANCE < 0.05);
+  assert.ok(SR.ORB_CHANCE >= 0.03 && SR.ORB_CHANCE < 0.1);
+  const on = SR.createGame({ random: seeded(12), orbs: true });
+  assert.equal(SR.allTiles(on).filter((t) => t.kind === SR.ORB).length, 1); // one from the start
 });
 
 test("birdination: one pet look a game (rarer tiers less often), with other looks of that bird as wrong answers", async () => {
