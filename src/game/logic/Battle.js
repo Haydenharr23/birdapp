@@ -1,14 +1,15 @@
 // SCP: H1128's battle: your birds against Hateful Heather, turn by turn.
 // Pure logic, no Phaser.
 //
-//   • Every bird has a type from its colours: blue (and purple) birds are
-//     WATER, yellow, orange and red birds FIRE, green birds EARTH, and white,
-//     grey (and black) birds AIR (ui: typeFromPixels).
+//   • Every bird's type comes from which bird it is (BIRD_TYPES): Maysilee and
+//     TreeTrunks are EARTH; Pearl, Wednesday and Butterfly AIR; Heather,
+//     Espresso and Canariana FIRE; Herbie and Puffin WATER.
 //   • Types go round in a circle, each strong against the next:
 //     water → fire → earth → air → water. Strong = double damage, the other
 //     way round = half.
-//   • Rarer birds hit harder and take more: common < uncommon < rare <
-//     legendary < secret (the strongest by far).
+//   • Rarer birds hit harder and take more: uncommon < rare < legendary <
+//     secret (the strongest by far). Any uncommon, rare, legendary or secret
+//     look of a pet bird can join your team (battlePool).
 //   • Hateful Heather is her own type, HATEFUL. Her mood shifts every turn
 //     into one of the four types (you see which): pick the bird that's strong
 //     against her mood, or swap to one (swapping uses your turn).
@@ -35,34 +36,20 @@ export function effectiveness(a, d) {
   return 1;
 }
 
-/**
- * The type of a bird from its pixels: data = RGBA bytes (canvas ImageData.data).
- * Mostly unsaturated → air; otherwise the average hue of its colourful pixels.
- */
-export function typeFromPixels(data) {
-  let colourful = 0, total = 0, sx = 0, sy = 0;
-  for (let i = 0; i < data.length; i += 16) {
-    if (data[i + 3] < 128) continue;
-    const r = data[i] / 255, g = data[i + 1] / 255, b = data[i + 2] / 255;
-    const max = Math.max(r, g, b), min = Math.min(r, g, b);
-    total++;
-    const sat = max === 0 ? 0 : (max - min) / max;
-    if (sat < 0.3 || max < 0.2) continue;
-    colourful++;
-    let h;
-    if (max === r) h = ((g - b) / (max - min)) % 6;
-    else if (max === g) h = (b - r) / (max - min) + 2;
-    else h = (r - g) / (max - min) + 4;
-    const a = (h / 6) * Math.PI * 2;
-    sx += Math.cos(a) * sat; sy += Math.sin(a) * sat;
-  }
-  if (!total || colourful / total < 0.5) return "air"; // (a grey bird with a bright face is still grey)
-  let hue = (Math.atan2(sy, sx) * 180) / Math.PI;
-  if (hue < 0) hue += 360;
-  if (hue < 70 || hue >= 330) return "fire";
-  if (hue < 170) return "earth";
-  return "water"; // blues and purples
-}
+/** Each pet bird's type (a look, a secret or a duo takes its first bird's: "Heather and Puffin" is fire). */
+export const BIRD_TYPES = {
+  Maysilee: "earth", TreeTrunks: "earth",
+  Pearl: "air", Wednesday: "air", Butterfly: "air",
+  Heather: "fire", Espresso: "fire", Canariana: "fire",
+  Herbie: "water", Puffin: "water",
+};
+export const typeOfBird = (bird) => BIRD_TYPES[bird] ?? null;
+/** The tiers you can battle with: no common birds (they have no type). */
+export const BATTLE_TIERS = ["uncommon", "rare", "legendary", "secret"];
+/** The birds you can pick for your team (pure): owned, a battle tier, a bird with a type; strongest first. */
+export const battlePool = (items, owned) => items
+  .filter((i) => owned.includes(i.id) && BATTLE_TIERS.includes(i.tier) && typeOfBird(i.bird) && !i.supporterOnly)
+  .sort((a, b) => (POWER[b.tier] ?? 1) - (POWER[a.tier] ?? 1));
 
 /** A battler from a collection item: { name, type, tier, maxHp, hp, power }. */
 export function makeFighter({ name, type, tier }) {
