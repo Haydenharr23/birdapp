@@ -1,5 +1,5 @@
 // Egg pictures, drawn once onto canvas textures ("egg-<id>", 128×160).
-// Standard eggs: speckled, golden, rainbow. Bird eggs are coloured like their bird.
+// Standard eggs: speckled, golden, rainbow (and the Magic Egg). Bird eggs are coloured like their bird.
 
 const W = 128;
 const H = 160;
@@ -12,6 +12,7 @@ const SPOTS = [[-26, -40, 8], [20, -50, 6], [30, -8, 10], [-34, 16, 7], [6, 34, 
 const PAINT = {
   speckled: { base: "#fdf3dc", spots: ["#9cc7e6"] },
   golden: { base: "#f2c84a", spots: ["#fff2b0"] },
+  magic: { base: "#5a3a7a", spots: ["#f5d23a", "#c88ae8"] }, // deep purple, gold and lilac sparkles
   rainbow: { bands: ["#f26a6a", "#f2a24a", "#f2d84a", "#6ac86a", "#5aa0e8", "#a07ae0"] },
   "bird-espresso": { base: "#8f9ff0" }, // periwinkle
   "bird-treetrunks": { base: "#a6e83c" }, // lime green

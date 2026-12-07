@@ -631,7 +631,8 @@ export default class HomeScene extends Phaser.Scene {
     const piece = chosenPiece(pieceId);
     const count = pieceOptions(pieceId).length - 1;
     add(this.pieceThumb(piece, x0 + 20, y, 30));
-    text(x0 + 40, `${piece.name}${count ? `  ·  ${count} more ›` : "  ·  unlock more in the Aviary"}`);
+    text(x0 + 40, piece.isDefault && !count ? `${piece.name}  ·  your default Heather`
+      : `${piece.name}${count ? `  ·  ${count} more ›` : "  ·  unlock more in the Aviary"}`);
     add(this.add.zone(x0 + w / 2, y, w, 42).setInteractive({ useHandCursor: true })).onTap(() => this.openPiecePicker(game, pieceId));
   }
 
@@ -652,7 +653,7 @@ export default class HomeScene extends Phaser.Scene {
     box.add(this.add.text(GAME_WIDTH / 2, top + 28, isWatcher(pieceId) ? `${birdName(PIECE_GAMES[pieceId][0])} watching` : PIECE_PAGE[pieceId] ? `Your ${birdName(PIECE_GAMES[pieceId][0])} in ${game.title}` : `Play ${game.title} as…`, { fontFamily: FONT, fontSize: "20px", fontStyle: "bold", color: "#1d1a14" }).setOrigin(0.5));
     fitText(box.last, W - 24, 28);
     const rule = PIECE_GAMES[pieceId];
-    box.add(this.add.text(GAME_WIDTH / 2, top + 52, options.length === 1 && (isWatcher(pieceId) || options[0].name !== "Heather") ? `Collect more ${birdName(rule[0])} looks in the Aviary` : options.length === 1 && rule[0] !== "Heather" ? `Heather until you unlock a ${birdName(rule[0])}` : `${birdName(rule[0])}${PIECE_EXTRAS[pieceId] ? " or any witch look" : " only"}${options.some((o) => o.shuffle) ? " · 🔀 picks a new one each game" : ""}`, {
+    box.add(this.add.text(GAME_WIDTH / 2, top + 52, options[0]?.isDefault ? `Your default Heather from the Aviary${options.length > 1 ? ", or a witch look" : ""}` : options.length === 1 && (isWatcher(pieceId) || options[0].name !== "Heather") ? `Collect more ${birdName(rule[0])} looks in the Aviary` : options.length === 1 && rule[0] !== "Heather" ? `Heather until you unlock a ${birdName(rule[0])}` : `${birdName(rule[0])}${PIECE_EXTRAS[pieceId] ? " or any witch look" : " only"}${options.some((o) => o.shuffle) ? " · 🔀 picks a new one each game" : ""}`, {
       fontFamily: FONT, fontSize: "13px", color: "#6a5a44",
     }).setOrigin(0.5));
     fitText(box.last, W - 24, 20);

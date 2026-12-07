@@ -7,7 +7,8 @@
 //     legendary are the pet birds from "Unlockable Skins". Secrets are only
 //     earned by doing things — no hints, ever.
 //   • Three eggs at the bottom, each with its own price and odds
-//     (logic/Collection.js EGGS), bought in packs of 1, 3 or 5 into
+//     (logic/Collection.js EGGS), plus the 25,000 ★ Magic Egg (a random bird
+//     egg, and a 1 in 5 chance of the "Egg" secret), bought in packs of 1, 3 or 5 into
 //     🥚 The Incubator (the last tab), along with any bird eggs won in daily
 //     puzzles. Hatch them one at a time or all back to back; every 3rd copy
 //     of a bird (3, 6, 9…) gives 150 ★ back. Tap the egg while it hatches to hurry it along.
@@ -23,8 +24,8 @@ import { SHADES, addPastelBackdrop, currentBackdropColor, followBackdrop, tone }
 import { feedbackCorrect } from "../ui/Feedback.js";
 import { chime, chirp, tick, tock } from "../ui/Sfx.js";
 import { BIRDS } from "../logic/Birdination.js";
-import { DIVINATION, REPEAT_EVERY, REPEAT_REFUND, buyEggs, countOf, divinationOpen, eggCount, openEgg, startDivination, totalEggs } from "../logic/Wallet.js";
-import { ALL_EGGS, EGGS, EGG_PACKS, TIERS, TIER_INFO, birdName, eggById, eggOdds } from "../logic/Collection.js";
+import { DIVINATION, REPEAT_EVERY, REPEAT_REFUND, buyEggs, buyMagicEgg, countOf, divinationOpen, eggCount, openEgg, startDivination, totalEggs } from "../logic/Wallet.js";
+import { ALL_EGGS, EGGS, EGG_PACKS, MAGIC_EGG, MAGIC_EGG_SECRET, TIERS, TIER_INFO, birdName, eggById, eggOdds } from "../logic/Collection.js";
 import { eggTexture } from "../ui/Eggs.js";
 import { cheatBird, getWallet, isDevMode, keepForReal, saveWallet } from "../ui/Points.js";
 import { getSettings, setSetting } from "../ui/Settings.js";
@@ -33,6 +34,7 @@ import { SECRET_GAMES, startSecretGame } from "../ui/SecretGames.js";
 import { MAX_BOARD_PICKS, boardEligible, boardPicks, isBoardPick, toggleBoardPick } from "../ui/Pieces.js";
 import { addHomeBirds, chooseHomeBird, clearHomeBird, isHomeBird } from "../ui/HomeBirds.js";
 import { isSupporter } from "../ui/Supporter.js";
+import { unlockSecret } from "../ui/Secrets.js";
 
 const COLS = 4;
 const GAP = 6;
@@ -46,6 +48,7 @@ const EGGS_Y = 706;
 const ORACLE_Y = 766;
 const TABS = ["all", ...TIERS, "secret", "incubator"];
 const TIER_ORDER = [...TIERS, "secret"];
+const SHOP_EGGS = [...EGGS, MAGIC_EGG]; // the row of eggs to buy at the bottom
 
 const pct = (p) => `${p >= 0.1 ? Math.round(p * 100) : Math.round(p * 1000) / 10}%`;
 
@@ -83,7 +86,7 @@ export default class AviaryScene extends Phaser.Scene {
     this.setupScrolling();
 
     this.buildTabs();
-    this.eggButtons = EGGS.map((egg, i) => this.eggButton(egg, cx + (i - 1) * 124));
+    this.eggButtons = SHOP_EGGS.map((egg, i) => this.eggButton(egg, cx + (i - (SHOP_EGGS.length - 1) / 2) * 94));
     this.oracleButton = this.add.text(cx, ORACLE_Y, "", {
       fontFamily: FONT, fontSize: "15px", fontStyle: "bold", color: "#f6ecff", backgroundColor: "#5a3a7a",
       padding: { x: 6, y: 9 }, fixedWidth: 300, align: "center",
@@ -212,16 +215,16 @@ export default class AviaryScene extends Phaser.Scene {
 
   eggButton(egg, x) {
     return this.add.text(x, EGGS_Y, "", {
-      fontFamily: FONT, fontSize: "14px", fontStyle: "bold", color: "#1d1a14",
-      backgroundColor: { speckled: "#f6ecd2", golden: "#f2c84a", rainbow: "#e8b8f0" }[egg.id],
-      padding: { x: 2, y: 8 }, fixedWidth: 118, align: "center", lineSpacing: 2,
-    }).setOrigin(0.5).setInteractive({ useHandCursor: true }).onTap(() => this.askBuy(egg));
+      fontFamily: FONT, fontSize: "13px", fontStyle: "bold", color: egg.id === "magic" ? "#f6ecff" : "#1d1a14",
+      backgroundColor: { speckled: "#f6ecd2", golden: "#f2c84a", rainbow: "#e8b8f0", magic: "#5a3a7a" }[egg.id],
+      padding: { x: 2, y: 8 }, fixedWidth: 90, align: "center", lineSpacing: 2,
+    }).setOrigin(0.5).setInteractive({ useHandCursor: true }).onTap(() => (egg.id === "magic" ? this.askBuyMagic() : this.askBuy(egg)));
   }
 
   refresh() {
     const wallet = getWallet();
     this.balance.setText(`★ ${wallet.points.toLocaleString()} points`);
-    EGGS.forEach((egg, i) => {
+    SHOP_EGGS.forEach((egg, i) => {
       this.eggButtons[i].setText(`${egg.emoji} ${egg.name.replace(" Egg", "")}\n${egg.cost.toLocaleString()} ★`);
       this.eggButtons[i].setAlpha(wallet.points >= egg.cost ? 1 : 0.55);
     });
@@ -430,6 +433,35 @@ export default class AviaryScene extends Phaser.Scene {
       box.add(b);
     });
     box.add(addButton(this, cx, 430 + EGG_PACKS.length * 62 + 6, "Not now", close, { fontSize: 17, armDelay: POPUP_ARM_MS }));
+  }
+
+  /** The Magic Egg: a random bird egg into the Incubator, and a 1 in 5 chance of the "Egg" secret. */
+  askBuyMagic() {
+    if (this.dialog) return;
+    const egg = MAGIC_EGG;
+    const wallet = getWallet();
+    if (wallet.points < egg.cost) { tick(); return this.toast(`A ${egg.name} costs ${egg.cost.toLocaleString()} ★. You need ${(egg.cost - wallet.points).toLocaleString()} more.`); }
+    const cx = GAME_WIDTH / 2;
+    const box = this.add.container(0, 0).setDepth(30);
+    this.dialog = box;
+    const close = () => { box.destroy(); this.dialog = null; };
+    box.add(this.add.rectangle(cx, 422, GAME_WIDTH, 844, 0x0d0b08, 0.82).setInteractive());
+    box.add(this.add.image(cx, 196, eggTexture(this, egg)).setScale(0.72));
+    box.add(fitText(this.add.text(cx, 290, `${egg.emoji} ${egg.name}`, { fontFamily: FONT, fontSize: "28px", fontStyle: "bold", color: COLORS.text }).setOrigin(0.5), GAME_WIDTH - 40, 40, 16));
+    box.add(fitText(this.add.text(cx, 350, "Turns into a random bird's egg, ready in 🥚 The Incubator.\nIt's said there's something more inside, sometimes.", {
+      fontFamily: FONT, fontSize: "15px", color: COLORS.muted, align: "center", wordWrap: { width: GAME_WIDTH - 40 },
+    }).setOrigin(0.5), GAME_WIDTH - 40, 60, 11));
+    box.add(addButton(this, cx, 430, `Buy · ${egg.cost.toLocaleString()} ★`, () => {
+      const res = buyMagicEgg(getWallet());
+      if (!res) { tick(); return this.toast(`You need ${(egg.cost - getWallet().points).toLocaleString()} more ★.`); }
+      saveWallet(res.wallet);
+      chime();
+      close();
+      this.toast(`✨ It turned into ${/^[aeiou]/i.test(res.egg.bird) ? "an" : "a"} ${res.egg.name}! It's waiting in the Incubator.`);
+      if (res.secret) unlockSecret(MAGIC_EGG_SECRET);
+      this.showTab("incubator");
+    }, { primary: true, armDelay: POPUP_ARM_MS }));
+    box.add(addButton(this, cx, 498, "Not now", close, { fontSize: 17, armDelay: POPUP_ARM_MS }));
   }
 
   showTab(t) {
