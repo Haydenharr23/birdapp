@@ -71,20 +71,17 @@ Heather's first flight. Have fun!
 
 ---
 
-## In-app purchases
+## In-app purchase
 
-Create two **Non-Consumable** in-app purchases. The product IDs have to match `src/game/ui/Store.js` exactly.
+Create one **Non-Consumable** in-app purchase. The product ID has to match `src/game/ui/Store.js` exactly.
 
 | Reference name | Product ID | Suggested price | Display name | Description (55 max) |
 |---|---|---|---|---|
 | Supporter | com.fallingfeathers.game.supporter | $2.99 | Supporter | Extra maps, colors, a card deck and more stars |
-| Any Bird | com.fallingfeathers.game.anybird | $9.99 | Any Bird | Play any of your birds in any game |
 
-- Any Bird includes everything in Supporter, so buying it unlocks both.
-- The game shows Apple's real price on each card, so you can pick any price in App Store Connect.
-- Review screenshot for each purchase: `appstore/screenshots/iap-review-support-screen.png`.
+- The game shows Apple's real price on the card, so you can pick any price in App Store Connect.
+- Review screenshot: `appstore/screenshots/iap-review-support-screen.png`.
 - Restore Purchases is the ↺ Restore button on the Support screen.
-
 
 ---
 
@@ -95,7 +92,11 @@ Create two **Non-Consumable** in-app purchases. The product IDs have to match `s
 
 ## Age rating questionnaire
 
-Answer **None** or **No** to everything (violence, horror, mature themes, gambling, contests, unrestricted web access, user-generated content, messaging, advertising). This gives a **4+** rating.
+- **Horror/Fear Themes: Infrequent/Mild.** Losing a game plays Hateful Heather's jumpscare (a scary face and a scream), and a few secrets use a spooky font and pop-ups. Answering honestly here avoids a rejection.
+- **Cartoon or Fantasy Violence: Infrequent/Mild** (the turn-based battle against Hateful Heather and Wednesday's witch duel).
+- **None** / **No** to everything else (realistic violence, mature themes, gambling, contests, unrestricted web access, user-generated content, messaging, advertising).
+
+This should come out at **9+**.
 
 - In-app purchases: **Yes**, and App Store Connect fills this in from the purchases above.
 
@@ -126,18 +127,24 @@ The app is iPhone-only, so no iPad screenshots are needed.
 ```
 Falling Feathers is a collection of offline bird games. No login is needed.
 
-Support tiers (Settings → Support Falling Feathers, or the 💛 button on the home screen) are one-time non-consumable purchases. They unlock cosmetic extras (maps, background colors, a card deck) and a star bonus. Restore Purchases is the ↺ Restore button on the same screen.
+The Supporter tier (Settings → Support Falling Feathers, or the 💛 button on the home screen) is a one-time non-consumable purchase. It unlocks cosmetic extras (maps, background colors, a card deck) and a star bonus. Restore Purchases is the ↺ Restore button on the same screen.
+
+The game has secret birds found by playing. Some are also opened by typing a secret word in Settings → Codes: "twin", "lorikeet", "ginger" and "rock" each start a bonus mini-game. Codes never unlock paid content.
 ```
 
 ---
 
 ## Submitting: step by step
 
-1. **Accept the Xcode license** (one time): in Terminal, run `sudo xcodebuild -license accept`.
-2. **Join the Apple Developer Program** ($99/year) at developer.apple.com if you haven't.
-3. **Build:** `npm run ios`. This builds the App Store version, copies it into the iOS project and opens Xcode.
-4. In Xcode: click **App** → **Signing & Capabilities** → choose your Team. Then add the **In-App Purchase** capability.
-5. Run it on your iPhone. Check the notch and home bar, the sound, and a sandbox test purchase.
-6. In App Store Connect: create the app (same bundle ID) and the two in-app purchases. Paste everything from this file.
-7. In Xcode: **Product → Archive → Distribute App → App Store Connect**.
-8. Submit the build for review, with the in-app purchases attached to it.
+Build from the **app-store** branch (it has the privacy manifest and the iPhone settings App Review checks).
+
+1. **Get the branch up to date:** `git checkout app-store`, then `git merge main` to bring in the latest game, then `git push`.
+2. **Accept the Xcode license** (one time): `sudo xcodebuild -license accept`.
+3. **Join the Apple Developer Program** ($99/year) at developer.apple.com if you haven't.
+4. **Build:** `npm run ios`. This builds the App Store version, copies it into the iOS project and opens Xcode.
+5. In Xcode: click **App** (blue icon, top left) → target **App** → **Signing & Capabilities** → tick **Automatically manage signing** and choose your **Team**. Click **+ Capability** → **In-App Purchase**.
+6. Plug in your iPhone, pick it at the top, press ▶ Run. Check the notch and home bar, the sound, and a sandbox test purchase.
+7. In **App Store Connect** (appstoreconnect.apple.com) → Apps → **+** → New App: iOS, name Falling Feathers, bundle ID com.fallingfeathers.game, SKU e.g. `fallingfeathers1`. Fill in everything from this file and create the in-app purchase.
+8. Back in Xcode: set the run destination to **Any iOS Device (arm64)**, then **Product → Archive**. When the Organizer opens: **Distribute App → App Store Connect → Upload**.
+9. Wait for the build to finish processing (an email arrives, usually 10–30 min). In App Store Connect, open the version, pick the build under **Build**, add the in-app purchase under **In-App Purchases**, then **Add for Review → Submit**.
+10. **Every later update:** merge main into app-store, raise the version in Xcode (General → Version, e.g. 1.1; Build 2, 3…), then Archive and upload again.
