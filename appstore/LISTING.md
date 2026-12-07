@@ -108,7 +108,7 @@ The app uses no encryption beyond Apple's own. `ITSAppUsesNonExemptEncryption` i
 
 ## Screenshots
 
-`appstore/screenshots/` contains 1290 × 2796 PNGs (accepted for the 6.9" iPhone size, and Apple scales them down for smaller iPhones):
+`appstore/screenshots/` contains 1320 × 2868 PNGs (the 6.9" iPhone size; Apple scales them down for smaller iPhones):
 
 1. 1-title.png: title screen
 2. 2-home.png: game picker
