@@ -93,6 +93,7 @@ export const GAME_BIRDS = {
   retreat: "Maysilee",
   colorflock: "TreeTrunks",
   housetour: "Espresso",
+  flocking: "Puffin", // (watching from the bottom corner)
 };
 export const GAME_NAMES = {
   nest: "Nesting", bubble: "Bubble Bird Pop", seedrush: "Seed Rush", retreat: "Retreat",

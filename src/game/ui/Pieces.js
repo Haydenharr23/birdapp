@@ -20,9 +20,11 @@
 //     shuffles classic Heather and the Heathers you own.
 //   • The star birds watching the board (Nest Building → Canariana, Seed Rush
 //     → Herbie, Bubble Bird Pop → Wednesday) can be dressed too
-//     ("<game>-watcher"), and so can the bird beside Heather or flying in
-//     ("<game>-buddy": Birditaire → Butterfly, Birdination → Pearl, Flocking →
-//     Puffin); their default is the bird's plain picture.
+//     ("<game>-watcher"; Flocking → Puffin too), and so can the bird beside Heather
+//     ("<game>-buddy": Birditaire → Butterfly, Birdination → Pearl); their
+//     default is the bird's plain picture.
+//   • Flocking's hiding birds are never Puffin or Heather (ANY_EXCLUDE): he
+//     watches, she sits at the bottom. With no other pet birds, drawn birds hide.
 //   • Secrets you've unlocked (with their own picture) are choices too, in
 //     their bird's games ("Heather and Puffin" is a Heather; Big Mama a Herbie).
 //     Never on the any-games' boards.
@@ -35,6 +37,7 @@
 
 import { defaultFirst, fullCollection, secretArtBorrowed } from "./PetArt.js";
 import { isWitchLook } from "../logic/Collection.js";
+import { BIRDS } from "../logic/Birdination.js";
 import { getSettings, setSetting } from "./Settings.js";
 import { getWallet } from "./Points.js";
 import { defaultHeather, titleHeatherKey } from "./HomeBirds.js";
@@ -45,6 +48,7 @@ export const PIECE_GAMES = {
   roundup: ["Heather"],
   bubble: ["Heather"], // the bird at the launcher (Heather, or any bird's witch look: PIECE_EXTRAS); Wednesday watches ("bubble-watcher")
   "nest-watcher": ["Canariana"],
+  "flocking-watcher": ["Puffin"],
   "seedrush-watcher": ["Herbie"],
   "bubble-watcher": ["Wednesday"],
   colorflock: ["TreeTrunks"],
@@ -53,17 +57,21 @@ export const PIECE_GAMES = {
   // Heather sitting at the bottom of the game, playing along (ui/Players.js)
   "nest-heather": ["Heather"], "seedrush-heather": ["Heather"], "colorflock-heather": ["Heather"],
   "housetour-heather": ["Heather"], "birditaire-heather": ["Heather"], "birdination-heather": ["Heather"],
-  // the game's own bird beside Heather, or flying in (ui/Players.js)
-  "birditaire-buddy": ["Butterfly"], "birdination-buddy": ["Pearl"], "flocking-buddy": ["Puffin"],
+  "flocking-heather": ["Heather"],
+  // the game's own bird beside Heather (ui/Players.js)
+  "birditaire-buddy": ["Butterfly"], "birdination-buddy": ["Pearl"],
 };
+/** Birds an any-game never puts on its board (they have their own spot in that game). */
+export const ANY_EXCLUDE = { flocking: ["Puffin", "Heather"] };
 /** More looks a game allows besides its birds: Bubble Bird Pop takes any bird's witch look (Witchspresso, Witcherbie…). */
 export const PIECE_EXTRAS = { bubble: isWitchLook };
 /** Extra choices shown on another game's page: piece id → the game it belongs to. */
 export const PIECE_PAGE = {
-  "nest-watcher": "nest", "seedrush-watcher": "seedrush", "bubble-watcher": "bubble",
+  "nest-watcher": "nest", "seedrush-watcher": "seedrush", "bubble-watcher": "bubble", "flocking-watcher": "flocking",
   "nest-heather": "nest", "seedrush-heather": "seedrush", "colorflock-heather": "colorflock",
   "housetour-heather": "housetour", "birditaire-heather": "birditaire", "birdination-heather": "birdination",
-  "birditaire-buddy": "birditaire", "birdination-buddy": "birdination", "flocking-buddy": "flocking",
+  "flocking-heather": "flocking",
+  "birditaire-buddy": "birditaire", "birdination-buddy": "birdination",
 };
 /** A Heather choice: Cage Round Up, Bubble Bird Pop's launcher, and Heather at the bottom of a game. */
 export const isHeatherPiece = (game) => { const r = PIECE_GAMES[game]; return Array.isArray(r) && r.length === 1 && r[0] === "Heather"; };
@@ -83,6 +91,7 @@ const allowed = (game, item) => {
   // common birds are never playable (not even for supporters); secrets only with their own picture, and not on the any-games' boards
   if (!rule || item.tier === "common" || !item.url || !item.bird) return false;
   if (item.tier === "secret" && (rule === "any" || secretArtBorrowed(item.id))) return false;
+  if (rule === "any" && ANY_EXCLUDE[game]?.includes(item.bird)) return false;
   return rule === "any" || rule.includes(item.bird) || !!PIECE_EXTRAS[game]?.(item);
 };
 
@@ -110,9 +119,9 @@ export function toggleBoardPick(item) {
   return true;
 }
 /** The birds an any-game shuffles: your pets (+ commons if that's on), only your picks if that's on and you've picked any. */
-export function boardPool() {
+export function boardPool(game = "birddoku") {
   const wallet = getWallet();
-  const pool = fullCollection().filter((i) => wallet.birds.includes(i.id) && boardEligible(i));
+  const pool = fullCollection().filter((i) => wallet.birds.includes(i.id) && boardEligible(i) && !ANY_EXCLUDE[game]?.includes(i.bird));
   if (!getSettings().shufflePicksOnly) return pool;
   const picks = boardPicks();
   const picked = pool.filter((i) => picks.includes(i.id));
@@ -192,7 +201,10 @@ function runKeys(scene, game, fallback) {
   if (scene.__pieceKeys?.[game]) return scene.__pieceKeys[game];
   const has = (k) => k && scene.textures.exists(k);
   let keys;
-  if (isAnyGame(game)) keys = shuffled(boardPool().map((i) => i.key).filter(has));
+  if (isAnyGame(game)) {
+    keys = shuffled(boardPool(game).map((i) => i.key).filter(has));
+    if (!keys.length && ANY_EXCLUDE[game]) keys = shuffled(BIRDS.map((b) => `bn-${b.id}`).filter(has)); // (drawn birds, not Heather)
+  }
   else {
     const options = pieceOptions(game);
     const pick = pickOption(options, getSettings().pieces?.[game]);

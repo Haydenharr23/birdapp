@@ -18,7 +18,7 @@ import { chirp, flap, rustle } from "../ui/Sfx.js";
 import { earnPoints, payoutText } from "../ui/Points.js";
 import { fitPiece, pieceKey } from "../ui/Pieces.js";
 import { mapFor } from "../ui/Maps.js";
-import { flyInBird } from "../ui/Players.js";
+import { addPlayers, swoopStarBird } from "../ui/Players.js";
 import { triggerSecretGame } from "../ui/SecretHook.js";
 import { sadPuffinKey } from "../ui/PetArt.js";
 
@@ -126,6 +126,9 @@ export default class FlockingScene extends Phaser.Scene {
     this.prompt = this.add.text(GAME_WIDTH / 2, 176, "", {
       fontFamily: FONT, fontSize: "18px", fontStyle: "bold", color: COLORS.ink, align: "center",
     }).setOrigin(0.5);
+
+    // Heather at the bottom, Puffin watching from the corner (ui/Players.js; picked on the game's page). Neither ever hides.
+    addPlayers(this, "flocking", { heather: [74, 846, 140], watcher: [316, 842, 150, { flip: true, depth: 2 }] });
 
     this.idle = 0; // ms spent not picking during a guess
     this.input.on("pointerdown", (p) => this.onTap(p));
@@ -290,7 +293,7 @@ export default class FlockingScene extends Phaser.Scene {
     this.extras.push(bird);
     this.tweens.add({ targets: bird, scale: full, y: pos.y - s * 0.25, duration: 320, ease: "Back.easeOut" });
     this.confetti(pos.x, pos.y);
-    flyInBird(this, "Puffin", pos.x, pos.y - s * 0.2, Math.min(96, s * 1.1), "flocking"); // Puffin flies in to say hi to his friend
+    swoopStarBird(this, "flocking", pos.x, pos.y - s * 0.2, Math.min(96, s * 1.1)); // Puffin hops down to say hi to his friend
   }
 
   /** Little coloured feathers burst out. */

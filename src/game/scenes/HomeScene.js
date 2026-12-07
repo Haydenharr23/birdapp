@@ -27,7 +27,7 @@ import { LEVELS, LEVEL_NAMES, numberedName } from "../logic/Difficulty.js";
 import { SHADES, addPastelBackdrop, currentBackdropColor, tone } from "../ui/Backdrop.js";
 import { MAPS, chooseMap, mapFor, mapLocked } from "../ui/Maps.js";
 import { dailyPrize, dailyTried, dailyWonToday, startDaily } from "../ui/Daily.js";
-import { PIECE_EXTRAS, PIECE_GAMES, PIECE_PAGE, isWatcher, choosePiece, chosenPiece, fitPiece, isAnyGame, ownedPieces, pieceOptions } from "../ui/Pieces.js";
+import { ANY_EXCLUDE, PIECE_EXTRAS, PIECE_GAMES, PIECE_PAGE, isWatcher, choosePiece, chosenPiece, fitPiece, isAnyGame, ownedPieces, pieceOptions } from "../ui/Pieces.js";
 
 const PAGE_SHADE = SHADES.card;
 const TAB_SHADE = SHADES.strip;
@@ -625,7 +625,7 @@ export default class HomeScene extends Phaser.Scene {
       const owned = ownedPieces(pieceId);
       const show = owned.length ? owned.slice(0, 3) : [{ key: null }];
       show.forEach((o, k) => add(this.pieceThumb(o, x0 + 20 + k * 22, y, 28)));
-      text(x0 + 30 + show.length * 22 - 10, owned.length > 1 ? `Shuffles your ${owned.length} pet birds` : owned.length ? "Your pet bird, more as you collect" : "Heather, until you hatch pet birds");
+      text(x0 + 30 + show.length * 22 - 10, owned.length > 1 ? `Shuffles your ${owned.length} pet birds` : owned.length ? "Your pet bird, more as you collect" : ANY_EXCLUDE[pieceId] ? "Drawn birds, until you hatch more pet birds" : "Heather, until you hatch pet birds");
       return;
     }
     const piece = chosenPiece(pieceId);
