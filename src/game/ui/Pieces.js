@@ -54,7 +54,8 @@ const ownBird = (game) => {
 
 const allowed = (game, item) => {
   const rule = PIECE_GAMES[game];
-  if (!rule || item.tier === "common" || !item.url || !item.bird) return false;
+  // common and secret birds are never playable (not even for supporters)
+  if (!rule || item.tier === "common" || item.tier === "secret" || !item.url || !item.bird) return false;
   if (rule !== "any" && !isWatcher(game) && canPlayAnyBird()) return true; // $10+ supporters play any bird in any game
   return rule === "any" || rule.includes(item.bird);
 };

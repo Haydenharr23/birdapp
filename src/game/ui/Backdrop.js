@@ -46,7 +46,13 @@ export const SUPPORTER_COLORS = [
 ];
 const ALL_COLORS = [...COLORS, ...SUPPORTER_COLORS.map((c) => c.color)];
 /** Is colour choice k a supporter colour? */
-export const isSupporterColor = (k) => typeof k === "number" && k >= COLORS.length;
+export const isSupporterColor = (k) => (typeof k === "number" && k >= COLORS.length) || isCustomColor(k);
+/** Is this a custom colour ("#a1b2c3", picked with the colour wheel: a supporter perk)? */
+export const isCustomColor = (k) => typeof k === "string" && /^#[0-9a-f]{6}$/i.test(k);
+
+// while the colour picker is open, the background shows the colour being picked
+let preview = null;
+export function previewBackdrop(hex) { preview = isCustomColor(hex) ? parseInt(hex.slice(1), 16) : null; }
 
 // "rotate" or a colour index — read once, updated by setBackdropChoice()
 let choice = getSettings().backdrop;
@@ -82,6 +88,8 @@ export function backdropColor(now = performance.now()) {
 
 /** The background colour showing right now (rotating or fixed). */
 export function currentBackdropColor() {
+  if (preview !== null) return preview;
+  if (isCustomColor(choice)) return isSupporter() ? parseInt(choice.slice(1), 16) : backdropColor();
   if (choice === "rotate" || ALL_COLORS[choice] === undefined) return backdropColor();
   if (isSupporterColor(choice) && !isSupporter()) return backdropColor(); // (supporter colours need support)
   return ALL_COLORS[choice];

@@ -53,10 +53,10 @@ export default class BirdinationScene extends Phaser.Scene {
     } else {
       // Ask about your own Aviary birds; top up with ones you haven't collected yet
       this.level = levelOf(getSettings().birdinationLevel);
-      // …plus up to 3 of the pet birds (yours first)
+      // …plus up to 3 of the pet bird looks you've unlocked (uncommon and up, no secrets)
       const pets = buildPetQuizBirds(this);
       const owned = getWallet().birds;
-      const petOrder = quizBirds(pets.filter((p) => p.owned).map((p) => p.id), pets.map((p) => p.id), 3);
+      const petOrder = Phaser.Utils.Array.Shuffle(pets.map((p) => p.id)).slice(0, 3);
       const order = Phaser.Utils.Array.Shuffle([...quizBirds(owned, BIRDS.map((b) => b.id), TOTAL_ROUNDS - petOrder.length), ...petOrder]);
       this.state = createGame({ order, level: this.level, extra: pets });
     }

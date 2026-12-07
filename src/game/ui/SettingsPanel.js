@@ -3,6 +3,7 @@
 // birds in it; only your picks), and the background colour
 // (↻ rotate + 20 pastels — the background changes live behind it).
 
+import Phaser from "phaser";
 import { COLORS, GAME_WIDTH, GAME_HEIGHT } from "../config.js";
 import { FONT, addButton, fitText, showDialog } from "./Common.js";
 import { MAX_BOARD_PICKS, boardPicks } from "./Pieces.js";
@@ -10,7 +11,8 @@ import { getWallet, saveWallet } from "./Points.js";
 import { emptyWallet } from "../logic/Wallet.js";
 import { getSettings, setSetting } from "./Settings.js";
 import { isMusicOn, setMusicOn } from "./Music.js";
-import { BACKDROP_COLORS, SUPPORTER_COLORS, getBackdropChoice, isSupporterColor, setBackdropChoice } from "./Backdrop.js";
+import { BACKDROP_COLORS, SUPPORTER_COLORS, currentBackdropColor, getBackdropChoice, isCustomColor, isSupporterColor, previewBackdrop, setBackdropChoice } from "./Backdrop.js";
+import { openColorPicker } from "./ColorPicker.js";
 import { isSupporter } from "./Supporter.js";
 import { openDevMode } from "./DevMode.js";
 
@@ -50,8 +52,8 @@ export function openSettingsPanel(scene) {
   box.add(scene.add.text(cx, panelTop + 304, "Background color", {
     fontFamily: FONT, fontSize: "17px", fontStyle: "bold", color: COLORS.ink,
   }).setOrigin(0.5));
-  // (the last 10 are supporter colours: 💛 until you've donated)
-  const options = ["rotate", ...BACKDROP_COLORS.map((_, k) => k), ...SUPPORTER_COLORS.map((_, k) => BACKDROP_COLORS.length + k)];
+  // (the last 10 are supporter colours, and the last swatch is the custom colour wheel: 💛 until you've donated)
+  const options = ["rotate", ...BACKDROP_COLORS.map((_, k) => k), ...SUPPORTER_COLORS.map((_, k) => BACKDROP_COLORS.length + k), "custom"];
   const cols = 8;
   const r = 17;
   const gap = 8;
@@ -72,11 +74,25 @@ export function openSettingsPanel(scene) {
         g.slice(x, y, r, (j / n) * Math.PI * 2 - Math.PI / 2, ((j + 1) / n) * Math.PI * 2 - Math.PI / 2, false);
         g.fillPath();
       });
+    } else if (opt === "custom") {
+      // a rainbow wheel, with the custom colour you picked last in the middle
+      const n = 24;
+      for (let j = 0; j < n; j++) {
+        g.fillStyle(Phaser.Display.Color.HSVToRGB(j / n, 0.75, 1).color, 1);
+        g.beginPath();
+        g.slice(x, y, r, (j / n) * Math.PI * 2, ((j + 1) / n) * Math.PI * 2, false);
+        g.fillPath();
+      }
+      const saved = getSettings().customBackdrop;
+      g.fillStyle(isCustomColor(saved) ? parseInt(saved.slice(1), 16) : 0xffffff, 1);
+      g.fillCircle(x, y, r * 0.5);
+      g.lineStyle(1.5, 0x3d3529, 0.4);
+      g.strokeCircle(x, y, r * 0.5);
     } else {
       g.fillStyle(allColors[opt].color, 1);
       g.fillCircle(x, y, r);
     }
-    const locked = isSupporterColor(opt) && !isSupporter();
+    const locked = (opt === "custom" || isSupporterColor(opt)) && !isSupporter();
     g.lineStyle(1.5, 0x3d3529, 0.4);
     g.strokeCircle(x, y, r);
     box.add(g);
@@ -86,7 +102,18 @@ export function openSettingsPanel(scene) {
     if (locked) box.add(scene.add.text(x, y, "💛", { fontSize: "13px" }).setOrigin(0.5).setAlpha(0.9));
     box.add(scene.add.zone(x, y, 2 * r + gap, 2 * r + gap).setInteractive({ useHandCursor: true })
       .onTap(() => {
-        if (isSupporterColor(opt) && !isSupporter()) return label.setText(`💛 ${allColors[opt].name} is a supporter colour`);
+        if (opt === "custom") {
+          if (!isSupporter()) return label.setText("💛 Pick any color you like as a supporter");
+          const before = getBackdropChoice();
+          const saved = getSettings().customBackdrop;
+          return openColorPicker({
+            start: isCustomColor(before) ? before : isCustomColor(saved) ? saved : "#" + currentBackdropColor().toString(16).padStart(6, "0"),
+            onChange: previewBackdrop,
+            onCancel: () => previewBackdrop(null),
+            onDone: (hex) => { previewBackdrop(null); setSetting("customBackdrop", hex); setBackdropChoice(hex); box.destroy(); scene.__settingsBox = null; openSettingsPanel(scene); },
+          });
+        }
+        if (isSupporterColor(opt) && !isSupporter()) return label.setText(`💛 ${allColors[opt].name} is a supporter color`);
         setBackdropChoice(opt); paint();
       }));
   });
@@ -98,11 +125,11 @@ export function openSettingsPanel(scene) {
   box.add([ring, label]);
   const paint = () => {
     const current = getBackdropChoice();
-    const { x, y } = pos(Math.max(0, options.indexOf(current)));
+    const { x, y } = pos(Math.max(0, options.indexOf(isCustomColor(current) ? "custom" : current)));
     ring.clear();
     ring.lineStyle(3, 0x3d3529, 1);
     ring.strokeCircle(x, y, r + 5);
-    label.setText(current === "rotate" ? "Rotating through all 20 colors" : allColors[current]?.name ?? "");
+    label.setText(current === "rotate" ? "Rotating through all 20 colors" : isCustomColor(current) ? `Your own color: ${current.toUpperCase()}` : allColors[current]?.name ?? "");
   };
   paint();
 

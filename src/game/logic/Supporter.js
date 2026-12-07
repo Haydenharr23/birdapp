@@ -2,7 +2,7 @@
 //
 // Donations add up (settings.support.total, in dollars) and unlock tiers:
 //   $3+   Supporter: the perks in TIERS[0]
-//   $10+  play any bird in any game
+//   $10+  play any of your birds in any game (never commons or secrets)
 //   $20+  half goes to a local no-kill animal shelter, half to Heather
 // The payment itself isn't wired up yet (ui/Donate.js shows a placeholder);
 // dev mode can record a test donation to try the unlocks.
@@ -17,7 +17,7 @@ export const TIERS = [
     id: "supporter", min: 3, title: "Supporter", emoji: "💛", color: 0xf2d16b,
     blurb: "Show your support for the creators and unlock:",
     perks: [
-      "10 more background colours",
+      "10 more background colors, or pick your own",
       "New legendary collectibles: birds on top of our cats",
       "A new secret collectible: birds on top of Avayna",
       "2 new Retreat maps: the Garden and Midnight",
@@ -35,7 +35,7 @@ export const TIERS = [
   {
     id: "anybird", min: 10, title: "Any Bird", emoji: "🦜", color: 0x8cc66d,
     blurb: "Everything above, plus:",
-    perks: ["Play any of your birds in any game"],
+    perks: ["Play any of your uncommon, rare and legendary birds in any game"],
   },
   {
     id: "shelter", min: 20, title: "Shelter Hero", emoji: "🐾", color: 0xe0735a,

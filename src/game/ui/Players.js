@@ -102,40 +102,40 @@ const PET_FACTS = {
 };
 
 /**
- * Each pet bird with a picture, as a Birdination quiz bird: its picture (one
- * you own if you have any) drawn onto a 300×300 canvas texture "bn-pet-<bird>",
- * so the spotlight works on it just like on the drawn birds.
+ * Every pet bird look you've unlocked (uncommon and up, never secrets), as a
+ * Birdination quiz bird: its picture drawn onto a 300×300 canvas texture
+ * "bn-pet-<id>", so the spotlight works on it just like on the drawn birds.
+ * The answer is the bird's name (Heather, Maysilee…), whichever look it is.
  */
 export function buildPetQuizBirds(scene) {
   const SIZE = 300;
   const owned = getWallet().birds;
-  const birds = [...new Set(fullCollection().filter((i) => i.url && i.bird && i.tier !== "common" && i.tier !== "secret").map((i) => i.bird))];
+  const items = fullCollection().filter((i) => i.url && i.bird && i.tier !== "common" && i.tier !== "secret" && owned.includes(i.id) && scene.textures.exists(i.key));
   const out = [];
-  for (const bird of birds) {
-    const key = birdPicture(scene, bird);
-    if (!key) continue;
-    const id = `pet-${bird.toLowerCase()}`;
+  for (const item of items) {
+    const id = `pet-${item.id}`;
     const tex = `bn-${id}`;
-    if (scene.textures.exists(tex)) scene.textures.remove(tex); // (redrawn: you may own a new look)
-    const canvas = scene.textures.createCanvas(tex, SIZE, SIZE);
-    const ctx = canvas.getContext();
-    const img = scene.textures.get(key).getSourceImage();
-    const k = Math.min((SIZE * 0.92) / img.width, (SIZE * 0.92) / img.height);
-    const w = img.width * k, h = img.height * k;
-    ctx.drawImage(img, (SIZE - w) / 2, (SIZE - h) / 2, w, h);
-    canvas.refresh();
-    // the signature spot: the top third of the bird (usually the head)
+    if (!scene.textures.exists(tex)) {
+      const canvas = scene.textures.createCanvas(tex, SIZE, SIZE);
+      const ctx = canvas.getContext();
+      const img = scene.textures.get(item.key).getSourceImage();
+      const k = Math.min((SIZE * 0.92) / img.width, (SIZE * 0.92) / img.height);
+      const w = img.width * k, h = img.height * k;
+      ctx.drawImage(img, (SIZE - w) / 2, (SIZE - h) / 2, w, h);
+      canvas.refresh();
+    }
+    // the signature spot: the top quarter of the bird (usually the head)
     let top = SIZE, bottom = 0, left = SIZE, right = 0;
     try {
-      const data = ctx.getImageData(0, 0, SIZE, SIZE).data;
+      const data = scene.textures.get(tex).getSourceImage().getContext("2d").getImageData(0, 0, SIZE, SIZE).data;
       for (let y = 0; y < SIZE; y += 3) for (let x = 0; x < SIZE; x += 3) {
         if (data[(y * SIZE + x) * 4 + 3] > 128) { top = Math.min(top, y); bottom = Math.max(bottom, y); left = Math.min(left, x); right = Math.max(right, x); }
       }
     } catch { top = 40; bottom = 260; left = 40; right = 260; }
-    const [feature, fact] = PET_FACTS[bird] ?? ["one of Heather's flock", `${bird} is one of Heather's flock.`];
+    if (top > bottom) { top = 40; bottom = 260; left = 40; right = 260; }
+    const [feature, fact] = PET_FACTS[item.bird] ?? ["one of Heather's flock", `${item.bird} is one of Heather's flock.`];
     out.push({
-      id, name: bird, pet: true, feature, fact,
-      owned: fullCollection().some((i) => i.bird === bird && owned.includes(i.id)),
+      id, name: item.bird, pet: true, feature, fact, owned: true,
       focal: { x: (left + right) / 2, y: top + (bottom - top) * 0.25, r: 42 },
     });
   }

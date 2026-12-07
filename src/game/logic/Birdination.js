@@ -185,8 +185,13 @@ export function nextQuestion(st) {
   // wrong answers come from the same kind of bird (pet birds vs drawn birds) when there are enough
   const pool = st.pool ?? BIRDS;
   const me = pool.find((b) => b.id === id);
-  const same = pool.filter((b) => b.id !== id && !!b.pet === !!me?.pet);
-  const others = shuffled(st.random, same.length >= 3 ? same : pool.filter((b) => b.id !== id)).slice(0, 3).map((b) => b.id);
+  // (one choice per name: two looks of the same pet bird are both just "Heather")
+  const distinct = (list) => {
+    const seen = new Set([me?.name]);
+    return list.filter((b) => b.id !== id && !seen.has(b.name) && seen.add(b.name));
+  };
+  const same = distinct(shuffled(st.random, pool.filter((b) => !!b.pet === !!me?.pet)));
+  const others = (same.length >= 3 ? same : distinct(shuffled(st.random, pool))).slice(0, 3).map((b) => b.id);
   st.question = { id, choices: shuffled(st.random, [id, ...others]), answered: false, timeLeft: st.spotTime ?? SPOT_TIME };
   return st.question;
 }
