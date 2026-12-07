@@ -70,7 +70,7 @@ export default class BirdinationScene extends Phaser.Scene {
     } else {
       // Ask about your own Aviary birds; top up with ones you haven't collected yet
       this.level = levelOf(getSettings().birdinationLevel);
-      // …plus pet bird looks (uncommon, rare, legendary): rarer than the common birds (pickPetRounds)
+      // …plus one round of a pet bird look you've unlocked: name the exact look (pickPetRounds)
       const pets = buildPetQuizBirds(this);
       const owned = getWallet().birds;
       const petOrder = pickPetRounds(Math.random, pets.filter((p) => p.owned)); // (only looks you have unlocked)

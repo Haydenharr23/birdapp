@@ -242,7 +242,7 @@ export default class NestBuildingScene extends Phaser.Scene {
   explainPiece(cell) {
     const { board, moveMode } = this.state;
     const type = getPiece(board, cell.x, cell.y).type;
-    if (type === "berry") return this.updateHud("A wild strawberry! It never moves, it counts as any piece — and Canariana loves them.");
+    if (type === "berry") return this.updateHud("A wild strawberry! It never moves, it counts as any piece — and Canariana Grande loves them.");
     if (type === "T") return this.updateHud("Seeds never move — but they count as any piece in a combo, and each seed tile is +1 point.");
     if (type === "V") return this.updateHud("Sticks can't move on their own — another piece has to move into them.");
     if (getRuleDirections(type).length && getAvailableMoves(board, cell.x, cell.y, moveMode).length === 0) {
@@ -390,7 +390,7 @@ export default class NestBuildingScene extends Phaser.Scene {
         this.stopShaking();
         setWindEnabled(this.state, false);
         this.state.status = "lost"; // stop the game underneath
-        this.updateHud("Canariana wants that strawberry…");
+        this.updateHud("Canariana Grande wants that strawberry…");
         this.time.delayedCall(900, () => triggerSecretGame("canariana", this));
         return;
       }

@@ -17,7 +17,8 @@
 
 import { DEV_GRANT, isDevPassword } from "../logic/Wallet.js";
 import { STREAK_BIRDS, pickSecret, secretById } from "../logic/Collection.js";
-import { cheatBird, getWallet, isDevMode, saveWallet, startDevMode } from "./Points.js";
+import { cheatBird, getWallet, isDevMode, saveWallet, startDevMode, stopDevMode } from "./Points.js";
+import { clearSupport, isSupporter } from "./Supporter.js";
 import { fullCollection, secretHasArt } from "./PetArt.js";
 import { SCENE_GAMES, unlockFromPool } from "./Secrets.js";
 import { openCodesBox } from "./Codes.js";
@@ -122,8 +123,8 @@ export function tryDevPassword(text) {
   return true;
 }
 
-/** The dev command rows for the 🔑 Codes box (dev mode only). say(text) shows a message; onChange() runs after ★ or birds change. */
-export function devCommandRows(say, onChange) {
+/** The dev command rows for the 🔑 Codes box (dev mode only). say(text) shows a message; onChange() runs after ★ or birds change; close() shuts the box. */
+export function devCommandRows(say, onChange, close) {
   const add = button(`+${DEV_GRANT.toLocaleString()} ★`, true);
   const reset = button("Reset ★ to 0", false);
   const all = button("🔓 Unlock all birds", false);
@@ -143,5 +144,20 @@ export function devCommandRows(say, onChange) {
     say("Stars reset to 0 ★.");
     onChange?.();
   });
-  return [row(add, reset), row(all)];
+  // testing the free game: take the supporter perks away (maps, colours, ★ boost, supporter birds)
+  const unsupport = button("💔 Remove supporter perks", false);
+  unsupport.addEventListener("click", () => {
+    if (!isSupporter()) return say("You're not a supporter right now.");
+    const n = clearSupport(getWallet(), saveWallet, fullCollection().filter((i) => i.supporterOnly).map((i) => i.id));
+    say(`Supporter perks removed${n ? ` (and ${n} supporter bird${n === 1 ? "" : "s"})` : ""}.`);
+    onChange?.();
+  });
+  const off = button("Turn off dev mode", false);
+  off.addEventListener("click", () => {
+    stopDevMode();
+    document.getElementById("dev-badge")?.remove();
+    onChange?.();
+    close?.();
+  });
+  return [row(add, reset), row(all), row(unsupport), row(off)];
 }

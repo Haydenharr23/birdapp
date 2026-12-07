@@ -97,7 +97,7 @@ export function openCodesBox(message = "", refresh = undefined) {
   Object.assign(row.style, { display: "flex", gap: "10px", marginTop: "10px" });
   row.append(cancel, ok);
   box.append(input, msg, row);
-  if (dev) box.append(...devCommandRows((t) => { msg.textContent = t; }, () => onChange?.()));
+  if (dev) box.append(...devCommandRows((t) => { msg.textContent = t; }, () => onChange?.(), close));
   wrap.append(box);
   document.body.append(wrap);
   setTimeout(() => input.focus(), 50);

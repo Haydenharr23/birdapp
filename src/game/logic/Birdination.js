@@ -198,24 +198,20 @@ function shuffled(random, list) {
   return a;
 }
 
-// Pet birds (uncommon, rare, legendary looks) mixed into a normal quiz: each
-// round is a pet bird with PET_ROUND_CHANCE, picked by tier weight, so they
-// turn up less often than the common drawn birds, and rarer looks less still.
-export const PET_ROUND_CHANCE = 0.3;
+// Pet birds (uncommon, rare, legendary looks) in a normal quiz: exactly one
+// round a game is one of the looks you've unlocked, picked by tier weight
+// (rarer looks less often). The answer is the exact look ("Espresso · Double
+// Shot"), and the wrong answers are other looks of the same bird when there are
+// enough, so you have to know which skin it is.
 export const PET_TIER_WEIGHTS = { uncommon: 6, rare: 3, legendary: 1 };
 
-/** Which rounds are pet birds, and which: pet ids (no repeats), at most `rounds` of them. */
-export function pickPetRounds(random, pets, rounds = TOTAL_ROUNDS) {
-  const left = [...pets];
-  const out = [];
-  for (let r = 0; r < rounds && left.length; r++) {
-    if (random() >= PET_ROUND_CHANCE) continue;
-    const total = left.reduce((s, p) => s + (PET_TIER_WEIGHTS[p.tier] ?? 1), 0);
-    let x = random() * total, k = 0;
-    while (k < left.length - 1 && (x -= PET_TIER_WEIGHTS[left[k].tier] ?? 1) >= 0) k++;
-    out.push(left.splice(k, 1)[0].id);
-  }
-  return out;
+/** The pet round's look: [one pet id] picked by tier weight, or [] with no pets. */
+export function pickPetRounds(random, pets) {
+  if (!pets.length) return [];
+  const total = pets.reduce((s, p) => s + (PET_TIER_WEIGHTS[p.tier] ?? 1), 0);
+  let x = random() * total, k = 0;
+  while (k < pets.length - 1 && (x -= PET_TIER_WEIGHTS[pets[k].tier] ?? 1) >= 0) k++;
+  return [pets[k].id];
 }
 
 /**
@@ -248,8 +244,11 @@ export function nextQuestion(st) {
     const seen = new Set([me?.name]);
     return list.filter((b) => b.id !== id && !seen.has(b.name) && seen.add(b.name));
   };
+  // a pet look: other looks of the same bird first (Espresso · Double Shot vs Espresso · Lavender Latte…)
+  const sameBird = me?.pet ? distinct(shuffled(st.random, pool.filter((b) => b.pet && b.bird === me.bird))) : [];
   const same = distinct(shuffled(st.random, pool.filter((b) => !!b.pet === !!me?.pet)));
-  const others = (same.length >= 3 ? same : distinct(shuffled(st.random, pool))).slice(0, 3).map((b) => b.id);
+  const fill = [...sameBird, ...same.filter((b) => !sameBird.includes(b))];
+  const others = (fill.length >= 3 ? fill : distinct(shuffled(st.random, pool))).slice(0, 3).map((b) => b.id);
   st.question = { id, choices: shuffled(st.random, [id, ...others]), answered: false, timeLeft: st.spotTime ?? SPOT_TIME };
   return st.question;
 }

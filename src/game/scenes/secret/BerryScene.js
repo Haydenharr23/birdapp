@@ -136,7 +136,7 @@ export default class BerryScene extends SecretScene {
     feedbackWrong(this, { subtle: true });
     this.tweens.add({ targets: this.berry, scale: 0, duration: 200 });
     this.banner("Espresso got it!", { color: "#ffb08a", size: 28, ms: 600 });
-    if (this.loseHeart()) return this.lost("Espresso ate too many strawberries. Canariana is not amused.");
+    if (this.loseHeart()) return this.lost("Espresso ate too many strawberries. Canariana Grande is not amused.");
     this.time.delayedCall(1000, () => this.dropBerry());
   }
 }

@@ -24,7 +24,7 @@ import { feedbackCorrect } from "../ui/Feedback.js";
 import { chime, chirp, tick, tock } from "../ui/Sfx.js";
 import { BIRDS } from "../logic/Birdination.js";
 import { DIVINATION, REPEAT_EVERY, REPEAT_REFUND, buyEggs, countOf, divinationOpen, eggCount, openEgg, startDivination, totalEggs } from "../logic/Wallet.js";
-import { ALL_EGGS, EGGS, EGG_PACKS, GAME_NAMES, TIERS, TIER_INFO, eggById, eggOdds } from "../logic/Collection.js";
+import { ALL_EGGS, EGGS, EGG_PACKS, GAME_NAMES, TIERS, TIER_INFO, birdName, eggById, eggOdds } from "../logic/Collection.js";
 import { eggTexture } from "../ui/Eggs.js";
 import { cheatBird, getWallet, isDevMode, keepForReal, saveWallet } from "../ui/Points.js";
 import { getSettings, setSetting } from "../ui/Settings.js";
@@ -288,14 +288,14 @@ export default class AviaryScene extends Phaser.Scene {
       if (item.supporterOnly) return this.toast(isSupporter() ? "💛 A supporter bird! It hatches from eggs." : "💛 A supporter bird: supporters can hatch it from eggs. Tap 💛 on the home screen to see how.");
       if (item.tier === "secret") return this.toast("✨ A secret bird. Nobody's telling how to find it.");
       if (item.tier === "common") return this.toast("Hatch an egg or ask the 🔮 Feather Oracle to get this bird!");
-      return this.toast(`A ${TIER_INFO[item.tier].name.toLowerCase()} bird!${item.eggOnly ? ` Only hatches from a ${item.bird} Egg.` : ` Rainbow eggs and ${item.bird ? `the ${item.bird} Egg` : "bird eggs"} have the best odds.`}`);
+      return this.toast(`A ${TIER_INFO[item.tier].name.toLowerCase()} bird!${item.eggOnly ? ` Only hatches from a ${birdName(item.bird)} Egg.` : ` Rainbow eggs and ${item.bird ? `the ${birdName(item.bird)} Egg` : "bird eggs"} have the best odds.`}`);
     }
     chirp(2);
     const bird = BIRDS.find((b) => b.id === item.id);
     const games = item.url && item.tier !== "secret" ? gamesFor(item) : []; // (secrets: just the name and description)
     const message = bird ? bird.fact
       : item.descriptionOnly ? item.description
-      : (item.description ? `✨ ${item.description}` : `${TIER_INFO[item.tier].name} ${item.bird ?? ""}`.trim())
+      : (item.description ? `✨ ${item.description}` : `${TIER_INFO[item.tier].name} ${item.bird ? birdName(item.bird) : ""}`.trim())
         + (games.length ? `\nUse this bird in: ${games.map((g) => GAME_NAMES[g]).join(", ")}.` : "");
     // Pet birds can float on the home screen (one of each kind); a Heather becomes your default Heather (title screen + games)
     // takes the big spot in the middle instead
@@ -498,7 +498,7 @@ export default class AviaryScene extends Phaser.Scene {
     const close = () => { this.dialog?.destroy(); this.dialog = null; };
     this.dialog = showDialog(this, {
       title: `${egg.name} ×${n}`,
-      message: `${egg.bird ? `Only ${egg.bird} birds hatch from this egg.\n` : ""}${lines}\nEvery 3rd copy of a bird gives ${REPEAT_REFUND} ★ back.`,
+      message: `${egg.bird ? `Only ${birdName(egg.bird)} birds hatch from this egg.\n` : ""}${lines}\nEvery 3rd copy of a bird gives ${REPEAT_REFUND} ★ back.`,
       primary: { label: "🐣 Hatch one", onPress: () => { close(); this.hatchQueue([egg.id]); } },
       secondary: n > 1 ? { label: `Hatch all ${n}`, onPress: () => { close(); this.hatchQueue(Array(n).fill(egg.id)); } } : { label: "Not yet", onPress: close },
       depth: 30,
@@ -513,7 +513,7 @@ export default class AviaryScene extends Phaser.Scene {
     const [id, ...rest] = ids;
     const egg = eggById(id);
     const res = openEgg(getWallet(), Math.random, id, this.items, { supporter: isSupporter() });
-    if (!res) return this.toast(egg.bird ? `No ${egg.bird} birds to hatch yet!` : "That egg won't hatch right now.");
+    if (!res) return this.toast(egg.bird ? `No ${birdName(egg.bird)} birds to hatch yet!` : "That egg won't hatch right now.");
     saveWallet(keepForReal(res.wallet, res.id)); // (hatching a dev-cheated bird makes it yours for real)
     const item = this.items.find((i) => i.id === res.id);
     const info = TIER_INFO[item.tier];

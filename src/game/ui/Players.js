@@ -5,7 +5,7 @@
 // you've collected if you have any, otherwise its plain default picture. It
 // stays hidden until the bird has a picture at all. In Seed Rush and Nest
 // Building the star bird also hops down onto every match (swoopStarBird).
-import { GAME_BIRDS } from "../logic/Collection.js";
+import { GAME_BIRDS, birdName } from "../logic/Collection.js";
 import { defaultFirst, fullCollection } from "./PetArt.js";
 import { getWallet } from "./Points.js";
 import { pieceKey } from "./Pieces.js";
@@ -124,7 +124,7 @@ export function flyInBird(scene, bird, x, y, size = 96) {
 // ---------- pet birds in Birdination ----------
 const PET_FACTS = {
   Heather: ["the star of the whole show", "Happy Heather is the main bird of every game. Happy… most of the time."],
-  Canariana: ["the best nest builder in the house", "Canariana stars in Nesting. She builds the comfiest nests around."],
+  Canariana: ["the best nest builder in the house", "Canariana Grande stars in Nesting. She builds the comfiest nests around."],
   Wednesday: ["a fruit-loving snacker", "Wednesday stars in Bubble Bird Pop. She never says no to a tasty fruit snack."],
   Herbie: ["a seed-collecting champion", "Herbie stars in Seed Rush. He'll take every seed you line up."],
   Maysilee: ["Heather's best friend", "Maysilee stars in Retreat. He always flies back to Heather."],
@@ -141,6 +141,12 @@ const PET_FACTS = {
  * "bn-pet-<id>", so the spotlight works on it just like on the drawn birds.
  * The answer is the bird's name (Heather, Maysilee…), whichever look it is.
  */
+/** A pet look's full name for the quiz: "Espresso · Double Shot", or just "Beady Herbie" / "Espresso" when the bird's already in it. */
+export function petLookName(item) {
+  const look = item.name ?? item.bird;
+  return look.toLowerCase().includes(item.bird.toLowerCase()) ? look : `${item.bird} · ${look}`;
+}
+
 export function buildPetQuizBirds(scene) {
   const SIZE = 300;
   const owned = getWallet().birds;
@@ -167,9 +173,9 @@ export function buildPetQuizBirds(scene) {
       }
     } catch { top = 40; bottom = 260; left = 40; right = 260; }
     if (top > bottom) { top = 40; bottom = 260; left = 40; right = 260; }
-    const [feature, fact] = PET_FACTS[item.bird] ?? ["one of Heather's flock", `${item.bird} is one of Heather's flock.`];
+    const [feature, fact] = PET_FACTS[item.bird] ?? ["one of Heather's flock", `${birdName(item.bird)} is one of Heather's flock.`];
     out.push({
-      id, name: item.bird, pet: true, feature, fact, owned: owned.includes(item.id), tier: item.tier,
+      id, name: petLookName(item), bird: item.bird, pet: true, feature, fact, owned: owned.includes(item.id), tier: item.tier,
       focal: { x: (left + right) / 2, y: top + (bottom - top) * 0.25, r: 42 },
     });
   }

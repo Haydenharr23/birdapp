@@ -239,19 +239,24 @@ test("seed rush: orbs only show up when asked for", () => {
   assert.ok(SR.ORB_CHANCE > 0 && SR.ORB_CHANCE < 0.05);
 });
 
-test("birdination: pet birds join the quiz less often than commons, rarer tiers least", async () => {
-  const { pickPetRounds, TOTAL_ROUNDS } = await import("../src/game/logic/Birdination.js");
+test("birdination: one pet look a game (rarer tiers less often), with other looks of that bird as wrong answers", async () => {
+  const { pickPetRounds, createGame, nextQuestion } = await import("../src/game/logic/Birdination.js");
   const pets = [];
   for (const tier of ["uncommon", "rare", "legendary"]) for (let i = 0; i < 20; i++) pets.push({ id: `${tier}-${i}`, tier });
   let s = 1; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
   const tally = { uncommon: 0, rare: 0, legendary: 0 }; let petRounds = 0;
   for (let g = 0; g < 2000; g++) {
     const ids = pickPetRounds(rnd, pets);
-    assert.equal(new Set(ids).size, ids.length);
+    assert.equal(ids.length, 1);
     petRounds += ids.length;
     for (const id of ids) tally[id.split("-")[0]]++;
   }
-  assert.ok(petRounds / (2000 * TOTAL_ROUNDS) < 0.5); // most rounds stay common birds
   assert.ok(tally.uncommon > tally.rare && tally.rare > tally.legendary && tally.legendary > 0);
   assert.deepEqual(pickPetRounds(rnd, []), []);
+  // the wrong answers are other looks of the same bird
+  const looks = ["Double Shot", "Lavender Latte", "Mocha", "Espresso"].map((n, k) => ({ id: `pet-e${k}`, name: `Espresso · ${n}`, bird: "Espresso", pet: true, focal: { x: 1, y: 1, r: 1 } }));
+  const other = { id: "pet-h", name: "Lounge Heather", bird: "Heather", pet: true, focal: { x: 1, y: 1, r: 1 } };
+  const st = createGame({ random: rnd, order: ["pet-e0"], extra: [...looks, other], rounds: 1 });
+  const q = st.question ?? nextQuestion(st);
+  assert.deepEqual([...q.choices].sort(), looks.map((l) => l.id).sort());
 });

@@ -33,6 +33,26 @@ export function redeemSupportCode() {
   for (const fn of listeners) fn();
 }
 
+/**
+ * Dev mode, for testing: back to not being a supporter. Clears the donation
+ * total, the code and any store purchases (the claimed-payment list stays, so
+ * a payment still can't be used twice), and takes back the supporter birds and
+ * Avayna's win count. Returns how many birds were taken back.
+ */
+export function clearSupport(wallet, saveWallet, supporterBirdIds = []) {
+  const s = getSettings().support || {};
+  setSetting("support", { total: 0, count: 0, ...(s.sessions && { sessions: s.sessions }) });
+  setSetting("supporterWins", 0);
+  const gone = new Set(wallet.birds.filter((id) => id === "secret:avayna" || supporterBirdIds.includes(id)));
+  if (gone.size) {
+    const counts = { ...wallet.counts };
+    for (const id of gone) delete counts[id];
+    saveWallet({ ...wallet, birds: wallet.birds.filter((id) => !gone.has(id)), counts, cheated: (wallet.cheated || []).filter((id) => !gone.has(id)) });
+  }
+  for (const fn of listeners) fn();
+  return gone.size;
+}
+
 /** The tiers this Apple ID has bought (ui/Store.js), replacing the list. */
 export function setStorePurchases(tierIds) {
   const s = getSettings().support || {};

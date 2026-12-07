@@ -11,6 +11,7 @@
 // rotates, with a black outline.
 
 import Phaser from "phaser";
+import { birdName } from "../logic/Collection.js";
 import { COLORS, DIFFICULTIES, GAME_WIDTH } from "../config.js";
 import { FONT, addButton, addHomeButton, fitText } from "../ui/Common.js";
 import { PUZZLE_SIZES, getSettings, setSetting } from "../ui/Settings.js";
@@ -53,7 +54,7 @@ const sizeChips = (key) => ({ label: "Size", key, values: PUZZLE_SIZES, text: (n
 export const GAMES = [
   {
     id: "nest", tab: "Nest", icon: "icon-nest-building", scene: "NestBuildingScene", title: "Nesting",
-    story: "Help Canariana build a nest.",
+    story: "Help Canariana Grande build a nest.",
     blurb: "Shuffle feathers, paper, straw and sticks into matching combos and build your nest before the wind blows it away.",
     chips: { label: "Level", key: "nestLevel", values: DIFFICULTIES.map((d) => d.id), text: (id) => DIFFICULTIES.find((d) => d.id === id).bird },
     playData: () => ({ difficulty: getSettings().nestLevel }),
@@ -611,7 +612,7 @@ export default class HomeScene extends Phaser.Scene {
   addPieceRow(game, y, add, pieceId = game.id) {
     const left = PAGE.x + PAD;
     const rule = PIECE_GAMES[pieceId];
-    const label = isAnyGame(pieceId) ? "Birds" : isWatcher(pieceId) ? "Watcher" : PIECE_PAGE[pieceId] ? rule[0] : "Bird";
+    const label = isAnyGame(pieceId) ? "Birds" : isWatcher(pieceId) ? "Watcher" : PIECE_PAGE[pieceId] ? birdName(rule[0]) : "Bird";
     add(fitText(this.add.text(left, y, label, { fontFamily: FONT, fontSize: "13px", fontStyle: "bold", color: ON_CARD_SOFT }).setOrigin(0, 0.5), 44, 30));
     const x0 = left + 48, w = PAGE.x + PAGE.w - PAD - x0;
     const g = add(this.add.graphics());
@@ -651,7 +652,7 @@ export default class HomeScene extends Phaser.Scene {
     box.add(this.add.text(GAME_WIDTH / 2, top + 28, isWatcher(pieceId) ? `${PIECE_GAMES[pieceId][0]} watching` : PIECE_PAGE[pieceId] ? `Your ${PIECE_GAMES[pieceId][0]} in ${game.title}` : `Play ${game.title} as…`, { fontFamily: FONT, fontSize: "20px", fontStyle: "bold", color: "#1d1a14" }).setOrigin(0.5));
     fitText(box.last, W - 24, 28);
     const rule = PIECE_GAMES[pieceId];
-    box.add(this.add.text(GAME_WIDTH / 2, top + 52, options.length === 1 && (isWatcher(pieceId) || options[0].name !== "Heather") ? `Collect more ${rule[0]} looks in the Aviary` : options.length === 1 && rule[0] !== "Heather" ? `Heather until you unlock a ${rule[0]}` : `${rule[0]} only${options.some((o) => o.shuffle) ? " · 🔀 picks a new one each game" : ""}`, {
+    box.add(this.add.text(GAME_WIDTH / 2, top + 52, options.length === 1 && (isWatcher(pieceId) || options[0].name !== "Heather") ? `Collect more ${birdName(rule[0])} looks in the Aviary` : options.length === 1 && rule[0] !== "Heather" ? `Heather until you unlock a ${birdName(rule[0])}` : `${birdName(rule[0])} only${options.some((o) => o.shuffle) ? " · 🔀 picks a new one each game" : ""}`, {
       fontFamily: FONT, fontSize: "13px", color: "#6a5a44",
     }).setOrigin(0.5));
     fitText(box.last, W - 24, 20);

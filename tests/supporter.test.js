@@ -45,3 +45,15 @@ test("supporter birds hatch from eggs only for supporters, and Avayna never hatc
   assert.deepEqual(eggPool(eggById("rainbow"), items, { supporter: true }).map((i) => i.id), ["a", "b"]);
   assert.deepEqual(eggPool(eggById("bird-heather"), items, { supporter: true }).map((i) => i.id), ["a", "b"]);
 });
+
+test("supporter: dev mode can take the perks away again (and the supporter birds)", () => {
+  localStorage.removeItem("birdgames-settings");
+  U.recordDonation(5);
+  assert.ok(U.isSupporter());
+  let saved = null;
+  const wallet = { birds: ["a", "cat-1", "secret:avayna"], counts: { a: 1, "cat-1": 1, "secret:avayna": 1 } };
+  assert.equal(U.clearSupport(wallet, (w) => { saved = w; }, ["cat-1"]), 2);
+  assert.ok(!U.isSupporter());
+  assert.deepEqual(saved.birds, ["a"]);
+  assert.deepEqual(saved.counts, { a: 1 });
+});

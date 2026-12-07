@@ -32,6 +32,11 @@ export const EGG_PACKS = [1, 3, 5];
 
 // The pet birds, and which game each one stars in
 export const PET_BIRDS = ["Heather", "Canariana", "Wednesday", "Herbie", "Maysilee", "TreeTrunks", "Espresso", "Pearl", "Puffin", "Butterfly"];
+// The name a player sees in sentences and labels, where it isn't the bird's id
+// above. Unlockable names (looks, duos, eggs) keep the short name, and so do
+// ids, picture file names and saves ("pet:canariana:…").
+export const BIRD_DISPLAY = { Canariana: "Canariana Grande" };
+export const birdName = (bird) => BIRD_DISPLAY[bird] ?? bird;
 
 /**
  * Bird eggs: one per pet bird, never sold. Each daily puzzle (logic/Daily.js)

@@ -26,6 +26,8 @@ const PERFECT_LINES = [
 let devMode = false;
 export const isDevMode = () => devMode;
 export const startDevMode = () => { devMode = true; };
+/** Dev mode off (from the 🔑 Codes box): its cheated birds go straight away. */
+export const stopDevMode = () => { devMode = false; removeCheatedBirds(); };
 
 /** Dev mode: unlock a bird (even a secret) for this session only. Returns true if it was locked. */
 export function cheatBird(id) {
