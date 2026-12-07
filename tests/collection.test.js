@@ -303,3 +303,11 @@ test("pieces: a star bird's game with nothing picked shuffles that bird's looks 
   assert.equal(P.pickOption(opts, b.id), b);
   assert.ok(P.pickOption(P.buildOptions("nest-watcher", [a, b], { id: null, name: "Canariana", key: "c" }), undefined).shuffle);
 });
+
+test("aviary: each tier lists Heather, Canariana, Espresso, Puffin, TreeTrunks, Herbie, Maysilee, Wednesday, Butterfly, Pearl, then the rest", () => {
+  const list = ["Pearl", undefined, "Egg", "Heather", "Herbie", "Canariana", "Heather", "Butterfly", "TreeTrunks", "Puffin", "Maysilee", "Espresso", "Wednesday", "Birdmantha"]
+    .map((bird, n) => ({ id: `i${n}`, bird }));
+  assert.deepEqual(C.aviarySort(list).map((i) => i.bird ?? "-"),
+    ["Heather", "Heather", "Canariana", "Espresso", "Puffin", "TreeTrunks", "Herbie", "Maysilee", "Wednesday", "Butterfly", "Pearl", "-", "Egg", "Birdmantha"]);
+  assert.deepEqual(C.aviarySort(list).filter((i) => i.bird === "Heather").map((i) => i.id), ["i3", "i6"]); // (same bird: order kept)
+});

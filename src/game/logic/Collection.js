@@ -37,6 +37,17 @@ export const PET_BIRDS = ["Heather", "Canariana", "Wednesday", "Herbie", "Maysil
 // ids, picture file names and saves ("pet:canariana:…").
 export const BIRD_DISPLAY = { Canariana: "Canariana Grande" };
 export const birdName = (bird) => BIRD_DISPLAY[bird] ?? bird;
+/** The order birds are listed in within each Aviary tier. */
+export const AVIARY_ORDER = ["Heather", "Canariana", "Espresso", "Puffin", "TreeTrunks", "Herbie", "Maysilee", "Wednesday", "Butterfly", "Pearl"];
+/**
+ * A tier's birds in Aviary order (pure, stable): by pet bird (AVIARY_ORDER),
+ * then everything that isn't one (common birds, secrets like Birdmantha or
+ * Egg) at the end, each kind keeping its own order.
+ */
+export function aviarySort(list) {
+  const rank = (i) => { const k = AVIARY_ORDER.indexOf(i.bird); return k < 0 ? AVIARY_ORDER.length : k; };
+  return list.map((item, n) => ({ item, n })).sort((a, b) => rank(a.item) - rank(b.item) || a.n - b.n).map((x) => x.item);
+}
 /** A witch look of any bird (Witchspresso, Witcherbie, Witchsilee, Hexther…): playable in Bubble Bird Pop, and 5 wins in a row as one brings La Bruja. */
 export const WITCHY = /witch|hex|bruja/i;
 export const isWitchLook = (item) => !!item?.bird && item.tier !== "secret" && WITCHY.test(item.name ?? "");

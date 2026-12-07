@@ -3,7 +3,9 @@
 //
 //   • Every bird's type comes from which bird it is (BIRD_TYPES): Maysilee and
 //     TreeTrunks are EARTH; Pearl, Wednesday and Butterfly AIR; Heather,
-//     Espresso and Canariana FIRE; Herbie and Puffin WATER.
+//     Espresso and Canariana FIRE; Herbie and Puffin WATER. Secrets that
+//     aren't a pet bird have their own (SECRET_TYPES), and any new one gets a
+//     random type that never changes (steadyRandomType).
 //   • Types go round in a circle, each strong against the next:
 //     water → fire → earth → air → water. Strong = double damage, the other
 //     way round = half.
@@ -44,11 +46,26 @@ export const BIRD_TYPES = {
   Herbie: "water", Puffin: "water",
 };
 export const typeOfBird = (bird) => BIRD_TYPES[bird] ?? null;
+/** Secrets that aren't one of the pet birds (their `bird` is their own name). */
+export const SECRET_TYPES = { Birdrielle: "fire", Lorikeet: "air", Birdmantha: "earth", Feather: "fire", Egg: "water" };
+
+/** A random type that's always the same for the same name (for future secrets that aren't a pet bird). */
+export function steadyRandomType(name) {
+  let h = 2166136261;
+  for (const ch of String(name)) h = Math.imul(h ^ ch.codePointAt(0), 16777619) >>> 0;
+  return TYPES[h % TYPES.length];
+}
+
+/** A collection item's type: its pet bird's, else its own (SECRET_TYPES), else a steady random one for a secret; null = can't battle. */
+export function typeOfItem(item) {
+  return typeOfBird(item.bird) ?? SECRET_TYPES[item.bird]
+    ?? (item.tier === "secret" ? steadyRandomType(item.bird ?? item.id) : null);
+}
 /** The tiers you can battle with: no common birds (they have no type). */
 export const BATTLE_TIERS = ["uncommon", "rare", "legendary", "secret"];
-/** The birds you can pick for your team (pure): owned, a battle tier, a bird with a type; strongest first. */
+/** The birds you can pick for your team (pure): owned, a battle tier, with a type (every secret has one); strongest first. */
 export const battlePool = (items, owned) => items
-  .filter((i) => owned.includes(i.id) && BATTLE_TIERS.includes(i.tier) && typeOfBird(i.bird) && !i.supporterOnly)
+  .filter((i) => owned.includes(i.id) && BATTLE_TIERS.includes(i.tier) && typeOfItem(i) && !i.supporterOnly)
   .sort((a, b) => (POWER[b.tier] ?? 1) - (POWER[a.tier] ?? 1));
 
 /** A battler from a collection item: { name, type, tier, maxHp, hp, power }. */

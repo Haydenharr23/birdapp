@@ -11,7 +11,7 @@ import { fullCollection, itemKey } from "../../ui/PetArt.js";
 import { getWallet } from "../../ui/Points.js";
 import { titleHeatherKey } from "../../ui/HomeBirds.js";
 import { buildBirdinationTextures } from "../../ui/BirdArt.js";
-import { TYPE_INFO, battlePool, createBattle, effectiveness, makeFighter, playTurn, typeOfBird, MOVES } from "../../logic/Battle.js";
+import { TYPE_INFO, battlePool, createBattle, effectiveness, makeFighter, playTurn, typeOfItem, MOVES } from "../../logic/Battle.js";
 import { boom, pop, zap } from "../../ui/Sfx.js";
 import SecretScene from "./SecretScene.js";
 
@@ -30,7 +30,7 @@ export default class BattleScene extends SecretScene {
 
   // ---------- picking your team ----------
   pickTeam() {
-    // every uncommon, rare, legendary and secret look of a pet bird you own (logic/Battle.js battlePool), strongest first
+    // every uncommon, rare, legendary and secret bird you own (logic/Battle.js battlePool), strongest first
     let birds = battlePool(fullCollection(), getWallet().birds).filter((i) => this.textures.exists(itemKey(this, i)) && itemKey(this, i) !== "secret-placeholder");
     if (!birds.length) birds = [{ id: "classic", name: "Heather", tier: "uncommon", bird: "Heather", key: titleHeatherKey(this) }];
     this.picked = [];
@@ -48,7 +48,7 @@ export default class BattleScene extends SecretScene {
     birds.forEach((item, i) => {
       const x = left + (i % cols) * cell + cell / 2, y = VIEW.top + 16 + Math.floor(i / cols) * rowH;
       const key = item.key && this.textures.exists(item.key) ? item.key : itemKey(this, item);
-      const type = typeOfBird(item.bird) ?? "fire";
+      const type = typeOfItem(item) ?? "fire";
       const bg = this.add.rectangle(x, y + 40, cell - 8, 110, 0x2e1a1a).setStrokeStyle(3, 0x5a2a2a).setInteractive({ useHandCursor: true });
       const img = fit(this.add.image(x, y + 26, key), 64);
       const name = this.add.text(x, y + 72, item.name, { fontFamily: FONT, fontSize: "11px", color: "#ffd8d0", align: "center", wordWrap: { width: cell - 14 } }).setOrigin(0.5);

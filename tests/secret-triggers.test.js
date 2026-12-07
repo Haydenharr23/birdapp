@@ -33,6 +33,11 @@ test("battle: a bird's type comes from which bird it is", () => {
   const want = { Maysilee: "earth", TreeTrunks: "earth", Pearl: "air", Wednesday: "air", Butterfly: "air", Heather: "fire", Espresso: "fire", Canariana: "fire", Herbie: "water", Puffin: "water" };
   for (const [bird, type] of Object.entries(want)) assert.equal(BT.typeOfBird(bird), type, bird);
   assert.equal(BT.typeOfBird("Birdmantha"), null);
+  const secret = (bird) => BT.typeOfItem({ tier: "secret", bird });
+  assert.deepEqual(["Birdrielle", "Lorikeet", "Birdmantha", "Feather", "Egg"].map(secret), ["fire", "air", "earth", "fire", "water"]);
+  assert.equal(secret("Maysilee"), "earth"); // (a pet bird's secret: its bird's type)
+  assert.ok(BT.TYPES.includes(secret("Somebird")) && secret("Somebird") === secret("Somebird")); // a future secret: random, but always the same
+  assert.equal(BT.typeOfItem({ tier: "common" }), null);
 });
 
 test("battle: the team pool takes uncommon, rare, legendary and secret pet birds, strongest first", () => {
@@ -42,10 +47,10 @@ test("battle: the team pool takes uncommon, rare, legendary and secret pet birds
     { id: "r", tier: "rare", bird: "Pearl" },
     { id: "l", tier: "legendary", bird: "Maysilee" },
     { id: "s", tier: "secret", bird: "Heather" },
-    { id: "egg", tier: "secret", bird: "Egg" }, // (no type)
+    { id: "egg", tier: "secret", bird: "Egg" }, // (every secret can battle)
     { id: "x", tier: "legendary", bird: "Puffin" }, // (not owned)
   ];
-  assert.deepEqual(BT.battlePool(items, ["robin", "u", "r", "l", "s", "egg"]).map((i) => i.id), ["s", "l", "r", "u"]);
+  assert.deepEqual(BT.battlePool(items, ["robin", "u", "r", "l", "s", "egg"]).map((i) => i.id), ["s", "egg", "l", "r", "u"]);
 });
 
 test("battle: a team of secrets beats Hateful Heather by attacking", () => {
