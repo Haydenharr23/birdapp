@@ -269,7 +269,7 @@ test("seed rush: orbs only show up when asked for", () => {
   assert.equal(SR.allTiles(on).filter((t) => t.kind === SR.ORB).length, 1); // one from the start
 });
 
-test("birdination: one pet look a game (rarer tiers less often), with other looks of that bird as wrong answers", async () => {
+test("birdination: one pet look a game (rarer tiers less often); the answers are pet birds, not looks", async () => {
   const { pickPetRounds, createGame, nextQuestion } = await import("../src/game/logic/Birdination.js");
   const pets = [];
   for (const tier of ["uncommon", "rare", "legendary"]) for (let i = 0; i < 20; i++) pets.push({ id: `${tier}-${i}`, tier });
@@ -283,12 +283,14 @@ test("birdination: one pet look a game (rarer tiers less often), with other look
   }
   assert.ok(tally.uncommon > tally.rare && tally.rare > tally.legendary && tally.legendary > 0);
   assert.deepEqual(pickPetRounds(rnd, []), []);
-  // the wrong answers are other looks of the same bird
-  const looks = ["Double Shot", "Lavender Latte", "Mocha", "Espresso"].map((n, k) => ({ id: `pet-e${k}`, name: `Espresso · ${n}`, bird: "Espresso", pet: true, focal: { x: 1, y: 1, r: 1 } }));
-  const other = { id: "pet-h", name: "Lounge Heather", bird: "Heather", pet: true, focal: { x: 1, y: 1, r: 1 } };
-  const st = createGame({ random: rnd, order: ["pet-e0"], extra: [...looks, other], rounds: 1 });
+  // every look is named just by its bird; the wrong answers are other pet birds, one each
+  const pet = (id, bird) => ({ id, name: bird, bird, pet: true, focal: { x: 1, y: 1, r: 1 } });
+  const looks = [pet("pet-e0", "Espresso"), pet("pet-e1", "Espresso"), pet("pet-h0", "Heather"), pet("pet-h1", "Heather"), pet("pet-p", "Puffin"), pet("pet-m", "Maysilee")];
+  const st = createGame({ random: rnd, order: ["pet-e0"], extra: looks, rounds: 1 });
   const q = st.question ?? nextQuestion(st);
-  assert.deepEqual([...q.choices].sort(), looks.map((l) => l.id).sort());
+  const names = q.choices.map((id) => looks.find((l) => l.id === id).name);
+  assert.equal(new Set(names).size, 4); // no bird twice
+  assert.ok(q.choices.includes("pet-e0") && !q.choices.includes("pet-e1"));
 });
 
 test("strawberry: 3 or 4 a game: 1 on the board, the rest fall from the top within the first 5 combos", () => {

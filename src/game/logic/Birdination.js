@@ -200,9 +200,8 @@ function shuffled(random, list) {
 
 // Pet birds (uncommon, rare, legendary looks) in a normal quiz: exactly one
 // round a game is one of the looks you've unlocked, picked by tier weight
-// (rarer looks less often). The answer is the exact look ("Espresso · Double
-// Shot"), and the wrong answers are other looks of the same bird when there are
-// enough, so you have to know which skin it is.
+// (rarer looks less often). The answer is just which bird it is ("Espresso",
+// whatever look), and the wrong answers are other pet birds.
 export const PET_TIER_WEIGHTS = { uncommon: 6, rare: 3, legendary: 1 };
 
 /** The pet round's look: [one pet id] picked by tier weight, or [] with no pets. */
@@ -239,15 +238,13 @@ export function nextQuestion(st) {
   // wrong answers come from the same kind of bird (pet birds vs drawn birds) when there are enough
   const pool = st.pool ?? BIRDS;
   const me = pool.find((b) => b.id === id);
-  // (one choice per name: two looks of the same pet bird are both just "Heather")
+  // (one choice per name: every look of a pet bird is just "Heather")
   const distinct = (list) => {
     const seen = new Set([me?.name]);
     return list.filter((b) => b.id !== id && !seen.has(b.name) && seen.add(b.name));
   };
-  // a pet look: other looks of the same bird first (Espresso · Double Shot vs Espresso · Lavender Latte…)
-  const sameBird = me?.pet ? distinct(shuffled(st.random, pool.filter((b) => b.pet && b.bird === me.bird))) : [];
-  const same = distinct(shuffled(st.random, pool.filter((b) => !!b.pet === !!me?.pet)));
-  const fill = [...sameBird, ...same.filter((b) => !sameBird.includes(b))];
+  // a pet look: the other pet birds (one choice each)
+  const fill = distinct(shuffled(st.random, pool.filter((b) => !!b.pet === !!me?.pet)));
   const others = (fill.length >= 3 ? fill : distinct(shuffled(st.random, pool))).slice(0, 3).map((b) => b.id);
   st.question = { id, choices: shuffled(st.random, [id, ...others]), answered: false, timeLeft: st.spotTime ?? SPOT_TIME };
   return st.question;

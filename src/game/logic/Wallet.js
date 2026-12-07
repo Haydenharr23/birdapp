@@ -238,12 +238,11 @@ export function startDivination(wallet, random = Math.random, items = []) {
     return { wallet: paid, id, unlock: id, tier, choices: shuffle([id, ...others], random) };
   }
   const look = pick(pool[tier], random);
-  // wrong answers: any uncommon/rare/legendary look with a picture (one per name), same bird first
-  const seen = new Set([look.name]);
-  const pets = items.filter((i) => ["uncommon", "rare", "legendary"].includes(i.tier) && i.bird && i.url && !i.supporterOnly && !i.needsSecret && !seen.has(i.name) && seen.add(i.name));
-  const sameBird = shuffle(pets.filter((i) => i.bird === look.bird), random);
-  const rest = shuffle(pets.filter((i) => i.bird !== look.bird), random);
-  const others = [...sameBird, ...rest].slice(0, n).map((i) => quizIdOf(i.id));
+  // wrong answers: a look of each other pet bird (the quiz names birds, not looks: "Espresso", never two Espressos)
+  const seen = new Set([look.bird]);
+  const pets = shuffle(items.filter((i) => ["uncommon", "rare", "legendary"].includes(i.tier) && i.bird && i.url && !i.supporterOnly && !i.needsSecret), random)
+    .filter((i) => !seen.has(i.bird) && seen.add(i.bird));
+  const others = pets.slice(0, n).map((i) => quizIdOf(i.id));
   return { wallet: paid, id: quizIdOf(look.id), unlock: look.id, tier, choices: shuffle([quizIdOf(look.id), ...others], random) };
 }
 

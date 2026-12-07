@@ -51,7 +51,7 @@ export default class BirditaireScene extends Phaser.Scene {
   }
 
   create() {
-    addPlayers(this, "birditaire", { heather: [56, 784, 130, { depth: 1.5 }], buddy: ["Butterfly", 138, 784, 96, { depth: 1.5 }] }); // Heather teaching Butterfly cards (ui/Players.js)
+    addPlayers(this, "birditaire", { heather: [56, 784, 130, { depth: 1.5 }], buddy: ["Butterfly", GAME_WIDTH - 52, 784, 96, { flip: true, depth: 1.5 }] }); // Heather teaching Butterfly cards, from opposite corners (ui/Players.js)
     this.mistakes = 0; // wrong moves this game: fewer = more ★ points for a win
     buildCardTextures(this);
     deck = mapFor("birditaire") === "starlight" ? "sl-" : "";
