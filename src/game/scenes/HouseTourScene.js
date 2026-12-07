@@ -25,12 +25,12 @@ import { addPlayers } from "../ui/Players.js";
 import { takeGraveNext } from "../ui/DevMode.js";
 import { mapFor } from "../ui/Maps.js";
 import { buildBirdinationTextures } from "../ui/BirdArt.js";
-import { miniBirdKey, secretLost, secretWon } from "../ui/SecretGames.js";
+import { secretLost, secretWon } from "../ui/SecretGames.js";
 import { triggerSecretGame } from "../ui/SecretHook.js";
 
 // The secret mini-games played in this house (ui/SecretGames.js):
 //   "dark" — MiEspresso: the back door, three times in a row. Lights out, night
-//            outside, Sabrina Espresso looming over the house. A flashlight lights
+//            outside. A flashlight lights
 //            up only what's under your finger when you zoom in; every room can be
 //            looked into once a round, close-ups are short, and 5 rounds win.
 //   "cats" — Lori the LoriKeet ("lorikeet"): Lori's house, with a basement and no
@@ -592,7 +592,7 @@ export default class HouseTourScene extends Phaser.Scene {
     return this.secret === "cats" ? this.catOrder[this.state.round - 1]?.name ?? "the cat" : "Espresso";
   }
 
-  /** MiEspresso: lights out. The house is dim, the flashlight shows only what's under your finger up close, and Sabrina Espresso watches. */
+  /** MiEspresso: lights out. The house is dim, and the flashlight shows only what's under your finger up close. */
   setupDark() {
     buildBirdinationTextures(this); // (the "bn-spot" spotlight: the flashlight's beam)
     this.dim = this.add.rectangle(GAME_WIDTH / 2, VIEW.y + VIEW.h / 2, GAME_WIDTH, VIEW.h, 0x05060f, 0.82).setDepth(3);
@@ -602,11 +602,6 @@ export default class HouseTourScene extends Phaser.Scene {
     maskG.fillStyle(0xffffff); maskG.fillRect(VIEW.x, VIEW.y, VIEW.w, VIEW.h);
     this.beam.setMask(maskG.createGeometryMask());
     this.input.on("pointermove", (p) => { if (this.zoomed) this.beam.setPosition(p.x, p.y); });
-    // Sabrina Espresso looms over the house, faint, watching
-    const key = miniBirdKey(this, { secret: "secret:sabrina-espresso", bird: "Espresso", emoji: "👁", tint: "#86b5e6" });
-    this.watcher = this.add.image(GAME_WIDTH / 2, 420, key).setDepth(4).setAlpha(0.2).setTint(0xb8c8ff);
-    this.watcher.setScale(Math.min(360 / this.watcher.width, 460 / this.watcher.height));
-    this.tweens.add({ targets: this.watcher, alpha: 0.32, duration: 2600, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
     // a few stars outside
     for (let k = 0; k < 30; k++) this.add.circle(Phaser.Math.Between(0, GAME_WIDTH), Phaser.Math.Between(150, 780), 1.2, 0xffffff, 0.6).setDepth(0);
   }
@@ -687,7 +682,7 @@ export default class HouseTourScene extends Phaser.Scene {
     });
     this.zoomOutButton.setVisible(true);
     this.prompt.setText(res.moved ? "You hear wings flutter somewhere in the house…" : `${this.rooms[roomIndex].name}: press and hold to scoop ${this.hiderName()} up!`);
-    if (this.beam) { this.beam.setVisible(true); this.dim.setFillStyle(0x05060f, 0); this.watcher.setVisible(false); }
+    if (this.beam) { this.beam.setVisible(true); this.dim.setFillStyle(0x05060f, 0); }
     if (res.moved) chirp(1);
   }
 
@@ -706,7 +701,7 @@ export default class HouseTourScene extends Phaser.Scene {
       },
     });
     this.zoomOutButton.setVisible(false);
-    if (this.beam) { this.beam.setVisible(false); this.dim.setFillStyle(0x05060f, 0.82); this.watcher.setVisible(true); }
+    if (this.beam) { this.beam.setVisible(false); this.dim.setFillStyle(0x05060f, 0.82); }
     if (!this.ended) this.prompt.setText("Tap a room to take a closer look.");
   }
 

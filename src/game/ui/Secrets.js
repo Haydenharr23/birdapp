@@ -5,21 +5,21 @@
 //   unlockSecret(id)        ← the easter eggs call this directly
 //
 // Rules:
-//   • Win the same starring game 3 times in a row → a "Heather and <bird>"
-//     you don't have yet (any of them: they're one pool, see secretPool).
+//   • Win a bird's own game 3 times in a row, any level → "Heather and <that
+//     bird>" (Nesting → Heather and Canariana, Flocking → Heather and Puffin…,
+//     STREAK_BIRDS in logic/Collection.js).
 //   • Lose 5 games in a row, any games → Hateful Heather's battle; win it for "SCP: H1128".
 //   • Win 5 games in a row playing as a witch (Witchspresso, Hexther…) → Wednesday's
 //     witch duel; win it for "La Bruja".
-//   • Beat a starring game's hardest level the first time you play that level
-//     in a sitting → a secret of that game's bird (e.g. Seed Rush → Herbie
-//     and Puffin or Herbie and Maysilee). Losing it, playing a different level of
-//     that game, reloading, or leaving the app for 15 minutes starts it over.
-// Streaks are saved; the "first try" memory deliberately isn't.
+//   • Beat a starring game on its hardest level 3 times (in total, not in a
+//     row) → one of that game's bird's duos you don't have yet (Seed Rush →
+//     Herbie and Puffin, Retreat → Maysilee and Wednesday or Maysilee and
+//     Herbie…); every 3 more hardest-level wins → the next one.
+// Streaks and counts are saved.
 
 import {
-  ANGER_TO_UNLOCK, GAME_BIRDS, HARD_TIER, STREAK_TO_UNLOCK, grant, pickSecret, secretById,
+  ANGER_TO_UNLOCK, HARD_TIER, HARD_WINS_PER_SECRET, STREAK_BIRDS, STREAK_TO_UNLOCK, grant, pickSecret, secretById,
 } from "../logic/Collection.js";
-import { tierOf } from "../logic/Difficulty.js";
 import { getSettings, setSetting } from "./Settings.js";
 import { cheatBird, getWallet, keepForReal, saveWallet } from "./Points.js";
 import { fullCollection, secretHasArt } from "./PetArt.js";
@@ -32,26 +32,6 @@ export const SCENE_GAMES = {
   ColorFlockScene: "colorflock", HouseTourScene: "housetour", BirddokuScene: "birddoku", PreeningScene: "preening",
   FlockingScene: "flocking", CageRoundUpScene: "roundup", BirditaireScene: "birditaire", BirdinationScene: "birdination",
 };
-
-/** The level (as an earnPoints tier) a starring game's scene is on right now. */
-function levelOf(scene, game) {
-  switch (game) {
-    case "nest": return ["parakeet", "conure", "cockatiel", "macaw"].indexOf(scene.state?.difficulty?.id) + 1;
-    case "bubble": case "seedrush": return scene.levelNo;
-    default: return tierOf(scene.level);
-  }
-}
-
-// ---------- first try, this sitting ----------
-const AWAY_RESET_MS = 15 * 60 * 1000;
-let firstTry = {}; // game → { level, failed }
-let hiddenAt = null;
-if (typeof document !== "undefined") {
-  document.addEventListener("visibilitychange", () => {
-    if (document.hidden) hiddenAt = Date.now();
-    else { if (hiddenAt && Date.now() - hiddenAt > AWAY_RESET_MS) firstTry = {}; hiddenAt = null; }
-  });
-}
 
 // ---------- La Bruja: 5 wins in a row as a witch ----------
 export const WITCH_WINS = 5;
@@ -73,18 +53,20 @@ export function recordWin(scene, tier) {
   const witchWins = playedAsWitch(scene) ? (getSettings().witchStreak || 0) + 1 : 0;
   setSetting("witchStreak", witchWins >= WITCH_WINS ? 0 : witchWins);
   if (witchWins >= WITCH_WINS) scene.time?.delayedCall(1800, () => triggerSecretGame("wednesday", scene));
-  if (!GAME_BIRDS[game]) return;
-  // 3 in a row
-  const streaks = { ...(getSettings().winStreaks || {}) };
-  streaks[game] = (streaks[game] || 0) + 1;
-  setSetting("winStreaks", streaks);
-  if (streaks[game] >= STREAK_TO_UNLOCK) unlockFromPool(`secret:streak-${game}`);
-  // hardest level, first try
-  const level = Math.round(tier);
-  const prev = firstTry[game];
-  const clean = !(prev && prev.level === level && prev.failed);
-  if (level >= HARD_TIER[game] && clean) unlockFromPool(`secret:hard-${game}`);
-  firstTry[game] = { level, failed: !clean };
+  // 3 in a row of a bird's own game, any level → Heather and that bird
+  if (STREAK_BIRDS[game]) {
+    const streaks = { ...(getSettings().winStreaks || {}) };
+    streaks[game] = (streaks[game] || 0) + 1;
+    setSetting("winStreaks", streaks);
+    if (streaks[game] >= STREAK_TO_UNLOCK) unlockSecret(`secret:streak-${game}`);
+  }
+  // every 3rd hardest-level win of a game → another of its bird's duos
+  if (secretById(`secret:hard-${game}`) && Math.round(tier) >= HARD_TIER[game]) {
+    const counts = { ...(getSettings().hardWins || {}) };
+    counts[game] = (counts[game] || 0) + 1;
+    setSetting("hardWins", counts);
+    if (counts[game] % HARD_WINS_PER_SECRET === 0) unlockFromPool(`secret:hard-${game}`);
+  }
 }
 
 /**
@@ -99,10 +81,7 @@ export function recordLoss(scene) {
   setSetting("lossStreak", lost >= ANGER_TO_UNLOCK ? 0 : lost);
   setSetting("witchStreak", 0);
   const angered = lost >= ANGER_TO_UNLOCK && secretHasArt("secret:heather-1");
-  if (GAME_BIRDS[game]) {
-    setSetting("winStreaks", { ...(getSettings().winStreaks || {}), [game]: 0 });
-    firstTry[game] = { level: levelOf(scene, game), failed: true };
-  }
+  if (STREAK_BIRDS[game]) setSetting("winStreaks", { ...(getSettings().winStreaks || {}), [game]: 0 });
   return angered;
 }
 

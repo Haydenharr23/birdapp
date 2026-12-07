@@ -107,7 +107,12 @@ test("secrets: 3 wins in a row of a starring game unlock a Heather and …; a lo
   S.recordWin(sr, 1); S.recordWin(sr, 1);
   assert.equal(heatherAnds().length, 0);
   S.recordWin(sr, 1);
-  assert.equal(heatherAnds().length, 1); // any one of the "Heather and …" pool
+  assert.deepEqual(heatherAnds(), ["secret:streak-seedrush"]); // Seed Rush is Herbie's: Heather and Herbie
+  const fl = scene("FlockingScene", { level: "easy" });
+  for (let k = 0; k < 3; k++) S.recordWin(fl, 2);
+  assert.ok(owned("secret:streak-flocking")); // Flocking is Puffin's: Heather and Puffin
+  for (let k = 0; k < 3; k++) S.recordWin(scene("BirddokuScene"), 2);
+  assert.equal(heatherAnds().length, 2); // Birddoku is every bird's: none
 });
 
 test("secrets: pools go by the first bird in the name, never hold easter-egg secrets, and give ones you don't have", () => {
@@ -137,21 +142,26 @@ test("secrets: losing 5 games in a row sets off Hateful Heather's battle (not th
   assert.equal(S.recordLoss(scene("BirddokuScene", { secretGame: "heather" })), false); // losing a mini-game doesn't count
 });
 
-test("secrets: beating the hardest level on the first try unlocks the secret; losing it first doesn't", () => {
+test("secrets: every 3 hardest-level wins of a game (in total) give another of its bird's duos", () => {
   saveWallet(W.emptyWallet());
   const hard = scene("RetreatScene", { level: "hard" });
-  S.recordLoss(hard); // failed the first try…
-  S.recordWin(hard, 3); // …so this win doesn't count
   const maysilees = () => ["secret:hard-retreat", "secret:maysilee-2"].filter(owned).length;
+  S.recordWin(hard, 3);
+  S.recordLoss(hard); // a loss in between doesn't reset the count
+  S.recordWin(scene("RetreatScene", { level: "easy" }), 1); // not the hardest level: doesn't count
+  S.recordWin(hard, 3);
   assert.equal(maysilees(), 0);
-  S.recordLoss(scene("RetreatScene", { level: "easy" })); // switching level starts it over
   S.recordWin(hard, 3);
   assert.equal(maysilees(), 1); // Maysilee and Wednesday or Maysilee and Herbie
-  S.recordWin(scene("SeedRushScene", { levelNo: 2 }), 2); // not the hardest level
+  S.recordWin(hard, 3); S.recordWin(hard, 3);
+  assert.equal(maysilees(), 1);
+  S.recordWin(hard, 3);
+  assert.equal(maysilees(), 2); // the other one
+  for (let k = 0; k < 2; k++) S.recordWin(scene("SeedRushScene", { levelNo: 3 }), 3);
   assert.ok(!owned("secret:hard-seedrush"));
   S.recordWin(scene("SeedRushScene", { levelNo: 3 }), 3);
   assert.ok(owned("secret:hard-seedrush"));
-  S.recordWin(scene("BubbleBirdPopScene", { levelNo: 3 }), 3); // Wednesday's secret is La Bruja's duel now
+  for (let k = 0; k < 3; k++) S.recordWin(scene("BubbleBirdPopScene", { levelNo: 3 }), 3); // Wednesday's secret is La Bruja's duel
   assert.ok(!owned("secret:la-bruja"));
 });
 
@@ -174,9 +184,9 @@ test("pieces: each star bird's game is that bird only, Round Up is Heather only,
   const as = (bird, tier = "uncommon") => P.gamesFor({ id: `pet:${bird}`, tier, bird, url: "x.png" }).sort();
   assert.deepEqual(as("Maysilee"), ["birddoku", "flocking", "preening", "retreat"]);
   assert.deepEqual(as("Espresso"), ["birddoku", "flocking", "housetour", "preening"]);
-  assert.deepEqual(as("Heather"), ["birddoku", "flocking", "preening", "roundup"]); // (the Heather at the bottom of games is your default Heather, set in the Aviary)
+  assert.deepEqual(as("Heather"), ["birddoku", "bubble", "flocking", "preening", "roundup"]); // (Heather launches in Bubble Bird Pop; Wednesday watches) // (the Heather at the bottom of games is your default Heather, set in the Aviary)
   assert.deepEqual(as("TreeTrunks"), ["birddoku", "colorflock", "flocking", "preening"]);
-  assert.deepEqual(as("Wednesday"), ["birddoku", "bubble", "flocking", "preening"]);
+  assert.deepEqual(as("Wednesday"), ["birddoku", "bubble", "flocking", "preening"]); // (as the watcher)
   assert.deepEqual(P.gamesFor({ id: "robin", tier: "common", url: "x.png" }), []); // drawn birds are never pieces
   assert.ok(P.isAnyGame("birddoku") && !P.isAnyGame("retreat"));
   // a shuffle keeps every bird exactly once

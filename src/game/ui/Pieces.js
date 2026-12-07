@@ -31,7 +31,7 @@ import { canPlayAnyBird } from "./Supporter.js";
 export const PIECE_GAMES = {
   birddoku: "any", preening: "any", flocking: "any",
   roundup: ["Heather"],
-  bubble: ["Wednesday"],
+  bubble: ["Heather"], // the bird at the launcher; Wednesday watches ("bubble-watcher")
   "nest-watcher": ["Canariana"],
   "seedrush-watcher": ["Herbie"],
   "bubble-watcher": ["Wednesday"],

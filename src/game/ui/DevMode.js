@@ -17,7 +17,7 @@
 // This is a testing convenience, not security: the check lives in the app.
 
 import { DEV_GRANT, isDevPassword } from "../logic/Wallet.js";
-import { GAME_BIRDS, pickSecret } from "../logic/Collection.js";
+import { STREAK_BIRDS, pickSecret, secretById } from "../logic/Collection.js";
 import { cheatBird, getWallet, isDevMode, saveWallet, startDevMode } from "./Points.js";
 import { fullCollection, secretHasArt } from "./PetArt.js";
 import { SCENE_GAMES, unlockFromPool } from "./Secrets.js";
@@ -63,12 +63,12 @@ export function devCode(text) {
   }
   if (code === "secret") {
     const g = playing();
-    // a pet bird's game → that bird's secrets; Cage Round Up (Heather's game) → a Heather and …
-    const trigger = GAME_BIRDS[g] ? `secret:hard-${g}` : g === "roundup" ? "secret:streak-nest" : null;
-    if (!trigger) return "Play a pet bird's game first, then type it.";
+    // a bird's game → its hardest-level duo if it has one, else its "Heather and <bird>"
+    const trigger = secretById(`secret:hard-${g}`) ? `secret:hard-${g}` : STREAK_BIRDS[g] ? `secret:streak-${g}` : null;
+    if (!trigger) return "Play a bird's own game first (not Birddoku, Preening or Cage Round Up), then type it.";
     const item = unlockFromPool(trigger, { cheat: true });
     if (item) return `🛠 ${item.name} unlocked (until you reload)`;
-    return pickSecret(trigger, [], secretHasArt) ? "You already have all of this bird's secrets." : "This bird has no secrets with a picture yet.";
+    return pickSecret(trigger, [], secretHasArt) ? "You already have all of this bird's secrets." : "This bird has no secrets yet.";
   }
   return "Unknown code.";
 }

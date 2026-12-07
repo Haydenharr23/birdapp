@@ -67,7 +67,12 @@ export const GAME_NAMES = {
 };
 /** The hardest level's tier in each starring game (what earnPoints reports). */
 export const HARD_TIER = { nest: 4, bubble: 3, seedrush: 3, retreat: 3, colorflock: 3, housetour: 3 };
-export const STREAK_TO_UNLOCK = 3; // wins in a row of one game → Heather and that game's bird
+// Each game's own bird, as the daily eggs and the watchers have them
+// (logic/Daily.js): its "Heather and <bird>" is won in that game.
+// (Birddoku and Preening are every bird's; Cage Round Up is Heather's own.)
+export const STREAK_BIRDS = { ...GAME_BIRDS, flocking: "Puffin", birdination: "Pearl", birditaire: "Butterfly" };
+export const STREAK_TO_UNLOCK = 3; // wins in a row of one game, any level → Heather and that game's bird
+export const HARD_WINS_PER_SECRET = 3; // hardest-level wins (in total) of a game → another of its bird's duos
 export const ANGER_TO_UNLOCK = 5; // losses in a row (any games) → the SCP: H1128 battle (ui/SecretGames.js)
 
 /**
@@ -113,13 +118,14 @@ export const SECRETS = [
   { id: "secret:lorikeet", name: "Lori the LoriKeet", bird: "Lorikeet", fixed: true, placeholder: true, art: "Lorikeet", description: "Her elevator definitely goes all the way to the top." },
   ...Object.entries(GAME_BIRDS).filter(([game]) => !OWN_GAME_SECRETS.includes(game)).map(([game, bird]) => ({
     id: `secret:hard-${game}`, name: SECRET_NAMES[`secret:hard-${game}`] ?? `${bird} Secret`, bird, art: `${bird} Secret`, game,
-    description: `Beat ${GAME_NAMES[game]} on its hardest level on your first try.`,
+    description: `Beat ${GAME_NAMES[game]} on its hardest level ${HARD_WINS_PER_SECRET} times.`,
   })),
-  ...Object.entries(GAME_BIRDS).map(([game, bird]) => ({
-    id: `secret:streak-${game}`, name: `Heather and ${bird}`, bird: "Heather", art: `Heather Secret ${bird}`, game,
-    description: `Win a game starring a pet bird ${STREAK_TO_UNLOCK} times in a row.`,
+  // "Heather and <bird>": each one won in its own bird's game (fixed: never a random pick from a pool)
+  ...Object.entries(STREAK_BIRDS).map(([game, bird]) => ({
+    id: `secret:streak-${game}`, name: `Heather and ${bird}`, bird: "Heather", art: `Heather Secret ${bird}`, game, fixed: true,
+    description: `Win ${GAME_NAMES[game]} ${STREAK_TO_UNLOCK} times in a row.`,
   })),
-  { id: "secret:maysilee-2", name: "Maysilee and Herbie", bird: "Maysilee", art: "Maysilee Secret 2", description: `Beat ${GAME_NAMES.retreat} on its hardest level on your first try.` },
+  { id: "secret:maysilee-2", name: "Maysilee and Herbie", bird: "Maysilee", art: "Maysilee Secret 2", description: `Beat ${GAME_NAMES.retreat} on its hardest level ${HARD_WINS_PER_SECRET} times.` },
 ];
 export const secretById = (id) => SECRETS.find((s) => s.id === id);
 

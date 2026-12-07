@@ -47,6 +47,9 @@ const TIER_ORDER = [...TIERS, "secret"];
 
 const pct = (p) => `${p >= 0.1 ? Math.round(p * 100) : Math.round(p * 1000) / 10}%`;
 
+/** The birds you put in the 🪺 cage (ids). */
+const cagePicks = () => getSettings().cageBirds || [];
+
 export default class AviaryScene extends Phaser.Scene {
   constructor() {
     super("AviaryScene");
@@ -316,6 +319,17 @@ export default class AviaryScene extends Phaser.Scene {
     const img = this.add.image(GAME_WIDTH / 2, 422 - 190, itemKey(this, item));
     img.setScale(Math.min(170 / img.width, 170 / img.height));
     this.dialog.add(img);
+    // 🪺 put this bird in the cage (or take it out), like picking who floats on the home screen
+    const inCage = cagePicks().includes(item.id);
+    this.dialog.add(this.add.text(22, 130, inCage ? "🪺 In my cage ✓" : "🪺 Put in my cage", {
+      fontFamily: FONT, fontSize: "14px", fontStyle: "bold", color: inCage ? "#1d1a14" : COLORS.text,
+      backgroundColor: inCage ? "#f2d16b" : "#3a3226", padding: { x: 10, y: 7 },
+    }).setInteractive({ useHandCursor: true }).onTap(() => {
+      const picks = cagePicks();
+      setSetting("cageBirds", inCage ? picks.filter((id) => id !== item.id) : [...picks, item.id]);
+      chime(); close();
+      this.toast(inCage ? `${item.name} is out of your cage.` : `${item.name} is in your cage! (${picks.length + 1} picked)`);
+    }));
     if (picking && secondary) { // (both buttons are taken, so a ✕ to just close)
       this.dialog.add(this.add.text(GAME_WIDTH - 22, 130, "✕", { fontFamily: FONT, fontSize: "26px", fontStyle: "bold", color: COLORS.text, padding: { x: 8, y: 4 } })
         .setOrigin(1, 0).setInteractive({ useHandCursor: true }).onTap(close));
@@ -592,19 +606,24 @@ export default class AviaryScene extends Phaser.Scene {
   openCage() {
     if (this.dialog) return;
     const wallet = getWallet();
-    const birds = this.items.filter((i) => wallet.birds.includes(i.id) && this.textures.exists(itemKey(this, i)) && itemKey(this, i) !== "secret-placeholder")
+    const owned = this.items.filter((i) => wallet.birds.includes(i.id) && this.textures.exists(itemKey(this, i)) && itemKey(this, i) !== "secret-placeholder")
       .map((i) => ({ ...i, key: itemKey(this, i) }));
-    if (!birds.length) { tick(); return this.toast("Your cage is empty! Hatch some eggs first."); }
+    if (!owned.length) { tick(); return this.toast("Your cage is empty! Hatch some eggs first."); }
+    // the birds you put in the cage (tap a bird → 🪺), or all of them until you pick any
+    const picks = cagePicks();
+    const chosen = owned.filter((i) => picks.includes(i.id));
+    const birds = chosen.length ? chosen : owned;
     chirp(3);
     const cx = GAME_WIDTH / 2;
-    const cage = { left: 26, right: GAME_WIDTH - 26, top: 214, bottom: 700 };
+    const cage = { left: 26, right: GAME_WIDTH - 26, top: 240, bottom: 700 };
     const parts = [];
     const keep = (o, depth) => { parts.push(o.setDepth(depth)); return o; };
     keep(this.add.rectangle(cx, 422, GAME_WIDTH, 844, 0x0d0b08, 0.88).setInteractive(), 40);
     keep(this.add.text(cx, 28, "🪺 Your cage", { fontFamily: FONT, fontSize: "28px", fontStyle: "bold", color: COLORS.text }).setOrigin(0.5), 43);
-    keep(this.add.text(cx, 58, `${birds.length} bird${birds.length === 1 ? "" : "s"}, taking turns to stretch their wings`, {
-      fontFamily: FONT, fontSize: "14px", color: COLORS.muted,
-    }).setOrigin(0.5), 43);
+    keep(this.add.text(cx, 58, chosen.length ? `${birds.length} bird${birds.length === 1 ? "" : "s"} you picked, taking turns to stretch their wings`
+      : `All ${birds.length} of your birds.\nTap a bird, then 🪺, to choose who's in here.`, {
+      fontFamily: FONT, fontSize: "14px", color: COLORS.muted, align: "center", wordWrap: { width: GAME_WIDTH - 30 },
+    }).setOrigin(0.5, 0).setY(48), 43);
     // inside: a soft backdrop-coloured glow, then perches, then the birds, then the bars in front
     const inside = keep(this.add.graphics(), 40.5);
     const domeR = (cage.right - cage.left) / 2;

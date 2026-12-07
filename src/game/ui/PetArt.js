@@ -73,6 +73,21 @@ if (import.meta.env) {
     if (url) PETS.push({ id, tier: p.tier, bird: p.bird, skin: p.skin, name: p.skin, url, key: `pet-${id}`, standIn: true });
   }
 }
+// Secrets without their own picture yet borrow their bird's plain picture
+// ("Pearl - Pearl.png"), so every secret and its mini-game can be played and
+// tested now. Dropping in the real file (named like the secret's `art`) replaces it.
+const borrowedArt = new Set();
+if (import.meta.env) {
+  for (const s of SECRETS) {
+    if (secretArt[s.id]) continue;
+    const plain = PETS.find((p) => p.bird === s.bird && !p.standIn && p.skin?.toLowerCase() === s.bird.toLowerCase())
+      ?? PETS.find((p) => p.bird === s.bird && !p.standIn && p.tier === "uncommon");
+    if (plain) { secretArt[s.id] = plain.url; borrowedArt.add(s.id); }
+  }
+}
+/** Is this secret showing its bird's plain picture until its own is added? */
+export const secretArtBorrowed = (id) => borrowedArt.has(id);
+
 /** Sad Puffin's picture (Lovin), or null if it isn't loaded. */
 export const sadPuffinKey = (scene) => {
   const p = PETS.find((x) => x.bird === "Puffin" && /^sad puffin$/i.test(x.skin ?? ""));
