@@ -29,11 +29,14 @@ export function createBoard(types2d) {
   return { size: types2d.length, cells };
 }
 
+/** Every Nesting board starts with at least this many strawberries (Baldnary needs 3 combos on them). */
+export const MIN_BERRIES = 3;
+
 /**
  * Fill the board with random regular pieces, then drop `tCount` strawberries
- * onto random cells. `random` is injectable for tests.
+ * onto random cells (at least MIN_BERRIES; bigger boards get more). `random` is injectable for tests.
  */
-export function createRandomBoard(size = BOARD_SIZE, random = Math.random, tCount = tLimits(size).start) {
+export function createRandomBoard(size = BOARD_SIZE, random = Math.random, tCount = Math.max(MIN_BERRIES, tLimits(size).start)) {
   const types = [];
   for (let y = 0; y < size; y++) {
     const row = [];

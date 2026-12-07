@@ -26,8 +26,8 @@ const L_SHAPE = {
   ],
 };
 
-test("a new random board has exactly 2 strawberries", () => {
-  for (let i = 0; i < 50; i++) assert.equal(countType(createRandomBoard(), "berry"), 2);
+test("a new random board has at least 3 strawberries", () => {
+  for (let i = 0; i < 50; i++) assert.equal(countType(createRandomBoard(), "berry"), 3);
 });
 
 test("seeds move any way: up, down, side to side and diagonally", () => {
@@ -165,7 +165,7 @@ test("Nest: bigger boards start with proportionally more strawberries", () => {
     const board = createRandomBoard(d.boardSize);
     assert.equal(board.size, d.boardSize);
     assert.ok(isBoardFull(board));
-    assert.equal(countType(board, "berry"), Math.round(2 * (d.boardSize ** 2) / 25));
+    assert.equal(countType(board, "berry"), Math.max(3, Math.round(2 * (d.boardSize ** 2) / 25)));
   }
 });
 

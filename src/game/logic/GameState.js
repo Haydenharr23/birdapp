@@ -1,6 +1,6 @@
 // Central game state — the single source of truth. The renderer only draws it.
 
-import { BERRY_TYPE, PIECE_TYPES, clearAndRefill, countType, createRandomBoard, isBoardFull } from "./Board.js";
+import { BERRY_TYPE, MIN_BERRIES, PIECE_TYPES, clearAndRefill, countType, createRandomBoard, isBoardFull } from "./Board.js";
 import { applyMove } from "./MovementRules.js";
 import { countTsCovered, generateBuildCombo, generateCombos, matchesAt, scoreMatch } from "./Combos.js";
 import { createWind, tickWind, windOnCombo, windOnMove } from "./WindSystem.js";
@@ -37,9 +37,9 @@ export function createGameState(
     spawnCount: 0, // gives every new piece a unique id
     comboCount: combos.length, // gives every new combo a unique id
     placed: 0, // combos matched so far
-    // Baldnary: while berryTrigger is on, a strawberry stays put when a combo
-    // uses it, and the BERRY_USES-th combo on a strawberry (in total) eats it and
-    // calls Canariana. Off (you already have Baldnary): strawberries clear when used.
+    // Baldnary (always on in Nesting, even once you have her): a strawberry stays
+    // put when a combo uses it, and the BERRY_USES-th combo on a strawberry (in
+    // total) eats it and calls Canariana. Off: strawberries clear when used.
     berryUses: 0,
     berryTrigger: true,
   };
@@ -101,7 +101,7 @@ export function placeCombo(state, comboId, x, y) {
   state.placed += 1;
 
   // New pieces: occasionally a strawberry, but never more than the board's limit at once
-  const maxBerries = tLimits(state.board.size).max;
+  const maxBerries = Math.max(MIN_BERRIES, tLimits(state.board.size).max);
   let berriesLeft = countType(state.board, BERRY_TYPE) - (berryCells.length - keep.size);
   const makePiece = () => {
     let type = PIECE_TYPES[Math.floor(state.random() * PIECE_TYPES.length)];

@@ -19,7 +19,7 @@ import { addPastelBackdrop } from "../ui/Backdrop.js";
 import { POPUP_ARM_MS, fitText } from "../ui/Common.js";
 
 const HINT_W = 156; // the hint's width between the two perched birds
-import { earnPoints, getWallet, payoutText } from "../ui/Points.js";
+import { earnPoints, payoutText } from "../ui/Points.js";
 import { addPlayers, swoopStarBird } from "../ui/Players.js";
 import { mapFor } from "../ui/Maps.js";
 import { setPieceSet } from "../ui/PieceArt.js";
@@ -61,8 +61,6 @@ export default class NestBuildingScene extends Phaser.Scene {
     // Birds without the wind toggle (Macaw) always play with wind on
     const windOn = this.state.difficulty.windToggle ? this.registry.get("windEnabled") ?? this.state.windEnabled : true;
     setWindEnabled(this.state, windOn);
-    // Baldnary: until you have her, the 3rd combo on a strawberry calls Canariana (logic/GameState.js); after that strawberries just clear when used
-    this.state.berryTrigger = !getWallet().birds.includes("secret:canariana-1");
     this.locked = false; // true while a move animates
     this.drag = null; // combo being dragged: { item, grabbed, anchor, valid }
     this.press = null; // finger down on the board: { x, y, cell, moved, dir, amount }
