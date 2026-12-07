@@ -51,7 +51,7 @@ export default class BirdinationScene extends Phaser.Scene {
   create() {
     if (this.barn) this.drawBarn();
     else {
-      addPlayers(this, "birdination", { heather: [64, 846, 130], buddy: ["Pearl", 150, 846, 92, { flip: true }] }); // Heather teaching Pearl, the youngest (ui/Players.js)
+      addPlayers(this, "birdination", { heather: [64, 846, 130], buddy: ["Pearl", GAME_WIDTH - 58, 846, 92, { flip: true }] }); // Heather teaching Pearl, the youngest, from opposite corners so wide looks never crowd (ui/Players.js)
       addPastelBackdrop(this);
     }
     buildBirdinationTextures(this);
@@ -376,7 +376,7 @@ export default class BirdinationScene extends Phaser.Scene {
     else feedbackWrong(this, { subtle: true });
     this.time.delayedCall(1800, () => showDialog(this, {
       title: out.correct ? "Adopted!" : "The vision fades…",
-      message: out.correct ? `The Oracle smiles on you!\n${bird.pet ? "" : "The "}${bird.name} joined your aviary.` : `It was ${bird.pet ? "" : "a "}${bird.name}.\nAsk the Feather Oracle again in the Aviary.`,
+      message: out.correct ? `The Oracle smiles on you!\n${bird.pet ? bird.look : `The ${bird.name}`} joined your aviary.` : `It was ${bird.pet ? "" : "a "}${bird.name}.\nAsk the Feather Oracle again in the Aviary.`,
       primary: { label: "Back to the Aviary", onPress: () => this.scene.start("AviaryScene") },
       secondary: { label: "Home", onPress: () => this.scene.start("HomeScene") },
       depth: 30,

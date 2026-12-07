@@ -16,10 +16,10 @@ export const COLUMN_LABELS = "ABCDEF";
 // Each difficulty has its own board size, like Nest Building: Parakeet 3×3,
 // Conure 4×4, Cockatiel 5×5, Macaw 6×6 (and one life). Parakeet has fewer,
 // slower swaps, Cockatiel and Macaw more and faster ones. Parakeet and Conure
-// hide at most 2 birds; the others build up to 4.
+// hide one bird at a time; the hardest two build up to 4.
 export const FLOCK_LEVELS = {
-  easy: { swaps: 0.7, ms: 1.35, maxBirds: 2, size: 3 },
-  normal: { swaps: 1, ms: 1, maxBirds: 2, size: 4 },
+  easy: { swaps: 0.7, ms: 1.35, maxBirds: 1, size: 3 },
+  normal: { swaps: 1, ms: 1, maxBirds: 1, size: 4 },
   hard: { swaps: 1.35, ms: 0.75, maxBirds: 4, size: 5 },
   hardcore: { swaps: 1.5, ms: 0.65, maxBirds: 4, size: 6, lives: 1 },
 };

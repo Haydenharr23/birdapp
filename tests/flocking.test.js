@@ -22,12 +22,12 @@ test("flocking: each difficulty has its own board (3×3 … 6×6), 1–4 birds o
   assert.ok(cfgs[9].pairs > 1);
 });
 
-test("flocking: Easy and Normal never hide more than 2 birds", () => {
+test("flocking: Easy and Normal hide one bird at a time; only the hardest two hide more", () => {
   for (const level of ["easy", "normal"]) {
     const birds = Array.from({ length: 10 }, (_, k) => F.roundConfig(k + 1, level).birds);
-    assert.equal(birds[0], 1);
-    assert.equal(Math.max(...birds), 2);
+    assert.equal(Math.max(...birds), 1);
   }
+  for (const level of ["hard", "hardcore"]) assert.ok(F.roundConfig(10, level).birds > 1);
 });
 
 test("flocking: Hard has more, faster swaps than Easy", () => {
