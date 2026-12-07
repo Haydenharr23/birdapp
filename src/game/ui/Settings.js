@@ -3,6 +3,8 @@
 const KEY = "birdgames-settings";
 
 export const PUZZLE_SIZES = [7, 8, 9, 10, 11, 12];
+/** Birddoku goes from 6×6 to 10×10, no bigger or smaller. */
+export const BIRDDOKU_SIZES = [6, 7, 8, 9, 10];
 
 const DEFAULTS = {
   birddokuSize: 7,

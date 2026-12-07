@@ -10,7 +10,7 @@ import Phaser from "phaser";
 import { GAME_WIDTH } from "../config.js";
 import {
   MARK_AUTO, MARK_BIRD, MARK_WRONG, MARK_X, PALETTE, START_HEARTS,
-  addStartingBird, createBirddokuGame, generatePuzzle, placeBird, swipeMark, toggleX,
+  newBirddokuGame, placeBird, swipeMark, toggleX,
 } from "../logic/Birddoku.js";
 import { FONT, addHomeButton, confirmLeave, formatTime, showDialog } from "../ui/Common.js";
 import { Hearts, feedbackCorrect, feedbackWrong } from "../ui/Feedback.js";
@@ -45,8 +45,8 @@ export default class BirddokuScene extends Phaser.Scene {
   }
 
   init(data) {
-    // Board size: from Quick game, otherwise the one chosen in Settings (7×7 – 12×12)
-    this.size = data?.size ?? getSettings().birddokuSize;
+    // Board size: from Quick game, otherwise the one chosen in Settings (6×6 – 10×10; an old bigger pick plays as 10×10)
+    this.size = Math.max(6, Math.min(10, data?.size ?? getSettings().birddokuSize));
     this.quick = data?.quick ?? null;
     this.game_ = null;
   }
@@ -64,8 +64,7 @@ export default class BirddokuScene extends Phaser.Scene {
   }
 
   build() {
-    this.game_ = createBirddokuGame(generatePuzzle({ size: this.size }));
-    addStartingBird(this.game_); // most puzzles start with one bird in place
+    this.game_ = newBirddokuGame(this.size); // a third of puzzles: one single-square colour
     this.cell = Math.floor(BOARD / this.size);
     this.grid = this.cell * this.size;
     this.left = Math.round((GAME_WIDTH - this.grid) / 2) + 6; // nudge right to leave room for row dots
@@ -345,7 +344,7 @@ export default class BirddokuScene extends Phaser.Scene {
   // ---------- end of game ----------
 
   win() {
-    earnPoints(this, { won: true, tier: 1 + (this.size - 7) * 0.6, mistakes: START_HEARTS - this.game_.hearts });
+    earnPoints(this, { won: true, tier: 1 + (this.size - 6) * 0.75 /* 6×6 → 1 … 10×10 → 4 */, mistakes: START_HEARTS - this.game_.hearts });
     this.time.delayedCall(500, () => {
       showDialog(this, {
         payout: payoutText(this),

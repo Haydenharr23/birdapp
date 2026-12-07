@@ -311,7 +311,7 @@ function fakeScene() {
 
 test("quick game: each game's ⚡ shuffles only that game", async () => {
   const { startQuickGame } = await import("../src/game/ui/QuickGame.js");
-  const { PUZZLE_SIZES } = await import("../src/game/ui/Settings.js");
+  const { BIRDDOKU_SIZES, PUZZLE_SIZES } = await import("../src/game/ui/Settings.js");
   const expected = { nest: "NestBuildingScene", birddoku: "BirddokuScene", preening: "PreeningScene" };
   for (const pool of Object.keys(expected)) {
     const s = fakeScene();
@@ -319,7 +319,8 @@ test("quick game: each game's ⚡ shuffles only that game", async () => {
     assert.ok(s.started.every((x) => x.key === expected[pool] && x.data.quick === pool));
     if (pool !== "nest") {
       const sizes = s.started.map((x) => x.data.size);
-      assert.ok(sizes.every((n) => PUZZLE_SIZES.includes(n)));
+      assert.ok(sizes.every((n) => (pool === "birddoku" ? BIRDDOKU_SIZES : PUZZLE_SIZES).includes(n)));
+      if (pool === "birddoku") assert.ok(sizes.every((n) => n >= 6 && n <= 10));
       for (let k = 1; k < sizes.length; k++) assert.notEqual(sizes[k], sizes[k - 1]); // shuffles sizes
     } else {
       const birds = s.started.map((x) => x.data.difficulty);
@@ -475,3 +476,29 @@ test("birddoku: most puzzles start with one correct bird in place", () => {
   assert.equal(game.status, "playing");
   assert.equal(Birddoku.addStartingBird(Birddoku.createBirddokuGame(p), () => 0.9, 0.8), null); // sometimes none
 });
+
+test("birddoku: a single-square puzzle has one 1-square colour (its bird's), the rest 2+, still one solution", () => {
+  for (const size of [7, 9]) for (let k = 0; k < 4; k++) {
+    const p = Birddoku.generatePuzzle({ size, single: true });
+    const sizes = Array.from({ length: size }, (_, r) => p.regionOf.filter((v) => v === r).length);
+    assert.equal(sizes.filter((s) => s === 1).length, 1);
+    assert.ok(sizes.every((s) => s >= 1));
+    const lone = p.regionOf.indexOf(sizes.indexOf(1));
+    assert.equal(lone % size, p.solution[Math.floor(lone / size)]); // that square is a bird's
+    assert.equal(Birddoku.findSolutions(size, p.regionOf, 2).length, 1);
+  }
+});
+
+test("birddoku: about a third of games get a single-square colour, and no bird is ever placed for you", () => {
+  let s = 3; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  let singles = 0;
+  for (let k = 0; k < 24; k++) {
+    const g = Birddoku.newBirddokuGame(6, rnd);
+    const sizes = Array.from({ length: 6 }, (_, r) => g.puzzle.regionOf.filter((v) => v === r).length);
+    assert.equal(sizes.includes(1), g.single);
+    assert.equal(g.marks.filter((m) => m === Birddoku.MARK_BIRD).length, 0);
+    if (g.single) singles++;
+  }
+  assert.ok(singles >= 3 && singles <= 16);
+});
+

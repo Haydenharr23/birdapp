@@ -2,7 +2,7 @@
 //   pool "all"      — any of the games (never the same game twice in a
 //                     row); Birddoku / Preening use the sizes chosen on the home screen
 //   pool "nest"     — Nest Building only, a random bird each level
-//   pool "birddoku" — Birddoku only, a random board size (7×7 … 12×12) each level
+//   pool "birddoku" — Birddoku only, a random board size (6×6 … 10×10) each level
 //   pool "preening" — Preening only, a random board size each level
 //   pool "roundup"  — Cage Round Up only, a random bird level each level
 //   pool "seedrush" — Seed Rush only, a random level (1–3) each level
@@ -15,7 +15,7 @@
 //   pool "birditaire" — Birditaire only
 
 import { DIFFICULTIES } from "../config.js";
-import { PUZZLE_SIZES, getSettings } from "./Settings.js";
+import { BIRDDOKU_SIZES, PUZZLE_SIZES, getSettings } from "./Settings.js";
 import { LEVELS as ROUNDUP_LEVELS } from "../logic/CageRoundUp.js";
 import { LEVELS as SEED_RUSH_LEVELS } from "../logic/SeedRush.js";
 import { LEVELS as BUBBLE_LEVELS } from "../logic/BubbleBirdPop.js";
@@ -105,7 +105,7 @@ export function startQuickGame(scene, pool = "all") {
   // Birddoku / Preening: the home-screen size in "all", a random size when shuffling one game
   let size = getSettings()[`${game}Size`];
   if (pool !== "all") {
-    size = pickDifferent(PUZZLE_SIZES, registry.get(`quickLastSize-${game}`));
+    size = pickDifferent(game === "birddoku" ? BIRDDOKU_SIZES : PUZZLE_SIZES, registry.get(`quickLastSize-${game}`));
     registry.set(`quickLastSize-${game}`, size);
   }
   scene.scene.start(SCENES[game], { size, quick: pool });

@@ -14,7 +14,7 @@ import Phaser from "phaser";
 import { birdName } from "../logic/Collection.js";
 import { COLORS, DIFFICULTIES, GAME_WIDTH } from "../config.js";
 import { FONT, addButton, addHomeButton, fitText } from "../ui/Common.js";
-import { PUZZLE_SIZES, getSettings, setSetting } from "../ui/Settings.js";
+import { BIRDDOKU_SIZES, PUZZLE_SIZES, getSettings, setSetting } from "../ui/Settings.js";
 import { LEVELS as ROUNDUP_LEVELS } from "../logic/CageRoundUp.js";
 import { LEVELS as SEED_RUSH_LEVELS } from "../logic/SeedRush.js";
 import { LEVELS as BUBBLE_LEVELS } from "../logic/BubbleBirdPop.js";
@@ -49,7 +49,7 @@ const LOGO = 120;
 
 // Easy / Normal / Hard (logic/Difficulty.js)
 const levelChips = (key) => ({ label: "Level", key, values: LEVELS, text: (l) => LEVEL_NAMES[l] });
-const sizeChips = (key) => ({ label: "Size", key, values: PUZZLE_SIZES, text: (n) => `${n}×${n}` });
+const sizeChips = (key, values = PUZZLE_SIZES) => ({ label: "Size", key, values, text: (n) => `${n}×${n}` });
 
 export const GAMES = [
   {
@@ -69,7 +69,7 @@ export const GAMES = [
     id: "birddoku", tab: "Birddoku", icon: "icon-birddoku", scene: "BirddokuScene", title: "Birddoku",
     story: "Help Heather seat the whole flock.",
     blurb: "A logic puzzle for bird brains (the good kind). Seat one bird in every row, column and color region.",
-    chips: sizeChips("birddokuSize"),
+    chips: sizeChips("birddokuSize", BIRDDOKU_SIZES),
     rules: [
       "Place exactly one bird in every row, every column and every color region.",
       "No two birds can touch, not even diagonally.",

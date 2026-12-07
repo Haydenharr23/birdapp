@@ -78,8 +78,9 @@ export function randomPlacement(n, random = Math.random) {
  * square can only ever create new solutions, so after each addition it checks
  * there's still exactly one; if not, it tries that square in a different
  * neighbouring region instead. Returns regionOf[cell], or null on a dead end.
+ * frozen = a region that never grows (stays its bird's single square), or -1.
  */
-export function growRegions(n, cols, random = Math.random) {
+export function growRegions(n, cols, random = Math.random, frozen = -1) {
   const regionOf = Array(n * n).fill(-1);
   cols.forEach((c, r) => (regionOf[r * n + c] = r));
   const speed = Array.from({ length: n }, () => 0.6 + random() * 0.9);
@@ -92,7 +93,7 @@ export function growRegions(n, cols, random = Math.random) {
     const frontier = [];
     for (let i = 0; i < n * n; i++) {
       if (regionOf[i] !== -1) continue;
-      const adj = [...new Set(neighbors4(n, i).map((j) => regionOf[j]).filter((k) => k >= 0))];
+      const adj = [...new Set(neighbors4(n, i).map((j) => regionOf[j]).filter((k) => k >= 0 && k !== frozen))];
       if (adj.length) frontier.push({ i, adj });
     }
 
@@ -126,20 +127,21 @@ export function growRegions(n, cols, random = Math.random) {
     if (!placed) {
       // Stuck: every open square would allow a second solution. Hand the last
       // few squares to their smallest neighbouring region, then repair.
-      fillRemaining(n, regionOf, sizeOf, random);
-      return repairUnique(n, regionOf, cols, random) ? regionOf : null;
+      if (!fillRemaining(n, regionOf, sizeOf, random, frozen)) return null;
+      return repairUnique(n, regionOf, cols, random, 80, frozen) ? regionOf : null;
     }
     left--;
   }
   return regionOf;
 }
 
-function fillRemaining(n, regionOf, sizeOf, random) {
+function fillRemaining(n, regionOf, sizeOf, random, frozen = -1) {
   let open = regionOf.filter((k) => k === -1).length;
-  while (open > 0) {
+  for (let pass = 0; open > 0; pass++) {
+    if (pass > n * n) return false;
     for (const i of shuffle([...regionOf.keys()], random)) {
       if (regionOf[i] !== -1) continue;
-      const adj = neighbors4(n, i).map((j) => regionOf[j]).filter((k) => k >= 0);
+      const adj = neighbors4(n, i).map((j) => regionOf[j]).filter((k) => k >= 0 && k !== frozen);
       if (!adj.length) continue;
       const k = adj.reduce((a, b) => (sizeOf[b] < sizeOf[a] ? b : a));
       regionOf[i] = k;
@@ -147,6 +149,7 @@ function fillRemaining(n, regionOf, sizeOf, random) {
       open -= 1;
     }
   }
+  return true;
 }
 
 /**
@@ -156,7 +159,7 @@ function fillRemaining(n, regionOf, sizeOf, random) {
  * region loses their bird; its new region gets a second one), while our
  * solution stays valid.
  */
-function repairUnique(n, regionOf, cols, random, maxRounds = 80) {
+function repairUnique(n, regionOf, cols, random, maxRounds = 80, frozen = -1) {
   const ours = new Set(cols.map((c, r) => r * n + c));
   for (let round = 0; round < maxRounds; round++) {
     const others = findSolutions(n, regionOf, 40).filter((sol) => sol.some((c, r) => c !== cols[r]));
@@ -177,7 +180,7 @@ function repairUnique(n, regionOf, cols, random, maxRounds = 80) {
       if (regionOf.filter((v) => v === from).length <= 2) continue; // keep regions at 2+ squares
       for (const j of shuffle(neighbors4(n, cell), random)) {
         const to = regionOf[j];
-        if (to === from) continue;
+        if (to === from || to === frozen) continue;
         regionOf[cell] = to;
         if (isConnected(n, regionOf, from)) {
           moved = true;
@@ -343,17 +346,20 @@ export function assignColors(n, regionOf, random = Math.random) {
  * A new puzzle: { size, regionOf, colors, solution } where solution[row] is
  * the column of that row's bird. Exactly one solution; every region has
  * between 2 cells and about twice the average; regions aren't all the same size.
+ * single: one colour is a single square (only its bird can go there; a free
+ * starting clue), and every other region still has 2+.
  */
-export function generatePuzzle({ size = 7, random = Math.random, maxAttempts = 400 } = {}) {
+export function generatePuzzle({ size = 7, random = Math.random, maxAttempts = 400, single = false } = {}) {
   for (let attempt = 0; attempt < maxAttempts; attempt++) {
     const cols = randomPlacement(size, random);
     if (!cols) continue;
-    const regionOf = growRegions(size, cols, random);
+    const frozen = single ? Math.floor(random() * size) : -1;
+    const regionOf = growRegions(size, cols, random, frozen);
     if (!regionOf) continue;
 
     const sizes = Array.from({ length: size }, (_, k) => regionOf.filter((v) => v === k).length);
     const maxSize = Math.ceil(size * 2);
-    if (sizes.some((s) => s < 2 || s > maxSize) || sizes.every((s) => s === sizes[0])) continue;
+    if (sizes.some((s, k) => (k === frozen ? s !== 1 : s < 2 || s > maxSize)) || sizes.every((s) => s === sizes[0])) continue;
 
     return { size, regionOf, colors: assignColors(size, regionOf, random), solution: cols };
   }
@@ -407,6 +413,21 @@ export function createBirddokuGame(puzzle, hearts = START_HEARTS) {
 
 /** Most puzzles start with one bird already in place (a starting spot), to make them a little easier. */
 export const STARTING_BIRD_CHANCE = 0.8;
+
+/** About a third of puzzles have one colour that's a single square (only one bird can go there). */
+export const SINGLE_SQUARE_CHANCE = 1 / 3;
+
+/**
+ * A new game: a third of the time (SINGLE_SQUARE_CHANCE) one colour is a
+ * single square that only one bird can take; no bird is ever placed for you.
+ * game.single says which.
+ */
+export function newBirddokuGame(size, random = Math.random) {
+  const single = random() < SINGLE_SQUARE_CHANCE;
+  const game = createBirddokuGame(generatePuzzle({ size, random, single }));
+  game.single = single;
+  return game;
+}
 
 /**
  * Maybe (STARTING_BIRD_CHANCE) place one of the solution's birds to start,
