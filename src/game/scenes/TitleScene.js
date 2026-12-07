@@ -2,6 +2,7 @@
 // Play (the game menu), Quick shuffle (all games) and Settings.
 // Easter egg: press and hold an empty part of the screen (or hold Space) for 5 seconds.
 // Every so often, Heather flashes into a red-filtered angry Heather for a moment.
+// Supporters also see "Happy" turn into a pretty pink "Grateful" now and then.
 
 import Phaser from "phaser";
 import { COLORS, GAME_WIDTH, GAME_HEIGHT } from "../config.js";
@@ -13,6 +14,7 @@ import { hideHatefulHeatherEgg, showHatefulHeatherEgg } from "../ui/Jumpscare.js
 import { unlockSecret } from "../ui/Secrets.js";
 import { addHomeBirds, titleHeatherKey } from "../ui/HomeBirds.js";
 import { scaryMusic } from "../ui/Music.js";
+import { isSupporter } from "../ui/Supporter.js";
 
 const EGG_HOLD_MS = 5000; // hold this long (finger or Space) for the easter egg
 
@@ -27,6 +29,15 @@ const SCRIPT_STYLE = {
   fontFamily: '"Pacifico", cursive', fontSize: "26px", color: COLORS.ink,
   stroke: "#ffffff", strokeThickness: 5, padding: { x: 6, y: 8 },
 };
+// Supporters: "Grateful" (pretty pink script with a warm glow) every so often
+const GRATEFUL_STYLE = {
+  fontFamily: '"Pacifico", cursive', fontSize: "28px", color: "#e0528f",
+  stroke: "#fff4d6", strokeThickness: 6, padding: { x: 6, y: 8 },
+  shadow: { offsetX: 0, offsetY: 0, color: "#f2c14e", blur: 12, stroke: true, fill: false },
+};
+const GRATEFUL_EVERY_MIN = 7000; // ms between "Grateful"s: at least…
+const GRATEFUL_EVERY_RANGE = 8000; // …plus up to this much more
+const GRATEFUL_LENGTH = 3200;
 const HATEFUL_STYLE = {
   fontFamily: '"Creepster", fantasy', fontSize: "34px", color: "#c4121a",
   stroke: "#000000", strokeThickness: 4, padding: { x: 6, y: 6 },
@@ -79,6 +90,7 @@ export default class TitleScene extends Phaser.Scene {
     this.angry.add(this.add.image(0, 0, "angry-heather").setDisplaySize(HEATHER_SIZE * 1.15, HEATHER_SIZE * 1.15)
       .setTint(0xff7070).setBlendMode("ADD").setAlpha(0.55));
     this.scheduleAngryFlash();
+    if (isSupporter()) this.scheduleGrateful();
 
     // Buttons
     // Big, easy thumb targets
@@ -117,10 +129,28 @@ export default class TitleScene extends Phaser.Scene {
     this.time.delayedCall(end + 10, () => this.scheduleAngryFlash());
   }
 
-  /** "Happy" (script) normally; "HATEFUL" (red, scary font) while she's angry. Keeps the line centred. */
-  setSubtitleWord(hateful) {
+  // ---------- supporters: "Grateful" Heather ----------
+
+  scheduleGrateful() {
+    this.time.delayedCall(GRATEFUL_EVERY_MIN + Math.random() * GRATEFUL_EVERY_RANGE, () => this.gratefulFlash());
+  }
+
+  /** "Happy" fades into a pink "Grateful" for a few seconds, then back (never during an angry flash). */
+  gratefulFlash() {
+    const { word } = this.subtitle;
+    if (this.angry.visible) return this.scheduleGrateful();
+    const swap = (mode, then) => this.tweens.add({ targets: word, alpha: 0, duration: 260, ease: "Sine.easeIn", onComplete: () => {
+      if (!this.angry.visible) this.setSubtitleWord(mode); // (an angry flash wins)
+      this.tweens.add({ targets: word, alpha: 1, duration: 360, ease: "Sine.easeOut", onComplete: then });
+    } });
+    swap("grateful", () => this.time.delayedCall(GRATEFUL_LENGTH, () => swap(this.angry.visible ? "hateful" : false, () => this.scheduleGrateful())));
+  }
+
+  /** "Happy" (script) normally; "HATEFUL" (red, scary font) while she's angry; "Grateful" (pink script) for supporters now and then. Keeps the line centred. */
+  setSubtitleWord(mode) {
     const { left, word, right } = this.subtitle;
-    if (hateful) word.setText("HATEFUL").setStyle(HATEFUL_STYLE);
+    if (mode === true || mode === "hateful") word.setText("HATEFUL").setStyle(HATEFUL_STYLE).setAlpha(1);
+    else if (mode === "grateful") word.setText("Grateful").setStyle(GRATEFUL_STYLE);
     else word.setText("Happy").setStyle(SCRIPT_STYLE);
     const gap = 5; // small, since each word already has a little padding (and script letters lean)
     const total = left.width + gap + word.width + gap + right.width;

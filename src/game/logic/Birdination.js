@@ -198,6 +198,26 @@ function shuffled(random, list) {
   return a;
 }
 
+// Pet birds (uncommon, rare, legendary looks) mixed into a normal quiz: each
+// round is a pet bird with PET_ROUND_CHANCE, picked by tier weight, so they
+// turn up less often than the common drawn birds, and rarer looks less still.
+export const PET_ROUND_CHANCE = 0.3;
+export const PET_TIER_WEIGHTS = { uncommon: 6, rare: 3, legendary: 1 };
+
+/** Which rounds are pet birds, and which: pet ids (no repeats), at most `rounds` of them. */
+export function pickPetRounds(random, pets, rounds = TOTAL_ROUNDS) {
+  const left = [...pets];
+  const out = [];
+  for (let r = 0; r < rounds && left.length; r++) {
+    if (random() >= PET_ROUND_CHANCE) continue;
+    const total = left.reduce((s, p) => s + (PET_TIER_WEIGHTS[p.tier] ?? 1), 0);
+    let x = random() * total, k = 0;
+    while (k < left.length - 1 && (x -= PET_TIER_WEIGHTS[left[k].tier] ?? 1) >= 0) k++;
+    out.push(left.splice(k, 1)[0].id);
+  }
+  return out;
+}
+
 /**
  * order: the birds to ask about (ids); default a random TOTAL_ROUNDS of them.
  * extra: more birds to ask about besides BIRDS (the pet birds, built by the scene:

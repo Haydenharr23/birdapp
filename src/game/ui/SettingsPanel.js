@@ -14,7 +14,6 @@ import { isMusicOn, setMusicOn } from "./Music.js";
 import { BACKDROP_COLORS, SUPPORTER_COLORS, currentBackdropColor, getBackdropChoice, isCustomColor, isSupporterColor, previewBackdrop, setBackdropChoice } from "./Backdrop.js";
 import { openColorPicker } from "./ColorPicker.js";
 import { isSupporter } from "./Supporter.js";
-import { openDevMode } from "./DevMode.js";
 import { openCodesBox } from "./Codes.js";
 import { openSaveBackup } from "./SaveBackup.js";
 import { APP_STORE } from "../Release.js";
@@ -136,20 +135,12 @@ export function openSettingsPanel(scene) {
   };
   paint();
 
-  // Dev mode: a password adds ★ for testing (the screen showing them refreshes)
-  // 💾 Save backup, ↺ Reset (back to 0 ★ and no birds; asks first), and on the website 🛠 Dev mode
-  // 🔑 Codes: the codes & easter eggs box (ui/Codes.js), separate from 🛠 Dev
-  const codes = () => { box.destroy(); scene.__settingsBox = null; openCodesBox(); };
-  if (APP_STORE) {
-    box.add(addButton(scene, cx - 110, panelTop + 588, "🔑 Codes", codes, { fontSize: 15, padY: 10, width: 100 }));
-    box.add(addButton(scene, cx, panelTop + 588, "💾 Backup", () => openSaveBackup(), { fontSize: 15, padY: 10, width: 100 }));
-    box.add(addButton(scene, cx + 110, panelTop + 588, "↺ Reset", () => confirmReset(scene), { fontSize: 15, padY: 10, width: 100 }));
-  } else {
-    box.add(addButton(scene, cx - 123, panelTop + 588, "🛠 Dev", () => openDevMode(() => scene.refreshWallet?.()), { fontSize: 14, padY: 10, width: 76 }));
-    box.add(addButton(scene, cx - 41, panelTop + 588, "🔑 Codes", codes, { fontSize: 14, padY: 10, width: 76 }));
-    box.add(addButton(scene, cx + 41, panelTop + 588, "💾 Backup", () => openSaveBackup(), { fontSize: 14, padY: 10, width: 76 }));
-    box.add(addButton(scene, cx + 123, panelTop + 588, "↺ Reset", () => confirmReset(scene), { fontSize: 14, padY: 10, width: 76 }));
-  }
+  // 🔑 Codes: the one box for every code (ui/Codes.js), the dev password included
+  // 💾 Save backup, ↺ Reset (back to 0 ★ and no birds; asks first)
+  const codes = () => { box.destroy(); scene.__settingsBox = null; openCodesBox("", () => scene.refreshWallet?.()); };
+  box.add(addButton(scene, cx - 110, panelTop + 588, "🔑 Codes", codes, { fontSize: 15, padY: 10, width: 100 }));
+  box.add(addButton(scene, cx, panelTop + 588, "💾 Backup", () => openSaveBackup(), { fontSize: 15, padY: 10, width: 100 }));
+  box.add(addButton(scene, cx + 110, panelTop + 588, "↺ Reset", () => confirmReset(scene), { fontSize: 15, padY: 10, width: 100 }));
 
   // 💛 Support the game (the Donate screen)
   box.add(addButton(scene, cx, panelTop + 648, isSupporter() ? "💛 Thank you, supporter!" : "💛 Support Falling Feathers", () => { box.destroy(); scene.__settingsBox = null; scene.scene.start("DonateScene", { back: scene.scene.key }); }, { fontSize: 17, padY: 11, width: 320, primary: !isSupporter() }));

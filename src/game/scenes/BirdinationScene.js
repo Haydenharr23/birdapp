@@ -5,7 +5,7 @@
 import Phaser from "phaser";
 import { COLORS, GAME_WIDTH } from "../config.js";
 import {
-  ART_SIZE, BIRDS, LIVES, REVEAL_TIME, TOTAL_ROUNDS, answer, pickSpot, birdIn, createGame, nextQuestion, spotlightAt,
+  ART_SIZE, BIRDS, LIVES, pickPetRounds, REVEAL_TIME, TOTAL_ROUNDS, answer, pickSpot, birdIn, createGame, nextQuestion, spotlightAt,
   AXE_CHANCE, BARN_BIRDS, BARN_SPOT_TIME, BARN_TO_WIN, answerAxe, askAxe,
 } from "../logic/Birdination.js";
 import { buildAxeTexture, buildBarnTextures } from "../ui/BirdArtBarn.js";
@@ -70,10 +70,10 @@ export default class BirdinationScene extends Phaser.Scene {
     } else {
       // Ask about your own Aviary birds; top up with ones you haven't collected yet
       this.level = levelOf(getSettings().birdinationLevel);
-      // …plus up to 3 of the pet bird looks you've unlocked (uncommon and up, no secrets)
+      // …plus pet bird looks (uncommon, rare, legendary): rarer than the common birds (pickPetRounds)
       const pets = buildPetQuizBirds(this);
       const owned = getWallet().birds;
-      const petOrder = Phaser.Utils.Array.Shuffle(pets.map((p) => p.id)).slice(0, 3);
+      const petOrder = pickPetRounds(Math.random, pets.filter((p) => p.owned)); // (only looks you have unlocked)
       const order = Phaser.Utils.Array.Shuffle([...quizBirds(owned, BIRDS.map((b) => b.id), TOTAL_ROUNDS - petOrder.length), ...petOrder]);
       this.state = createGame({ order, level: this.level, extra: pets });
       // Now and then an axe turns up between two birds (the Pearl secret)
@@ -92,7 +92,7 @@ export default class BirdinationScene extends Phaser.Scene {
     }).setOrigin(1, 0).setDepth(10).setInteractive({ useHandCursor: true })
       .onTap(() => { setSetting("sfx", !getSettings().sfx); this.updateMute(); });
     this.updateMute();
-    if (this.barn) this.add.text(GAME_WIDTH / 2, 50, "Pearl's Barn", { ...NAME_FONTS.pearl, fontSize: "32px" }).setOrigin(0.5);
+    if (this.barn) this.add.text(GAME_WIDTH / 2, 50, "Pearl's Barn", { ...NAME_FONTS.pearl, fontSize: "27px" }).setOrigin(0.5).setX(GAME_WIDTH / 2 - 14);
     else this.add.text(GAME_WIDTH / 2, 50, this.divination ? "🔮 Feather Oracle" : "Birdination", {
       fontFamily: FONT, fontSize: this.divination ? "23px" : "28px", fontStyle: "bold", color: COLORS.ink,
     }).setOrigin(0.5);

@@ -136,7 +136,7 @@ const PET_FACTS = {
 };
 
 /**
- * Every pet bird look you've unlocked (uncommon and up, never secrets), as a
+ * Every pet bird look (uncommon, rare and legendary, never secrets), as a
  * Birdination quiz bird: its picture drawn onto a 300×300 canvas texture
  * "bn-pet-<id>", so the spotlight works on it just like on the drawn birds.
  * The answer is the bird's name (Heather, Maysilee…), whichever look it is.
@@ -144,7 +144,7 @@ const PET_FACTS = {
 export function buildPetQuizBirds(scene) {
   const SIZE = 300;
   const owned = getWallet().birds;
-  const items = fullCollection().filter((i) => i.url && i.bird && i.tier !== "common" && i.tier !== "secret" && owned.includes(i.id) && scene.textures.exists(i.key));
+  const items = fullCollection().filter((i) => i.url && i.bird && ["uncommon", "rare", "legendary"].includes(i.tier) && !i.supporterOnly && scene.textures.exists(i.key));
   const out = [];
   for (const item of items) {
     const id = `pet-${item.id}`;
@@ -169,7 +169,7 @@ export function buildPetQuizBirds(scene) {
     if (top > bottom) { top = 40; bottom = 260; left = 40; right = 260; }
     const [feature, fact] = PET_FACTS[item.bird] ?? ["one of Heather's flock", `${item.bird} is one of Heather's flock.`];
     out.push({
-      id, name: item.bird, pet: true, feature, fact, owned: true,
+      id, name: item.bird, pet: true, feature, fact, owned: owned.includes(item.id), tier: item.tier,
       focal: { x: (left + right) / 2, y: top + (bottom - top) * 0.25, r: 42 },
     });
   }

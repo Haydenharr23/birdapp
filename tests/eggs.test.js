@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { BIRD_EGGS, BIRD_EGG_REFUND, EGGS, eggById, eggOdds, eggPool, rollEgg } from "../src/game/logic/Collection.js";
-import { buyEggs, emptyWallet, eggCount, giveEggs, openEgg, totalEggs } from "../src/game/logic/Wallet.js";
+import { REPEAT_REFUND, buyEggs, emptyWallet, eggCount, giveEggs, openEgg, totalEggs } from "../src/game/logic/Wallet.js";
 
 const pets = [
   { id: "c1", tier: "common" },
@@ -43,6 +43,9 @@ test("incubator: buy packs, hatch one at a time, repeats refund", () => {
   assert.equal(eggCount(r.wallet, "bird-espresso"), 0);
   r = openEgg(giveEggs(r.wallet, "bird-espresso"), () => 0.5, "bird-espresso", pets);
   assert.ok(r.repeat);
-  assert.equal(r.refund, BIRD_EGG_REFUND);
+  assert.equal(r.refund, 0); // 2nd copy: nothing back
   assert.equal(openEgg(r.wallet, () => 0.5, "bird-espresso", pets), null);
+  r = openEgg(giveEggs(r.wallet, "bird-espresso"), () => 0.5, "bird-espresso", pets);
+  assert.equal(r.count, 3);
+  assert.equal(r.refund, REPEAT_REFUND); // 3rd copy: 150 back
 });

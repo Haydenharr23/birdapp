@@ -36,6 +36,7 @@ import { restoreNativeCopy } from "./game/ui/SaveBackup.js";
 import { checkPurchasesOnLaunch } from "./game/ui/Store.js";
 import { handleDonationReturn } from "./game/ui/WebPayments.js";
 import { currentBackdropColor } from "./game/ui/Backdrop.js";
+import { installReplay } from "./game/ui/Replay.js";
 
 // The iPhone app keeps its own copy of the save: put it back first if iOS
 // cleared the web storage (ui/SaveBackup.js). Reloads if it restored one.
@@ -80,6 +81,7 @@ game.events.on("poststep", () => {
   if (c !== edge) { edge = c; document.body.style.background = `#${c.toString(16).padStart(6, "0")}`; }
 });
 installDevMode(game); // dev codes + the dev mode badge (ui/DevMode.js)
+installReplay(game); // ↻ on every game and mini-game screen (ui/Replay.js)
 installCodes(game); // the 🔑 codes & easter eggs box, and "twin"/"lorikeet" typed on a keyboard (ui/Codes.js)
 
 // Reliable taps: buttons need the finger to go down AND up on them (see ui/Tap.js)

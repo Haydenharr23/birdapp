@@ -9,8 +9,8 @@
 //   • Three eggs at the bottom, each with its own price and odds
 //     (logic/Collection.js EGGS), bought in packs of 1, 3 or 5 into
 //     🥚 The Incubator (the last tab), along with any bird eggs won in daily
-//     puzzles. Hatch them one at a time or all back to back; a repeat
-//     refunds the egg. Tap the egg while it hatches to hurry it along.
+//     puzzles. Hatch them one at a time or all back to back; every 3rd copy
+//     of a bird (3, 6, 9…) gives 150 ★ back. Tap the egg while it hatches to hurry it along.
 //   • 🔮 Feather Oracle: a round of Birdination's spotlight on a locked common
 //     bird; name it in time and it's yours.
 //   • 🪺 Cage (top right): every bird you own flying around a big cage, a
@@ -23,14 +23,16 @@ import { SHADES, addPastelBackdrop, currentBackdropColor, followBackdrop, tone }
 import { feedbackCorrect } from "../ui/Feedback.js";
 import { chime, chirp, tick, tock } from "../ui/Sfx.js";
 import { BIRDS } from "../logic/Birdination.js";
-import { DIVINATION, buyEggs, countOf, divinationOpen, eggCount, openEgg, startDivination, totalEggs } from "../logic/Wallet.js";
-import { ALL_EGGS, BIRD_EGG_REFUND, EGGS, EGG_PACKS, GAME_NAMES, TIERS, TIER_INFO, eggById, eggOdds } from "../logic/Collection.js";
+import { DIVINATION, REPEAT_EVERY, REPEAT_REFUND, buyEggs, countOf, divinationOpen, eggCount, openEgg, startDivination, totalEggs } from "../logic/Wallet.js";
+import { ALL_EGGS, EGGS, EGG_PACKS, GAME_NAMES, TIERS, TIER_INFO, eggById, eggOdds } from "../logic/Collection.js";
 import { eggTexture } from "../ui/Eggs.js";
 import { cheatBird, getWallet, isDevMode, keepForReal, saveWallet } from "../ui/Points.js";
 import { getSettings, setSetting } from "../ui/Settings.js";
 import { fullCollection, itemKey } from "../ui/PetArt.js";
 import { MAX_BOARD_PICKS, boardEligible, boardPicks, gamesFor, isBoardPick, toggleBoardPick } from "../ui/Pieces.js";
 import { addHomeBirds, chooseHomeBird, clearHomeBird, isHomeBird } from "../ui/HomeBirds.js";
+import { isSupporter } from "../ui/Supporter.js";
+import { AVAYNA_WINS } from "../logic/Supporter.js";
 
 const COLS = 4;
 const GAP = 6;
@@ -282,7 +284,8 @@ export default class AviaryScene extends Phaser.Scene {
     const close = () => { this.dialog?.destroy(); this.dialog = null; };
     if (!wallet.birds.includes(item.id)) {
       tick();
-      if (item.supporterOnly) return this.toast("💛 A thank-you bird for supporters. Tap 💛 on the home screen to see how.");
+      if (item.id === "secret:avayna") return this.toast(isSupporter() ? `💛 Win ${AVAYNA_WINS - Math.min(AVAYNA_WINS - 1, getSettings().supporterWins || 0)} more games to earn Avayna.` : "💛 Supporters earn Avayna by winning games. Tap 💛 on the home screen to see how.");
+      if (item.supporterOnly) return this.toast(isSupporter() ? "💛 A supporter bird! It hatches from eggs." : "💛 A supporter bird: supporters can hatch it from eggs. Tap 💛 on the home screen to see how.");
       if (item.tier === "secret") return this.toast("✨ A secret bird. Nobody's telling how to find it.");
       if (item.tier === "common") return this.toast("Hatch an egg or ask the 🔮 Feather Oracle to get this bird!");
       return this.toast(`A ${TIER_INFO[item.tier].name.toLowerCase()} bird!${item.eggOnly ? ` Only hatches from a ${item.bird} Egg.` : ` Rainbow eggs and ${item.bird ? `the ${item.bird} Egg` : "bird eggs"} have the best odds.`}`);
@@ -390,7 +393,7 @@ export default class AviaryScene extends Phaser.Scene {
     if (this.dialog) return;
     const wallet = getWallet();
     if (wallet.points < egg.cost) { tick(); return this.toast(`A ${egg.name} costs ${egg.cost.toLocaleString()} ★. You need ${(egg.cost - wallet.points).toLocaleString()} more.`); }
-    const odds = eggOdds(egg, this.items);
+    const odds = eggOdds(egg, this.items, { supporter: isSupporter() });
     const lines = Object.entries(odds).map(([t, p]) => `${TIER_INFO[t].name} ${pct(p)}`).join(" · ");
     const cx = GAME_WIDTH / 2;
     const box = this.add.container(0, 0).setDepth(30);
@@ -400,7 +403,7 @@ export default class AviaryScene extends Phaser.Scene {
     const img = this.add.image(cx, 196, eggTexture(this, egg)).setScale(0.72);
     box.add(img);
     box.add(fitText(this.add.text(cx, 290, `${egg.emoji} ${egg.name}`, { fontFamily: FONT, fontSize: "28px", fontStyle: "bold", color: COLORS.text }).setOrigin(0.5), GAME_WIDTH - 40, 40, 16));
-    box.add(fitText(this.add.text(cx, 350, `${lines}\nEggs go to 🥚 The Incubator. A repeat gives ${egg.cost.toLocaleString()} ★ back.`, {
+    box.add(fitText(this.add.text(cx, 350, `${lines}\nEggs go to 🥚 The Incubator. Every 3rd copy of a bird gives ${REPEAT_REFUND} ★ back.`, {
       fontFamily: FONT, fontSize: "15px", color: COLORS.muted, align: "center", wordWrap: { width: GAME_WIDTH - 40 },
     }).setOrigin(0.5), GAME_WIDTH - 40, 60, 11));
     EGG_PACKS.forEach((n, k) => {
@@ -490,12 +493,12 @@ export default class AviaryScene extends Phaser.Scene {
     if (this.dialog) return;
     tick();
     const n = eggCount(getWallet(), egg.id);
-    const odds = eggOdds(egg, this.items);
+    const odds = eggOdds(egg, this.items, { supporter: isSupporter() });
     const lines = Object.entries(odds).map(([t, p]) => `${TIER_INFO[t].name} ${pct(p)}`).join(" · ");
     const close = () => { this.dialog?.destroy(); this.dialog = null; };
     this.dialog = showDialog(this, {
       title: `${egg.name} ×${n}`,
-      message: `${egg.bird ? `Only ${egg.bird} birds hatch from this egg.\n` : ""}${lines}\nA repeat gives ${(egg.bird ? BIRD_EGG_REFUND : egg.cost).toLocaleString()} ★ back.`,
+      message: `${egg.bird ? `Only ${egg.bird} birds hatch from this egg.\n` : ""}${lines}\nEvery 3rd copy of a bird gives ${REPEAT_REFUND} ★ back.`,
       primary: { label: "🐣 Hatch one", onPress: () => { close(); this.hatchQueue([egg.id]); } },
       secondary: n > 1 ? { label: `Hatch all ${n}`, onPress: () => { close(); this.hatchQueue(Array(n).fill(egg.id)); } } : { label: "Not yet", onPress: close },
       depth: 30,
@@ -509,7 +512,7 @@ export default class AviaryScene extends Phaser.Scene {
     if (!ids.length) return;
     const [id, ...rest] = ids;
     const egg = eggById(id);
-    const res = openEgg(getWallet(), Math.random, id, this.items);
+    const res = openEgg(getWallet(), Math.random, id, this.items, { supporter: isSupporter() });
     if (!res) return this.toast(egg.bird ? `No ${egg.bird} birds to hatch yet!` : "That egg won't hatch right now.");
     saveWallet(keepForReal(res.wallet, res.id)); // (hatching a dev-cheated bird makes it yours for real)
     const item = this.items.find((i) => i.id === res.id);
@@ -575,7 +578,7 @@ export default class AviaryScene extends Phaser.Scene {
       }).setOrigin(0.5));
       const n = countOf(res.wallet, item.id);
       const fact = BIRDS.find((b) => b.id === item.id)?.fact ?? "A new pet bird for your aviary!";
-      box.add(this.add.text(cx, cy + 128, res.repeat ? `A repeat! You have ${n} now.\n+${res.refund.toLocaleString()} ★ back${egg.bird ? "." : ", enough for another egg."}` : fact, {
+      box.add(this.add.text(cx, cy + 128, res.repeat ? (res.refund ? `A repeat! You have ${n} now.\n+${res.refund.toLocaleString()} ★ back for collecting ${n}!` : `A repeat! You have ${n} now.\n${REPEAT_EVERY - (n % REPEAT_EVERY)} more for ${REPEAT_REFUND} ★ back.`) : fact, {
         fontFamily: FONT, fontSize: "15px", color: COLORS.muted, align: "center", wordWrap: { width: GAME_WIDTH - 60 },
       }).setOrigin(0.5, 0));
       if (rest.length) {

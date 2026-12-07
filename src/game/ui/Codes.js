@@ -1,16 +1,24 @@
-// Settings → 🔑 Codes: the codes & easter eggs box, for everyone (separate
-// from the 🛠 Dev box). A real HTML input, so the phone keyboard comes up.
+// Settings → 🔑 Codes: the one box for every code (a real HTML input, so the
+// phone keyboard comes up).
 //
 //   twin      → BirdMantha's pop-up, then her storm (ui/SecretGames.js)
 //   lorikeet  → Lori the LoriKeet's pop-up, then the cat House Tour
-// In dev mode, a bird's name sets off that bird's secret mini-game as if its
-// hidden task had just been done (e.g. "herbie" → Big Mama), for testing.
+//   the supporter code (website only) → every supporter perk (ui/Supporter.js)
+//   the dev password (website only) → dev mode (ui/DevMode.js); the box then
+//     also shows the dev buttons (+★, reset ★, unlock all birds)
+// In dev mode: "secret" and "rip" (ui/DevMode.js devCode), and a bird's name
+// sets off that bird's secret mini-game as if its hidden task had just been
+// done (e.g. "herbie" → Big Mama), for testing.
 // On a computer keyboard, typing "twin" or "lorikeet" anywhere works too.
 
 import { SECRET_GAMES, secretGameFor, startSecretGame } from "./SecretGames.js";
 import { isDevMode } from "./Points.js";
+import { devCode, devCommandRows, tryDevPassword } from "./DevMode.js";
+import { isSupportCode, redeemSupportCode } from "./Supporter.js";
+import { APP_STORE } from "../Release.js";
 
 let game = null; // the Phaser game (for a scene to switch screens with)
+let onChange = null; // the screen to refresh after ★ or birds change (from Settings)
 const CODES = { twin: "birdmantha", lorikeet: "lorikeet" };
 
 /** Call once at start-up (with the Phaser game). */
@@ -34,16 +42,22 @@ export function runCode(text) {
   if (!code) return "";
   const scene = anyScene();
   if (CODES[code]) return startSecretGame(CODES[code], scene) ? "" : "Try again in a moment.";
-  if (isDevMode()) {
+  if (isSupportCode(code)) { redeemSupportCode(); onChange?.(); return "💛 Every supporter perk is unlocked. Thank you!"; }
+  if (tryDevPassword(code)) { onChange?.(); return "🛠 Dev mode is on. +100,000 ★ added!"; }
+  if (isDevMode() && !APP_STORE) {
+    const dev = devCode(code);
+    if (dev) return dev;
     const name = secretGameFor(code);
     if (name) return startSecretGame(name, scene) ? "" : "Try again in a moment.";
   }
   return "Nothing happened… 🤔";
 }
 
-/** The 🔑 Codes box. */
-export function openCodesBox(message = "") {
+/** The 🔑 Codes box. refresh() (optional) runs after ★ or birds change. */
+export function openCodesBox(message = "", refresh = undefined) {
+  if (refresh !== undefined) onChange = refresh;
   if (document.getElementById("codes-box")) return;
+  const dev = isDevMode() && !APP_STORE;
   const wrap = document.createElement("div");
   wrap.id = "codes-box";
   Object.assign(wrap.style, { position: "fixed", inset: "0", zIndex: "10000", display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(0,0,0,0.55)", fontFamily: "system-ui, sans-serif" });
@@ -51,7 +65,7 @@ export function openCodesBox(message = "") {
   Object.assign(box.style, { background: "#fbf8f2", border: "3px solid #000", borderRadius: "18px", padding: "20px 18px 16px", width: "300px", textAlign: "center", color: "#3d3529" });
   box.innerHTML = `<div style="font-size:22px;font-weight:bold;margin-bottom:4px">🔑 Codes</div>
     <div style="font-size:14px;margin-bottom:12px">Know a secret word? Type it here.</div>`
-    + (isDevMode() ? `<div style="font-size:12px;margin:-6px 0 10px;color:#8a3ab8">🛠 Dev mode: type a bird's name to start its secret (${Object.values(SECRET_GAMES).map((g) => g.words[0]).join(", ")}).</div>` : "");
+    + (dev ? `<div style="font-size:12px;line-height:1.35;margin:-6px 0 10px;color:#8a3ab8">🛠 Dev mode: <b>secret</b> during a bird's game, <b>RIP</b> on the home screen, or a bird's name to start its secret (${Object.values(SECRET_GAMES).map((g) => g.words[0]).join(", ")}). In the Aviary, double-tap a bird (or a tier) to unlock it until you reload.</div>` : "");
   const input = document.createElement("input");
   Object.assign(input, { type: "text", placeholder: "Secret word", autocomplete: "off", autocapitalize: "off", spellcheck: false });
   input.setAttribute("autocorrect", "off");
@@ -83,6 +97,7 @@ export function openCodesBox(message = "") {
   Object.assign(row.style, { display: "flex", gap: "10px", marginTop: "10px" });
   row.append(cancel, ok);
   box.append(input, msg, row);
+  if (dev) box.append(...devCommandRows((t) => { msg.textContent = t; }, () => onChange?.()));
   wrap.append(box);
   document.body.append(wrap);
   setTimeout(() => input.focus(), 50);

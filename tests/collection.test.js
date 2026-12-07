@@ -54,7 +54,7 @@ test("collection: eggs never hatch a secret, and the rainbow egg finds far more 
   assert.ok((rainbow.legendary ?? 0) > (speckled.legendary ?? 0) * 5);
 });
 
-test("collection: hatching an egg type charges its price, and a repeat refunds that price", () => {
+test("collection: hatching an egg type charges its price, and only every 3rd copy refunds REPEAT_REFUND", () => {
   const items = C.collection(pets);
   const egg = C.EGGS[1];
   let w = { ...W.emptyWallet(), points: egg.cost * 50 };
@@ -62,7 +62,7 @@ test("collection: hatching an egg type charges its price, and a repeat refunds t
   let sawRepeat = false;
   for (let k = 0; k < 40; k++) {
     const r = W.hatchEgg(w, rnd, egg, items);
-    assert.equal(r.wallet.points, w.points - egg.cost + (r.repeat ? egg.cost : 0));
+    assert.equal(r.wallet.points, w.points - egg.cost + (r.count % 3 === 0 ? W.REPEAT_REFUND : 0));
     assert.ok(!r.id.startsWith("secret:"));
     sawRepeat ||= r.repeat;
     w = r.wallet;

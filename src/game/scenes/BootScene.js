@@ -15,7 +15,6 @@ import { buildCardTextures } from "../ui/CardArt.js";
 import { buildBirdinationTextures } from "../ui/BirdArt.js";
 import { buildSecretPlaceholder, preloadPetArt } from "../ui/PetArt.js";
 import { migrateSkinIds, removeCheatedBirds } from "../ui/Points.js";
-import { grantSupporterBirds } from "../ui/SupporterBirds.js";
 
 export default class BootScene extends Phaser.Scene {
   constructor() {
@@ -25,7 +24,6 @@ export default class BootScene extends Phaser.Scene {
   preload() {
     migrateSkinIds(); // renamed skin pictures keep belonging to you
     removeCheatedBirds(); // dev-mode birds only last one session
-    grantSupporterBirds(); // supporters get any supporter birds added since
     preloadPetArt(this); // pet bird + secret pictures ("Unlockable Skins", via src/assets/skins)
     preloadPieceImages(this);
     // Bird + cage art (256×256, transparent background) — used by Preening, Birddoku and the home screen

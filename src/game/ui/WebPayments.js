@@ -14,7 +14,6 @@
 import { APP_STORE } from "../Release.js";
 import { getSettings, setSetting } from "./Settings.js";
 import { recordDonation } from "./Supporter.js";
-import { grantSupporterBirds } from "./SupporterBirds.js";
 
 export const PAYMENTS_API = "https://birdapp.haydenharr.workers.dev"; // the Cloudflare Worker (worker/)
 
@@ -71,7 +70,6 @@ export async function handleDonationReturn() {
     recordDonation(data.amount);
     const s = getSettings().support || {};
     setSetting("support", { ...s, sessions: [...(s.sessions || []), id].slice(-50) });
-    grantSupporterBirds();
     notice("💛 Thank you!", "Your supporter perks are unlocked. Heather says thanks (loudly).", "Yay!");
   } catch {
     notice("💛 Support us", "We couldn't check your payment just now. Reload the page to try again, and it'll unlock as soon as it can be checked.");

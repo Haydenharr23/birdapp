@@ -6,15 +6,14 @@
 //
 // Website: the Donate box takes any amount from $3 and pays through Stripe
 // Checkout, via the payments Worker (ui/WebPayments.js, worker/). In dev mode it also offers "Record a test donation", so the
-// unlocks can be tried. 🎟 Code: the supporter code unlocks every tier.
+// unlocks can be tried. The supporter code goes in Settings → 🔑 Codes (ui/Codes.js).
 
 import Phaser from "phaser";
 import { COLORS, GAME_WIDTH } from "../config.js";
 import { FONT, addButton, addHomeButton, fitText } from "../ui/Common.js";
 import { SHADES, addPastelBackdrop, followBackdrop, tone } from "../ui/Backdrop.js";
 import { MIN_DONATION, QUICK_AMOUNTS, TIERS, parseAmount, tiersReached, validAmount } from "../logic/Supporter.js";
-import { isSupportCode, recordDonation, redeemSupportCode, restoreDonationTotal, supportTotal } from "../ui/Supporter.js";
-import { grantSupporterBirds } from "../ui/SupporterBirds.js";
+import { recordDonation, restoreDonationTotal, supportTotal } from "../ui/Supporter.js";
 import { isDevMode } from "../ui/Points.js";
 import { getSettings } from "../ui/Settings.js";
 import { chime, tick } from "../ui/Sfx.js";
@@ -71,14 +70,10 @@ export default class DonateScene extends Phaser.Scene {
       }).setOrigin(0.5), 360, 16, 9);
       return;
     }
-    this.add.text(CARD_X + 116, 790, "💛 Donate", {
+    this.add.text(cx, 790, "💛 Donate", {
       fontFamily: FONT, fontSize: "21px", fontStyle: "bold", color: "#1d1a14", backgroundColor: "#f2d16b",
-      padding: { x: 10, y: 12 }, fixedWidth: 232, align: "center",
+      padding: { x: 10, y: 12 }, fixedWidth: 300, align: "center",
     }).setOrigin(0.5).setInteractive({ useHandCursor: true }).onTap(() => this.openAmountBox());
-    this.add.text(CARD_X + CARD_W - 59, 790, "🎟 Code", {
-      fontFamily: FONT, fontSize: "17px", fontStyle: "bold", color: COLORS.text, backgroundColor: "#3a3226",
-      padding: { x: 6, y: 13 }, fixedWidth: 118, align: "center",
-    }).setOrigin(0.5).setInteractive({ useHandCursor: true }).onTap(() => this.openCodeBox());
     // Donated on another device (or cleared this browser)? Get it back with the email you paid with
     this.add.text(cx, 832, "Donated before? ↺ Restore with your email", {
       fontFamily: FONT, fontSize: "13px", fontStyle: "bold", color: COLORS.ink, padding: { x: 10, y: 6 },
@@ -141,7 +136,6 @@ export default class DonateScene extends Phaser.Scene {
           close();
           if (!amount) return this.notice("↺ Restore", "We couldn't find any donations for that email.");
           restoreDonationTotal(amount);
-          grantSupporterBirds();
           chime();
           this.scene.restart({ back: this.back });
         }
@@ -234,53 +228,6 @@ export default class DonateScene extends Phaser.Scene {
     document.body.append(wrap);
     this.events.once("shutdown", close);
     return { close };
-  }
-
-  /** Website: a supporter code unlocks every tier. */
-  openCodeBox() {
-    if (document.getElementById("donate-box")) return;
-    tick();
-    const wrap = document.createElement("div");
-    wrap.id = "donate-box";
-    Object.assign(wrap.style, { position: "fixed", inset: "0", zIndex: "10000", display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(0,0,0,0.55)", fontFamily: "system-ui, sans-serif" });
-    const box = document.createElement("div");
-    Object.assign(box.style, { background: "#fbf8f2", border: "3px solid #000", borderRadius: "18px", padding: "20px", width: "300px", textAlign: "center", color: "#3d3529" });
-    box.innerHTML = `<div style="font-size:22px;font-weight:bold;margin-bottom:12px">🎟 Supporter code</div>`;
-    const input = document.createElement("input");
-    Object.assign(input, { type: "text", placeholder: "Code", autocomplete: "off", autocapitalize: "off", spellcheck: false });
-    input.setAttribute("autocorrect", "off");
-    Object.assign(input.style, { width: "100%", boxSizing: "border-box", fontSize: "18px", padding: "12px", borderRadius: "10px", border: "2px solid #3d3529", userSelect: "text", webkitUserSelect: "text" });
-    const msg = document.createElement("div");
-    Object.assign(msg.style, { fontSize: "13px", minHeight: "20px", margin: "10px 0 0", fontWeight: "bold", color: "#c4121a" });
-    const btn = (label, primary) => {
-      const b = document.createElement("button");
-      b.textContent = label;
-      Object.assign(b.style, { flex: "1", fontSize: "16px", fontWeight: "bold", padding: "12px 0", borderRadius: "12px", border: "2px solid #000", background: primary ? "#f2d16b" : "#3a3226", color: primary ? "#1d1a14" : "#f3ead8" });
-      return b;
-    };
-    const cancel = btn("Cancel", false);
-    const ok = btn("Redeem", true);
-    const row = document.createElement("div");
-    Object.assign(row.style, { display: "flex", gap: "10px", marginTop: "10px" });
-    row.append(cancel, ok);
-    box.append(input, msg, row);
-    wrap.append(box);
-    document.body.append(wrap);
-    const close = () => wrap.remove();
-    const redeem = () => {
-      if (!isSupportCode(input.value)) { msg.textContent = "That code doesn't work."; input.select(); return; }
-      redeemSupportCode();
-      grantSupporterBirds();
-      chime();
-      close();
-      this.scene.restart({ back: this.back });
-    };
-    ok.addEventListener("click", redeem);
-    cancel.addEventListener("click", close);
-    input.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter") redeem(); if (e.key === "Escape") close(); });
-    wrap.addEventListener("pointerdown", (e) => { if (e.target === wrap) close(); });
-    setTimeout(() => input.focus(), 50);
-    this.events.once("shutdown", close);
   }
 
   /** One tier: a coloured header, a blurb and its perks. Returns the y below it. */
@@ -392,7 +339,6 @@ export default class DonateScene extends Phaser.Scene {
     test?.addEventListener("click", () => {
       if (!check()) return;
       recordDonation(amount());
-      grantSupporterBirds();
       chime();
       close();
       this.scene.restart({ back: this.back });

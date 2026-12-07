@@ -11,7 +11,7 @@
 // knocks 0.3× off, down to a floor of 0.3×. Losing pays nothing.
 
 import { BIRDS } from "./Birdination.js";
-import { BIRD_EGG_REFUND, eggById, rollEgg } from "./Collection.js";
+import { eggById, rollEgg } from "./Collection.js";
 
 export const REWARD = {
   WIN_BASE: 50,
@@ -66,17 +66,25 @@ export function buyEggs(wallet, egg, n = 1) {
   return giveEggs({ ...wallet, points: wallet.points - cost }, egg.id, n);
 }
 
+// Repeats: a bird you already have pays REPEAT_REFUND ★ only when it brings
+// your count of it to 3, 6, 9… (every REPEAT_EVERY copies); other repeats pay nothing.
+export const REPEAT_REFUND = 150;
+export const REPEAT_EVERY = 3;
+/** ★ back for hatching a bird when you'll now have `count` of it. */
+export const repeatRefund = (count) => (count >= REPEAT_EVERY && count % REPEAT_EVERY === 0 ? REPEAT_REFUND : 0);
+
 /**
- * Hatch one egg from the Incubator. A repeat refunds a standard egg's price,
- * or BIRD_EGG_REFUND ★ for a bird egg. Returns { wallet, id, tier, repeat, refund } or null.
+ * Hatch one egg from the Incubator. A repeat that makes 3, 6, 9… of that
+ * bird gives REPEAT_REFUND ★. Returns { wallet, id, tier, repeat, refund, count } or null.
  */
-export function openEgg(wallet, random, id, items) {
+export function openEgg(wallet, random, id, items, opts) {
   if (eggCount(wallet, id) < 1) return null;
   const egg = eggById(id);
-  const item = rollEgg(egg, items, random);
+  const item = rollEgg(egg, items, random, opts);
   if (!item) return null;
   const repeat = wallet.birds.includes(item.id);
-  const refund = repeat ? (egg.bird ? BIRD_EGG_REFUND : egg.cost) : 0;
+  const count = countOf(wallet, item.id) + 1;
+  const refund = repeat ? repeatRefund(count) : 0;
   const eggs = { ...wallet.eggs, [id]: eggCount(wallet, id) - 1 };
   if (!eggs[id]) delete eggs[id];
   return {
@@ -85,13 +93,14 @@ export function openEgg(wallet, random, id, items) {
       eggs,
       points: wallet.points + refund,
       birds: repeat ? [...wallet.birds] : [...wallet.birds, item.id],
-      counts: { ...(wallet.counts || {}), [item.id]: countOf(wallet, item.id) + 1 },
+      counts: { ...(wallet.counts || {}), [item.id]: count },
       repeats: (wallet.repeats || 0) + (repeat ? 1 : 0),
     },
     id: item.id,
     tier: item.tier,
     repeat,
     refund,
+    count,
   };
 }
 
@@ -152,8 +161,8 @@ function shuffle(list, random) {
 /**
  * Hatch an egg. With no egg/items it's the classic 300 ★ egg over the
  * common birds; pass an egg from logic/Collection.js (EGGS) and the
- * collection's items to roll by that egg's tier odds. A repeat refunds the
- * egg's price so you can hatch again.
+ * collection's items to roll by that egg's tier odds. A repeat that makes
+ * 3, 6, 9… of that bird gives REPEAT_REFUND ★ back.
  * Returns { wallet, id, tier, repeat, refund } or null (not enough ★).
  */
 export function hatchEgg(wallet, random = Math.random, egg = null, items = null) {
@@ -162,19 +171,21 @@ export function hatchEgg(wallet, random = Math.random, egg = null, items = null)
   const item = egg && items ? rollEgg(egg, items, random) : { id: pick(AVIARY.map((b) => b.id), random), tier: "common" };
   const id = item.id;
   const repeat = wallet.birds.includes(id);
-  const refund = repeat ? cost : 0;
+  const count = countOf(wallet, id) + 1;
+  const refund = repeat ? repeatRefund(count) : 0;
   return {
     wallet: {
       ...wallet,
       points: wallet.points - cost + refund,
       birds: repeat ? [...wallet.birds] : [...wallet.birds, id],
-      counts: { ...(wallet.counts || {}), [id]: countOf(wallet, id) + 1 },
+      counts: { ...(wallet.counts || {}), [id]: count },
       repeats: (wallet.repeats || 0) + (repeat ? 1 : 0),
     },
     id,
     tier: item.tier,
     repeat,
     refund,
+    count,
   };
 }
 

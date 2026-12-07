@@ -1,6 +1,6 @@
 // The player's support (logic/Supporter.js), remembered on this device.
 
-import { SUPPORTER_STAR_BOOST, TIERS, addDonation, anyBirdTotal, isSupporterTotal } from "../logic/Supporter.js";
+import { SUPPORTER_STAR_BOOST, TIERS, addDonation, isSupporterTotal } from "../logic/Supporter.js";
 import { getSettings, setSetting } from "./Settings.js";
 import { APP_STORE } from "../Release.js";
 
@@ -15,7 +15,6 @@ export const supportTotal = () => {
   return Math.max(0, ...TIERS.filter((t) => (s.store || []).includes(t.id)).map((t) => t.min));
 };
 export const isSupporter = () => isSupporterTotal(supportTotal());
-export const canPlayAnyBird = () => anyBirdTotal(supportTotal());
 /** The ★ multiplier for wins (supporters get more). */
 export const starBoost = () => (isSupporter() ? SUPPORTER_STAR_BOOST : 1);
 

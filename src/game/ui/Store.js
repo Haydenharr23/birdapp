@@ -8,11 +8,9 @@ import { Capacitor } from "@capacitor/core";
 import { NativePurchases } from "@capgo/native-purchases";
 import { TIERS } from "../logic/Supporter.js";
 import { setStorePurchases } from "./Supporter.js";
-import { grantSupporterBirds } from "./SupporterBirds.js";
 
 export const PRODUCT_IDS = {
   supporter: "com.fallingfeathers.game.supporter",
-  anybird: "com.fallingfeathers.game.anybird",
 };
 const tierOf = (productId) => Object.keys(PRODUCT_IDS).find((t) => PRODUCT_IDS[t] === productId) ?? null;
 
@@ -54,7 +52,6 @@ export async function refreshPurchases() {
   const { purchases } = await NativePurchases.getPurchases({ onlyCurrentEntitlements: true });
   const owned = [...new Set(purchases.filter((p) => !p.revocationDate).map((p) => tierOf(p.productIdentifier)).filter(Boolean))];
   setStorePurchases(owned);
-  grantSupporterBirds(); // (supporter-only birds come with the tiers)
   return owned;
 }
 

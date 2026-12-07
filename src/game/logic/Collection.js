@@ -49,8 +49,12 @@ export const BIRD_EGGS = PET_BIRDS.map((bird) => ({
 export const ALL_EGGS = [...EGGS, ...BIRD_EGGS];
 export const eggById = (id) => ALL_EGGS.find((e) => e.id === id) ?? EGGS[0];
 
-/** The items an egg can hatch: a bird egg, only its bird's pets; a standard egg, everything but egg-only pictures. */
-export const eggPool = (egg, items) => items.filter((i) => i.tier !== "secret" && !i.supporterOnly
+/**
+ * The items an egg can hatch: a bird egg, only its bird's pets; a standard egg,
+ * everything but egg-only pictures. Supporter birds hatch only with
+ * { supporter: true } (callers pass isSupporter()).
+ */
+export const eggPool = (egg, items, { supporter = false } = {}) => items.filter((i) => i.tier !== "secret" && (supporter || !i.supporterOnly)
   && (egg.bird ? i.bird === egg.bird && i.tier !== "common" : !i.eggOnly));
 export const GAME_BIRDS = {
   nest: "Canariana",
@@ -104,8 +108,8 @@ export const SECRETS = [
   { id: "secret:birdmantha", name: "Birdmantha", bird: "Birdmantha", fixed: true, art: "BirdMantha (1)", description: "The Wicked Jezebel.", descriptionOnly: true },
   // the gravestone outside House Tour's house (every 5th game)
   { id: "secret:feather", name: "Feather", bird: "Feather", fixed: true, placeholder: true, art: "Feather", description: "🌼 Feather\nRIP 03-28-26 🌼", descriptionOnly: true },
-  // a thank-you for supporters (logic/Supporter.js), given with a donation ("Avayna.png" switches its picture in)
-  { id: "secret:avayna", name: "Avayna", bird: "Avayna", fixed: true, placeholder: true, supporterOnly: true, art: "Avayna", description: "💛 A thank-you from Avayna (and the birds on top of her).", descriptionOnly: true },
+  // a thank-you for supporters (logic/Supporter.js): earned with AVAYNA_WINS wins after donating ("Avayna.png" switches its picture in)
+  { id: "secret:avayna", name: "Avayna", bird: "Avayna", fixed: true, placeholder: true, supporterOnly: true, art: "Avayna", description: "💛 A thank-you from Avayna (and the birds on top of her). Supporters earn her by winning 10 games.", descriptionOnly: true },
   { id: "secret:heather-1", name: "SCP: H1128", bird: "Heather", fixed: true, art: "Heather Secret 1", description: "Oh god what is that. How could you unleash such horrors on this world?" },
   { id: "secret:la-bruja", name: "La Bruja", bird: "Wednesday", fixed: true, placeholder: true, art: "Wednesday Secret", description: "It's been Wednesday all along." },
   { id: "secret:herbie-2", name: "Big Mama", bird: "Herbie", fixed: true, art: "Herbie Secret 2", description: "must. go. on. diet.\nno. more. MILLET!" },
@@ -168,19 +172,19 @@ export function collection(pets = [], hasArt = () => true) {
 export const BARN_ITEMS = BARN_BIRDS.map((b) => ({ id: `barn:${b.id}`, name: b.name, tier: "rare", bird: "Pearl", eggOnly: true, barn: true, key: `bn-${b.id}` }));
 
 /** What each tier really pays out with this egg: only tiers that have birds; shares sum to 1. */
-export function eggOdds(egg, items) {
-  const pool = eggPool(egg, items);
+export function eggOdds(egg, items, opts) {
+  const pool = eggPool(egg, items, opts);
   const have = TIERS.filter((t) => egg.odds[t] > 0 && pool.some((i) => i.tier === t));
   const total = have.reduce((s, t) => s + egg.odds[t], 0);
   return Object.fromEntries(have.map((t) => [t, egg.odds[t] / total]));
 }
 
 /** Roll a tier, then a bird from it. Secrets are never in the pool. */
-export function rollEgg(egg, items, random = Math.random) {
-  const odds = eggOdds(egg, items);
+export function rollEgg(egg, items, random = Math.random, opts) {
+  const odds = eggOdds(egg, items, opts);
   let r = random(), tier = Object.keys(odds).at(-1);
   for (const [t, p] of Object.entries(odds)) { if (r < p) { tier = t; break; } r -= p; }
-  const pool = eggPool(egg, items).filter((i) => i.tier === tier);
+  const pool = eggPool(egg, items, opts).filter((i) => i.tier === tier);
   return pool[Math.floor(random() * pool.length)];
 }
 

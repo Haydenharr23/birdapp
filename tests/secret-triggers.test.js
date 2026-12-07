@@ -238,3 +238,20 @@ test("seed rush: orbs only show up when asked for", () => {
   assert.ok(!SR.allTiles(off).some((t) => t.kind === SR.ORB));
   assert.ok(SR.ORB_CHANCE > 0 && SR.ORB_CHANCE < 0.05);
 });
+
+test("birdination: pet birds join the quiz less often than commons, rarer tiers least", async () => {
+  const { pickPetRounds, TOTAL_ROUNDS } = await import("../src/game/logic/Birdination.js");
+  const pets = [];
+  for (const tier of ["uncommon", "rare", "legendary"]) for (let i = 0; i < 20; i++) pets.push({ id: `${tier}-${i}`, tier });
+  let s = 1; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  const tally = { uncommon: 0, rare: 0, legendary: 0 }; let petRounds = 0;
+  for (let g = 0; g < 2000; g++) {
+    const ids = pickPetRounds(rnd, pets);
+    assert.equal(new Set(ids).size, ids.length);
+    petRounds += ids.length;
+    for (const id of ids) tally[id.split("-")[0]]++;
+  }
+  assert.ok(petRounds / (2000 * TOTAL_ROUNDS) < 0.5); // most rounds stay common birds
+  assert.ok(tally.uncommon > tally.rare && tally.rare > tally.legendary && tally.legendary > 0);
+  assert.deepEqual(pickPetRounds(rnd, []), []);
+});

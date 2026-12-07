@@ -40,8 +40,8 @@ test("wallet: an egg costs EGG_COST and can hatch any bird, repeats included", (
     const r = W.hatchEgg(w, rnd);
     assert.ok(r);
     assert.equal(r.repeat, w.birds.includes(r.id));
-    // a new bird costs the egg; a repeat gives it back (enough for a re-hatch) and is tallied
-    assert.equal(r.wallet.points, w.points - W.EGG_COST + (r.repeat ? W.EGG_COST : 0));
+    // a new bird costs the egg; only every 3rd copy gives REPEAT_REFUND back
+    assert.equal(r.wallet.points, w.points - W.EGG_COST + (r.count % 3 === 0 ? W.REPEAT_REFUND : 0));
     assert.equal(r.wallet.repeats || 0, (w.repeats || 0) + (r.repeat ? 1 : 0));
     assert.equal(W.countOf(r.wallet, r.id), W.countOf(w, r.id) + 1);
     if (r.repeat) repeats++;
