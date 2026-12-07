@@ -236,7 +236,7 @@ export default class DonateScene extends Phaser.Scene {
     const px = (n) => `${n}px`;
     const headH = Math.round(size * 3); // the coloured header strip
     const parts = [];
-    const price = APP_STORE ? (this.prices[tier.id] ?? money(tier.min)) : `${money(Math.max(tier.min, SUGGESTED_DONATION))}+`; // (the web suggests $5+; $3 still unlocks it)
+    const price = APP_STORE ? (this.prices[tier.id] ?? money(tier.min)) : `${money(tier.min)}+`; // (the card shows the real minimum, $3+; the amount box still suggests $5)
     const head = this.add.text(CARD_X + pad, top + headH / 2, `${tier.emoji} ${price}  ${tier.title}`, {
       fontFamily: FONT, fontSize: px(Math.round(size * 1.4)), fontStyle: "bold", color: "#1d1a14",
     }).setOrigin(0, 0.5);

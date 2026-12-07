@@ -29,6 +29,7 @@ import { eggTexture } from "../ui/Eggs.js";
 import { cheatBird, getWallet, isDevMode, keepForReal, saveWallet } from "../ui/Points.js";
 import { getSettings, setSetting } from "../ui/Settings.js";
 import { fullCollection, itemKey } from "../ui/PetArt.js";
+import { SECRET_GAMES, startSecretGame } from "../ui/SecretGames.js";
 import { MAX_BOARD_PICKS, boardEligible, boardPicks, isBoardPick, toggleBoardPick } from "../ui/Pieces.js";
 import { addHomeBirds, chooseHomeBird, clearHomeBird, isHomeBird } from "../ui/HomeBirds.js";
 import { isSupporter } from "../ui/Supporter.js";
@@ -334,6 +335,13 @@ export default class AviaryScene extends Phaser.Scene {
       chime(); close();
       this.toast(inCage ? `${item.name} is out of your cage.` : `${item.name} is in your cage! (${picks.length + 1} picked)`);
     }));
+    // 🎮 a secret you own: replay its mini-game (top right; secrets are never board picks, so the ✕ never sits there)
+    const replay = item.tier === "secret" && Object.keys(SECRET_GAMES).find((k) => SECRET_GAMES[k].secret === item.id);
+    if (replay) {
+      this.dialog.add(this.add.text(GAME_WIDTH - 22, 130, "🎮 Replay mini-game", {
+        fontFamily: FONT, fontSize: "14px", fontStyle: "bold", color: "#1d1a14", backgroundColor: "#c88ae8", padding: { x: 10, y: 7 },
+      }).setOrigin(1, 0).setInteractive({ useHandCursor: true }).onTap(() => { chime(); close(); startSecretGame(replay, this); }));
+    }
     if (picking && secondary) { // (both buttons are taken, so a ✕ to just close)
       this.dialog.add(this.add.text(GAME_WIDTH - 22, 130, "✕", { fontFamily: FONT, fontSize: "26px", fontStyle: "bold", color: COLORS.text, padding: { x: 8, y: 4 } })
         .setOrigin(1, 0).setInteractive({ useHandCursor: true }).onTap(close));
