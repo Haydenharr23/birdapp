@@ -23,7 +23,7 @@ html,
 body {
   margin: 0;
   height: 100%;
-  background: #1d1a14;
+  background: #f6ecd2; /* the default pastel, so nothing flashes dark while the game loads */
   overflow: hidden;
   /* stop iOS from highlighting / selecting on tap */
   -webkit-tap-highlight-color: transparent;

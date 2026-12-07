@@ -6,3 +6,5 @@ compatibility_date = "2026-12-01"
 [vars]
 GAME_URL = "https://haydenharr23.github.io/birdapp/"
 ALLOWED_ORIGINS = "https://haydenharr23.github.io,http://localhost:5173"
+# who the restore-code emails come from (an address on a domain verified in Resend)
+RESTORE_FROM = "Falling Feathers <onboarding@resend.dev>"

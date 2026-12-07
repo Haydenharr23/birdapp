@@ -13,14 +13,14 @@ import { COLORS, GAME_WIDTH } from "../config.js";
 import { FONT, addButton, addHomeButton, fitText } from "../ui/Common.js";
 import { SHADES, addPastelBackdrop, followBackdrop, tone } from "../ui/Backdrop.js";
 import { MIN_DONATION, QUICK_AMOUNTS, TIERS, parseAmount, tiersReached, validAmount } from "../logic/Supporter.js";
-import { isSupportCode, recordDonation, redeemSupportCode, supportTotal } from "../ui/Supporter.js";
+import { isSupportCode, recordDonation, redeemSupportCode, restoreDonationTotal, supportTotal } from "../ui/Supporter.js";
 import { grantSupporterBirds } from "../ui/SupporterBirds.js";
 import { isDevMode } from "../ui/Points.js";
 import { getSettings } from "../ui/Settings.js";
 import { chime, tick } from "../ui/Sfx.js";
 import { APP_STORE } from "../Release.js";
 import { buyTier, loadPrices, restorePurchases, storeAvailable } from "../ui/Store.js";
-import { payOnWeb, webPaymentsReady } from "../ui/WebPayments.js";
+import { payOnWeb, restoreFinish, restoreStart, webPaymentsReady } from "../ui/WebPayments.js";
 
 const VIEW = { top: 98, bottom: 756 }; // the cards always fit here (no scrolling)
 const CARD_X = 16;
@@ -79,9 +79,84 @@ export default class DonateScene extends Phaser.Scene {
       fontFamily: FONT, fontSize: "17px", fontStyle: "bold", color: COLORS.text, backgroundColor: "#3a3226",
       padding: { x: 6, y: 13 }, fixedWidth: 118, align: "center",
     }).setOrigin(0.5).setInteractive({ useHandCursor: true }).onTap(() => this.openCodeBox());
-    this.add.text(cx, 830, "Have a supporter code? Tap 🎟 Code.", {
-      fontFamily: FONT, fontSize: "12px", color: COLORS.inkSoft,
-    }).setOrigin(0.5);
+    // Donated on another device (or cleared this browser)? Get it back with the email you paid with
+    this.add.text(cx, 832, "Donated before? ↺ Restore with your email", {
+      fontFamily: FONT, fontSize: "13px", fontStyle: "bold", color: COLORS.ink, padding: { x: 10, y: 6 },
+    }).setOrigin(0.5).setInteractive({ useHandCursor: true }).onTap(() => this.openRestoreBox());
+  }
+
+  /** Website: restore donations on this device — email → 6-digit code → your tiers come back. */
+  openRestoreBox() {
+    if (document.getElementById("donate-box")) return;
+    tick();
+    if (!webPaymentsReady()) return this.notice("↺ Restore", "Restoring isn't available right now.");
+    const wrap = document.createElement("div");
+    wrap.id = "donate-box";
+    Object.assign(wrap.style, { position: "fixed", inset: "0", zIndex: "10000", display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(0,0,0,0.55)", fontFamily: "system-ui, sans-serif" });
+    const box = document.createElement("div");
+    Object.assign(box.style, { background: "#fbf8f2", border: "3px solid #000", borderRadius: "18px", padding: "20px", width: "300px", textAlign: "center", color: "#3d3529" });
+    const head = document.createElement("div");
+    Object.assign(head.style, { fontSize: "22px", fontWeight: "bold", marginBottom: "6px" });
+    head.textContent = "↺ Restore donations";
+    const info = document.createElement("div");
+    Object.assign(info.style, { fontSize: "14px", lineHeight: "1.4", marginBottom: "12px" });
+    info.textContent = "Type the email you paid with. We'll email you a 6-digit code.";
+    const input = document.createElement("input");
+    Object.assign(input, { type: "email", placeholder: "you@example.com", autocomplete: "email", autocapitalize: "off", spellcheck: false });
+    input.setAttribute("autocorrect", "off");
+    Object.assign(input.style, { width: "100%", boxSizing: "border-box", fontSize: "18px", padding: "12px", borderRadius: "10px", border: "2px solid #3d3529", userSelect: "text", webkitUserSelect: "text" });
+    const msg = document.createElement("div");
+    Object.assign(msg.style, { fontSize: "13px", minHeight: "20px", margin: "10px 0 0", fontWeight: "bold", color: "#c4121a" });
+    const btn = (label, primary) => {
+      const b = document.createElement("button");
+      b.textContent = label;
+      Object.assign(b.style, { flex: "1", fontSize: "16px", fontWeight: "bold", padding: "12px 0", borderRadius: "12px", border: "2px solid #000", background: primary ? "#f2d16b" : "#3a3226", color: primary ? "#1d1a14" : "#f3ead8" });
+      return b;
+    };
+    const cancel = btn("Cancel", false);
+    const ok = btn("Send code", true);
+    const row = document.createElement("div");
+    Object.assign(row.style, { display: "flex", gap: "10px", marginTop: "10px" });
+    row.append(cancel, ok);
+    box.append(head, info, input, msg, row);
+    wrap.append(box);
+    document.body.append(wrap);
+    const close = () => wrap.remove();
+    let token = null, busy = false;
+    const step = async () => {
+      if (busy) return;
+      busy = true; ok.disabled = true; msg.style.color = "#3d3529"; msg.textContent = token ? "Checking…" : "Sending…";
+      try {
+        if (!token) {
+          token = await restoreStart(input.value);
+          // step 2: the code
+          info.textContent = `If ${input.value.trim()} has donated, a code is on its way. Check your inbox (and spam), then type it here.`;
+          input.value = ""; input.type = "text"; input.inputMode = "numeric"; input.placeholder = "6-digit code"; input.maxLength = 6;
+          input.setAttribute("autocomplete", "one-time-code");
+          ok.textContent = "Restore";
+          msg.textContent = "";
+          input.focus();
+        } else {
+          const amount = await restoreFinish(token, input.value);
+          close();
+          if (!amount) return this.notice("↺ Restore", "We couldn't find any donations for that email.");
+          restoreDonationTotal(amount);
+          grantSupporterBirds();
+          chime();
+          this.scene.restart({ back: this.back });
+        }
+      } catch (err) {
+        msg.style.color = "#c4121a";
+        msg.textContent = err.message;
+      }
+      busy = false; ok.disabled = false;
+    };
+    ok.addEventListener("click", step);
+    cancel.addEventListener("click", close);
+    input.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter") step(); if (e.key === "Escape") close(); });
+    wrap.addEventListener("pointerdown", (e) => { if (e.target === wrap) close(); });
+    setTimeout(() => input.focus(), 50);
+    this.events.once("shutdown", close);
   }
 
   /** The tier cards, drawn at the biggest text size that fits them all on the screen. */

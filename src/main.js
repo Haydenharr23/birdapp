@@ -1,5 +1,5 @@
 import Phaser from "phaser";
-import { GAME_WIDTH, GAME_HEIGHT, COLORS } from "./game/config.js";
+import { GAME_WIDTH, GAME_HEIGHT } from "./game/config.js";
 import BootScene from "./game/scenes/BootScene.js";
 import TitleScene from "./game/scenes/TitleScene.js";
 import { featherTransition } from "./game/ui/FeatherTransition.js";
@@ -49,12 +49,16 @@ installDarkTone(Phaser); // dark buttons take the backdrop's colour (ui/Backdrop
 // browser to keep it for good (not clear it when space runs low)
 navigator.storage?.persist?.().catch(() => {});
 
+// The page itself takes your background colour straight away, too
+document.body.style.background = `#${currentBackdropColor().toString(16).padStart(6, "0")}`;
+
 const game = new Phaser.Game({
   type: Phaser.AUTO,
   parent: "game",
   width: GAME_WIDTH * RES,
   height: GAME_HEIGHT * RES,
-  backgroundColor: COLORS.background,
+  // the loading screen shows your background colour (not a dark flash before the title screen)
+  backgroundColor: `#${currentBackdropColor().toString(16).padStart(6, "0")}`,
   scale: {
     // Scale the fixed-size game to fit any screen while keeping its shape.
     mode: Phaser.Scale.FIT,

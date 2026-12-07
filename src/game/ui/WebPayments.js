@@ -33,6 +33,26 @@ export async function payOnWeb(amount) {
   location.href = data.url;
 }
 
+/** Restore, step 1: email a code to whoever paid with this email. Returns the token for step 2. */
+export async function restoreStart(email) {
+  const res = await fetch(`${PAYMENTS_API}/restore/start`, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data.token) throw new Error(data.error || "Couldn't reach the server. Please try again.");
+  return data.token;
+}
+
+/** Restore, step 2: the code from the email → the total that email has donated (0: none). */
+export async function restoreFinish(token, code) {
+  const res = await fetch(`${PAYMENTS_API}/restore/finish`, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token, code }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || typeof data.amount !== "number") throw new Error(data.error || "Couldn't reach the server. Please try again.");
+  return data.amount;
+}
+
 /** Call once at start-up: if Stripe just sent the player back, verify the payment and add it. */
 export async function handleDonationReturn() {
   if (!webPaymentsReady()) return;

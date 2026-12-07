@@ -4,13 +4,22 @@
 //
 //   POST /checkout  { amount, returnTo } → { url }  a Stripe Checkout page for exactly that amount
 //   GET  /verify?session_id=cs_…    → { paid, amount, claimed }
+//   POST /restore/start  { email }        → { token }  emails a 6-digit code if that email has donated
+//   POST /restore/finish { token, code }  → { amount } the total that email has donated (0: none)
 //
 // /verify only says paid once Stripe says the payment went through, and each
 // payment can be claimed once (marked on the Stripe payment itself, so no
 // database is needed). The game then adds the amount to the player's total.
 //
-// Settings (wrangler.toml [vars]): GAME_URL, ALLOWED_ORIGINS (comma separated).
-// Secret (wrangler secret put STRIPE_SECRET_KEY): sk_test_… or sk_live_…
+// Restoring on a new device: Stripe Checkout already records the payer's email.
+// /restore/start adds up that email's paid donations and emails a code (via
+// Resend); the answer is the same whether or not the email has donated, so it
+// can't be used to look people up. The code is never stored: the token signs
+// the email, total and expiry together with the code, so /restore/finish only
+// needs the token back plus the right code, within 15 minutes.
+//
+// Settings (wrangler.toml [vars]): GAME_URL, ALLOWED_ORIGINS (comma separated), RESTORE_FROM.
+// Secrets (wrangler secret put …): STRIPE_SECRET_KEY (sk_test_… or sk_live_…), RESEND_API_KEY.
 
 export const MIN_AMOUNT = 3;
 export const MAX_AMOUNT = 10000;
@@ -58,6 +67,84 @@ export function returnUrl(text, env) {
   }
 }
 
+// ---------- restoring donations by email ----------
+
+export const CODE_MINUTES = 15;
+const enc = new TextEncoder();
+const b64url = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const fromB64url = (text) => atob(text.replace(/-/g, "+").replace(/_/g, "/"));
+/** A plausible email address, lower-cased and trimmed (null if not). */
+export function cleanEmail(text) {
+  const e = String(text ?? "").trim().toLowerCase();
+  return /^[^\s@]{1,64}@[^\s@]+\.[^\s@]{2,}$/.test(e) && e.length <= 200 ? e : null;
+}
+async function sign(env, text) {
+  const key = await crypto.subtle.importKey("raw", enc.encode(`restore:${env.STRIPE_SECRET_KEY}`), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return b64url(await crypto.subtle.sign("HMAC", key, enc.encode(text)));
+}
+/** A token for this email's total, only openable with this code before it expires. */
+export async function makeToken(env, { email, cents, code, now = Date.now() }) {
+  const payload = b64url(enc.encode(JSON.stringify({ e: email, c: cents, x: now + CODE_MINUTES * 60000 })));
+  return `${payload}.${await sign(env, `${payload}|${code}`)}`;
+}
+/** The donated cents in a token if the code is right and it hasn't expired, else null. */
+export async function openToken(env, token, code, now = Date.now()) {
+  const [payload, mac] = String(token ?? "").split(".");
+  if (!payload || !mac || !/^\d{6}$/.test(String(code ?? "").trim())) return null;
+  if ((await sign(env, `${payload}|${String(code).trim()}`)) !== mac) return null;
+  try {
+    const data = JSON.parse(fromB64url(payload));
+    return data.x > now ? data.c : null;
+  } catch { return null; }
+}
+const sixDigits = () => String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, "0");
+
+/** Every paid donation from this email, in cents. */
+async function donatedCents(env, email) {
+  let cents = 0, after = null;
+  for (let page = 0; page < 10; page++) {
+    const q = new URLSearchParams({ "customer_details[email]": email, status: "complete", limit: "100", ...(after && { starting_after: after }) });
+    const list = await stripe(env, "GET", `/checkout/sessions?${q}`);
+    for (const s of list.data || []) if (s.payment_status === "paid") cents += s.amount_total || 0;
+    if (!list.has_more || !list.data?.length) break;
+    after = list.data.at(-1).id;
+  }
+  return cents;
+}
+
+async function sendCode(env, email, code) {
+  const res = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      from: env.RESTORE_FROM || "Falling Feathers <onboarding@resend.dev>",
+      to: [email],
+      subject: `${code} is your Falling Feathers code`,
+      text: `Your code to restore your Falling Feathers supporter perks is ${code}.\n\nIt works for ${CODE_MINUTES} minutes. If you didn't ask for it, you can ignore this email.\n\nThank you for supporting the game! 💛`,
+    }),
+  });
+  if (!res.ok) throw new Error("Couldn't send the email just now.");
+}
+
+async function restoreStart(request, env, headers) {
+  let body = {};
+  try { body = await request.json(); } catch { /* bad JSON */ }
+  const email = cleanEmail(body.email);
+  if (!email) return json({ error: "That doesn't look like an email address." }, 400, headers);
+  const cents = await donatedCents(env, email);
+  const code = sixDigits();
+  if (cents > 0) await sendCode(env, email, code); // (no donations: no email, but the same answer)
+  return json({ token: await makeToken(env, { email, cents, code }) }, 200, headers);
+}
+
+async function restoreFinish(request, env, headers) {
+  let body = {};
+  try { body = await request.json(); } catch { /* bad JSON */ }
+  const cents = await openToken(env, body.token, body.code);
+  if (cents === null) return json({ error: "That code isn't right, or it's expired." }, 400, headers);
+  return json({ amount: cents / 100 }, 200, headers);
+}
+
 async function checkout(request, env, headers) {
   let body = {};
   try { body = await request.json(); } catch { /* bad JSON: treated as no amount */ }
@@ -99,6 +186,8 @@ export default {
     try {
       if (request.method === "POST" && pathname === "/checkout") return await checkout(request, env, headers);
       if (request.method === "GET" && pathname === "/verify") return await verify(request, env, headers);
+      if (request.method === "POST" && pathname === "/restore/start") return await restoreStart(request, env, headers);
+      if (request.method === "POST" && pathname === "/restore/finish") return await restoreFinish(request, env, headers);
       return json({ error: "Not found." }, 404, headers);
     } catch (err) {
       return json({ error: String(err?.message || err) }, 502, headers);

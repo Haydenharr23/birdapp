@@ -65,3 +65,56 @@ test("worker: verify says unpaid, and rejects bad ids", async () => {
   assert.deepEqual(await (await call("/verify?session_id=cs_test_zzz")).json(), { paid: false });
   assert.equal((await call("/verify?session_id=../../hack")).status, 400);
 });
+
+// ---------- restoring donations by email ----------
+import { cleanEmail, makeToken, openToken } from "../worker/src/index.js";
+const renv = { ...env, RESEND_API_KEY: "re_x" };
+const rcall = (path, body) => worker.fetch(new Request(`https://pay.example${path}`, { method: "POST", headers: { Origin: "https://game.example", "Content-Type": "application/json" }, body: JSON.stringify(body) }), renv);
+
+test("restore: emails are checked and tidied", () => {
+  assert.equal(cleanEmail("  Bird@Example.COM "), "bird@example.com");
+  assert.equal(cleanEmail("nope"), null);
+  assert.equal(cleanEmail("a@b"), null);
+});
+
+test("restore: a token opens only with its code, and only until it expires", async () => {
+  const now = 1_000_000;
+  const token = await makeToken(renv, { email: "a@b.co", cents: 1300, code: "123456", now });
+  assert.equal(await openToken(renv, token, "123456", now + 1000), 1300);
+  assert.equal(await openToken(renv, token, "654321", now + 1000), null);
+  assert.equal(await openToken(renv, token, "123456", now + 16 * 60000), null); // expired
+  const [payload, mac] = token.split(".");
+  const forged = Buffer.from(JSON.stringify({ e: "a@b.co", c: 999999, x: now + 60000 })).toString("base64url");
+  assert.equal(await openToken(renv, `${forged}.${mac}`, "123456", now), null); // can't change the amount
+  assert.equal(await openToken({ ...renv, STRIPE_SECRET_KEY: "sk_other" }, token, "123456", now), null);
+  assert.ok(payload);
+});
+
+test("restore: a donor gets an emailed code that restores their total", async () => {
+  let sentCode = null;
+  const calls = fakeStripe((url, init) => {
+    if (url.startsWith("https://api.resend.com")) { sentCode = JSON.parse(init.body).subject.slice(0, 6); return { id: "em_1" }; }
+    assert.ok(url.includes("customer_details%5Bemail%5D=fan%40example.com"));
+    return { data: [{ id: "cs_1", payment_status: "paid", amount_total: 500 }, { id: "cs_2", payment_status: "paid", amount_total: 800 }, { id: "cs_3", payment_status: "unpaid", amount_total: 2000 }], has_more: false };
+  });
+  const start = await rcall("/restore/start", { email: "Fan@Example.com" });
+  assert.equal(start.status, 200);
+  const { token } = await start.json();
+  assert.match(sentCode, /^\d{6}$/);
+  const finish = await (await rcall("/restore/finish", { token, code: sentCode })).json();
+  assert.deepEqual(finish, { amount: 13 });
+  const wrong = await rcall("/restore/finish", { token, code: sentCode === "000000" ? "111111" : "000000" });
+  assert.equal(wrong.status, 400);
+  assert.ok(calls.length >= 2);
+});
+
+test("restore: an email that never donated gets the same answer but no email", async () => {
+  const calls = fakeStripe((url) => {
+    assert.ok(!url.startsWith("https://api.resend.com"), "no email is sent");
+    return { data: [], has_more: false };
+  });
+  const res = await rcall("/restore/start", { email: "nobody@example.com" });
+  assert.equal(res.status, 200);
+  assert.ok((await res.json()).token);
+  assert.equal(calls.length, 1);
+});

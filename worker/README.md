@@ -36,11 +36,25 @@ A tiny server between the website and Stripe. It creates a Stripe Checkout page 
 
 **Logs:** `npm run logs` shows the Worker's requests live, which helps if a payment doesn't unlock.
 
+## Restoring donations on a new device (email codes)
+
+On the website, supporter perks are saved in that browser. **Donated before? ↺ Restore with your email** on the Donate screen brings them back: the player types the email they paid with, the Worker adds up that email's paid donations in Stripe and emails a 6-digit code, and the code restores the total on that device.
+
+The emails are sent with [Resend](https://resend.com) (free for 3,000 emails a month):
+
+1. Make a Resend account. Under **Domains**, add a domain you own and add the DNS records it shows. **Without a verified domain, Resend only delivers to your own email address**, which is fine for testing but not for players.
+2. Under **API Keys**, create a key (Sending access is enough).
+3. In Terminal, from this folder: `npx wrangler secret put RESEND_API_KEY` and paste it.
+4. In `wrangler.toml`, set `RESTORE_FROM` to an address on your verified domain, e.g. `"Falling Feathers <support@yourdomain.com>"`, then deploy (push to GitHub, or `npx wrangler deploy`).
+
+How it stays safe without a database: the code is never stored. `/restore/start` returns a token that signs the email, the total and a 15-minute expiry together with the code, so `/restore/finish` only accepts the token back with the right code. The answer is the same whether or not an email has donated (only donors get an email), so it can't be used to look people up.
+
 ## Settings
 
 `wrangler.toml`:
 - `GAME_URL`: where players come back to after paying.
 - `ALLOWED_ORIGINS`: which websites may use this Worker (the live site and the local dev server).
+- `RESTORE_FROM`: who restore-code emails come from (an address on your Resend-verified domain).
 
 ## Why there's no webhook or database
 

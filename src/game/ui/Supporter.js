@@ -42,6 +42,15 @@ export function setStorePurchases(tierIds) {
 }
 
 /** A donation went through: add it up and unlock what it reaches. */
+/** Restored on this device (website): the total becomes at least what that email has given. */
+export function restoreDonationTotal(amount) {
+  const s = getSettings().support || { total: 0, count: 0 };
+  if ((s.total || 0) >= amount) return false;
+  setSetting("support", { ...s, total: Math.round(amount * 100) / 100, restored: true });
+  for (const fn of listeners) fn();
+  return true;
+}
+
 export function recordDonation(amount) {
   setSetting("support", addDonation(getSettings().support, amount));
   for (const fn of listeners) fn();
