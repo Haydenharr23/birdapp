@@ -54,7 +54,7 @@ THE AVIARY
 Every win earns stars. Spend them on eggs and hatch new birds: drawn birds, plus real photos of Heather's flock in all kinds of looks. Some birds are rare, some are legendary, and a few are secrets you'll have to figure out how to unlock.
 
 EVERY DAY
-Each game has a daily puzzle. Beat it on your first try for a bird egg.
+Each game has a daily puzzle, one try a day. Finish it (mistakes are fine) for a bird egg.
 
 NO ADS
 No ads, no accounts, no tracking. Your birds and stars stay on your phone, and you can back them up with a save code in Settings.
@@ -138,7 +138,7 @@ The game has secret birds found by playing. Some are also opened by typing a sec
 
 Build from the **app-store** branch (it has the privacy manifest and the iPhone settings App Review checks).
 
-1. **Get the branch up to date:** `git checkout app-store`, then `git merge main` to bring in the latest game, then `git push`.
+1. **Get the branch up to date:** `git checkout app-store`, `git pull`, then `git merge main` to bring in the latest game, then `git push`.
 2. **Accept the Xcode license** (one time): `sudo xcodebuild -license accept`.
 3. **Join the Apple Developer Program** ($99/year) at developer.apple.com if you haven't.
 4. **Build:** `npm run ios`. This builds the App Store version, copies it into the iOS project and opens Xcode.
