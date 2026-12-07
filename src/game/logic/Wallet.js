@@ -11,7 +11,7 @@
 // knocks 0.3× off, down to a floor of 0.3×. Losing pays nothing.
 
 import { BIRDS } from "./Birdination.js";
-import { eggById, rollEgg } from "./Collection.js";
+import { BIRD_EGGS, MAGIC_EGG, MAGIC_EGG_SECRET_CHANCE, eggById, rollEgg } from "./Collection.js";
 
 export const REWARD = {
   WIN_BASE: 50,
@@ -57,6 +57,16 @@ export const totalEggs = (wallet) => Object.values(wallet.eggs || {}).reduce((s,
 /** Add n eggs of one kind to the Incubator. */
 export function giveEggs(wallet, id, n = 1) {
   return { ...wallet, eggs: { ...(wallet.eggs || {}), [id]: eggCount(wallet, id) + n } };
+}
+
+/**
+ * Buy a Magic Egg: a random bird egg goes into the Incubator. Returns
+ * { wallet, egg (the bird egg), secret (true 1 in 5: the "Egg" secret) }, or null if you can't afford it.
+ */
+export function buyMagicEgg(wallet, random = Math.random) {
+  if (wallet.points < MAGIC_EGG.cost) return null;
+  const egg = BIRD_EGGS[Math.floor(random() * BIRD_EGGS.length) % BIRD_EGGS.length];
+  return { wallet: giveEggs({ ...wallet, points: wallet.points - MAGIC_EGG.cost }, egg.id), egg, secret: random() < MAGIC_EGG_SECRET_CHANCE };
 }
 
 /** Buy a pack of n standard eggs. Returns the new wallet, or null if you can't afford it. */

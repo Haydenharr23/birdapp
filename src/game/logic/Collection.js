@@ -42,7 +42,7 @@ export const WITCHY = /witch|hex|bruja/i;
 export const isWitchLook = (item) => !!item?.bird && item.tier !== "secret" && WITCHY.test(item.name ?? "");
 
 /**
- * Bird eggs: one per pet bird, never sold. Each daily puzzle (logic/Daily.js)
+ * Bird eggs: one per pet bird, never sold on their own (a Magic Egg gives a random one). Each daily puzzle (logic/Daily.js)
  * gives one for finishing it (mistakes are fine). It hatches only that bird's pictures,
  * uncommon to legendary (never secrets), with far better legendary odds than
  * any standard egg. Pictures marked "[egg]" in their file name are egg-only:
@@ -55,6 +55,15 @@ export const BIRD_EGGS = PET_BIRDS.map((bird) => ({
   odds: { common: 0, uncommon: 55, rare: 33, legendary: 12 },
 }));
 export const ALL_EGGS = [...EGGS, ...BIRD_EGGS];
+
+/**
+ * The Magic Egg: the 4th egg in the Aviary. It never sits in the Incubator
+ * itself: buying one puts a random bird egg there instead (logic/Wallet.js
+ * buyMagicEgg), and each one has a MAGIC_EGG_SECRET_CHANCE of the "Egg" secret.
+ */
+export const MAGIC_EGG = { id: "magic", name: "Magic Egg", emoji: "🔮", cost: 25000 };
+export const MAGIC_EGG_SECRET = "secret:egg";
+export const MAGIC_EGG_SECRET_CHANCE = 1 / 5;
 export const eggById = (id) => ALL_EGGS.find((e) => e.id === id) ?? EGGS[0];
 
 /**
@@ -139,6 +148,8 @@ export const SECRETS = [
   { id: "secret:birdrielle", name: "Birdrielle", bird: "Birdrielle", fixed: true, found: "Typed \"ginger\" in Codes, then flew Birdrielle through all 10 perches to the cage.", art: "Birdrielle", description: "Hate your miserable job? She'll help you get a new one! Birdrielle is cool like that." },
   // finding Espresso behind House Tour's coffee machine (a very rare hiding spot); no mini-game
   { id: "secret:espresso-bean", name: "Espresso Bean", bird: "Espresso", fixed: true, art: "Espresso Bean", found: "Found Espresso hiding behind the periwinkle coffee machine in House Tour's kitchen.", description: "That morning coffee, brewed it for ya." },
+  // a 1 in 5 chance with every Magic Egg bought in the Aviary (MAGIC_EGG above)
+  { id: "secret:egg", name: "Egg", bird: "Egg", fixed: true, found: "Bought a Magic Egg, and it was just an egg.", art: "Egg", description: "egg.", descriptionOnly: true },
   // tapping a rock 10 times in a row on Nesting's Forest Floor, or typing "rock" in the codes box, then the mall game (ui/SecretGames.js)
   { id: "secret:hh24", name: "HH24", bird: "Heather", fixed: true, found: "Tapped a rock 10 times in a row on Nesting's Forest Floor (or typed \"rock\" in Codes), then found the right Heather in the shopping bags 10 times.", art: "HH24", description: "Let's go chirping. I'll buy a seed bag." },
   ...DUOS.map(({ with: other, ...d }) => ({
