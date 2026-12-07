@@ -1,0 +1,240 @@
+// The secret birds' triggers and mini-game rules (pure logic only).
+import test from "node:test";
+import assert from "node:assert/strict";
+import * as BT from "../src/game/logic/Battle.js";
+import * as GS from "../src/game/logic/GameState.js";
+import { BERRY_TYPE, FIXED_TYPE } from "../src/game/logic/Board.js";
+import * as RT from "../src/game/logic/Retreat.js";
+import * as BI from "../src/game/logic/Birditaire.js";
+import * as FL from "../src/game/logic/Flocking.js";
+import * as BN from "../src/game/logic/Birdination.js";
+import * as CF from "../src/game/logic/ColorFlock.js";
+import * as HT from "../src/game/logic/HouseTour.js";
+import * as SR from "../src/game/logic/SeedRush.js";
+import { BARN_ITEMS, BIRD_EGGS, EGGS, collection, eggPool } from "../src/game/logic/Collection.js";
+
+function seeded(seed) {
+  let x = seed >>> 0;
+  return () => ((x = (x * 1664525 + 1013904223) >>> 0) / 2 ** 32);
+}
+
+// ---------- SCP: H1128 battle ----------
+
+test("battle: types beat each other in a cycle, and rarer birds hit harder and last longer", () => {
+  assert.ok(BT.effectiveness("water", "fire") > 1);
+  assert.ok(BT.effectiveness("fire", "water") < 1);
+  const common = BT.makeFighter({ name: "a", type: "air", tier: "common" });
+  const secret = BT.makeFighter({ name: "b", type: "air", tier: "secret" });
+  assert.ok(secret.maxHp > common.maxHp && secret.power > common.power);
+});
+
+test("battle: a team of secrets beats Hateful Heather by attacking", () => {
+  const team = BT.TYPES.slice(0, 3).map((type, i) => BT.makeFighter({ name: `s${i}`, type, tier: "secret" }));
+  const st = BT.createBattle(team, seeded(4));
+  for (let k = 0; k < 200 && st.status === "playing"; k++) BT.playTurn(st, "attack");
+  assert.equal(st.status, "won");
+});
+
+// ---------- Baldnary: Nesting's strawberry ----------
+
+/** A 5×5 board of X with a strawberry at (2, 2); a 1×1 X combo in the tray. */
+function berryState() {
+  let n = 0;
+  const cells = Array.from({ length: 5 }, (_, y) => Array.from({ length: 5 }, (_, x) => ({ id: `p${n++}`, type: x === 2 && y === 2 ? BERRY_TYPE : "X" })));
+  const board = { size: 5, cells };
+  const st = GS.createGameState(board, [{ id: "c0", cells: [{ dx: 0, dy: 0, type: "O" }] }], seeded(2));
+  st.berrySpawned = true;
+  st.difficulty = { ...st.difficulty, target: 1e9 };
+  return st;
+}
+const resetCombo = (st) => { st.combos[0] = { id: st.combos[0].id, cells: [{ dx: 0, dy: 0, type: "O" }] }; };
+
+test("strawberry: a wildcard that stays put when a combo uses it", () => {
+  const st = berryState();
+  const res = GS.placeCombo(st, "c0", 2, 2); // an O combo on the strawberry: it matches anything
+  assert.ok(res && res.onBerry && !res.berryTrio);
+  assert.equal(st.board.cells[2][2].type, BERRY_TYPE);
+  assert.equal(st.berryStreak, 1);
+});
+
+test("strawberry: three combos in a row on it call Canariana; one elsewhere resets the count", () => {
+  const st = berryState();
+  resetCombo(st); assert.ok(GS.placeCombo(st, st.combos[0].id, 2, 2));
+  resetCombo(st); assert.ok(GS.placeCombo(st, st.combos[0].id, 2, 2));
+  // a combo somewhere else breaks the streak
+  st.combos[0] = { id: st.combos[0].id, cells: [{ dx: 0, dy: 0, type: st.board.cells[0][0].type }] };
+  assert.ok(GS.placeCombo(st, st.combos[0].id, 0, 0));
+  assert.equal(st.berryStreak, 0);
+  let res;
+  for (let k = 0; k < 3; k++) { resetCombo(st); res = GS.placeCombo(st, st.combos[0].id, 2, 2); }
+  assert.ok(res.berryTrio);
+  assert.notEqual(st.board.cells[2][2].type, BERRY_TYPE); // eaten
+});
+
+test("strawberry: drops in once, after berryAt matches", () => {
+  const st = berryState();
+  st.board.cells[2][2].type = "X";
+  st.berrySpawned = false;
+  st.berryAt = 1;
+  st.combos[0] = { id: "c0", cells: [{ dx: 0, dy: 0, type: "X" }] };
+  const res = GS.placeCombo(st, "c0", 0, 0);
+  assert.equal(res.spawned.filter((s) => s.piece.type === BERRY_TYPE).length, 1);
+  assert.ok(st.berrySpawned);
+  const count = () => st.board.cells.flat().filter((p) => p.type === BERRY_TYPE).length;
+  assert.equal(count(), 1);
+  assert.notEqual(BERRY_TYPE, FIXED_TYPE);
+});
+
+// ---------- Maysisourus: Retreat's dinosaur statues ----------
+
+test("dino statues: only when asked for, harmless, and 3 bumps in a row stop the run", () => {
+  assert.equal(RT.createRun().dinos, false);
+  const st = RT.createRun({ dinos: true, level: "hard" });
+  const feathers = st.feathers;
+  for (let k = 1; k <= 3; k++) {
+    st.obstacles = [{ id: k, ...RT.OBSTACLES.dino, x: RT.TUNING.birdX - 10 }];
+    st.nextSpawn = 1e9;
+    const ev = RT.step(st, 1 / 60);
+    assert.ok(ev.dino);
+    assert.equal(ev.dinoTrio, k === 3);
+  }
+  assert.equal(st.feathers, feathers);
+  assert.equal(st.status, "dino");
+});
+
+test("dino statues: one that goes by untouched breaks the streak", () => {
+  const st = RT.createRun({ dinos: true });
+  st.obstacles = [{ id: 1, ...RT.OBSTACLES.dino, x: RT.TUNING.birdX - 10 }];
+  st.nextSpawn = 1e9;
+  RT.step(st, 1 / 60);
+  assert.equal(st.dinoStreak, 1);
+  st.obstacles = [{ id: 2, ...RT.OBSTACLES.dino, x: -40 }];
+  RT.step(st, 1 / 60);
+  assert.equal(st.dinoStreak, 0);
+});
+
+// ---------- JokerFly: Birditaire's joker ----------
+
+test("joker: only in the deck when asked for, and placing it ends the game as 'joker'", () => {
+  const plain = BI.createGame({ random: seeded(1) });
+  const all = (s) => [...s.stock, ...s.tableau.flat()];
+  assert.equal(all(plain).length, 52);
+  const st = BI.createGame({ random: seeded(1), joker: true });
+  assert.equal(all(st).length, 53);
+  // put the joker on the waste and play it to a tableau pile
+  st.stock = st.stock.filter((c) => !c.joker);
+  st.tableau.forEach((p) => { const i = p.findIndex((c) => c.joker); if (i >= 0) p.splice(i, 1, { id: "x", suit: "orange", rank: 5, faceUp: p[i].faceUp }); });
+  st.waste.push({ ...BI.JOKER, faceUp: true });
+  assert.ok(BI.moveToTableau(st, { type: "waste" }, 0));
+  assert.equal(st.status, "joker");
+});
+
+test("joker: can also go on any foundation", () => {
+  const st = BI.createGame({ random: seeded(3) });
+  st.waste.push({ ...BI.JOKER, faceUp: true });
+  assert.ok(BI.moveToFoundation(st, { type: "waste" }, 2));
+  assert.equal(st.status, "joker");
+});
+
+// ---------- Lovin: Flocking's lonely flock ----------
+
+test("flocking idle: sitting out costs hearts, and never tapping all game is 'lonely'", () => {
+  const st = FL.createGame({ random: seeded(5) });
+  st.phase = "guess";
+  let out;
+  for (let k = 0; k < FL.LIVES; k++) out = FL.idleOut(st);
+  assert.ok(out.lost && out.lonely);
+});
+
+test("flocking idle: if you tapped even once, losing isn't lonely", () => {
+  const st = FL.createGame({ random: seeded(5) });
+  st.phase = "guess";
+  const empty = [...Array(st.size * st.size).keys()].find((cell) => { const id = FL.bushAt(st, cell); return id >= 0 && !st.birdBushes.has(id); });
+  FL.guess(st, empty);
+  let out;
+  while (st.status === "playing") out = FL.idleOut(st);
+  assert.ok(out.lost && !out.lonely);
+});
+
+// ---------- Pearl: the axe and the barn ----------
+
+test("axe: 'Pearl' is right, anything else just moves on without costing a heart", () => {
+  const st = BN.createGame({ random: seeded(7) });
+  const q = BN.askAxe(st);
+  assert.ok(q.choices.includes("axe") && q.choices.length === 4);
+  assert.equal(BN.birdIn(st, "axe").name, "Pearl");
+  assert.equal(new Set(q.choices.map((id) => BN.birdIn(st, id).name)).size, 4);
+  const lives = st.lives, round = st.round;
+  assert.equal(BN.answerAxe(st, q.choices.find((c) => c !== "axe")), false);
+  assert.equal(st.lives, lives);
+  assert.equal(st.round, round);
+  BN.askAxe(st);
+  assert.equal(BN.answerAxe(st, "axe"), true);
+});
+
+test("barn game: barn birds only, faster light, won at 10 right answers", () => {
+  const order = [...BN.BARN_BIRDS.map((b) => b.id), BN.BARN_BIRDS[0].id];
+  const st = BN.createGame({ random: seeded(8), order, pool: BN.BARN_BIRDS, spotTime: BN.BARN_SPOT_TIME, rounds: 12, toWin: BN.BARN_TO_WIN });
+  assert.equal(st.spotTime, BN.BARN_SPOT_TIME);
+  const barnIds = new Set(BN.BARN_BIRDS.map((b) => b.id));
+  let res;
+  for (let k = 0; k < BN.BARN_TO_WIN; k++) {
+    assert.ok(st.question.choices.every((id) => barnIds.has(id)));
+    res = BN.answer(st, st.question.id, 1);
+    if (!res.won) BN.nextQuestion(st);
+  }
+  assert.ok(res.won);
+});
+
+test("barn birds: rare, egg-only, and they hatch from Pearl's egg alone", () => {
+  const items = collection([]);
+  assert.ok(BARN_ITEMS.every((i) => i.tier === "rare" && i.bird === "Pearl" && i.eggOnly));
+  const pearlEgg = BIRD_EGGS.find((e) => e.bird === "Pearl");
+  const heatherEgg = BIRD_EGGS.find((e) => e.bird === "Heather");
+  assert.equal(eggPool(pearlEgg, items).filter((i) => i.barn).length, BN.BARN_BIRDS.length);
+  assert.equal(eggPool(heatherEgg, items).filter((i) => i.barn).length, 0);
+  for (const egg of EGGS) assert.equal(eggPool(egg, items).filter((i) => i.barn).length, 0);
+});
+
+// ---------- ElectTrunks / Birdmantha: Color Flock weather ----------
+
+test("color flock: a bolt never takes the last safe tiles, and a hit under the bird drops it", () => {
+  const st = CF.createGame({ random: seeded(9), level: "hardcore" });
+  for (let k = 0; k < 200; k++) {
+    const t = CF.pickBolt(st);
+    if (!t) break;
+    const safeBefore = st.tiles.flat().filter((x) => x.present && x.color === st.target).length;
+    if (st.tiles[t.r][t.c].color === st.target) assert.ok(safeBefore > 2);
+    const here = CF.tileUnder(st);
+    const fell = CF.strikeTile(st, t.r, t.c);
+    assert.equal(fell, here.r === t.r && here.c === t.c);
+    if (fell) break;
+  }
+});
+
+test("color flock: a storm patch covers the bird it gathers over", () => {
+  const st = CF.createGame({ random: seeded(10) });
+  const here = CF.tileUnder(st);
+  const r = Math.max(0, Math.min(CF.GRID - CF.STORM_SIZE, here.r - 1));
+  const c = Math.max(0, Math.min(CF.GRID - CF.STORM_SIZE, here.c - 1));
+  assert.ok(CF.inStorm(st, r, c));
+});
+
+// ---------- MiEspresso / Lori: House Tour options ----------
+
+test("house tour: one look per room each turn, and a shorter win", () => {
+  const st = HT.createGame({ random: seeded(11), roundsToWin: 5, oneZoomPerRoom: true, zoomTime: 2 });
+  assert.equal(st.roundsToWin, 5);
+  st.phase = "hunt";
+  HT.zoomInto(st, 0);
+  assert.ok(HT.alreadySearched(st, 0));
+  assert.ok(!HT.alreadySearched(st, 1));
+});
+
+// ---------- Big Mama: Seed Rush orbs ----------
+
+test("seed rush: orbs only show up when asked for", () => {
+  const off = SR.createGame({ random: seeded(12) });
+  assert.ok(!SR.allTiles(off).some((t) => t.kind === SR.ORB));
+  assert.ok(SR.ORB_CHANCE > 0 && SR.ORB_CHANCE < 0.05);
+});

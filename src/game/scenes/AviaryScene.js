@@ -18,7 +18,7 @@
 
 import Phaser from "phaser";
 import { COLORS, GAME_WIDTH } from "../config.js";
-import { FONT, POPUP_ARM_MS, addButton, addHomeButton, fitText, showDialog } from "../ui/Common.js";
+import { FONT, NAME_FONTS, POPUP_ARM_MS, addButton, addHomeButton, fitText, showDialog } from "../ui/Common.js";
 import { SHADES, addPastelBackdrop, currentBackdropColor, followBackdrop, tone } from "../ui/Backdrop.js";
 import { feedbackCorrect } from "../ui/Feedback.js";
 import { chime, chirp, tick, tock } from "../ui/Sfx.js";
@@ -286,7 +286,7 @@ export default class AviaryScene extends Phaser.Scene {
     }
     chirp(2);
     const bird = BIRDS.find((b) => b.id === item.id);
-    const games = item.url ? gamesFor(item) : [];
+    const games = item.url && item.tier !== "secret" ? gamesFor(item) : []; // (secrets: just the name and description)
     const message = bird ? bird.fact
       : item.descriptionOnly ? item.description
       : (item.description ? `✨ ${item.description}` : `${TIER_INFO[item.tier].name} ${item.bird ?? ""}`.trim())
@@ -312,7 +312,7 @@ export default class AviaryScene extends Phaser.Scene {
         chime(); close();
         this.toast(picked ? `${item.name} is off your boards.` : `${item.name} will be on your Birddoku, Preening and Flocking boards!`);
       } };
-    this.dialog = showDialog(this, { title: item.name, message, primary, secondary: secondary ?? (picking ? { label: "Lovely!", onPress: close } : undefined), depth: 30 });
+    this.dialog = showDialog(this, { title: item.name, message, primary, secondary: secondary ?? (picking ? { label: "Lovely!", onPress: close } : undefined), depth: 30, titleStyle: NAME_FONTS[item.nameFont] });
     const img = this.add.image(GAME_WIDTH / 2, 422 - 190, itemKey(this, item));
     img.setScale(Math.min(170 / img.width, 170 / img.height));
     this.dialog.add(img);
@@ -428,7 +428,7 @@ export default class AviaryScene extends Phaser.Scene {
     y += 36;
     const kinds = ALL_EGGS.filter((e) => eggCount(wallet, e.id) > 0);
     if (!kinds.length) {
-      this.grid.add(this.add.text(GAME_WIDTH / 2, y + 40, "No eggs yet!\nBuy eggs below, or win a game's 📅 daily puzzle\non your first try for a bird egg.", {
+      this.grid.add(this.add.text(GAME_WIDTH / 2, y + 40, "No eggs yet!\nBuy eggs below, or finish a game's 📅 daily puzzle\n(mistakes are fine) for a bird egg.", {
         fontFamily: FONT, fontSize: "14px", fontStyle: "italic", color: COLORS.inkSoft, align: "center",
       }).setOrigin(0.5));
       this.maxScroll = 0;

@@ -6,8 +6,12 @@ import Phaser from "phaser";
 import { COLORS, GAME_WIDTH } from "../config.js";
 import {
   ART_SIZE, BIRDS, LIVES, REVEAL_TIME, TOTAL_ROUNDS, answer, pickSpot, birdIn, createGame, nextQuestion, spotlightAt,
+  AXE_CHANCE, BARN_BIRDS, BARN_SPOT_TIME, BARN_TO_WIN, answerAxe, askAxe,
 } from "../logic/Birdination.js";
-import { FONT, addHomeButton, confirmLeave, showDialog } from "../ui/Common.js";
+import { buildAxeTexture, buildBarnTextures } from "../ui/BirdArtBarn.js";
+import { secretLost, secretWon } from "../ui/SecretGames.js";
+import { triggerSecretGame } from "../ui/SecretHook.js";
+import { FONT, NAME_FONTS, addHomeButton, confirmLeave, showDialog } from "../ui/Common.js";
 import { Hearts, feedbackCorrect, feedbackWrong } from "../ui/Feedback.js";
 import { playJumpscare } from "../ui/Jumpscare.js";
 import { addPastelBackdrop, darkTone } from "../ui/Backdrop.js";
@@ -34,6 +38,9 @@ export default class BirdinationScene extends Phaser.Scene {
 
   init(data) {
     this.quick = data?.quick ?? null;
+    // Pearl's barn (the Pearl secret): barn birds, a faster, dimmer light, 10 right answers to win
+    this.barn = data?.secret === "barn";
+    this.secretGame = data?.secretGame ?? (this.barn ? "pearl" : null);
     // The Feather Oracle (from the Aviary): the same spotlight game, one locked
     // bird, and a right answer adopts it. { id, choices }, already paid for.
     // Used once, then removed, so the next ordinary Birdination game can never inherit it.
@@ -42,12 +49,22 @@ export default class BirdinationScene extends Phaser.Scene {
   }
 
   create() {
-    addPlayers(this, "birdination", { heather: [64, 846, 130] }); // Heather playing along + the star bird watching (ui/Players.js)
-    addPastelBackdrop(this);
+    if (this.barn) this.drawBarn();
+    else {
+      addPlayers(this, "birdination", { heather: [64, 846, 130], buddy: ["Pearl", 150, 846, 92, { flip: true }] }); // Heather teaching Pearl, the youngest (ui/Players.js)
+      addPastelBackdrop(this);
+    }
     buildBirdinationTextures(this);
+    buildBarnTextures(this);
+    buildAxeTexture(this);
+    this.axeAfter = 0; // the axe comes on after this round (0 = not this game)
     // Locked until you've collected enough Aviary birds
-    if (!this.divination && !birdinationUnlocked(getWallet())) return this.showLocked();
-    if (this.divination) {
+    if (!this.barn && !this.divination && !birdinationUnlocked(getWallet())) return this.showLocked();
+    if (this.barn) {
+      // every barn bird once, plus one more, in random order (10 right answers win; 3 wrong lose)
+      const ids = Phaser.Utils.Array.Shuffle(BARN_BIRDS.map((b) => b.id));
+      this.state = createGame({ order: [...ids, ids[0]], pool: BARN_BIRDS, spotTime: BARN_SPOT_TIME, rounds: BARN_TO_WIN + 2, toWin: BARN_TO_WIN });
+    } else if (this.divination) {
       this.state = createGame({ order: [this.divination.id] });
       this.state.question.choices = [...this.divination.choices];
     } else {
@@ -59,6 +76,8 @@ export default class BirdinationScene extends Phaser.Scene {
       const petOrder = Phaser.Utils.Array.Shuffle(pets.map((p) => p.id)).slice(0, 3);
       const order = Phaser.Utils.Array.Shuffle([...quizBirds(owned, BIRDS.map((b) => b.id), TOTAL_ROUNDS - petOrder.length), ...petOrder]);
       this.state = createGame({ order, level: this.level, extra: pets });
+      // Now and then an axe turns up between two birds (the Pearl secret)
+      if (Math.random() < AXE_CHANCE) this.axeAfter = Phaser.Math.Between(2, TOTAL_ROUNDS - 2);
     }
     this.startLives = this.state.lives;
     this.ended = false;
@@ -73,10 +92,11 @@ export default class BirdinationScene extends Phaser.Scene {
     }).setOrigin(1, 0).setDepth(10).setInteractive({ useHandCursor: true })
       .onTap(() => { setSetting("sfx", !getSettings().sfx); this.updateMute(); });
     this.updateMute();
-    this.add.text(GAME_WIDTH / 2, 50, this.divination ? "🔮 Feather Oracle" : "Birdination", {
+    if (this.barn) this.add.text(GAME_WIDTH / 2, 50, "Pearl's Barn", { ...NAME_FONTS.pearl, fontSize: "32px" }).setOrigin(0.5);
+    else this.add.text(GAME_WIDTH / 2, 50, this.divination ? "🔮 Feather Oracle" : "Birdination", {
       fontFamily: FONT, fontSize: this.divination ? "23px" : "28px", fontStyle: "bold", color: COLORS.ink,
     }).setOrigin(0.5);
-    const hud = { fontFamily: FONT, fontSize: "14px", fontStyle: "bold", color: COLORS.ink };
+    const hud = { fontFamily: FONT, fontSize: "14px", fontStyle: "bold", color: this.barn ? "#f2e6c8" : COLORS.ink };
     this.roundText = this.add.text(16, 96, "", hud).setOrigin(0, 0.5);
     this.scoreText = this.add.text(GAME_WIDTH - 16, 96, "", hud).setOrigin(1, 0.5);
     this.hearts = new Hearts(this, GAME_WIDTH / 2, 96, this.state.lives);
@@ -84,9 +104,9 @@ export default class BirdinationScene extends Phaser.Scene {
 
     // Stage: dark frame, the bird, the spotlight overlay, curtains
     const g = this.add.graphics();
-    g.fillStyle(0x3a1a12, 1);
+    g.fillStyle(this.barn ? 0x2a160a : 0x3a1a12, 1);
     g.fillRoundedRect(FX - 12, FY - 12, FRAME + 24, FRAME + 24, 12);
-    g.fillStyle(0xd9a84a, 1);
+    g.fillStyle(this.barn ? 0x8a5a2a : 0xd9a84a, 1);
     g.fillRoundedRect(FX - 6, FY - 6, FRAME + 12, FRAME + 12, 8);
     g.fillStyle(0x000000, 1);
     g.fillRect(FX, FY, FRAME, FRAME);
@@ -95,6 +115,7 @@ export default class BirdinationScene extends Phaser.Scene {
     mask.fillStyle(0xffffff); mask.fillRect(FX, FY, FRAME, FRAME);
     this.stage.setMask(mask.createGeometryMask());
     this.birdImg = this.add.image(FX, FY, "bn-cockatiel").setOrigin(0).setScale(ART_SCALE);
+    if (this.barn) this.birdImg.setTint(0x8a7a66); // a dim old lantern: harder to see
     this.spot = this.add.image(0, 0, "bn-spot");
     this.stage.add([this.birdImg, this.spot]);
     this.curtains = this.makeCurtains(mask);
@@ -118,19 +139,34 @@ export default class BirdinationScene extends Phaser.Scene {
     // Reveal area
     this.revealName = this.add.text(GAME_WIDTH / 2, 654, "", {
       fontFamily: FONT, fontSize: "20px", fontStyle: "bold", color: COLORS.ink, align: "center",
+      ...(this.barn ? { stroke: "#f2e6c8", strokeThickness: 4 } : {}),
     }).setOrigin(0.5);
     this.revealFact = this.add.text(GAME_WIDTH / 2, 680, "", {
-      fontFamily: FONT, fontSize: "14px", color: COLORS.inkSoft, align: "center", wordWrap: { width: GAME_WIDTH - 40 }, lineSpacing: 3,
+      fontFamily: FONT, fontSize: "14px", color: this.barn ? "#f2e6c8" : COLORS.inkSoft, align: "center", wordWrap: { width: GAME_WIDTH - 40 }, lineSpacing: 3,
     }).setOrigin(0.5, 0);
     // The next bird comes on by itself after the reveal; this counts it down
     this.nextButton = this.add.text(GAME_WIDTH / 2, 790, "", {
-      fontFamily: FONT, fontSize: "16px", fontStyle: "bold", color: COLORS.inkSoft,
+      fontFamily: FONT, fontSize: "16px", fontStyle: "bold", color: this.barn ? "#f2e6c8" : COLORS.inkSoft,
     }).setOrigin(0.5).setVisible(false);
 
     // A divination is one bird: no hearts or score to play for
     if (this.divination) { this.hearts.icons.forEach((h) => h.setVisible(false)); this.scoreText.setVisible(false); }
 
     this.startRound();
+  }
+
+  /** Pearl's barn: red plank walls, a hayloft door and straw on the floor. */
+  drawBarn() {
+    const g = this.add.graphics().setDepth(-1);
+    g.fillStyle(0x7a1e14, 1); g.fillRect(0, 0, GAME_WIDTH, 900);
+    for (let x = 0; x < GAME_WIDTH; x += 30) { g.fillStyle(0x5a140c, 1); g.fillRect(x, 0, 3, 900); }
+    g.lineStyle(10, 0xf2e6c8, 0.9);
+    g.strokeRect(FX - 30, FY - 30, FRAME + 60, FRAME + 60); // hayloft door trim
+    g.lineBetween(FX - 30, FY - 30, FX + FRAME + 30, FY + FRAME + 30);
+    g.lineBetween(FX + FRAME + 30, FY - 30, FX - 30, FY + FRAME + 30);
+    g.fillStyle(0xc89a3a, 1); g.fillRect(0, 760, GAME_WIDTH, 100);
+    g.lineStyle(2, 0x8a6420, 0.8);
+    for (let k = 0; k < 40; k++) { const x = (k * 97) % GAME_WIDTH, y = 768 + ((k * 37) % 70); g.lineBetween(x, y, x + 20, y + ((k % 3) - 1) * 4); }
   }
 
   makeCurtains() {
@@ -165,7 +201,7 @@ export default class BirdinationScene extends Phaser.Scene {
     this.phase = "curtain";
     this.birdImg.setTexture(`bn-${bird.id}`);
     // A random part of the bird each round (a Feather Oracle reading keeps the signature feature)
-    this.spotFocal = this.divination ? { ...bird.focal } : pickSpot(bird, this.opaqueTest(bird.id));
+    this.spotFocal = this.divination || q.axe ? { ...bird.focal } : pickSpot(bird, this.opaqueTest(bird.id));
     this.spot.setAlpha(1);
     this.elapsed = 0;
     this.placeSpot(bird, 0);
@@ -200,7 +236,7 @@ export default class BirdinationScene extends Phaser.Scene {
   placeSpot(bird, elapsed) {
     const s = spotlightAt({ focal: this.spotFocal ?? bird.focal }, elapsed, this.state.round, this.state.spotTime);
     this.spot.setPosition(FX + s.x * ART_SCALE, FY + s.y * ART_SCALE);
-    this.spot.setScale((s.r * ART_SCALE) / SPOT_HOLE);
+    this.spot.setScale((s.r * ART_SCALE * (this.barn ? 0.72 : 1)) / SPOT_HOLE);
   }
 
   paintChoice(b, mode) {
@@ -244,6 +280,7 @@ export default class BirdinationScene extends Phaser.Scene {
   resolve(choice, button) {
     const st = this.state;
     const left = Math.max(0, this.state.spotTime - this.elapsed);
+    if (st.question?.axe) return this.resolveAxe(choice, button);
     const res = answer(st, choice, left);
     if (this.divination) return this.resolveDivination(res, choice, button);
     this.phase = "reveal";
@@ -262,6 +299,13 @@ export default class BirdinationScene extends Phaser.Scene {
     }
     this.drawTimer(0);
     this.updateHud();
+    if (this.barn && (res.lost || res.won)) {
+      this.ended = true;
+      this.time.delayedCall(1600, () => res.won
+        ? secretWon(this, "pearl", "Pearl claps his little wings. \"You're a star! The whole aviary's gonna know your name too!\"")
+        : secretLost(this, "pearl", "The lantern went out on the farm…"));
+      return;
+    }
     if (res.lost) {
       this.ended = true;
       this.saveBest();
@@ -286,6 +330,30 @@ export default class BirdinationScene extends Phaser.Scene {
         if (secs > 0) label(); else this.next();
       },
     });
+  }
+
+  /**
+   * The axe: "Pearl" opens Pearl's barn. Anything else (or running out of
+   * time) quietly moves on — no heart lost, and the answer is never shown.
+   */
+  resolveAxe(choice, button) {
+    this.phase = "reveal";
+    const right = answerAxe(this.state, choice);
+    this.drawTimer(0);
+    if (!right) {
+      for (const b of this.choiceButtons) this.paintChoice(b, "dim");
+      this.revealName.setText("");
+      this.revealFact.setText("");
+      this.time.delayedCall(500, () => this.next());
+      return;
+    }
+    this.ended = true;
+    for (const b of this.choiceButtons) this.paintChoice(b, b === button ? "right" : "dim");
+    this.tweens.add({ targets: this.spot, alpha: 0, duration: 900 });
+    this.revealName.setText("Pearl…").setStyle({ ...NAME_FONTS.pearl, fontSize: "30px" });
+    this.revealFact.setText("");
+    this.cameras.main.shake(300, 0.006);
+    this.time.delayedCall(1800, () => triggerSecretGame("pearl", this));
   }
 
   /** Feather Oracle: same reveal, then a right answer adopts the bird. */
@@ -333,7 +401,8 @@ export default class BirdinationScene extends Phaser.Scene {
     this.curtains.forEach((c) => this.tweens.add({ targets: c, x: c.closedX, duration: 450, ease: "Cubic.easeInOut" }));
     this.phase = "curtain";
     this.time.delayedCall(500, () => {
-      nextQuestion(this.state);
+      if (this.axeAfter && this.state.round === this.axeAfter && !this.state.question.axe) askAxe(this.state);
+      else nextQuestion(this.state);
       this.startRound();
     });
   }
@@ -347,7 +416,7 @@ export default class BirdinationScene extends Phaser.Scene {
 
   updateHud() {
     const st = this.state;
-    this.roundText.setText(this.divination ? "Name it to adopt it" : `${this.quick ? "⚡ " : ""}Bird ${st.round}/${TOTAL_ROUNDS}`);
+    this.roundText.setText(this.divination ? "Name it to adopt it" : this.barn ? `Named ${st.correct}/${BARN_TO_WIN}` : st.question?.axe ? "…" : `${this.quick ? "⚡ " : ""}Bird ${st.round}/${TOTAL_ROUNDS}`);
     this.scoreText.setText(`Score ${st.score.toLocaleString()}`);
     this.hearts.set(st.lives);
   }

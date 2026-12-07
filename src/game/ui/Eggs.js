@@ -25,6 +25,14 @@ const PAINT = {
   "bird-heather": { base: "#9a9a9e", crest: "#f5d23a", dot: "#f28a2a" }, // grey, cockatiel crest, one orange spot
 };
 
+/** A pet bird's colour, from its bird egg (white eggs use their spots; Heather her crest): the witch duel's magic. */
+export function birdEggColor(bird) {
+  const p = PAINT[`bird-${String(bird).toLowerCase()}`];
+  if (!p) return "#c88ae8";
+  if (p.crest) return p.crest;
+  return p.base === "#ffffff" ? p.spots?.[0] ?? "#c88ae8" : p.base;
+}
+
 const eggPath = (ctx) => { ctx.beginPath(); ctx.ellipse(0, 0, RX, RY, 0, 0, Math.PI * 2); };
 
 /** The texture key for an egg's picture (drawn the first time it's needed). */

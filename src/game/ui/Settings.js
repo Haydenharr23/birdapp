@@ -29,6 +29,7 @@ const DEFAULTS = {
   birdinationLevel: "normal",
   winStreaks: {}, // wins in a row per starring game (ui/Secrets.js)
   lossStreak: 0, // games lost in a row
+  witchStreak: 0, // games won in a row playing as a witch (La Bruja, ui/Secrets.js)
   aviaryTab: "all", // the Aviary tab last open
   pieces: {}, // game → collection id (or "shuffle") of the bird you play as (ui/Pieces.js)
   homeBirds: {}, // pet bird kind → the picture floating on the home screen (ui/HomeBirds.js)

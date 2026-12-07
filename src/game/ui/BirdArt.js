@@ -7,6 +7,7 @@ import { ART_SIZE, BIRDS } from "../logic/Birdination.js";
 
 import { LINE, circle, ellipse, eye, feet, fill, path, perch } from "./BirdArtKit.js";
 import { MORE_DRAW } from "./BirdArtMore.js";
+import { buildBarnTextures } from "./BirdArtBarn.js";
 
 const DRAW = {
   cockatiel(ctx) {
@@ -422,6 +423,7 @@ export function buildBirdinationTextures(scene) {
     (DRAW[bird.id] ?? MORE_DRAW[bird.id])(ctx);
     tex.refresh();
   }
+  buildBarnTextures(scene); // Pearl's barn birds (BirdArtBarn.js)
   // Spotlight overlay: black everywhere except a soft-edged hole (radius 40 of 800)
   if (!scene.textures.exists("bn-spot")) {
     const S = 800;

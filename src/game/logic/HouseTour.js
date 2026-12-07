@@ -83,6 +83,43 @@ export const ROOMS = [
   },
 ];
 
+/**
+ * Lori's house (the cat House Tour, a secret mini-game): no attic, the house
+ * sits up on a basement. Upstairs: bedroom + music room. Ground floor: living
+ * room + kitchen. Basement (below the lawn): a bedroom + a bathroom.
+ */
+const BY_ID = Object.fromEntries(ROOMS.map((r) => [r.id, r]));
+export const CAT_ROOMS = [
+  { ...BY_ID.bedroom }, { ...BY_ID.studio, name: "Music Room" }, { ...BY_ID.living }, { ...BY_ID.kitchen },
+  {
+    id: "cellar", name: "Basement Bedroom", basement: true, color: 0xc8b8a8, rect: { x: 20, y: 440, w: 155, h: 120 },
+    spots: [
+      { x: 0.3, y: 0.52, into: "down" }, // peeking over the futon
+      { x: 0.86, y: 0.5, into: "down" }, // behind the laundry basket
+      { x: 0.1, y: 0.46, into: "right" }, // beside the bookcase
+      { x: 0.62, y: 0.28, into: "down" }, // on the high shelf boxes
+    ],
+  },
+  {
+    id: "bathroom", name: "Bathroom", basement: true, color: 0xb8dcd8, rect: { x: 185, y: 440, w: 155, h: 120 },
+    spots: [
+      { x: 0.3, y: 0.56, into: "down" }, // in the bathtub
+      { x: 0.66, y: 0.6, into: "down" }, // behind the toilet
+      { x: 0.92, y: 0.5, into: "left" }, // beside the sink cabinet
+      { x: 0.1, y: 0.3, into: "right" }, // behind the shower curtain
+    ],
+  },
+];
+/** Lori's six cats, found one at a time. `basement`: only ever hides downstairs. */
+export const CATS = [
+  { id: "noodle", name: "Noodle", basement: true },
+  { id: "spooky", name: "Spooky", basement: true },
+  { id: "toast", name: "Toast", basement: true },
+  { id: "francis", name: "Francis" },
+  { id: "sky", name: "Sky" },
+  { id: "callie", name: "Callie" },
+];
+
 /** The sunroom's back door (house coordinates) — an easter egg, not a room. */
 export const BACK_DOOR = { x: 247, y: 459, w: 45, h: 87 };
 export const LIVES = 3;
@@ -99,10 +136,17 @@ export function roundConfig(round) {
   };
 }
 
-export function createGame({ random = Math.random, level = "normal" } = {}) {
+/**
+ * rooms: the house's rooms (Lori's house: CAT_ROOMS). roundsToWin: rounds in a
+ * game. zoomTime / roundTime override the level's. oneZoomPerRoom: each room
+ * can only be looked into once a round (MiEspresso's dark house), and the
+ * hider never moves. allowed(round) → the room indexes the hider may use.
+ */
+export function createGame({ random = Math.random, level = "normal", rooms = ROOMS, roundsToWin = ROUNDS_TO_WIN, zoomTime, roundTime, oneZoomPerRoom = false, allowed = null } = {}) {
   const L = TOUR_LEVELS[level] ?? TOUR_LEVELS.normal;
   const st = {
-    random, level, roundTime: L.roundTime, zoomTime: L.zoomTime,
+    random, level, roundTime: roundTime ?? L.roundTime, zoomTime: zoomTime ?? L.zoomTime,
+    rooms, roundsToWin, oneZoomPerRoom, allowed,
     round: 0, score: 0, status: "playing", found: 0, lives: L.lives ?? LIVES,
   };
   startRound(st, 1);
@@ -111,15 +155,19 @@ export function createGame({ random = Math.random, level = "normal" } = {}) {
 
 function pickHide(st, avoidRoom = -1) {
   const r = st.random;
-  let room;
-  do room = Math.floor(r() * ROOMS.length); while (room === avoidRoom || (ROOMS.length > 1 && st.lastHide && room === st.lastHide.room && avoidRoom < 0 && r() < 0.7));
-  const spot = Math.floor(r() * ROOMS[room].spots.length);
+  const rooms = st.rooms ?? ROOMS;
+  const allowed = st.allowed?.(st.round) ?? rooms.map((_, i) => i);
+  let room, guard = 0;
+  do room = allowed[Math.floor(r() * allowed.length)]; while (guard++ < 50 && (room === avoidRoom || (allowed.length > 1 && st.lastHide && room === st.lastHide.room && avoidRoom < 0 && r() < 0.7)));
+  const spot = Math.floor(r() * rooms[room].spots.length);
   return { room, spot };
 }
 
 export function startRound(st, n) {
   st.round = n;
   st.cfg = roundConfig(n);
+  if (st.oneZoomPerRoom || st.rooms !== ROOMS) st.cfg.movesAfter = 0; // (the dark house and Lori's cats never move mid-round)
+  st.searched = new Set(); // rooms looked into this round
   st.hide = pickHide(st);
   st.lastHide = st.hide;
   st.timeLeft = st.roundTime ?? ROUND_TIME;
@@ -130,14 +178,14 @@ export function startRound(st, n) {
 
 /** Hidden bird's position in house coordinates. */
 export function birdPosition(st) {
-  const room = ROOMS[st.hide.room];
+  const room = (st.rooms ?? ROOMS)[st.hide.room];
   const spot = room.spots[st.hide.spot];
   return { x: room.rect.x + spot.x * room.rect.w, y: room.rect.y + spot.y * room.rect.h, room: st.hide.room, spot };
 }
 
 /** Which room (index) a house-coordinate point is in, or -1. */
-export function roomAt(x, y) {
-  return ROOMS.findIndex(({ rect: r }) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h);
+export function roomAt(x, y, rooms = ROOMS) {
+  return rooms.findIndex(({ rect: r }) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h);
 }
 
 /**
@@ -148,6 +196,7 @@ export function roomAt(x, y) {
 export function zoomInto(st, roomIndex) {
   const out = { moved: false, rustle: false };
   if (st.phase !== "hunt") return out;
+  st.searched?.add(roomIndex);
   st.zooms += 1;
   out.rustle = st.cfg.rustleClue && roomIndex === st.hide.room;
   if (st.cfg.movesAfter && st.zooms >= st.cfg.movesAfter && roomIndex !== st.hide.room) {
@@ -170,7 +219,7 @@ export function tapAt(st, roomIndex, x, y, radius) {
   st.score += points;
   st.found += 1;
   st.phase = "caught";
-  if (st.round >= ROUNDS_TO_WIN) st.status = "won";
+  if (st.round >= (st.roundsToWin ?? ROUNDS_TO_WIN)) st.status = "won";
   return { caught: true, points };
 }
 
@@ -196,6 +245,9 @@ export function wrongTap(st) {
   }
   return st.lives;
 }
+
+/** The dark house: has this room already been looked into this round? */
+export const alreadySearched = (st, roomIndex) => !!st.oneZoomPerRoom && !!st.searched?.has(roomIndex);
 
 export function isBackDoor(x, y) {
   const d = BACK_DOOR;

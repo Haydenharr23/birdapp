@@ -1,0 +1,89 @@
+// Settings → 🔑 Codes: the codes & easter eggs box, for everyone (separate
+// from the 🛠 Dev box). A real HTML input, so the phone keyboard comes up.
+//
+//   twin      → BirdMantha's pop-up, then her storm (ui/SecretGames.js)
+//   lorikeet  → Lori the LoriKeet's pop-up, then the cat House Tour
+// In dev mode, a bird's name sets off that bird's secret mini-game as if its
+// hidden task had just been done (e.g. "herbie" → Big Mama), for testing.
+// On a computer keyboard, typing "twin" or "lorikeet" anywhere works too.
+
+import { SECRET_GAMES, secretGameFor, startSecretGame } from "./SecretGames.js";
+import { isDevMode } from "./Points.js";
+
+let game = null; // the Phaser game (for a scene to switch screens with)
+const CODES = { twin: "birdmantha", lorikeet: "lorikeet" };
+
+/** Call once at start-up (with the Phaser game). */
+export function installCodes(phaserGame) {
+  game = phaserGame;
+  if (typeof window === "undefined") return;
+  let typed = "";
+  window.addEventListener("keydown", (e) => {
+    if (e.target?.closest?.("input, textarea") || e.metaKey || e.ctrlKey || e.altKey || e.key.length !== 1) return;
+    typed = (typed + e.key.toLowerCase()).slice(-12);
+    for (const word of Object.keys(CODES)) if (typed.endsWith(word)) { typed = ""; runCode(word); }
+  });
+}
+
+/** A running scene to switch screens from. */
+const anyScene = () => game?.scene.getScenes(true).find((s) => s.scene.key !== "BootScene") ?? null;
+
+/** Enter a code. Returns a message to show (or "" when it opened something). */
+export function runCode(text) {
+  const code = String(text ?? "").trim().toLowerCase().replace(/\s+/g, " ");
+  if (!code) return "";
+  const scene = anyScene();
+  if (CODES[code]) return startSecretGame(CODES[code], scene) ? "" : "Try again in a moment.";
+  if (isDevMode()) {
+    const name = secretGameFor(code);
+    if (name) return startSecretGame(name, scene) ? "" : "Try again in a moment.";
+  }
+  return "Nothing happened… 🤔";
+}
+
+/** The 🔑 Codes box. */
+export function openCodesBox(message = "") {
+  if (document.getElementById("codes-box")) return;
+  const wrap = document.createElement("div");
+  wrap.id = "codes-box";
+  Object.assign(wrap.style, { position: "fixed", inset: "0", zIndex: "10000", display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(0,0,0,0.55)", fontFamily: "system-ui, sans-serif" });
+  const box = document.createElement("div");
+  Object.assign(box.style, { background: "#fbf8f2", border: "3px solid #000", borderRadius: "18px", padding: "20px 18px 16px", width: "300px", textAlign: "center", color: "#3d3529" });
+  box.innerHTML = `<div style="font-size:22px;font-weight:bold;margin-bottom:4px">🔑 Codes</div>
+    <div style="font-size:14px;margin-bottom:12px">Know a secret word? Type it here.</div>`
+    + (isDevMode() ? `<div style="font-size:12px;margin:-6px 0 10px;color:#8a3ab8">🛠 Dev mode: type a bird's name to start its secret (${Object.values(SECRET_GAMES).map((g) => g.words[0]).join(", ")}).</div>` : "");
+  const input = document.createElement("input");
+  Object.assign(input, { type: "text", placeholder: "Secret word", autocomplete: "off", autocapitalize: "off", spellcheck: false });
+  input.setAttribute("autocorrect", "off");
+  Object.assign(input.style, { width: "100%", boxSizing: "border-box", fontSize: "18px", padding: "11px", borderRadius: "10px", border: "2px solid #3d3529", userSelect: "text", webkitUserSelect: "text" });
+  const msg = document.createElement("div");
+  Object.assign(msg.style, { fontSize: "14px", minHeight: "20px", margin: "8px 0 0", fontWeight: "bold", color: "#8a3ab8" });
+  msg.textContent = message;
+  const close = () => wrap.remove();
+  const btn = (label, primary) => {
+    const b = document.createElement("button");
+    b.textContent = label;
+    Object.assign(b.style, { flex: "1", fontSize: "17px", fontWeight: "bold", padding: "13px 0", borderRadius: "12px", border: "2px solid #000", background: primary ? "#f2d16b" : "#3a3226", color: primary ? "#1d1a14" : "#f3ead8" });
+    return b;
+  };
+  const ok = btn("Enter", true);
+  const cancel = btn("Close", false);
+  const go = () => {
+    const word = input.value;
+    input.blur();
+    close(); // (the pop-up it opens needs the screen)
+    const m = runCode(word);
+    if (m) openCodesBox(m);
+  };
+  ok.addEventListener("click", go);
+  cancel.addEventListener("click", close);
+  input.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter") go(); if (e.key === "Escape") close(); });
+  wrap.addEventListener("pointerdown", (e) => { if (e.target === wrap) close(); });
+  const row = document.createElement("div");
+  Object.assign(row.style, { display: "flex", gap: "10px", marginTop: "10px" });
+  row.append(cancel, ok);
+  box.append(input, msg, row);
+  wrap.append(box);
+  document.body.append(wrap);
+  setTimeout(() => input.focus(), 50);
+}

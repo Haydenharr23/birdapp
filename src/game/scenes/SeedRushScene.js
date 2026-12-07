@@ -5,7 +5,7 @@
 import Phaser from "phaser";
 import { COLORS, GAME_WIDTH } from "../config.js";
 import { LEVELS, createGame, getLevel, makeMove } from "../logic/SeedRush.js";
-import { FONT, addHomeButton, confirmLeave, showDialog } from "../ui/Common.js";
+import { FONT, addHomeButton, confirmLeave, formatTime, showDialog } from "../ui/Common.js";
 import { feedbackCorrect, feedbackWrong } from "../ui/Feedback.js";
 import { playJumpscare } from "../ui/Jumpscare.js";
 import { SHADES, addPastelBackdrop, followBackdrop, tone } from "../ui/Backdrop.js";
@@ -15,6 +15,12 @@ import { boom, chirp, pop, tick, zap } from "../ui/Sfx.js";
 import { earnPoints, payoutText } from "../ui/Points.js";
 import { numberedName } from "../logic/Difficulty.js";
 import { addPlayers, swoopStarBird } from "../ui/Players.js";
+import { miniBirdKey, secretLost, secretWon } from "../ui/SecretGames.js";
+import { triggerSecretGame } from "../ui/SecretHook.js";
+
+// Big Mama (Herbie's secret mini-game, ui/SecretGames.js): Seed Rush inside
+// Herbie's stomach. The hardest board, no move limit, but timed.
+export const BIG_MAMA = { level: 3, target: 6000, seconds: 100 };
 
 const CELL = 42;
 const TOP = 286; // (room above the board for Herbie to perch, big)
@@ -27,6 +33,7 @@ const SWAP_MS = 150;
 const HULLS = [
   [0x3d3f45, 0xf0efe8], [0xf2c94c, 0xc99a1e], [0x9cc77a, 0xdfe8c0],
   [0xf6efdc, 0xddd0b0], [0xb3122b, 0xe6475b], [0xd9a866, 0xb07d3d],
+  [0xf6ff9a, 0x5ad86a], // the glowing orb
 ];
 
 export default class SeedRushScene extends Phaser.Scene {
@@ -35,15 +42,22 @@ export default class SeedRushScene extends Phaser.Scene {
   }
 
   init(data) {
-    this.levelNo = data?.level ?? getSettings().seedRushLevel;
+    this.secret = data?.secret === "bigmama" ? "bigmama" : null; // Big Mama's stomach (a secret mini-game)
+    this.secretGame = this.secret ? data?.secretGame ?? "herbie" : null;
+    this.levelNo = this.secret ? BIG_MAMA.level : data?.level ?? getSettings().seedRushLevel;
     this.quick = data?.quick ?? null;
   }
 
   create() {
-    addPlayers(this, "seedrush", { heather: [74, 846, 140], watcher: [196, 289, 150] }); // Heather playing along + the star bird watching (ui/Players.js)
+    // (inside Big Mama there's no Herbie on a perch: you're in him)
+    addPlayers(this, "seedrush", this.secret ? { heather: [74, 846, 140] } : { heather: [74, 846, 140], watcher: [196, 289, 150] }); // Heather playing along + the star bird watching (ui/Players.js)
     this.mistakes = 0; // wrong moves this game: fewer = more ★ points for a win
     addPastelBackdrop(this);
-    this.state = createGame({ level: this.levelNo });
+    // glowing orbs drop in now and then in ordinary games (3 in a line → Big Mama)
+    this.state = this.secret
+      ? createGame({ level: BIG_MAMA.level, moves: Infinity, target: BIG_MAMA.target })
+      : createGame({ level: this.levelNo, orbs: true });
+    this.timeLeft = this.secret ? BIG_MAMA.seconds : null;
     this.rows = this.state.rows;
     this.cols = this.state.cols;
     this.left = Math.round((GAME_WIDTH - this.cols * CELL) / 2);
@@ -63,10 +77,10 @@ export default class SeedRushScene extends Phaser.Scene {
     }).setOrigin(1, 0).setDepth(10).setInteractive({ useHandCursor: true })
       .onTap(() => { setSetting("sfx", !getSettings().sfx); this.updateMute(); });
     this.updateMute();
-    this.add.text(GAME_WIDTH / 2, 58, "Seed Rush", {
+    this.add.text(GAME_WIDTH / 2, 58, this.secret ? "Big Mama" : "Seed Rush", {
       fontFamily: FONT, fontSize: "30px", fontStyle: "bold", color: COLORS.ink,
     }).setOrigin(0.5);
-    this.add.text(GAME_WIDTH / 2, 92, `${this.quick ? "⚡ Quick game · " : ""}${numberedName(this.levelNo)}${getLevel(this.levelNo).hardcore ? " · one mistake ends it" : ""}`, {
+    this.add.text(GAME_WIDTH / 2, 92, this.secret ? "Inside Big Mama · beat the clock!" : `${this.quick ? "⚡ Quick game · " : ""}${numberedName(this.levelNo)}${getLevel(this.levelNo).hardcore ? " · one mistake ends it" : ""}`, {
       fontFamily: FONT, fontSize: "15px", color: COLORS.inkSoft,
     }).setOrigin(0.5);
     this.scoreBar = this.add.graphics();
@@ -96,10 +110,11 @@ export default class SeedRushScene extends Phaser.Scene {
     this.add.text(GAME_WIDTH / 2, below, [
       "Swap neighbouring treats to line up 3 or more.",
       "4 in a line → Line Shredder · 5 or an L/T → Seed Bomb",
+      ...(this.secret ? [] : ["✨ A match beside a glowing orb clears its row and column"]),
     ].join("\n"), {
       fontFamily: FONT, fontSize: "13px", color: COLORS.inkSoft, align: "center", lineSpacing: 5,
     }).setOrigin(0.5, 0);
-    this.addLevelChips(below + 70);
+    if (!this.secret) this.addLevelChips(below + 90);
 
     // Input: drag a treat onto a neighbour, or tap one then a neighbour
     this.add.zone(this.left + (this.cols * CELL) / 2, TOP + (this.rows * CELL) / 2, this.cols * CELL, this.rows * CELL)
@@ -118,6 +133,7 @@ export default class SeedRushScene extends Phaser.Scene {
   drawBoard() {
     const w = this.cols * CELL;
     const h = this.rows * CELL;
+    if (this.secret) return this.drawStomach(w, h);
     const g = this.add.graphics();
     followBackdrop(this, (bg) => {
       g.clear();
@@ -132,6 +148,23 @@ export default class SeedRushScene extends Phaser.Scene {
     });
   }
 
+  /** Big Mama: the board is Herbie himself, a warm pink stomach glow over him, faint squares on top. */
+  drawStomach(w, h) {
+    const g = this.add.graphics();
+    g.fillStyle(0x000000, 1).fillRect(this.left - 3, TOP - 3, w + 6, h + 6);
+    g.fillStyle(0xe8a0a8, 1).fillRect(this.left, TOP, w, h);
+    const mask = this.make.graphics({ add: false });
+    mask.fillStyle(0xffffff).fillRect(this.left, TOP, w, h);
+    const herbie = this.add.image(this.left + w / 2, TOP + h / 2, miniBirdKey(this, { secret: "secret:herbie-2", bird: "Herbie", emoji: "🐦", tint: "#2bb3a6" }));
+    herbie.setScale(Math.max(w / herbie.width, h / herbie.height) * 1.05).setMask(mask.createGeometryMask());
+    this.tweens.add({ targets: herbie, scale: herbie.scale * 1.03, duration: 900, yoyo: true, repeat: -1, ease: "Sine.easeInOut" }); // breathing
+    const glow = this.add.graphics();
+    glow.fillStyle(0xd84a6a, 0.32).fillRect(this.left, TOP, w, h);
+    glow.lineStyle(1, 0x5a0a1a, 0.35);
+    for (let r = 1; r < this.rows; r++) glow.lineBetween(this.left, TOP + r * CELL, this.left + w, TOP + r * CELL);
+    for (let c = 1; c < this.cols; c++) glow.lineBetween(this.left + c * CELL, TOP, this.left + c * CELL, TOP + h);
+  }
+
   pos(r, c) {
     return { x: this.left + c * CELL + CELL / 2, y: TOP + r * CELL + CELL / 2 };
   }
@@ -144,7 +177,8 @@ export default class SeedRushScene extends Phaser.Scene {
     const s = { box, image, mark: null };
     this.sprites.set(tile.id, s);
     this.tileLayer.add(box);
-    if (tile.special) this.setMark(tile.id, tile.special, false);
+    if (tile.special === "orb") this.tweens.add({ targets: image, alpha: 0.75, duration: 600, yoyo: true, repeat: -1 }); // it glows
+    else if (tile.special) this.setMark(tile.id, tile.special, false);
     return s;
   }
 
@@ -174,7 +208,8 @@ export default class SeedRushScene extends Phaser.Scene {
     this.scoreBar.lineStyle(1.5, 0x000000, 0.6);
     this.scoreBar.strokeRoundedRect(x, 118, w, 12, 6);
     this.scoreText.setText(`Score ${this.shownScore.toLocaleString()} / ${target.toLocaleString()}`);
-    this.movesText.setText(`Moves ${movesLeft}`).setColor(movesLeft <= 5 ? "#c0392b" : COLORS.ink);
+    if (this.secret) this.movesText.setText(`⏱ ${formatTime(Math.max(0, this.timeLeft) * 1000)}`).setColor(this.timeLeft <= 15 ? "#c0392b" : COLORS.ink);
+    else this.movesText.setText(`Moves ${movesLeft}`).setColor(movesLeft <= 5 ? "#c0392b" : COLORS.ink);
   }
 
   updateMute() {
@@ -290,8 +325,51 @@ export default class SeedRushScene extends Phaser.Scene {
     this.updateHud();
     this.busy = false;
 
+    if (result.orbTrio && !this.secret && !this.ended) return this.herbieEatsEverything();
     if (this.state.status === "won") this.win();
     else if (this.state.status === "lost") this.lose();
+  }
+
+  /** Big Mama's clock. */
+  update(_t, delta) {
+    if (!this.secret || this.ended || this.dialog) return;
+    this.timeLeft -= delta / 1000;
+    this.updateHud();
+    if (this.timeLeft <= 0 && !this.busy) this.lose();
+  }
+
+  /**
+   * Three glowing orbs in a line: Herbie flies down and gobbles up every seed
+   * on the board… and becomes Big Mama (her secret mini-game).
+   */
+  async herbieEatsEverything() {
+    this.ended = true;
+    this.busy = true;
+    const perch = this.__watcher;
+    const key = perch?.texture.key ?? miniBirdKey(this, { bird: "Herbie" });
+    const herbie = this.add.image(perch?.x ?? GAME_WIDTH / 2, perch?.y ?? TOP - 40, key).setDepth(30);
+    herbie.setScale(Math.min(90 / herbie.width, 90 / herbie.height));
+    perch?.setAlpha(0);
+    const start = herbie.scale;
+    this.floatText(GAME_WIDTH / 2, TOP - 30, "3 glowing orbs!");
+    // row by row, Herbie swoops along and every seed vanishes into him
+    for (let r = 0; r < this.rows; r++) {
+      const y = this.pos(r, 0).y;
+      const fromLeft = r % 2 === 0;
+      herbie.setFlipX(!fromLeft);
+      herbie.setPosition(fromLeft ? this.left - 30 : this.left + this.cols * CELL + 30, y);
+      herbie.setScale(start * (1 + r * 0.12)); // getting bigger…
+      for (const s of this.sprites.values()) {
+        if (Math.abs(s.box.y - y) > CELL / 2) continue;
+        this.tweens.add({ targets: s.box, scale: 0, delay: (fromLeft ? s.box.x - this.left : this.left + this.cols * CELL - s.box.x) * 0.6, duration: 120 });
+      }
+      chirp(1 + r);
+      await this.tweenTo([[herbie, { x: fromLeft ? this.left + this.cols * CELL + 30 : this.left - 30, y }]], 240, "Linear");
+    }
+    pop();
+    this.tweens.add({ targets: herbie, x: GAME_WIDTH / 2, y: TOP + (this.rows * CELL) / 2, scale: start * 3.2, duration: 500, ease: "Back.easeOut" });
+    await this.wait(900);
+    triggerSecretGame("herbie", this);
   }
 
   /** Tween several objects to positions at once; resolves when all are done. */
@@ -438,6 +516,10 @@ export default class SeedRushScene extends Phaser.Scene {
   win() {
     if (this.ended) return;
     this.ended = true;
+    if (this.secret) {
+      feedbackCorrect(this);
+      return this.time.delayedCall(500, () => secretWon(this, this.secretGame, "Big Mama pats her round belly. \"Okay. ONE more millet spray. Then the diet starts. Tomorrow.\""));
+    }
     earnPoints(this, { won: true, tier: this.levelNo, mistakes: this.mistakes });
     feedbackCorrect(this);
     const next = LEVELS.find((l) => l.level === this.levelNo + 1);
@@ -460,6 +542,7 @@ export default class SeedRushScene extends Phaser.Scene {
   lose() {
     if (this.ended) return;
     this.ended = true;
+    if (this.secret) { this.time.delayedCall(400, () => { this.dialog = secretLost(this, this.secretGame, `Time's up at ${this.state.score.toLocaleString()} points. Big Mama is still hungry.`); }); return; }
     // Out of moves: hateful Heather, then Try again / Return to home
     this.time.delayedCall(600, () => playJumpscare(this, {
       onRetry: () => this.scene.restart({ level: this.levelNo, quick: this.quick }),
@@ -479,6 +562,11 @@ export default class SeedRushScene extends Phaser.Scene {
   }
 
   askHome() {
+    if (this.secret && !this.ended) {
+      if (this.dialog) return;
+      this.dialog = confirmLeave(this, "The secret won't wait for you…", () => { this.dialog = null; }, () => this.scene.start("HomeScene"));
+      return;
+    }
     const started = this.state.movesLeft < LEVELS.find((l) => l.level === this.levelNo).moves;
     if (!started || this.ended) return this.scene.start("HomeScene");
     if (this.dialog) return;

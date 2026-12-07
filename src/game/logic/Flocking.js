@@ -151,6 +151,7 @@ export function guess(st, cell) {
   const id = bushAt(st, cell);
   if (id < 0 || st.found.has(id) || st.searched.has(id)) return out;
   out.id = id;
+  st.tapped = true;
   if (st.birdBushes.has(id)) {
     st.found.add(id);
     out.result = "bird";
@@ -175,6 +176,26 @@ export function guess(st, cell) {
       st.phase = "done";
       out.lost = true;
     }
+  }
+  return out;
+}
+
+// Waiting too long to pick costs a heart. Refuse to pick anything all game and
+// lose every heart that way, and the flock leaves Puffin behind (the Lovin secret).
+export const IDLE_MS = 12000;
+
+/** The player sat out the guess for IDLE_MS. Returns { lost, lonely } (lonely: never tapped all game). */
+export function idleOut(st) {
+  const out = { lost: false, lonely: false };
+  if (st.phase !== "guess" || st.status !== "playing") return out;
+  st.missedThisRound = true;
+  st.streak = 0;
+  st.lives -= 1;
+  if (st.lives <= 0) {
+    st.status = "lost";
+    st.phase = "done";
+    out.lost = true;
+    out.lonely = !st.tapped;
   }
   return out;
 }

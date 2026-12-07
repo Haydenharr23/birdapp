@@ -9,8 +9,8 @@ import { unlockSecret } from "../ui/Secrets.js";
 import { fitPiece, pieceKey } from "../ui/Pieces.js";
 import { COLORS, GAME_WIDTH } from "../config.js";
 import {
-  HOUSE_W, LIVES, ROOMS, ROUNDS_TO_WIN,
-  birdPosition, createGame, isBackDoor, roomAt, startRound, tapAt, tickTime, wrongTap, zoomInto,
+  CATS, CAT_ROOMS, HOUSE_W, LIVES, ROOMS, ROUNDS_TO_WIN,
+  alreadySearched, birdPosition, createGame, isBackDoor, roomAt, startRound, tapAt, tickTime, wrongTap, zoomInto,
 } from "../logic/HouseTour.js";
 import { FONT, addHomeButton, confirmLeave, showDialog } from "../ui/Common.js";
 import { feedbackCorrect, feedbackWrong } from "../ui/Feedback.js";
@@ -24,6 +24,22 @@ import { earnPoints, payoutText } from "../ui/Points.js";
 import { addPlayers } from "../ui/Players.js";
 import { takeGraveNext } from "../ui/DevMode.js";
 import { mapFor } from "../ui/Maps.js";
+import { buildBirdinationTextures } from "../ui/BirdArt.js";
+import { miniBirdKey, secretLost, secretWon } from "../ui/SecretGames.js";
+import { triggerSecretGame } from "../ui/SecretHook.js";
+
+// The secret mini-games played in this house (ui/SecretGames.js):
+//   "dark" — MiEspresso: the back door, three times in a row. Lights out, night
+//            outside, Sabrina Espresso looming over the house. A flashlight lights
+//            up only what's under your finger when you zoom in; every room can be
+//            looked into once a round, close-ups are short, and 5 rounds win.
+//   "cats" — Lori the LoriKeet ("lorikeet"): Lori's house, with a basement and no
+//            attic, and her six cats hiding in it, one at a time.
+const DARK_ROUNDS = 5;
+const DARK_ZOOM = 2; // s per close-up in the dark
+const FLASHLIGHT = 1.9; // the flashlight's size (× the spotlight texture's hole)
+// The back door: tap it this many times in a row and the house goes dark
+const DOOR_LINES = ["Oh i leave quite a birdpression…", "5 Tweets to be exact…"];
 
 const VIEW = { x: 0, y: 150, w: GAME_WIDTH, h: 630 }; // where the house is shown
 const HOME_POS = { x: (GAME_WIDTH - HOUSE_W) / 2, y: 168 }; // the house at full view
@@ -339,6 +355,95 @@ const ROOM_ART = {
   },
 };
 
+// Lori's basement rooms (the cat House Tour)
+ROOM_ART.cellar = (g, f, room, objs) => {
+  roomShell(g, room, "checks");
+  const t = roomTools(g, room.rect, objs);
+  const ft = roomTools(f, room.rect, objs);
+  t.rect(0.36, 0.04, 0.22, 0.1, 0x9fb8c8, 1); t.rect(0.66, 0.04, 0.22, 0.1, 0x9fb8c8, 1); // little high windows
+  t.rect(0.5, 0.3, 0.3, 0.04, 0x8a5a32, 1); // shelf
+  t.circ(0.74, 0.2, 5, 0xf2d16b); // bare bulb
+  // in front: bookcase, futon, laundry basket, boxes on the shelf
+  ft.rect(0.1, 0.18, 0.18, 0.7, 0x8a5a32, 2);
+  for (let k = 0; k < 4; k++) ft.rect(0.12, 0.22 + k * 0.16, 0.14, 0.1, [0xe84a5a, 0x3a8ae8, 0xf2d16b, 0x4ab85a][k], 0, false);
+  ft.rect(0.32, 0.52, 0.34, 0.36, 0x6a7ab8, 6); ft.rect(0.32, 0.7, 0.34, 0.18, 0x5a6aa8, 4);
+  ft.rect(0.78, 0.5, 0.18, 0.38, 0xd8c08a, 4); ft.line(0.79, 0.62, 0.95, 0.62, 0xb89a5a, 2); ft.line(0.79, 0.74, 0.95, 0.74, 0xb89a5a, 2);
+  ft.rect(0.54, 0.28, 0.16, 0.02, 0x8a5a32, 0, false); ft.rect(0.54, 0.16, 0.08, 0.12, 0xc8965a, 1); ft.rect(0.62, 0.2, 0.08, 0.08, 0xb8864a, 1);
+};
+ROOM_ART.bathroom = (g, f, room, objs) => {
+  roomShell(g, room, "checks");
+  const t = roomTools(g, room.rect, objs);
+  const ft = roomTools(f, room.rect, objs);
+  t.rect(0.4, 0.04, 0.2, 0.1, 0x9fb8c8, 1); // high window
+  t.ell(0.85, 0.22, 10, 13, 0xe8f4ff); // mirror
+  t.line(0.08, 0.04, 0.3, 0.04, 0x9a9a9a, 2); // shower rail
+  // in front: shower curtain, bathtub, toilet, sink cabinet
+  ft.rect(0.1, 0.05, 0.14, 0.5, 0xf2a0b8, 2);
+  for (let k = 0; k < 3; k++) ft.line(0.13 + k * 0.04, 0.06, 0.13 + k * 0.04, 0.54, 0xe0809a, 1);
+  ft.rect(0.08, 0.56, 0.42, 0.3, 0xffffff, 10); ft.rect(0.08, 0.56, 0.42, 0.06, 0xe8f4ff, 4);
+  ft.rect(0.58, 0.48, 0.14, 0.12, 0xffffff, 3); ft.ell(0.65, 0.7, 13, 9, 0xffffff); ft.rect(0.61, 0.74, 0.08, 0.14, 0xf0f0f0, 2);
+  ft.rect(0.78, 0.5, 0.14, 0.38, 0x8ac8c0, 3); ft.rect(0.76, 0.46, 0.18, 0.05, 0xffffff, 2);
+};
+
+/** Lori's house: the same house, sitting up on a basement (the lawn is at the ground floor), no attic. */
+function drawCatHouse(g) {
+  // earth around the basement and a lawn at ground-floor level
+  g.fillStyle(0x8a6a4a, 1); g.fillRect(-20, 436, HOUSE_W + 40, 170);
+  g.fillStyle(0x6a4a2a, 0.5); for (let k = 0; k < 30; k++) g.fillCircle((k * 53) % (HOUSE_W + 40) - 20, 450 + ((k * 37) % 140), 2 + (k % 3));
+  g.fillStyle(0x9fd88a, 1); g.fillRoundedRect(-20, 430, HOUSE_W + 40, 12, 6);
+  // roof and chimney (the attic is only roof now)
+  g.fillStyle(0xc9a0f2, 1); g.fillRect(262, 6, 26, 96);
+  g.lineStyle(3, OUT, 1); g.strokeRect(262, 6, 26, 96);
+  g.fillStyle(0xb48ae0, 1); g.fillRect(257, 0, 36, 9); g.strokeRect(257, 0, 36, 9);
+  g.fillStyle(0xf2a7c3, 1); g.fillTriangle(180, -22, -8, 158, 368, 158);
+  g.lineStyle(1.5, 0xd47fa2, 0.8);
+  for (let y = 12; y < 150; y += 13) {
+    const half = 188 * ((y + 22) / 180) - 10;
+    for (let x = 180 - half + ((y / 13) % 2) * 9; x < 180 + half; x += 18) g.beginPath(), g.arc(x, y, 7, 0, Math.PI), g.strokePath();
+  }
+  g.lineStyle(3, OUT, 1); g.strokeTriangle(180, -22, -8, 158, 368, 158);
+  g.fillStyle(0xfff6ee, 1); g.fillRect(10, 150, 340, 420);
+  g.lineStyle(3, OUT, 1); g.strokeRect(10, 150, 340, 420);
+}
+
+/** One of Lori's cats, sitting (64×64): colours, stripes or patches, how round, eye colour. */
+const CAT_LOOKS = {
+  noodle: { fur: "#f6f2ea", patches: "#1d1a14", eyes: "#7ac85a" }, // white and black
+  spooky: { fur: "#1d1a1e", eyes: "#f2d12a" }, // black
+  toast: { fur: "#2a2018", mottle: ["#c8742a", "#8a4a1a"], eyes: "#e8a83a", fat: 1.35 }, // tortoiseshell, mostly black, very fat
+  francis: { fur: "#2a2018", mottle: ["#c8742a", "#8a4a1a"], eyes: "#e8a83a", fat: 0.78 }, // the same, skinny
+  sky: { fur: "#8a6440", stripes: "#2a1e14", eyes: "#9ac84a" }, // brown, black stripes
+  callie: { fur: "#8a7a6a", stripes: "#3a3028", grey: true, eyes: "#a8b0b8" }, // older: greying fur, grey eyes
+};
+export function makeCatTexture(scene, id) {
+  const key = `ht-cat-${id}`;
+  if (scene.textures.exists(key)) return key;
+  const L = CAT_LOOKS[id];
+  const tex = scene.textures.createCanvas(key, 64, 64);
+  const c = tex.getContext();
+  const fat = L.fat ?? 1;
+  c.lineWidth = 2.5; c.strokeStyle = "rgba(20,14,10,.95)"; c.lineJoin = "round";
+  // tail
+  c.beginPath(); c.moveTo(32 + 12 * fat, 54); c.quadraticCurveTo(58, 56, 54, 34); c.lineWidth = 7; c.strokeStyle = "rgba(20,14,10,.95)"; c.stroke(); c.lineWidth = 4; c.strokeStyle = L.fur; c.stroke();
+  c.lineWidth = 2.5; c.strokeStyle = "rgba(20,14,10,.95)";
+  // body
+  c.fillStyle = L.fur; c.beginPath(); c.ellipse(32, 46, 13 * fat, 14, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+  // head and ears
+  c.beginPath(); c.moveTo(19, 22); c.lineTo(21, 8); c.lineTo(28, 16); c.lineTo(36, 16); c.lineTo(43, 8); c.lineTo(45, 22); c.closePath(); c.fill(); c.stroke();
+  c.beginPath(); c.ellipse(32, 24, 13, 11, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+  c.save(); c.beginPath(); c.ellipse(32, 46, 13 * fat - 1, 13, 0, 0, Math.PI * 2); c.ellipse(32, 24, 12, 10, 0, 0, Math.PI * 2); c.clip();
+  if (L.patches) { c.fillStyle = L.patches; c.beginPath(); c.ellipse(24, 20, 7, 6, 0, 0, Math.PI * 2); c.fill(); c.beginPath(); c.ellipse(38, 46, 8 * fat, 7, 0.4, 0, Math.PI * 2); c.fill(); }
+  if (L.mottle) for (let k = 0; k < 9; k++) { c.fillStyle = L.mottle[k % 2]; c.beginPath(); c.ellipse(20 + ((k * 13) % 26), 18 + ((k * 17) % 38), 3.5, 2.5, k, 0, Math.PI * 2); c.fill(); }
+  if (L.stripes) { c.strokeStyle = L.stripes; c.lineWidth = 2; for (let k = 0; k < 6; k++) { c.beginPath(); c.moveTo(18, 34 + k * 4); c.quadraticCurveTo(32, 30 + k * 4, 46, 34 + k * 4); c.stroke(); } c.beginPath(); c.moveTo(28, 14); c.lineTo(30, 20); c.moveTo(36, 14); c.lineTo(34, 20); c.stroke(); }
+  if (L.grey) { c.fillStyle = "rgba(200,200,205,.45)"; c.beginPath(); c.ellipse(32, 28, 9, 6, 0, 0, Math.PI * 2); c.fill(); c.beginPath(); c.ellipse(32, 48, 8, 9, 0, 0, Math.PI * 2); c.fill(); }
+  c.restore();
+  // eyes, nose
+  for (const x of [27, 37]) { c.fillStyle = L.eyes; c.beginPath(); c.ellipse(x, 23, 3, 3.4, 0, 0, Math.PI * 2); c.fill(); c.fillStyle = "#111"; c.fillRect(x - 0.7, 20.5, 1.4, 5); }
+  c.fillStyle = "#e88a9a"; c.beginPath(); c.moveTo(30.5, 28); c.lineTo(33.5, 28); c.lineTo(32, 29.8); c.closePath(); c.fill();
+  tex.refresh();
+  return key;
+}
+
 function lerpColor(a, b, t) {
   const ca = Phaser.Display.Color.IntegerToColor(a);
   const cb = Phaser.Display.Color.IntegerToColor(b);
@@ -377,17 +482,28 @@ export default class HouseTourScene extends Phaser.Scene {
 
   init(data) {
     this.quick = data?.quick ?? null;
+    this.secret = data?.secret ?? null; // "dark" (MiEspresso) or "cats" (Lori the LoriKeet)
+    this.secretGame = this.secret ? data?.secretGame ?? (this.secret === "dark" ? "espresso" : "lorikeet") : null;
   }
 
   create() {
     addPlayers(this, "housetour", { heather: [56, 846, 110, { depth: 12 }] }); // Heather playing along (no watcher: Espresso is the one hiding in the house)
-    addPastelBackdrop(this);
-    this.level = levelOf(getSettings().houseTourLevel);
-    this.state = createGame({ level: this.level });
+    if (this.secret === "dark") this.cameras.main.setBackgroundColor(0x0a0c1a); else addPastelBackdrop(this);
+    this.rooms = this.secret === "cats" ? CAT_ROOMS : ROOMS;
+    this.level = this.secret === "dark" ? "hard" : this.secret ? "normal" : levelOf(getSettings().houseTourLevel);
+    if (this.secret === "cats") {
+      // Lori's six cats, one a round, in a random order; Noodle, Spooky and Toast only hide downstairs
+      this.catOrder = Phaser.Utils.Array.Shuffle([...CATS]);
+      const down = this.rooms.map((r, i) => (r.basement ? i : -1)).filter((i) => i >= 0);
+      const up = this.rooms.map((r, i) => (r.basement ? -1 : i)).filter((i) => i >= 0);
+      this.state = createGame({ level: this.level, rooms: this.rooms, roundsToWin: CATS.length, allowed: (round) => (this.catOrder[round - 1]?.basement ? down : up) });
+    } else if (this.secret === "dark") {
+      this.state = createGame({ level: this.level, roundsToWin: DARK_ROUNDS, zoomTime: DARK_ZOOM, oneZoomPerRoom: true });
+    } else this.state = createGame({ level: this.level });
+    this.doorTaps = 0; // the back door, tapped in a row
     this.ended = false;
     this.dialog = null;
     this.zoomed = null; // { room, timeLeft }
-    this.backDoorFound = false; // the back door only opens once a match
     this.busy = false;
 
     // The house lives in a masked container we can zoom
@@ -398,13 +514,13 @@ export default class HouseTourScene extends Phaser.Scene {
     const house = this.add.graphics();
     const front = this.add.graphics();
     this.objects = []; // furniture boxes, for "that's not the bird" taps
-    this.map = mapFor("housetour");
-    drawHouse(house, this.map === "winter");
-    ROOMS.forEach((room) => ROOM_ART[room.id](house, front, room, this.objects));
+    this.map = this.secret ? "classic" : mapFor("housetour");
+    if (this.secret === "cats") drawCatHouse(house); else drawHouse(house, this.map === "winter");
+    this.rooms.forEach((room) => ROOM_ART[room.id](house, front, room, this.objects));
     if (this.map === "winter") drawWinter(house); // (on the house layer: behind the bird and furniture)
     // room outlines (walls between rooms), over everything
     front.lineStyle(3, OUT, 1);
-    for (const room of ROOMS) if (room.id !== "attic") front.strokeRect(room.rect.x, room.rect.y, room.rect.w, room.rect.h);
+    for (const room of this.rooms) if (room.id !== "attic") front.strokeRect(room.rect.x, room.rect.y, room.rect.w, room.rect.h);
     this.bird = this.add.image(0, 0, "__DEFAULT").setVisible(false);
     this.fx = this.add.graphics();
     this.world.add([house, this.bird, front, this.fx]);
@@ -416,10 +532,10 @@ export default class HouseTourScene extends Phaser.Scene {
     // Every 5th game (or the next one after dev mode's "RIP"), a gravestone stands outside
     const games = (getSettings().houseTourGames || 0) + 1;
     setSetting("houseTourGames", games);
-    this.graveShown = takeGraveNext() || games % GRAVE_EVERY === 0;
+    this.graveShown = !this.secret && (takeGraveNext() || games % GRAVE_EVERY === 0);
     if (this.graveShown) { const grave = this.add.graphics(); drawGrave(grave); this.world.add(grave); }
     // room name labels (only at full view)
-    this.labels = ROOMS.map((room) => this.add.text(room.label?.x ?? room.rect.x + 4, room.label?.y ?? room.rect.y + 3, room.name, {
+    this.labels = this.rooms.map((room) => this.add.text(room.label?.x ?? room.rect.x + 4, room.label?.y ?? room.rect.y + 3, room.name, {
       fontFamily: FONT, fontSize: "8px", fontStyle: "bold", color: "#3d2a3a",
       stroke: "#ffffff", strokeThickness: 3,
     }).setOrigin(room.label ? 0.5 : 0, 0));
@@ -433,8 +549,8 @@ export default class HouseTourScene extends Phaser.Scene {
     }).setOrigin(1, 0).setDepth(10).setInteractive({ useHandCursor: true })
       .onTap(() => { setSetting("sfx", !getSettings().sfx); this.updateMute(); });
     this.updateMute();
-    this.add.text(GAME_WIDTH / 2, 50, "House Tour", {
-      fontFamily: FONT, fontSize: "28px", fontStyle: "bold", color: COLORS.ink,
+    this.add.text(GAME_WIDTH / 2, 50, this.secret === "dark" ? "MiEspresso" : this.secret ? "Lori's Cats" : "House Tour", {
+      fontFamily: FONT, fontSize: "28px", fontStyle: "bold", color: this.secret === "dark" ? "#c8d4ff" : COLORS.ink,
     }).setOrigin(0.5);
     const hud = { fontFamily: FONT, fontSize: "15px", fontStyle: "bold", color: COLORS.ink };
     this.roundText = this.add.text(16, 82, "", hud).setOrigin(0, 0.5);
@@ -447,6 +563,8 @@ export default class HouseTourScene extends Phaser.Scene {
     this.prompt = this.add.text(GAME_WIDTH / 2, 141, "", {
       fontFamily: FONT, fontSize: "14px", fontStyle: "bold", color: COLORS.ink,
     }).setOrigin(0.5);
+    if (this.secret === "dark") [this.roundText, this.scoreText, this.timerText, this.prompt].forEach((t) => t.setColor("#c8d4ff"));
+    if (this.secret === "dark") this.setupDark();
 
     // bottom button while zoomed in: Zoom Out Now
     this.zoomOutButton = this.add.text(GAME_WIDTH / 2, 808, "🔍 Zoom Out Now", {
@@ -464,20 +582,44 @@ export default class HouseTourScene extends Phaser.Scene {
     this.input.on("pointerup", () => {
       if (!this.hold) return;
       this.cancelHold();
-      this.prompt.setText("Press and hold to scoop Espresso up.");
+      this.prompt.setText(`Press and hold to scoop ${this.hiderName()} up.`);
     });
     this.setupRound();
+  }
+
+  /** Who's hiding this round: Espresso, or one of Lori's cats. */
+  hiderName() {
+    return this.secret === "cats" ? this.catOrder[this.state.round - 1]?.name ?? "the cat" : "Espresso";
+  }
+
+  /** MiEspresso: lights out. The house is dim, the flashlight shows only what's under your finger up close, and Sabrina Espresso watches. */
+  setupDark() {
+    buildBirdinationTextures(this); // (the "bn-spot" spotlight: the flashlight's beam)
+    this.dim = this.add.rectangle(GAME_WIDTH / 2, VIEW.y + VIEW.h / 2, GAME_WIDTH, VIEW.h, 0x05060f, 0.82).setDepth(3);
+    this.beam = this.add.image(GAME_WIDTH / 2, 470, "bn-spot").setScale(FLASHLIGHT).setDepth(3).setVisible(false);
+    // the beam is a dark sheet with a hole: keep it to the house's view
+    const maskG = this.make.graphics({ add: false });
+    maskG.fillStyle(0xffffff); maskG.fillRect(VIEW.x, VIEW.y, VIEW.w, VIEW.h);
+    this.beam.setMask(maskG.createGeometryMask());
+    this.input.on("pointermove", (p) => { if (this.zoomed) this.beam.setPosition(p.x, p.y); });
+    // Sabrina Espresso looms over the house, faint, watching
+    const key = miniBirdKey(this, { secret: "secret:sabrina-espresso", bird: "Espresso", emoji: "👁", tint: "#86b5e6" });
+    this.watcher = this.add.image(GAME_WIDTH / 2, 420, key).setDepth(4).setAlpha(0.2).setTint(0xb8c8ff);
+    this.watcher.setScale(Math.min(360 / this.watcher.width, 460 / this.watcher.height));
+    this.tweens.add({ targets: this.watcher, alpha: 0.32, duration: 2600, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+    // a few stars outside
+    for (let k = 0; k < 30; k++) this.add.circle(Phaser.Math.Between(0, GAME_WIDTH), Phaser.Math.Between(150, 780), 1.2, 0xffffff, 0.6).setDepth(0);
   }
 
   // ---------- rounds ----------
 
   setupRound() {
     const st = this.state;
-    const room = ROOMS[st.hide.room];
+    const room = this.rooms[st.hide.room];
     const look = BIRD_LOOKS[(st.round - 1) % BIRD_LOOKS.length];
     makeBirdTexture(this, "ht-bird", lerpColor(look[0], room.color, st.cfg.blend), lerpColor(look[1], room.color, st.cfg.blend * 0.8));
     this.placeBird();
-    this.prompt.setText(`Round ${st.round}: Espresso is hiding — tap a room to look!`);
+    this.prompt.setText(this.secret === "cats" ? `Round ${st.round}: find ${this.hiderName()}!` : this.secret === "dark" ? `Round ${st.round}: one look per room. Find her.` : `Round ${st.round}: Espresso is hiding — tap a room to look!`);
     this.updateHearts();
     this.updateHud();
   }
@@ -492,10 +634,10 @@ export default class HouseTourScene extends Phaser.Scene {
     // bird slides that way until `cover` of it is out of sight.
     const [dx, dy] = INTO[b.spot.into] ?? [0, 0];
     const shift = size * (st.cfg.cover - 0.5);
-    // Espresso hides here (Heather's picture until you unlock an Espresso)
-    const piece = pieceKey(this, "housetour");
+    // Espresso hides here (Heather's picture until you unlock an Espresso); Lori's house: this round's cat
+    const piece = this.secret === "cats" ? makeCatTexture(this, this.catOrder[st.round - 1].id) : pieceKey(this, "housetour");
     this.bird.setTexture(piece);
-    if (piece === "ht-bird") this.bird.setDisplaySize(size, size); else fitPiece(this.bird, size, size);
+    if (piece === "ht-bird") this.bird.setDisplaySize(size, size); else fitPiece(this.bird, size * (this.secret === "cats" ? 1.35 : 1), size * (this.secret === "cats" ? 1.35 : 1));
     this.bird
       .setPosition(b.x + dx * shift, b.y + dy * shift).setVisible(true).setAlpha(1).setAngle(0);
     this.bird.setFlipX(b.spot.into === "right" || (b.spot.into === "down" && b.spot.x > 0.5));
@@ -513,7 +655,7 @@ export default class HouseTourScene extends Phaser.Scene {
 
   /** The house-coordinate box to zoom into for a tap at house x in a room. */
   zoomBox(roomIndex, hx) {
-    const r = ROOMS[roomIndex].rect;
+    const r = this.rooms[roomIndex].rect;
     if (r.w <= MAX_VIEW_W + 50) return { ...r };
     const x = Phaser.Math.Clamp(hx - MAX_VIEW_W / 2, r.x, r.x + r.w - MAX_VIEW_W);
     return { x, y: r.y, w: MAX_VIEW_W, h: r.h };
@@ -521,6 +663,8 @@ export default class HouseTourScene extends Phaser.Scene {
 
   zoomIn(roomIndex, hx) {
     const st = this.state;
+    if (alreadySearched(st, roomIndex)) { tick(); this.prompt.setText(`You've already searched the ${this.rooms[roomIndex].name} this round.`); return; }
+    this.doorTaps = 0; // (the back door has to be tapped in a row)
     const box = this.zoomBox(roomIndex, hx);
     const scale = Math.min((VIEW.w * 0.96) / box.w, (VIEW.h * 0.8) / box.h);
     this.zoomScale = scale;
@@ -542,7 +686,8 @@ export default class HouseTourScene extends Phaser.Scene {
       },
     });
     this.zoomOutButton.setVisible(true);
-    this.prompt.setText(res.moved ? "You hear wings flutter somewhere in the house…" : `${ROOMS[roomIndex].name}: press and hold to scoop Espresso up!`);
+    this.prompt.setText(res.moved ? "You hear wings flutter somewhere in the house…" : `${this.rooms[roomIndex].name}: press and hold to scoop ${this.hiderName()} up!`);
+    if (this.beam) { this.beam.setVisible(true); this.dim.setFillStyle(0x05060f, 0); this.watcher.setVisible(false); }
     if (res.moved) chirp(1);
   }
 
@@ -561,6 +706,7 @@ export default class HouseTourScene extends Phaser.Scene {
       },
     });
     this.zoomOutButton.setVisible(false);
+    if (this.beam) { this.beam.setVisible(false); this.dim.setFillStyle(0x05060f, 0.82); this.watcher.setVisible(true); }
     if (!this.ended) this.prompt.setText("Tap a room to take a closer look.");
   }
 
@@ -572,8 +718,9 @@ export default class HouseTourScene extends Phaser.Scene {
     const hx = (p.x - this.world.x) / this.world.scale;
     const hy = (p.y - this.world.y) / this.world.scale;
     if (this.graveShown && hx >= GRAVE.x - 6 && hx <= GRAVE.x + GRAVE.w + 10 && hy >= GRAVE.y - 4 && hy <= GRAVE.y + GRAVE.h + 4) return this.grave();
-    if (!this.backDoorFound && isBackDoor(hx, hy) && (!this.zoomed || ROOMS[this.zoomed.room].id === "sunroom")) return this.backDoor();
-    const room = roomAt(hx, hy);
+    if (!this.secret && isBackDoor(hx, hy) && (!this.zoomed || this.rooms[this.zoomed.room].id === "sunroom")) return this.backDoor();
+    const room = roomAt(hx, hy, this.rooms);
+    if (this.beam) this.beam.setPosition(p.x, p.y);
     if (!this.zoomed) {
       if (room >= 0) this.zoomIn(room, hx);
       return;
@@ -608,7 +755,7 @@ export default class HouseTourScene extends Phaser.Scene {
     feedbackWrong(this);
     this.updateHearts();
     this.prompt.setText(left ? "Not a bird! Feather mind, keep looking." : "Out of hearts!");
-    if (!left) this.lose(`Out of hearts! Espresso was in the ${ROOMS[this.state.hide.room].name}.`);
+    if (!left) this.lose(`Out of hearts! ${this.hiderName()} was in the ${this.rooms[this.state.hide.room].name}.`);
   }
 
   updateHearts() {
@@ -616,46 +763,34 @@ export default class HouseTourScene extends Phaser.Scene {
   }
 
   /**
-   * Easter egg: someone found the back door. The game pauses until you tap.
-   * The first time ever, the pop-up also hands over Sabrina Espresso.
+   * Easter egg: the back door. Tap it once: "Oh i leave quite a birdpression…";
+   * twice in a row: "5 Tweets to be exact…"; a third time and the house goes
+   * dark: MiEspresso's mini-game (ui/SecretGames.js). Looking into a room in
+   * between starts the count over.
    */
   backDoor() {
-    this.backDoorFound = true;
     tock();
-    const secret = unlockSecret("secret:sabrina-espresso", { banner: false }); // Espresso's secret look
-    const box = this.add.container(0, 0).setDepth(60);
-    const dim = this.add.rectangle(GAME_WIDTH / 2, 422, GAME_WIDTH, 844, 0x000000, 0.78).setInteractive();
-    box.add(dim);
-    const quoteY = secret ? 470 : 380;
-    if (secret) {
-      const glow = this.add.circle(GAME_WIDTH / 2, 230, 105, 0xc88ae8, 0.35);
-      const pic = this.add.image(GAME_WIDTH / 2, 230, secret.key && this.textures.exists(secret.key) ? secret.key : "secret-placeholder");
-      const full = Math.min(190 / pic.width, 190 / pic.height);
-      pic.setScale(0);
-      box.add([glow, pic]);
-      box.add(this.add.text(GAME_WIDTH / 2, 350, "✨ Secret bird unlocked! ✨", {
-        fontFamily: FONT, fontSize: "17px", fontStyle: "bold", color: "#e8c8ff",
-      }).setOrigin(0.5));
-      box.add(this.add.text(GAME_WIDTH / 2, 384, secret.name, {
-        fontFamily: FONT, fontSize: "28px", fontStyle: "bold", color: "#ffffff",
-      }).setOrigin(0.5));
-      this.tweens.add({ targets: pic, scale: full, duration: 520, delay: 200, ease: "Back.easeOut" });
-      this.tweens.add({ targets: glow, scale: 1.15, alpha: 0.15, duration: 900, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
-      this.time.delayedCall(250, () => chime());
+    this.doorTaps += 1;
+    if (this.doorTaps >= 3) {
+      this.ended = true;
+      this.cancelHold();
+      return triggerSecretGame("espresso", this);
     }
-    box.add(this.add.text(GAME_WIDTH / 2, quoteY, "oh i leave quite a birdpression,\nfive tweets to be exact", {
-      fontFamily: '"Pacifico", cursive', fontSize: "25px", color: EGG_BLUE, align: "center",
-      lineSpacing: 6, padding: { x: 8, y: 10 }, wordWrap: { width: GAME_WIDTH - 30 },
+    const line = DOOR_LINES[this.doorTaps - 1];
+    const box = this.add.container(0, 0).setDepth(60);
+    const dim = this.add.rectangle(GAME_WIDTH / 2, 422, GAME_WIDTH, 844, 0x000000, 0.7).setInteractive();
+    box.add(dim);
+    box.add(this.add.text(GAME_WIDTH / 2, 400, line, {
+      fontFamily: '"Pacifico", cursive', fontSize: "26px", color: EGG_BLUE, align: "center",
+      padding: { x: 8, y: 10 }, wordWrap: { width: GAME_WIDTH - 30 },
     }).setOrigin(0.5));
-    box.add(this.add.text(GAME_WIDTH / 2, quoteY + 120, secret ? "find it in the Aviary · tap to keep playing" : "tap to go back to playing", {
-      fontFamily: FONT, fontSize: "14px", color: "#d8d0c4",
-    }).setOrigin(0.5));
+    box.add(this.add.text(GAME_WIDTH / 2, 480, "tap to go back to playing", { fontFamily: FONT, fontSize: "14px", color: "#d8d0c4" }).setOrigin(0.5));
     box.setAlpha(0);
-    this.tweens.add({ targets: box, alpha: 1, duration: 250 });
+    this.tweens.add({ targets: box, alpha: 1, duration: 200 });
     this.dialog = box;
     const opened = this.time.now;
     dim.on("pointerup", () => {
-      if (this.time.now - opened < (secret ? 800 : 300)) return; // the tap that opened the door
+      if (this.time.now - opened < 300) return; // the tap that opened the door
       box.destroy();
       this.dialog = null;
     });
@@ -735,10 +870,10 @@ export default class HouseTourScene extends Phaser.Scene {
 
   updateHud() {
     const st = this.state;
-    this.roundText.setText(`${this.quick ? "⚡ " : ""}Round ${st.round}/${ROUNDS_TO_WIN}`);
+    this.roundText.setText(`${this.quick ? "⚡ " : ""}Round ${st.round}/${st.roundsToWin}`);
     this.scoreText.setText(`Score ${st.score.toLocaleString()}`);
     this.timerText.setText(`${Math.ceil(st.timeLeft)}s`);
-    this.timerText.setColor(st.timeLeft <= 10 ? "#c0392b" : COLORS.ink);
+    this.timerText.setColor(st.timeLeft <= 10 ? "#e5484d" : this.secret === "dark" ? "#c8d4ff" : COLORS.ink);
     const g = this.timerBar;
     g.clear();
     const p = st.timeLeft / st.roundTime;
@@ -762,11 +897,11 @@ export default class HouseTourScene extends Phaser.Scene {
     this.time.delayedCall(140, () => chirp(5));
     this.tweens.add({ targets: this.bird, y: this.bird.y - this.birdSize * 1.2, scale: this.bird.scale * 1.6, duration: 260, yoyo: true, ease: "Back.easeOut" });
     this.tweens.add({ targets: this.bird, angle: { from: -12, to: 12 }, duration: 90, yoyo: true, repeat: 3 });
-    const pts = this.add.text(GAME_WIDTH / 2, 380, `Found Espresso!  +${points}`, {
+    const pts = this.add.text(GAME_WIDTH / 2, 380, `Found ${this.hiderName()}!  +${points}`, {
       fontFamily: FONT, fontSize: "26px", fontStyle: "bold", color: "#ffffff", stroke: "#3d2a3a", strokeThickness: 6,
     }).setOrigin(0.5).setDepth(20);
     this.tweens.add({ targets: pts, y: 340, alpha: 0, delay: 700, duration: 600, onComplete: () => pts.destroy() });
-    this.prompt.setText(`Found in the ${ROOMS[st.hide.room].name} with ${Math.ceil(st.timeLeft)}s to spare!`);
+    this.prompt.setText(`Found in the ${this.rooms[st.hide.room].name} with ${Math.ceil(st.timeLeft)}s to spare!`);
     this.updateHud();
     this.time.delayedCall(1100, () => {
       this.zoomOut(() => {
@@ -778,7 +913,7 @@ export default class HouseTourScene extends Phaser.Scene {
   }
 
   timeUp() {
-    this.lose(`Time's up! Espresso was in the ${ROOMS[this.state.hide.room].name}.`);
+    this.lose(`Time's up! ${this.hiderName()} was in the ${this.rooms[this.state.hide.room].name}.`);
   }
 
   lose(message) {
@@ -790,17 +925,27 @@ export default class HouseTourScene extends Phaser.Scene {
       // show where it was
       this.revealBird();
       this.tweens.add({ targets: this.bird, scale: this.bird.scale * 2, duration: 300, yoyo: true, repeat: 1 });
-      this.time.delayedCall(1300, () => playJumpscare(this, { onRetry: () => this.scene.restart({ quick: this.quick }) }));
+      this.time.delayedCall(1300, () => (this.secret
+        ? (this.dialog = secretLost(this, this.secretGame, this.secret === "dark" ? "She found you first. She had ONE rule." : "The cats are still out there, plotting."))
+        : playJumpscare(this, { onRetry: () => this.scene.restart({ quick: this.quick }) })));
     };
     if (this.zoomed) this.zoomOut(show); else this.time.delayedCall(700, show);
   }
 
   saveBest() {
+    if (this.secret) return;
     if (this.state.score > getSettings().houseTourBest) setSetting("houseTourBest", this.state.score);
   }
 
   win() {
     this.ended = true;
+    if (this.secret) {
+      feedbackCorrect(this);
+      this.time.delayedCall(250, () => trill());
+      return this.time.delayedCall(700, () => secretWon(this, this.secretGame, this.secret === "dark"
+        ? "The lights flicker back on. Sabrina Espresso smiles… you followed the rules this time."
+        : "All six cats are found! Noodle, Spooky, Toast, Francis, Sky and Callie are curled up together. Lori flies in to say thanks."));
+    }
     earnPoints(this, { won: true, tier: tierOf(this.level), mistakes: (this.level === "hardcore" ? 1 : LIVES) - this.state.lives });
     this.saveBest();
     feedbackCorrect(this);

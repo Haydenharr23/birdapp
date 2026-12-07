@@ -170,7 +170,8 @@ export function openDevMode(onChange) {
       <div style="font-size:22px;font-weight:bold;margin-bottom:6px">🛠 Dev mode</div>
       <div style="font-size:13px;line-height:1.4">In the Aviary, double-tap a bird to unlock it, or a tier tab or bar to unlock that whole tier.
       Tap the 🛠 badge during a pet bird's game and enter <b>secret</b> for one of its secrets,
-      or on the home/title screen enter <b>RIP</b> for the gravestone in the next House Tour.<br>
+      or on the home/title screen enter <b>RIP</b> for the gravestone in the next House Tour.
+      In Settings → 🔑 Codes, a bird's name starts its secret mini-game.<br>
       <span style="opacity:.7">Unlocked birds go away when the app reloads. Birds you earned stay.</span></div>`;
     const add = button(`+${DEV_GRANT.toLocaleString()} ★`, true);
     const reset = button("Reset ★ to 0", false);

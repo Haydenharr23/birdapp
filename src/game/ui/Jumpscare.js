@@ -18,6 +18,7 @@ import { getSettings } from "./Settings.js";
 import { scaryMusic } from "./Music.js";
 import { resetTouch } from "./Tap.js";
 import { recordLoss } from "./Secrets.js";
+import { triggerSecretGame } from "./SecretHook.js";
 
 // Phones get the tall version made for a phone screen ("phone HH version.mp4",
 // shrunk to 720×1280); everything else gets the original square one.
@@ -147,7 +148,9 @@ export function playJumpscare(scene, {
   onRetry = () => scene.scene.restart(),
 } = {}) {
   const { root, text, video, redTint, buttons, retry, home } = ensureElements();
-  recordLoss(scene); // loss streaks and first tries (ui/Secrets.js)
+  // loss streaks and first tries (ui/Secrets.js). The 5th loss in a row: either
+  // button hands over to Hateful Heather's battle instead (SCP: H1128).
+  if (recordLoss(scene)) { onRetry = onHome = () => triggerSecretGame("heather", scene); }
   hideHatefulHeatherEgg(); // just in case
   video.loop = false;
   video.style.filter = "";

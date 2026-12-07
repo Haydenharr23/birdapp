@@ -22,7 +22,7 @@ export const TIERS = [
       "2 new Retreat maps: the Garden and Midnight",
       "A brand new Color Flock map with brand new colors",
       "A new House Tour map: Winter",
-      "A new Nest Building map: Forest Floor",
+      "A new Nesting map: Forest Floor",
       "A new Cage Round Up map: Night Flight",
       "A new Flocking map: Pumpkin Patch",
       "A new Birditaire card deck: Starlight",

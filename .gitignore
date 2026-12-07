@@ -2,3 +2,7 @@ node_modules/
 dist/
 .DS_Store
 art/birditaire/CARDS.zip
+
+# Worker secrets for local testing (never commit keys)
+.dev.vars
+.wrangler/

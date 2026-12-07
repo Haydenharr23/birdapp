@@ -1,6 +1,6 @@
 // Central game state — the single source of truth. The renderer only draws it.
 
-import { FIXED_TYPE, PIECE_TYPES, clearAndRefill, countType, createRandomBoard, isBoardFull } from "./Board.js";
+import { BERRY_TYPE, FIXED_TYPE, PIECE_TYPES, clearAndRefill, countType, createRandomBoard, isBoardFull } from "./Board.js";
 import { applyMove } from "./MovementRules.js";
 import { countTsCovered, generateBuildCombo, generateCombos, matchesAt, scoreMatch } from "./Combos.js";
 import { createWind, tickWind, windOnCombo, windOnMove } from "./WindSystem.js";
@@ -27,6 +27,12 @@ export function createGameState(
     random, // used for new pieces and new combos
     spawnCount: 0, // gives every new piece a unique id
     comboCount: combos.length, // gives every new combo a unique id
+    placed: 0, // combos matched so far
+    // The strawberry: after `berryAt` matches one strawberry drops in (once a
+    // game; null = never). `berryStreak` counts matches in a row that used it.
+    berryAt: null,
+    berrySpawned: false,
+    berryStreak: 0,
   };
 }
 
@@ -61,7 +67,8 @@ export function makeMove(state, x, y, direction) {
  *  - reaching the difficulty's target score wins the game
  *
  * Returns null if it didn't match, otherwise
- * { cells, points, tBonus, removed, spawned, slot, replacement } describing what changed.
+ * { cells, points, tBonus, removed, spawned, slot, replacement, onBerry, berryStreak, berryTrio }
+ * describing what changed.
  */
 export function placeCombo(state, comboId, x, y) {
   if (state.status !== "playing") return null;
@@ -73,10 +80,26 @@ export function placeCombo(state, comboId, x, y) {
   const tBonus = countTsCovered(state.board, combo, x, y);
   const cells = combo.cells.map((c) => ({ x: x + c.dx, y: y + c.dy }));
 
+  // The strawberry stays on the board when a combo uses it — until the third
+  // match in a row on it, which eats it (and calls Canariana: berryTrio)
+  const onBerry = cells.find((c) => state.board.cells[c.y][c.x].type === BERRY_TYPE);
+  const berryOnBoard = countType(state.board, BERRY_TYPE) > 0;
+  if (berryOnBoard) state.berryStreak = onBerry ? state.berryStreak + 1 : 0;
+  const berryTrio = !!onBerry && state.berryStreak >= 3;
+  if (berryTrio) state.berryStreak = 0;
+  const toClear = onBerry && !berryTrio ? cells.filter((c) => c !== onBerry) : cells;
+  state.placed += 1;
+  let berryDue = state.berryAt != null && !state.berrySpawned && state.placed >= state.berryAt;
+
   // New pieces: occasionally a T, but never more than the board's T limit at once
   const maxT = tLimits(state.board.size).max;
   let tOnBoard = countType(state.board, FIXED_TYPE) - tBonus; // T's left after clearing
   const makePiece = () => {
+    if (berryDue) {
+      berryDue = false;
+      state.berrySpawned = true;
+      return { id: `n${++state.spawnCount}`, type: BERRY_TYPE };
+    }
     let type = PIECE_TYPES[Math.floor(state.random() * PIECE_TYPES.length)];
     if (tOnBoard < maxT && state.random() < T_SPAWN_CHANCE) {
       type = FIXED_TYPE;
@@ -84,7 +107,7 @@ export function placeCombo(state, comboId, x, y) {
     }
     return { id: `n${++state.spawnCount}`, type };
   };
-  const { board, removed, spawned } = clearAndRefill(state.board, cells, makePiece);
+  const { board, removed, spawned } = clearAndRefill(state.board, toClear, makePiece);
   if (!isBoardFull(board)) throw new Error("Refill left the board without exactly 25 pieces");
 
   state.board = board;
@@ -96,7 +119,7 @@ export function placeCombo(state, comboId, x, y) {
   const replacement = { id: `c${++state.comboCount}`, ...generateBuildCombo(board, { random: state.random }) };
   state.combos[slot] = replacement;
 
-  return { cells, points, tBonus, removed, spawned, slot, replacement };
+  return { cells, points, tBonus, removed, spawned, slot, replacement, onBerry: !!onBerry, berryStreak: state.berryStreak, berryTrio };
 }
 
 /**

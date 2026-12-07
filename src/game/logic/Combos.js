@@ -2,7 +2,7 @@
 // The player drags a combo onto the grid; it matches when every block sits
 // on a grid piece of the same type. Pure logic — no Phaser.
 
-import { FIXED_TYPE, PIECE_TYPES } from "./Board.js";
+import { FIXED_TYPE, PIECE_TYPES, isWild } from "./Board.js";
 
 // Combo blocks only ever use the regular types (never T).
 const randomType = (random) => PIECE_TYPES[Math.floor(random() * PIECE_TYPES.length)];
@@ -57,7 +57,7 @@ export function matchesAt(board, combo, x, y) {
   if (!fitsOnBoard(board, combo, x, y)) return false;
   return combo.cells.every((c) => {
     const type = board.cells[y + c.dy][x + c.dx].type;
-    return type === c.type || type === FIXED_TYPE;
+    return type === c.type || isWild(type);
   });
 }
 
@@ -130,7 +130,7 @@ function stampPreformed(board, used, minSize, maxSize, random) {
     // gets a random regular type there instead (T never appears in the tray).
     const cells = shape.map((c) => {
       const type = board.cells[y + c.dy][x + c.dx].type;
-      return { ...c, type: type === FIXED_TYPE ? randomType(random) : type };
+      return { ...c, type: isWild(type) ? randomType(random) : type };
     });
     return { cells, startAt: { x, y } };
   }

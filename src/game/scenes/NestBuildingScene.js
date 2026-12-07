@@ -23,6 +23,7 @@ import { earnPoints, payoutText } from "../ui/Points.js";
 import { addPlayers, swoopStarBird } from "../ui/Players.js";
 import { mapFor } from "../ui/Maps.js";
 import { setPieceSet } from "../ui/PieceArt.js";
+import { triggerSecretGame } from "../ui/SecretHook.js";
 
 const DEFAULT_HINT = "Drag a piece to move it (or tap it, then an arrow). Drag a combo onto matching pieces.";
 const LIFT = 50; // dragged combos float above the finger so you can see them
@@ -60,6 +61,7 @@ export default class NestBuildingScene extends Phaser.Scene {
     // Birds without the wind toggle (Macaw) always play with wind on
     const windOn = this.state.difficulty.windToggle ? this.registry.get("windEnabled") ?? this.state.windEnabled : true;
     setWindEnabled(this.state, windOn);
+    this.state.berryAt = 1 + Math.floor(Math.random() * 4); // the strawberry drops in after 1–4 matches
     this.locked = false; // true while a move animates
     this.drag = null; // combo being dragged: { item, grabbed, anchor, valid }
     this.press = null; // finger down on the board: { x, y, cell, moved, dir, amount }
@@ -240,6 +242,7 @@ export default class NestBuildingScene extends Phaser.Scene {
   explainPiece(cell) {
     const { board, moveMode } = this.state;
     const type = getPiece(board, cell.x, cell.y).type;
+    if (type === "berry") return this.updateHud("A wild strawberry! It never moves, it counts as any piece — and Canariana loves them.");
     if (type === "T") return this.updateHud("Seeds never move — but they count as any piece in a combo, and each seed tile is +1 point.");
     if (type === "V") return this.updateHud("Sticks can't move on their own — another piece has to move into them.");
     if (getRuleDirections(type).length && getAvailableMoves(board, cell.x, cell.y, moveMode).length === 0) {
@@ -376,9 +379,21 @@ export default class NestBuildingScene extends Phaser.Scene {
       this.tray.replace(item, result.replacement, result.slot);
       this.renderer.removePieces(result.removed);
       const bonus = result.tBonus ? ` (${result.tBonus} seed bonus)` : "";
+      const berryNote = result.onBerry && !result.berryTrio ? ` 🍓 ×${result.berryStreak} in a row!` : "";
+      const berryNew = result.spawned.some((s) => s.piece.type === "berry") ? " A wild strawberry dropped in! 🍓" : "";
       this.updateHud(this.state.status === "won"
         ? `You reached ${this.state.difficulty.target} points!`
-        : `Match! +${result.points} point${result.points > 1 ? "s" : ""}${bonus}. The wind calms down.`);
+        : `Match! +${result.points} point${result.points > 1 ? "s" : ""}${bonus}.${berryNote || berryNew || " The wind calms down."}`);
+      if (result.berryTrio) {
+        // Third match in a row on the strawberry: Canariana swoops in for it (Baldnary)
+        this.cancelInteractions();
+        this.stopShaking();
+        setWindEnabled(this.state, false);
+        this.state.status = "lost"; // stop the game underneath
+        this.updateHud("Canariana wants that strawberry…");
+        this.time.delayedCall(900, () => triggerSecretGame("canariana", this));
+        return;
+      }
       this.stopShaking();
 
       this.time.delayedCall(200, () => {

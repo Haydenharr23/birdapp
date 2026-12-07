@@ -3,8 +3,9 @@
 //   • The puzzle is the game at a hard setting (DAILY_SETTINGS) with the
 //     random numbers seeded from the date, so the day's board is the same
 //     each time it's dealt and changes at midnight.
-//   • Only your first try of the day counts. Win it and you get that game's
-//     bird egg (DAILY_EGGS) for the Incubator; "random" = any bird's egg.
+//   • One try a day. Finish it without running out of hearts — mistakes
+//     along the way are fine — and you get that game's bird egg
+//     (DAILY_EGGS) for the Incubator; "random" = any bird's egg.
 
 import { BIRD_EGGS } from "./Collection.js";
 

@@ -151,6 +151,38 @@ export function buildCardTextures(scene) {
       ctx.fillText("A", 24, 25);
     });
   }
+  // The joker (JokerFly): a jester-hat card, same on both decks
+  make("card-joker-0", CARD_TEX_W, CARD_TEX_H, drawJoker);
+  make("card-sl-joker-0", CARD_TEX_W, CARD_TEX_H, drawJoker);
   make("card-back", CARD_TEX_W, CARD_TEX_H, drawBack);
   make("card-back-sl", CARD_TEX_W, CARD_TEX_H, drawBackStarlight);
+}
+
+/** The joker card: a purple-and-gold jester hat with bells, "JOKER" top and bottom. */
+function drawJoker(ctx) {
+  const W = CARD_TEX_W, H = CARD_TEX_H;
+  roundRect(ctx, 0, 0, W, H, 10);
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, "#fff6e0"); g.addColorStop(1, "#f3e0ff");
+  ctx.fillStyle = g; ctx.fill();
+  ctx.lineWidth = 3; ctx.strokeStyle = "#6a2a8a"; ctx.stroke();
+  ctx.lineWidth = 2; ctx.strokeStyle = "#d4a017"; roundRect(ctx, 7, 7, W - 14, H - 14, 7); ctx.stroke();
+  ctx.fillStyle = "#6a2a8a"; ctx.font = "bold 20px Georgia, serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText("JOKER", W / 2, 28);
+  ctx.save(); ctx.translate(W / 2, H - 28); ctx.rotate(Math.PI); ctx.fillText("JOKER", 0, 0); ctx.restore();
+  // hat: three floppy points
+  const cx = W / 2, base = H / 2 + 26;
+  const points = [[cx - 46, base - 58, "#8a3ab8"], [cx, base - 82, "#e0a020"], [cx + 46, base - 58, "#c02a4a"]];
+  for (const [px, py, col] of points) {
+    ctx.beginPath(); ctx.moveTo(cx - 34, base); ctx.quadraticCurveTo((cx + px) / 2 - 6, py + 30, px, py);
+    ctx.quadraticCurveTo((cx + px) / 2 + 10, py + 40, cx + 34, base); ctx.closePath();
+    ctx.fillStyle = col; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = "#3a1a4a"; ctx.stroke();
+  }
+  for (const [px, py] of points) {
+    ctx.beginPath(); ctx.arc(px, py, 7, 0, Math.PI * 2); ctx.fillStyle = "#ffd84a"; ctx.fill(); ctx.stroke();
+  }
+  // band with diamonds
+  roundRect(ctx, cx - 40, base - 4, 80, 18, 6); ctx.fillStyle = "#3a1a4a"; ctx.fill();
+  ctx.fillStyle = "#ffd84a";
+  for (let i = -2; i <= 2; i++) { ctx.beginPath(); ctx.moveTo(cx + i * 15, base); ctx.lineTo(cx + i * 15 + 5, base + 5); ctx.lineTo(cx + i * 15, base + 10); ctx.lineTo(cx + i * 15 - 5, base + 5); ctx.fill(); }
 }

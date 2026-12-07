@@ -4,6 +4,11 @@ import { COLORS, GAME_WIDTH, GAME_HEIGHT } from "../config.js";
 
 export const FONT = "system-ui, sans-serif";
 
+/** Titles in their own font (logic/Collection.js SECRETS `nameFont`): "pearl" = a big red old-Hollywood script, like a 1910s farm-picture title card. */
+export const NAME_FONTS = {
+  pearl: { fontFamily: "Pacifico, cursive", fontStyle: "italic", fontSize: "38px", color: "#e8342a", stroke: "#3a0a06", strokeThickness: 4, padding: { x: 10, y: 6 } },
+};
+
 /** How long a pop-up's buttons ignore touches after it appears (ms). */
 export const POPUP_ARM_MS = 700;
 
@@ -18,14 +23,21 @@ export function addHomeButton(scene, onPress, label = "‹ Home", { big = true }
 
 /** A text button. `primary` = yellow, otherwise dark. `armDelay` (ms): ignore touches right after it appears. */
 export function addButton(scene, x, y, label, onPress, { primary = false, fontSize = 18, armDelay = 0, padY = 11, width = 0, bold = primary } = {}) {
-  return scene.add.text(x, y, label, {
+  const t = scene.add.text(x, y, label, {
     fontFamily: FONT, fontSize: `${fontSize}px`, fontStyle: bold ? "bold" : "normal",
     color: primary ? "#1d1a14" : COLORS.text,
     backgroundColor: primary ? "#f2d16b" : "#3a3226",
     padding: { x: 20, y: padY },
-    // width: a fixed, easy-to-hit width (text centred), instead of hugging the label
-    ...(width ? { fixedWidth: width, align: "center" } : {}), // (fixedWidth includes the padding)
-  }).setOrigin(0.5).setInteractive({ useHandCursor: true }).onTap(onPress, { armDelay });
+  }).setOrigin(0.5);
+  if (width) {
+    // width: a fixed, easy-to-hit width (text centred), instead of hugging the label.
+    // A label too long for it gets less side padding, then a smaller font, so it's never cut off.
+    let padX = 20, size = fontSize;
+    while (t.width > width && padX > 6) { padX -= 2; t.setPadding(padX, padY); }
+    while (t.width > width && size > 9) { size -= 0.5; t.setFontSize(size); }
+    t.setFixedSize(width, 0).setAlign("center");
+  }
+  return t.setInteractive({ useHandCursor: true }).onTap(onPress, { armDelay });
 }
 
 /**
@@ -46,7 +58,7 @@ export function fitText(text, maxW, maxH = Infinity, min = 9) {
   return text;
 }
 
-export function showDialog(scene, { title, message, primary, secondary, payout, depth = 30 }) {
+export function showDialog(scene, { title, message, primary, secondary, payout, depth = 30, titleStyle }) {
   const cx = GAME_WIDTH / 2;
   const cy = GAME_HEIGHT / 2;
   const box = scene.add.container(0, 0).setDepth(depth);
@@ -60,8 +72,8 @@ export function showDialog(scene, { title, message, primary, secondary, payout, 
   }
   // (long titles and messages shrink to fit between the title line and the buttons)
   box.add(fitText(scene.add.text(cx, cy - 60, title, {
-    fontFamily: FONT, fontSize: "28px", fontStyle: "bold", color: COLORS.text, align: "center",
-  }).setOrigin(0.5), GAME_WIDTH - 40, 40, 16));
+    fontFamily: FONT, fontSize: "28px", fontStyle: "bold", color: COLORS.text, align: "center", ...titleStyle,
+  }).setOrigin(0.5), GAME_WIDTH - 40, titleStyle ? 56 : 40, 16));
   box.add(fitText(scene.add.text(cx, cy - 13, message, {
     fontFamily: FONT, fontSize: "16px", color: COLORS.muted,
     align: "center", wordWrap: { width: GAME_WIDTH - 40 },

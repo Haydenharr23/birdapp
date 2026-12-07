@@ -47,7 +47,12 @@ export const OBSTACLES = {
   lamp: { kind: "lamp", place: "overhead", w: 38, bottom: 30, name: "pendant lamp" },
   table: { kind: "table", place: "overhead", w: 96, bottom: 30, name: "coffee-table edge" },
   curtain: { kind: "curtain", place: "overhead", w: 54, bottom: 30, name: "curtain" },
+  // A little dinosaur statue (Normal / Hard only). Bumping it doesn't hurt —
+  // but bump three in a row and Maysilee de-evolves (the Maysisourus secret).
+  dino: { kind: "dino", place: "ground", w: 34, h: 44, statue: true, name: "dinosaur statue" },
 };
+export const DINO_CHANCE = 0.1; // of obstacles, when dinos are on
+export const DINOS_IN_A_ROW = 3;
 const GROUND_KINDS = ["dish", "ball", "books", "cord"];
 const OVERHEAD_KINDS = ["lamp", "table", "curtain"];
 
@@ -61,7 +66,7 @@ export const RETREAT_LEVELS = {
   hardcore: { speed: 1.3, feathers: 1 }, // Macaw: one hit and the hand gets you
 };
 
-export function createRun({ mode = "story", random = Math.random, level = "normal" } = {}) {
+export function createRun({ mode = "story", random = Math.random, level = "normal", dinos = false } = {}) {
   const L = RETREAT_LEVELS[level] ?? RETREAT_LEVELS.normal;
   return {
     mode,
@@ -85,8 +90,10 @@ export function createRun({ mode = "story", random = Math.random, level = "norma
     obstacles: [], // { id, kind, x (left edge, screen px), …OBSTACLES[kind] }
     nextSpawn: 520, // px of scrolling until the next obstacle
     nextId: 1,
-    status: "running", // running | won | lost
+    status: "running", // running | won | lost | dino (3 statues bumped)
     hits: 0,
+    dinos, // dinosaur statues can show up
+    dinoStreak: 0, // statues bumped in a row
   };
 }
 
@@ -125,6 +132,12 @@ export function setCrouch(state, on) {
 
 function spawn(state) {
   const r = state.random;
+  if (state.dinos && state.distance > 40 && r() < DINO_CHANCE) {
+    const o = { id: state.nextId++, ...OBSTACLES.dino, x: 420 };
+    state.obstacles.push(o);
+    state.nextSpawn = state.speed * (0.9 + r() * 0.6) + o.w;
+    return o;
+  }
   // Overhead things show up a little later in the run
   const overheadChance = state.distance < 60 ? 0 : 0.4;
   const kinds = r() < overheadChance ? OVERHEAD_KINDS : GROUND_KINDS;
@@ -140,11 +153,12 @@ function spawn(state) {
 
 /**
  * Advance the run by dt seconds. Returns events for sound/animation:
- *   { jumped, landed, hit: obstacle|null, spawned: obstacle|null, won, caught }
+ *   { jumped, landed, hit: obstacle|null, spawned: obstacle|null, won, caught,
+ *     dino: statue bumped|null, dinoTrio: the third in a row (the run stops) }
  */
 export function step(state, dt) {
   const T = TUNING;
-  const ev = { jumped: false, landed: false, hit: null, spawned: null, won: false, caught: false };
+  const ev = { jumped: false, landed: false, hit: null, spawned: null, won: false, caught: false, dino: null, dinoTrio: false };
   if (state.status !== "running") return ev;
   dt = Math.min(dt, 0.05);
   state.time += dt;
@@ -185,11 +199,31 @@ export function step(state, dt) {
   const nearGoal = state.mode === "story" && state.distance > T.storyDistance - 25;
   if (state.nextSpawn <= 0 && !nearGoal) ev.spawned = spawn(state);
 
+  // Dinosaur statues: a bump is harmless and counts toward the streak;
+  // one that goes by untouched breaks it
+  const me0 = birdBox(state);
+  for (const o of state.obstacles) {
+    if (!o.statue || o.hit || o.passed) continue;
+    if (overlaps(me0, obstacleBox(o))) {
+      o.hit = true;
+      state.dinoStreak += 1;
+      ev.dino = o;
+    } else if (o.x + o.w < me0.x) {
+      o.passed = true;
+      state.dinoStreak = 0;
+    }
+  }
+  if (state.dinoStreak >= DINOS_IN_A_ROW) {
+    state.status = "dino";
+    ev.dinoTrio = true;
+    return ev;
+  }
+
   // Collisions
   if (state.invulnerable > 0) state.invulnerable -= dt;
   else {
     const me = birdBox(state);
-    const hit = state.obstacles.find((o) => !o.hit && overlaps(me, obstacleBox(o)));
+    const hit = state.obstacles.find((o) => !o.hit && !o.statue && overlaps(me, obstacleBox(o)));
     if (hit) {
       hit.hit = true;
       state.hits += 1;

@@ -38,6 +38,13 @@ export const LEVELS = [
   { level: 4, target: 7000, moves: 22, hardcore: true }, // Macaw: a swap that doesn't match ends the game
 ];
 
+// The glowing orb (Big Mama's secret): a rare treat of its own that drops in
+// now and then. A match right next to one sets it off: it clears its whole row
+// AND column. Line up 3 orbs and Herbie eats the whole board (ui/SecretGames.js).
+export const ORB = KINDS.length; // its kind (never matches an ordinary treat)
+export const ORB_CHANCE = 0.012; // per new treat dropping in
+export const MAX_ORBS = 3; // never more than this on the board at once
+
 export const POINTS_PER_TILE = 20; // × the cascade round (1, 2, 3…)
 export const SPECIAL_BONUS = { row: 60, col: 60, bomb: 120 }; // for making a special
 
@@ -71,11 +78,12 @@ function fillFresh(state) {
   }
 }
 
-export function createGame({ level = 1, rows = 8, cols = 8, random = Math.random } = {}) {
+/** orbs: glowing orbs can drop in. moves / target override the level's (Big Mama: no move limit, she's timed). */
+export function createGame({ level = 1, rows = 8, cols = 8, random = Math.random, orbs = false, moves, target } = {}) {
   const lv = getLevel(level);
   const state = {
-    rows, cols, level: lv.level, target: lv.target, movesLeft: lv.moves,
-    score: 0, status: "playing", random, nextId: 1, board: null,
+    rows, cols, level: lv.level, target: target ?? lv.target, movesLeft: moves ?? lv.moves,
+    score: 0, status: "playing", random, nextId: 1, board: null, orbs,
   };
   do fillFresh(state); while (!hasValidMove(state));
   return state;
@@ -138,8 +146,10 @@ export function specialForGroup(group) {
 /** Cells a special clears when it goes off. */
 function blastArea(state, r, c, special) {
   const cells = [];
-  if (special === "row") for (let j = 0; j < state.cols; j++) cells.push({ r, c: j });
-  else if (special === "col") for (let i = 0; i < state.rows; i++) cells.push({ r: i, c });
+  if (special === "row" || special === "orb") {
+    for (let j = 0; j < state.cols; j++) cells.push({ r, c: j });
+    if (special === "orb") for (let i = 0; i < state.rows; i++) { if (i !== r) cells.push({ r: i, c }); } // (row and column)
+  } else if (special === "col") for (let i = 0; i < state.rows; i++) cells.push({ r: i, c });
   else if (special === "bomb") {
     for (let i = r - 1; i <= r + 1; i++) for (let j = c - 1; j <= c + 1; j++) if (inBounds(state, i, j)) cells.push({ r: i, c: j });
   }
@@ -168,9 +178,12 @@ function resolveRound(state, swapCells, round) {
   const created = [];
   const keepKeys = new Set(); // cells that become new specials (not cleared)
 
+  let orbTrio = false;
   for (const g of groups) {
     const cells = [...g.keys].map((k) => { const [r, c] = k.split(",").map(Number); return { r, c }; });
-    const special = specialForGroup(g);
+    const isOrbs = g.runs.some((run) => run.kind === ORB);
+    if (isOrbs) orbTrio = true; // three glowing orbs in a line!
+    const special = isOrbs ? null : specialForGroup(g);
     if (special) {
       // Put it where the player swapped to, if that's in this match — otherwise the middle of its longest line
       const swapped = swapCells?.find((p) => g.keys.has(key(p.r, p.c)) && !b[p.r][p.c].special);
@@ -184,6 +197,13 @@ function resolveRound(state, swapCells, round) {
     for (const p of cells) toClear.set(key(p.r, p.c), p);
   }
   for (const k of keepKeys) toClear.delete(k);
+  // a match right next to a glowing orb sets it off
+  for (const p of [...toClear.values()]) {
+    for (const [dr, dc] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const q = { r: p.r + dr, c: p.c + dc };
+      if (inBounds(state, q.r, q.c) && b[q.r][q.c]?.special === "orb" && !keepKeys.has(key(q.r, q.c))) toClear.set(key(q.r, q.c), q);
+    }
+  }
 
   // Specials caught in the clear go off; their blasts can set off more specials
   const activations = [];
@@ -217,6 +237,7 @@ function resolveRound(state, swapCells, round) {
   // Gravity: tiles fall to fill gaps; new tiles drop in from the top
   const falls = [];
   const spawned = [];
+  let orbsLeft = state.orbs ? b.flat().filter((t) => t?.special === "orb").length : MAX_ORBS;
   for (let c = 0; c < state.cols; c++) {
     let write = state.rows - 1;
     for (let r = state.rows - 1; r >= 0; r--) {
@@ -231,12 +252,14 @@ function resolveRound(state, swapCells, round) {
     }
     const empty = write + 1;
     for (let r = write; r >= 0; r--) {
-      const tile = newTile(state, Math.floor(state.random() * KINDS.length));
+      let tile;
+      if (orbsLeft < MAX_ORBS && state.random() < ORB_CHANCE) { tile = newTile(state, ORB); tile.special = "orb"; orbsLeft++; }
+      else tile = newTile(state, Math.floor(state.random() * KINDS.length));
       b[r][c] = tile;
       spawned.push({ tile, c, r, fromR: r - empty });
     }
   }
-  return { cleared, activations, created, falls, spawned, points, round };
+  return { cleared, activations, created, falls, spawned, points, round, orbTrio };
 }
 
 // ---------- moves ----------
@@ -308,7 +331,7 @@ export function makeMove(state, a, b) {
   }
   if (state.score >= state.target) state.status = "won";
   else if (state.movesLeft <= 0) state.status = "lost";
-  return { valid: true, steps, shuffled };
+  return { valid: true, steps, shuffled, orbTrio: steps.some((st) => st.orbTrio) };
 }
 
 /** Every tile id on the board (for checks). */

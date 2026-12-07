@@ -152,6 +152,41 @@ export const BIRDS = [
     fact: "European Starlings form huge swirling flocks called murmurations, sometimes hundreds of thousands strong." },
 ];
 
+// Pearl's barn birds: farm and livestock birds. They're never in the normal
+// quiz — only in Pearl's barn game — and they hatch (rare) from Pearl's egg.
+export const BARN_BIRDS = [
+  { id: "rooster", name: "Barnyard Rooster", focal: { x: 176, y: 70, r: 40 }, feature: "towering red comb",
+    fact: "Roosters crow at dawn, but also any time of day to tell other roosters whose barnyard it is." },
+  { id: "silkie", name: "Silkie Chicken", focal: { x: 176, y: 80, r: 42 }, feature: "fluffy white pom-pom crest",
+    fact: "Silkie feathers have no barbs to hold them together, so they feel like fur — and Silkies have black skin." },
+  { id: "rhodered", name: "Rhode Island Red", focal: { x: 140, y: 192, r: 44 }, feature: "deep rusty-red body",
+    fact: "Rhode Island Reds are tough, friendly hens that lay brown eggs almost every day." },
+  { id: "guinea", name: "Guinea Fowl", focal: { x: 192, y: 82, r: 34 }, feature: "bony casque on a blue head",
+    fact: "Guinea fowl are the barnyard's alarm system: they shriek at anything new, from hawks to visitors." },
+  { id: "quail", name: "Coturnix Quail", focal: { x: 196, y: 158, r: 36 }, feature: "pale eyebrow stripe",
+    fact: "Coturnix Quail are tiny farm birds whose speckled eggs are about the size of a grape." },
+  { id: "pekin", name: "Pekin Duck", focal: { x: 186, y: 112, r: 42 }, feature: "snow-white head & orange bill",
+    fact: "Pekin Ducks are too heavy to fly, so they waddle everywhere in noisy little groups." },
+  { id: "muscovy", name: "Muscovy Duck", focal: { x: 194, y: 108, r: 34 }, feature: "red, bumpy face",
+    fact: "Muscovy Ducks barely quack — they hiss, and wag their tails when they're happy." },
+  { id: "embden", name: "Embden Goose", focal: { x: 214, y: 76, r: 36 }, feature: "bright orange bill on a white head",
+    fact: "Embden Geese are big white farm geese that guard their yard and honk at strangers." },
+  { id: "whiteturkey", name: "White Turkey", focal: { x: 208, y: 116, r: 34 }, feature: "dangling red wattle & snood",
+    fact: "A turkey's snood — the floppy bit over its beak — gets longer and redder when it's showing off." },
+  { id: "barnswallow", name: "Barn Swallow", focal: { x: 70, y: 244, r: 42 }, feature: "long forked tail",
+    fact: "Barn Swallows build mud-cup nests on barn rafters and come back to the same barn every year." },
+  { id: "homingpigeon", name: "Homing Pigeon", focal: { x: 140, y: 250, r: 26 }, feature: "a racing band on its leg",
+    fact: "Homing pigeons carried messages for thousands of years, flying home from hundreds of miles away." },
+];
+export const BARN_TO_WIN = 10; // right answers to win Pearl's barn game
+export const BARN_SPOT_TIME = 2.6; // s — faster than any normal level
+
+// The axe: about 1 in 10 Birdination games, one round is an axe. Its right
+// answer is "Pearl" — pick it and Pearl's barn game opens. Any other answer
+// just moves on, no heart lost, and the answer is never shown.
+export const AXE_CHANCE = 0.1;
+export const AXE = { id: "axe", name: "Pearl", focal: { x: 192, y: 62, r: 40 }, feature: "…", fact: "", axe: true };
+
 export const TOTAL_ROUNDS = 10; // birds per quiz (the scene picks them from your Aviary first)
 
 function shuffled(random, list) {
@@ -167,11 +202,14 @@ function shuffled(random, list) {
  * order: the birds to ask about (ids); default a random TOTAL_ROUNDS of them.
  * extra: more birds to ask about besides BIRDS (the pet birds, built by the scene:
  * { id, name, focal, feature, fact, pet: true }).
+ * Pearl's barn game passes its own pool (BARN_BIRDS), spotTime, rounds (questions
+ * at most) and toWin (right answers that win, instead of getting through every round).
  */
-export function createGame({ random = Math.random, order = null, level = "normal", extra = [] } = {}) {
+export function createGame({ random = Math.random, order = null, level = "normal", extra = [], pool = null, spotTime = null, rounds = TOTAL_ROUNDS, toWin = null } = {}) {
   const st = {
-    random, level, pool: [...BIRDS, ...extra], spotTime: SPOT_TIMES[level] ?? SPOT_TIME, round: 0, score: 0, lives: LIVES_BY_LEVEL[level] ?? LIVES, streak: 0, bestStreak: 0, correct: 0,
-    order: (order ?? shuffled(random, BIRDS.map((b) => b.id))).slice(0, TOTAL_ROUNDS), status: "playing", question: null,
+    random, level, pool: pool ?? [...BIRDS, ...extra], spotTime: spotTime ?? SPOT_TIMES[level] ?? SPOT_TIME, round: 0, score: 0, lives: LIVES_BY_LEVEL[level] ?? LIVES, streak: 0, bestStreak: 0, correct: 0,
+    totalRounds: rounds, toWin,
+    order: (order ?? shuffled(random, BIRDS.map((b) => b.id))).slice(0, rounds), status: "playing", question: null,
   };
   nextQuestion(st);
   return st;
@@ -179,7 +217,7 @@ export function createGame({ random = Math.random, order = null, level = "normal
 
 /** Set up the next bird: 4 choices (the answer + 3 others), in random order. */
 export function nextQuestion(st) {
-  if (st.round >= TOTAL_ROUNDS) return null;
+  if (st.round >= (st.totalRounds ?? TOTAL_ROUNDS)) return null;
   const id = st.order[st.round];
   st.round += 1;
   // wrong answers come from the same kind of bird (pet birds vs drawn birds) when there are enough
@@ -279,6 +317,27 @@ export function answer(st, choice, timeLeft) {
     st.lives -= 1;
     if (st.lives <= 0) { st.status = "lost"; out.lost = true; }
   }
-  if (st.status === "playing" && st.round >= TOTAL_ROUNDS) { st.status = "won"; out.won = true; }
+  const done = st.toWin ? st.correct >= st.toWin : st.round >= (st.totalRounds ?? TOTAL_ROUNDS);
+  if (st.status === "playing" && done) { st.status = "won"; out.won = true; }
   return out;
+}
+
+/**
+ * Swap in the axe as the current question (it doesn't use up a round).
+ * Its choices: "Pearl" + 3 other names from the pool. Returns the question.
+ */
+export function askAxe(st) {
+  if (!st.pool.some((b) => b.id === AXE.id)) st.pool = [...st.pool, AXE];
+  const others = shuffled(st.random, st.pool.filter((b) => !b.axe && b.name !== AXE.name))
+    .filter((b, i, list) => list.findIndex((x) => x.name === b.name) === i).slice(0, 3).map((b) => b.id);
+  st.question = { id: AXE.id, choices: shuffled(st.random, [AXE.id, ...others]), answered: false, timeLeft: st.spotTime ?? SPOT_TIME, axe: true };
+  return st.question;
+}
+
+/** Answer the axe: true if it was "Pearl". No hearts, score or streak change either way. */
+export function answerAxe(st, choice) {
+  const q = st.question;
+  if (!q?.axe || q.answered) return false;
+  q.answered = true;
+  return choice === AXE.id;
 }

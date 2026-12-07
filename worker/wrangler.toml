@@ -1,0 +1,8 @@
+# Falling Feathers payments (Cloudflare Worker). Deploy: see worker/README.md
+name = "falling-feathers-payments"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+GAME_URL = "https://haydenharr23.github.io/birdapp/"
+ALLOWED_ORIGINS = "https://haydenharr23.github.io,http://localhost:5173"

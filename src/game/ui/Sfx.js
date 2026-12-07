@@ -167,3 +167,10 @@ export function chirpAt(pan = 0) {
   tone({ type: "sine", from: 2400, to: 3400, start: 0.22, dur: 0.09, gain: 0.1 });
   out = dest;
 }
+
+/** A clear note (the light-up memory game's buttons). */
+export function note(freq = 660, dur = 0.32) {
+  if (!ready()) return;
+  tone({ type: "triangle", from: freq, dur, gain: 0.14 });
+  tone({ type: "sine", from: freq * 2, dur: dur * 0.6, gain: 0.04 });
+}

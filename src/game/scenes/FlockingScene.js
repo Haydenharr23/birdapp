@@ -5,7 +5,7 @@
 import Phaser from "phaser";
 import { COLORS, GAME_WIDTH } from "../config.js";
 import {
-  LIVES, ROUNDS_TO_WIN, livesFor, birdCells, createGame, guess, shuffleStep, startRound,
+  IDLE_MS, LIVES, ROUNDS_TO_WIN, idleOut, livesFor, birdCells, createGame, guess, shuffleStep, startRound,
 } from "../logic/Flocking.js";
 import { FONT, addHomeButton, confirmLeave, showDialog } from "../ui/Common.js";
 import { Hearts, feedbackCorrect, feedbackWrong } from "../ui/Feedback.js";
@@ -14,10 +14,13 @@ import { SHADES, addPastelBackdrop, followBackdrop, tone } from "../ui/Backdrop.
 import { getSettings, setSetting } from "../ui/Settings.js";
 import { levelOf, tierOf } from "../logic/Difficulty.js";
 import { startQuickGame } from "../ui/QuickGame.js";
-import { chirp, rustle } from "../ui/Sfx.js";
+import { chirp, flap, rustle } from "../ui/Sfx.js";
 import { earnPoints, payoutText } from "../ui/Points.js";
 import { fitPiece, pieceKey } from "../ui/Pieces.js";
 import { mapFor } from "../ui/Maps.js";
+import { flyInBird } from "../ui/Players.js";
+import { triggerSecretGame } from "../ui/SecretHook.js";
+import { sadPuffinKey } from "../ui/PetArt.js";
 
 const BOARD = 330;
 const LEFT = (GAME_WIDTH - BOARD) / 2;
@@ -124,6 +127,7 @@ export default class FlockingScene extends Phaser.Scene {
       fontFamily: FONT, fontSize: "18px", fontStyle: "bold", color: COLORS.ink, align: "center",
     }).setOrigin(0.5);
 
+    this.idle = 0; // ms spent not picking during a guess
     this.input.on("pointerdown", (p) => this.onTap(p));
     this.events.once("shutdown", () => this.tweens.killAll());
     this.playRound();
@@ -213,6 +217,7 @@ export default class FlockingScene extends Phaser.Scene {
       await this.wait(60);
     }
 
+    this.idle = 0;
     this.prompt.setText(st.cfg.birds === 1 ? `Which ${mapFor("flocking") === "pumpkin" ? "pumpkin" : "bush"} is the bird in?` : `Find the ${st.cfg.birds} birds!`);
     this.busy = false;
   }
@@ -256,6 +261,7 @@ export default class FlockingScene extends Phaser.Scene {
     const cell = r * this.state.size + c;
     const res = guess(this.state, cell);
     if (res.result === "ignored") return;
+    this.idle = 0;
     const pos = this.cellXY(cell);
     const bush = this.bushes[res.id];
     if (res.result === "bird") {
@@ -284,6 +290,7 @@ export default class FlockingScene extends Phaser.Scene {
     this.extras.push(bird);
     this.tweens.add({ targets: bird, scale: full, y: pos.y - s * 0.25, duration: 320, ease: "Back.easeOut" });
     this.confetti(pos.x, pos.y);
+    flyInBird(this, "Puffin", pos.x, pos.y - s * 0.2, Math.min(96, s * 1.1)); // Puffin flies in to say hi to his friend
   }
 
   /** Little coloured feathers burst out. */
@@ -350,6 +357,46 @@ export default class FlockingScene extends Phaser.Scene {
 
   wait(ms) {
     return new Promise((resolve) => this.time.delayedCall(ms, resolve));
+  }
+
+  /** Too slow to pick: the last few seconds count down, then it costs a heart. */
+  update(_t, delta) {
+    if (this.busy || this.ended || this.dialog || this.state.phase !== "guess") return;
+    const before = this.idle;
+    this.idle += delta;
+    const left = Math.ceil((IDLE_MS - this.idle) / 1000);
+    if (left <= 3 && left !== Math.ceil((IDLE_MS - before) / 1000)) {
+      if (left > 0) this.prompt.setText(`Pick one! ${left}…`);
+    }
+    if (this.idle < IDLE_MS) return;
+    this.idle = 0;
+    const res = idleOut(this.state);
+    feedbackWrong(this, { subtle: true });
+    this.updateHud();
+    this.prompt.setText("Too slow — the flock is waiting!");
+    if (res.lonely) return this.flockLeaves();
+    if (res.lost) this.lose();
+  }
+
+  /** You never picked a single bush: the flock gives up and flies off, leaving Puffin all alone (Lovin). */
+  flockLeaves() {
+    if (this.ended) return;
+    this.ended = true;
+    this.prompt.setText("The flock got bored and flew away…");
+    const st = this.state;
+    for (const id of st.birdBushes) {
+      const p = this.cellXY(st.pos[id]);
+      const size = Math.min(64, this.cellSize() * 0.75);
+      const b = fitPiece(this.add.image(p.x, p.y, pieceKey(this, "flocking", "heather", id)), size, size).setDepth(6);
+      this.extras.push(b);
+      this.tweens.add({ targets: b, x: p.x + Phaser.Math.Between(-260, 260), y: -120, angle: Phaser.Math.Between(-30, 30), delay: 300 + id * 120, duration: 1300, ease: "Quad.easeIn" });
+      flap();
+    }
+    const puffin = this.add.image(GAME_WIDTH / 2, 600, sadPuffinKey(this)).setDepth(8).setAlpha(0);
+    fitPiece(puffin, 150, 150);
+    this.tweens.add({ targets: puffin, alpha: 1, delay: 1200, duration: 500 });
+    this.time.delayedCall(1500, () => this.prompt.setText("Puffin is so sad…"));
+    this.time.delayedCall(3200, () => triggerSecretGame("puffin", this));
   }
 
   // ---------- the end ----------

@@ -7,7 +7,9 @@
 // Rules:
 //   • Win the same starring game 3 times in a row → a "Heather and <bird>"
 //     you don't have yet (any of them: they're one pool, see secretPool).
-//   • Lose 5 games in a row, any games → "Analog Heather".
+//   • Lose 5 games in a row, any games → Hateful Heather's battle; win it for "SCP: H1128".
+//   • Win 5 games in a row playing as a witch (Witchspresso, Hexther…) → Wednesday's
+//     witch duel; win it for "La Bruja".
 //   • Beat a starring game's hardest level the first time you play that level
 //     in a sitting → a secret of that game's bird (e.g. Seed Rush → Herbie
 //     and Puffin or Herbie and Maysilee). Losing it, playing a different level of
@@ -22,6 +24,8 @@ import { getSettings, setSetting } from "./Settings.js";
 import { cheatBird, getWallet, keepForReal, saveWallet } from "./Points.js";
 import { fullCollection, secretHasArt } from "./PetArt.js";
 import { dailyWon } from "./Daily.js";
+import { titleHeatherKey } from "./HomeBirds.js";
+import { triggerSecretGame } from "./SecretHook.js";
 
 export const SCENE_GAMES = {
   NestBuildingScene: "nest", BubbleBirdPopScene: "bubble", SeedRushScene: "seedrush", RetreatScene: "retreat",
@@ -49,11 +53,26 @@ if (typeof document !== "undefined") {
   });
 }
 
+// ---------- La Bruja: 5 wins in a row as a witch ----------
+export const WITCH_WINS = 5;
+const WITCHY = /witch|hex|bruja/i; // Witchspresso, Witcherbie, Witchsilee, Hexther…
+/** Was this game played as a witch? (the bird you play as, or your default Heather playing along) */
+function playedAsWitch(scene) {
+  let heather = null;
+  try { heather = titleHeatherKey(scene); } catch { /* (no textures: tests) */ }
+  const keys = new Set([...Object.values(scene.__pieceKeys || {}).flat(), heather]);
+  return fullCollection().some((i) => keys.has(i.key) && WITCHY.test(i.name));
+}
+
 export function recordWin(scene, tier) {
   const game = SCENE_GAMES[scene.scene.key];
-  if (!game || scene.divination) return;
+  if (!game || scene.divination || scene.secretGame) return; // (secret mini-games played in a main game's scene don't count)
   dailyWon(scene, game); // today's daily puzzle → a bird egg
   setSetting("lossStreak", 0);
+  // a witch's 5th win in a row: Wednesday comes to duel (ui/SecretGames.js)
+  const witchWins = playedAsWitch(scene) ? (getSettings().witchStreak || 0) + 1 : 0;
+  setSetting("witchStreak", witchWins >= WITCH_WINS ? 0 : witchWins);
+  if (witchWins >= WITCH_WINS) scene.time?.delayedCall(1800, () => triggerSecretGame("wednesday", scene));
   if (!GAME_BIRDS[game]) return;
   // 3 in a row
   const streaks = { ...(getSettings().winStreaks || {}) };
@@ -68,15 +87,23 @@ export function recordWin(scene, tier) {
   firstTry[game] = { level, failed: !clean };
 }
 
+/**
+ * A loss. Returns true when it's the 5th in a row: the jumpscare then hands
+ * over to Hateful Heather's battle (SCP: H1128, ui/SecretGames.js) instead of
+ * "Try again".
+ */
 export function recordLoss(scene) {
   const game = SCENE_GAMES[scene.scene.key];
-  if (!game || scene.__pointsPaid) return; // (an Endless Retreat past 1,500 m already counted as a win)
+  if (!game || scene.__pointsPaid || scene.secretGame) return false; // (an Endless Retreat past 1,500 m already counted as a win)
   const lost = (getSettings().lossStreak || 0) + 1;
-  setSetting("lossStreak", lost);
-  if (lost >= ANGER_TO_UNLOCK) unlockSecret("secret:heather-1");
-  if (!GAME_BIRDS[game]) return;
-  setSetting("winStreaks", { ...(getSettings().winStreaks || {}), [game]: 0 });
-  firstTry[game] = { level: levelOf(scene, game), failed: true };
+  setSetting("lossStreak", lost >= ANGER_TO_UNLOCK ? 0 : lost);
+  setSetting("witchStreak", 0);
+  const angered = lost >= ANGER_TO_UNLOCK && secretHasArt("secret:heather-1");
+  if (GAME_BIRDS[game]) {
+    setSetting("winStreaks", { ...(getSettings().winStreaks || {}), [game]: 0 });
+    firstTry[game] = { level: levelOf(scene, game), failed: true };
+  }
+  return angered;
 }
 
 /**

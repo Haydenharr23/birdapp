@@ -1,0 +1,254 @@
+// Secret mini-games. Most secret birds are won by beating a mini-game that a
+// hidden task in a main game sets off (the task is in each game's scene, the
+// mini-game is its own scene or a special mode of a main game's scene).
+//
+//   startSecretGame(name, scene)  ← the hidden task in a main game, the codes box
+//                                    ("twin", "lorikeet"), or dev mode (any bird's name)
+//   showSecretPopup({...})        ← the big HTML pop-up a mini-game opens with
+//   secretWon(scene, name, line)  ← a mini-game was beaten: the secret, with its reveal
+//   secretLost(scene, name, msg)  ← lost: "Try again" or "Home"
+//
+// Nothing here gives a secret until the mini-game is beaten. Every mini-game
+// can be tried again straight away after a loss.
+
+import { secretById } from "../logic/Collection.js";
+import { fullCollection } from "./PetArt.js";
+import { unlockSecret } from "./Secrets.js";
+import { showDialog } from "./Common.js";
+import { showHatefulHeatherEgg, hideHatefulHeatherEgg } from "./Jumpscare.js";
+import { birdPicture } from "./Players.js";
+import { setSecretStarter } from "./SecretHook.js";
+
+const SCARY = "'Creepster','Chiller',fantasy";
+
+/**
+ * Every mini-game: the secret it gives, the scene it plays in (+ data), and
+ * how it opens. `words` = what to type in the codes box in dev mode to set it
+ * off (the bird's name), as if its task had just been done in its game.
+ */
+export const SECRET_GAMES = {
+  espresso: {
+    secret: "secret:sabrina-espresso", words: ["espresso", "miespresso", "sabrina"],
+    scene: "HouseTourScene", data: { secret: "dark" },
+    intro: { bird: "Espresso", scary: true, line: "she had ONE rule about her house. ONE." },
+  },
+  heather: {
+    secret: "secret:heather-1", words: ["heather", "analog", "scp", "h1128"],
+    scene: "BattleScene", jumpscare: true,
+    intro: { scary: true, line: "You made her angry one too many times.", sub: "Hateful Heather wants a battle. Pick your birds." },
+  },
+  birdmantha: {
+    secret: "secret:birdmantha", words: ["birdmantha", "twin"],
+    scene: "ColorFlockScene", data: { secret: "birdmantha" },
+    intro: { secretPic: "secret:birdmantha", scary: true, line: "might i suggest you dont FW my sis" },
+  },
+  wednesday: {
+    secret: "secret:la-bruja", words: ["wednesday", "labruja", "la bruja"],
+    scene: "WitchDuelScene",
+    intro: { bird: "Wednesday", witch: true, line: "Five wins in that hat. I can smell the magic on you.", sub: "Come then, little witch. Let's see whose spells are stronger." },
+  },
+  herbie: {
+    secret: "secret:herbie-2", words: ["herbie", "bigmama", "big mama"],
+    scene: "SeedRushScene", data: { secret: "bigmama" },
+    intro: { bird: "Herbie", grow: true, line: "must. go. on. diet.", sub: "Herbie ate the whole board… now the seeds are inside Big Mama. Hit the target before time runs out!" },
+  },
+  treetrunks: {
+    secret: "secret:treetrunks-1", words: ["treetrunks", "electtrunks"],
+    scene: "ColorFlockScene", data: { secret: "electtrunks" },
+    intro: { bird: "TreeTrunks", storm: true, line: "ZAP! ZAP! ZAP!", sub: "TreeTrunks is buzzing. Survive the night storm without getting struck." },
+  },
+  canariana: {
+    secret: "secret:canariana-1", words: ["canariana", "baldnary"],
+    scene: "BerryScene",
+    intro: { bird: "Canariana", line: "Espresso is after my strawberries!", sub: "Tap each berry and get Heather there before Espresso does. Save 10 berries!" },
+  },
+  maysilee: {
+    secret: "secret:maysilee-3", words: ["maysilee", "maysisourus"],
+    scene: "HideSeekScene",
+    intro: { bird: "Maysilee", line: "RAWR.", sub: "Maysilee has gone prehistoric and is hiding behind the furniture. Find him 10 times in a row!" },
+  },
+  butterfly: {
+    secret: "secret:butterfly-1", words: ["butterfly", "jokerfly"],
+    scene: "PinballScene",
+    intro: { bird: "Butterfly", line: "You found the Jester!", sub: "Butterfly has a new game: shoot seeds into the dishes. 10,000 points wins. Steer clear of the red dishes!" },
+  },
+  puffin: {
+    secret: "secret:puffin-1", words: ["puffin", "lovin"],
+    scene: "SimonScene",
+    intro: { bird: "Puffin", sad: true, line: "The flock flew away…", sub: "Puffin is heartbroken. Repeat the lights to call his flock back, all 10 times." },
+  },
+  pearl: {
+    secret: "secret:pearl-1", words: ["pearl"],
+    scene: "BirdinationScene", data: { secret: "barn" },
+    intro: { bird: "Pearl", pearl: true, line: "Pearl", sub: "Welcome to the farm. Name 10 barn birds before the light goes out." },
+  },
+  lorikeet: {
+    secret: "secret:lorikeet", words: ["lorikeet", "lori"],
+    scene: "HouseTourScene", data: { secret: "cats" },
+    intro: { secretPic: "secret:lorikeet", line: "Sounds like great quality programming", sub: "Lori's cats are loose in the house. Find all six, one at a time." },
+  },
+};
+
+/** The mini-game a word sets off in dev mode (a bird's name), or null. */
+export const secretGameFor = (word) => {
+  const w = String(word ?? "").trim().toLowerCase();
+  return Object.keys(SECRET_GAMES).find((k) => SECRET_GAMES[k].words.includes(w)) ?? null;
+};
+
+/** A secret's picture URL (null: no picture yet). */
+const secretUrl = (id) => fullCollection().find((i) => i.id === id)?.url ?? null;
+
+/** A pet bird's picture as a URL for the HTML pop-ups (null: none). */
+function petUrl(scene, bird) {
+  const key = birdPicture(scene, bird);
+  if (!key) return null;
+  try { return scene.textures.get(key).getSourceImage().src ?? null; } catch { return null; }
+}
+
+/**
+ * Set off a mini-game: its pop-up, then its scene. scene = any running scene
+ * (used to switch screens). Returns false if there's no such mini-game.
+ */
+export function startSecretGame(name, scene) {
+  const game = SECRET_GAMES[name];
+  if (!game || !scene?.scene) return false;
+  const go = () => scene.scene.start(game.scene, { ...(game.data ?? {}), secretGame: name });
+  const { intro } = game;
+  const url = intro.secretPic ? secretUrl(intro.secretPic) : intro.bird ? petUrl(scene, intro.bird) : null;
+  const popup = () => showSecretPopup({ ...intro, url, onDone: go });
+  if (game.jumpscare && showHatefulHeatherEgg(scene)) {
+    // her face first (the title screen's easter egg), then the challenge
+    setTimeout(() => { hideHatefulHeatherEgg(); popup(); }, 2600);
+  } else popup();
+  return true;
+}
+
+setSecretStarter(startSecretGame); // (so ui/Secrets.js and the jumpscare can set one off)
+
+let popupOpen = false;
+/**
+ * The big pop-up a mini-game opens with (HTML, so it shows over any screen).
+ * line = the big words; sub = a smaller line under them; url = a picture.
+ * scary: the scary font. witch: Wednesday swoops in big from the corner.
+ * pearl: the line is in Pearl's red script. grow: the picture swells up.
+ * sad: the picture droops, blue. storm: lightning flashes behind.
+ */
+export function showSecretPopup({ line, sub = "", url = null, scary = false, witch = false, pearl = false, grow = false, sad = false, storm = false, onDone }) {
+  if (popupOpen) return;
+  popupOpen = true;
+  const wrap = document.createElement("div");
+  wrap.style.cssText = "position:fixed;inset:0;z-index:100001;background:rgba(0,0,0,.86);display:flex;flex-direction:column;"
+    + "align-items:center;justify-content:center;gap:14px;opacity:0;transition:opacity .25s;font-family:system-ui,sans-serif;text-align:center;padding:24px;overflow:hidden";
+  const outline = (c) => Array.from({ length: 16 }, (_, k) => { const a = (k / 16) * Math.PI * 2; return `${(Math.cos(a) * 2).toFixed(2)}px ${(Math.sin(a) * 2).toFixed(2)}px 0 ${c}`; }).join(",");
+  const lineStyle = pearl
+    ? "font-family:Pacifico,cursive;font-style:italic;font-size:64px;color:#e8342a;text-shadow:3px 3px 0 #3a0a06,0 0 18px #ff8a5a88"
+    : scary ? `font-family:${SCARY};font-size:38px;color:#000;letter-spacing:1px;text-shadow:${outline("#c4121a")}`
+    : witch ? `font-family:Georgia,serif;font-style:italic;font-weight:700;font-size:28px;color:#b8f27a;text-shadow:0 0 14px #3cff6a88`
+    : "font-weight:800;font-size:30px;color:#fff";
+  const picSize = witch ? 300 : 200;
+  const picStart = witch ? "translate(60vw,60vh) scale(.2) rotate(30deg)" : "scale(0)";
+  const picFilter = sad ? "filter:saturate(.5) hue-rotate(10deg) brightness(.9);" : "";
+  const pic = url
+    ? `<div style="position:relative;width:${picSize}px;height:${picSize}px;display:flex;align-items:center;justify-content:center">
+         <div style="position:absolute;inset:0;border-radius:50%;background:radial-gradient(${witch ? "#3cff6a55" : sad ? "#5a8ae855" : "#c88ae8aa"},#0000 70%)"></div>
+         <img src="${url}" style="position:relative;max-width:${picSize - 20}px;max-height:${picSize - 20}px;${picFilter}transform:${picStart};transition:transform ${witch ? ".8s" : ".5s"} cubic-bezier(.2,1.4,.4,1) .15s">
+       </div>`
+    : "";
+  wrap.innerHTML = `${pic}
+    <div style="${lineStyle};line-height:1.15;max-width:360px">${line}</div>
+    ${sub ? `<div style="color:#e8e0d4;font-size:16px;max-width:330px;line-height:1.35">${sub}</div>` : ""}
+    <div style="color:#a8a094;font-size:13px;margin-top:6px">tap to begin</div>`;
+  if (storm) {
+    const flash = document.createElement("div");
+    flash.style.cssText = "position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none";
+    wrap.prepend(flash);
+    const strike = () => { if (!flash.isConnected) return; flash.style.transition = "none"; flash.style.opacity = ".8"; requestAnimationFrame(() => { flash.style.transition = "opacity .5s"; flash.style.opacity = "0"; }); setTimeout(strike, 900 + Math.random() * 1400); };
+    setTimeout(strike, 300);
+  }
+  document.body.appendChild(wrap);
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    wrap.style.opacity = "1";
+    const img = wrap.querySelector("img");
+    if (img) img.style.transform = grow ? "scale(1.25)" : sad ? "scale(1) rotate(-8deg) translateY(10px)" : "scale(1)";
+  }));
+  const opened = Date.now();
+  wrap.addEventListener("pointerup", () => {
+    if (Date.now() - opened < 900) return;
+    wrap.style.opacity = "0";
+    setTimeout(() => { wrap.remove(); popupOpen = false; onDone?.(); }, 250);
+  });
+}
+
+/**
+ * A mini-game was beaten: give its secret and show the reveal, with an
+ * optional closing line from the bird. Then home (or `then`).
+ */
+export function secretWon(scene, name, closing = "", then = null) {
+  const game = SECRET_GAMES[name];
+  const secret = secretById(game?.secret);
+  const isNew = !!unlockSecret(game?.secret, { banner: false });
+  const url = secretUrl(game?.secret);
+  const style = secret?.nameFont === "pearl" ? "font-family:Pacifico,cursive;font-style:italic;font-size:44px;color:#e8342a;text-shadow:2px 2px 0 #3a0a06" : "font-weight:700;font-size:28px;color:#fff";
+  const wrap = document.createElement("div");
+  wrap.style.cssText = "position:fixed;inset:0;z-index:100001;background:rgba(0,0,0,.84);display:flex;flex-direction:column;"
+    + "align-items:center;justify-content:center;gap:12px;opacity:0;transition:opacity .25s;font-family:system-ui,sans-serif;text-align:center;padding:24px";
+  wrap.innerHTML = `
+    ${closing ? `<div style="color:#f2e6c8;font-size:18px;font-style:italic;max-width:330px;line-height:1.35">${closing}</div>` : ""}
+    <div style="position:relative;width:210px;height:210px;display:flex;align-items:center;justify-content:center">
+      <div style="position:absolute;inset:0;border-radius:50%;background:radial-gradient(#c88ae8aa,#c88ae800 70%)"></div>
+      ${url ? `<img src="${url}" style="position:relative;max-width:190px;max-height:190px;transform:scale(0);transition:transform .5s cubic-bezier(.2,1.6,.4,1) .2s">`
+        : `<div style="position:relative;font-size:110px;transform:scale(0);transition:transform .5s cubic-bezier(.2,1.6,.4,1) .2s">✨</div>`}
+    </div>
+    <div style="color:#e8c8ff;font-weight:700;font-size:17px">${isNew ? "✨ Secret bird unlocked! ✨" : "✨ You beat it again! ✨"}</div>
+    <div style="${style};margin-top:-4px">${secret?.name ?? ""}</div>
+    ${isNew ? `<div style="color:#d8d0c4;font-size:14px">find ${secret?.descriptionOnly ? "it" : "them"} in the Aviary</div>` : ""}
+    <div style="color:#a8a094;font-size:13px;margin-top:6px">tap to keep going</div>`;
+  document.body.appendChild(wrap);
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    wrap.style.opacity = "1";
+    const pic = wrap.querySelector("img") ?? wrap.querySelector("div div:last-child");
+    if (pic) pic.style.transform = "scale(1)";
+  }));
+  const opened = Date.now();
+  wrap.addEventListener("pointerup", () => {
+    if (Date.now() - opened < 900) return;
+    wrap.style.opacity = "0";
+    setTimeout(() => { wrap.remove(); if (then) then(); else scene.scene.start("HomeScene"); }, 250);
+  });
+  return isNew;
+}
+
+/** A mini-game was lost: try it again, or go home. */
+export function secretLost(scene, name, message = "") {
+  const game = SECRET_GAMES[name];
+  return showDialog(scene, {
+    title: "So close!",
+    message: message || "The secret slipped away… this time.",
+    primary: { label: "Try again", onPress: () => scene.scene.start(game.scene, { ...(game.data ?? {}), secretGame: name }) },
+    secondary: { label: "Home", onPress: () => scene.scene.start("HomeScene") },
+    depth: 9000,
+  });
+}
+
+/**
+ * A picture for a bird in the mini-games: the pet bird's picture you've got,
+ * a secret's picture, or a soft placeholder circle with an emoji (for birds
+ * and secrets that don't have a picture yet). Returns a texture key.
+ */
+export function miniBirdKey(scene, { bird = null, secret = null, emoji = "🐦", tint = "#c8b8e8" } = {}) {
+  if (secret) { const item = fullCollection().find((i) => i.id === secret); if (item?.key && scene.textures.exists(item.key)) return item.key; }
+  if (bird) { const k = birdPicture(scene, bird); if (k) return k; }
+  const key = `mini-ph-${emoji}-${tint}`;
+  if (!scene.textures.exists(key)) {
+    const tex = scene.textures.createCanvas(key, 200, 200);
+    const ctx = tex.getContext();
+    const g = ctx.createRadialGradient(100, 90, 10, 100, 100, 92);
+    g.addColorStop(0, "#ffffff"); g.addColorStop(1, tint);
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(100, 100, 88, 0, Math.PI * 2); ctx.fill();
+    ctx.lineWidth = 6; ctx.strokeStyle = "rgba(30,22,18,.9)"; ctx.stroke();
+    ctx.font = "100px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(emoji, 100, 108);
+    tex.refresh();
+  }
+  return key;
+}

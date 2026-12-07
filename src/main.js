@@ -6,7 +6,7 @@ import { featherTransition } from "./game/ui/FeatherTransition.js";
 import { installTapHandling } from "./game/ui/Tap.js";
 import { RES, installHiDpi, installHiDpiInput } from "./game/ui/HiDpi.js";
 import { musicState } from "./game/ui/Music.js";
-import { installTwinEgg } from "./game/ui/TwinEgg.js";
+import { installCodes } from "./game/ui/Codes.js";
 import { installDevMode } from "./game/ui/DevMode.js";
 import { installDarkTone } from "./game/ui/Backdrop.js";
 import HomeScene from "./game/scenes/HomeScene.js";
@@ -25,8 +25,16 @@ import HouseTourScene from "./game/scenes/HouseTourScene.js";
 import BirdinationScene from "./game/scenes/BirdinationScene.js";
 import BirditaireScene from "./game/scenes/BirditaireScene.js";
 import DonateScene from "./game/scenes/DonateScene.js";
+// secret mini-games with their own screen (ui/SecretGames.js)
+import BattleScene from "./game/scenes/secret/BattleScene.js";
+import WitchDuelScene from "./game/scenes/secret/WitchDuelScene.js";
+import BerryScene from "./game/scenes/secret/BerryScene.js";
+import HideSeekScene from "./game/scenes/secret/HideSeekScene.js";
+import PinballScene from "./game/scenes/secret/PinballScene.js";
+import SimonScene from "./game/scenes/secret/SimonScene.js";
 import { restoreNativeCopy } from "./game/ui/SaveBackup.js";
 import { checkPurchasesOnLaunch } from "./game/ui/Store.js";
+import { handleDonationReturn } from "./game/ui/WebPayments.js";
 import { currentBackdropColor } from "./game/ui/Backdrop.js";
 
 // The iPhone app keeps its own copy of the save: put it back first if iOS
@@ -36,7 +44,6 @@ if (await restoreNativeCopy()) await new Promise(() => {});
 // Draw at the screen's real pixel density so text and lines are sharp on retina
 // screens. Scenes still lay things out on the 390×844 logical screen (see ui/HiDpi.js).
 installHiDpi();
-installTwinEgg(); // type "twin" for a secret (ui/TwinEgg.js)
 installDarkTone(Phaser); // dark buttons take the backdrop's colour (ui/Backdrop.js)
 // Your birds, stars and settings live in this browser's storage: ask the
 // browser to keep it for good (not clear it when space runs low)
@@ -54,11 +61,12 @@ const game = new Phaser.Game({
     autoCenter: Phaser.Scale.CENTER_BOTH,
   },
   // The first scene listed starts first. TitleScene is the start-up screen; HomeScene is the game menu.
-  scene: [BootScene, TitleScene, HomeScene, AviaryScene, NestBuildingMenuScene, NestBuildingScene, BirddokuScene, PreeningScene, CageRoundUpScene, SeedRushScene, BubbleBirdPopScene, RetreatScene, FlockingScene, ColorFlockScene, HouseTourScene, BirdinationScene, BirditaireScene, DonateScene],
+  scene: [BootScene, TitleScene, HomeScene, AviaryScene, NestBuildingMenuScene, NestBuildingScene, BirddokuScene, PreeningScene, CageRoundUpScene, SeedRushScene, BubbleBirdPopScene, RetreatScene, FlockingScene, ColorFlockScene, HouseTourScene, BirdinationScene, BirditaireScene, DonateScene, BattleScene, WitchDuelScene, BerryScene, HideSeekScene, PinballScene, SimonScene],
 });
 
 installHiDpiInput(game);
 checkPurchasesOnLaunch(); // the iPhone app: re-check App Store purchases (ui/Store.js)
+handleDonationReturn(); // the website: back from Stripe Checkout with ?session_id= (ui/WebPayments.js)
 
 // The page around the game (behind the notch and the home bar on iPhones)
 // takes the background colour too, so the game blends into the edges.
@@ -68,6 +76,7 @@ game.events.on("poststep", () => {
   if (c !== edge) { edge = c; document.body.style.background = `#${c.toString(16).padStart(6, "0")}`; }
 });
 installDevMode(game); // dev codes + the dev mode badge (ui/DevMode.js)
+installCodes(game); // the 🔑 codes & easter eggs box, and "twin"/"lorikeet" typed on a keyboard (ui/Codes.js)
 
 // Reliable taps: buttons need the finger to go down AND up on them (see ui/Tap.js)
 installTapHandling(game);

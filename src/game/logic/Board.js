@@ -9,7 +9,12 @@ export const PIECE_TYPES = ["X", "O", "L", "V"];
 // T: never moves, and counts as ANY piece when a combo is placed over it.
 export const FIXED_TYPE = "T";
 
-export const isFixed = (piece) => piece.type === FIXED_TYPE;
+// The strawberry (Nesting, once a game): a wildcard like T that never moves —
+// and a combo on it doesn't clear it (see placeCombo in GameState.js)
+export const BERRY_TYPE = "berry";
+export const isFixed = (piece) => piece.type === FIXED_TYPE || piece.type === BERRY_TYPE;
+/** Does this board piece match any combo square? (T seeds and the strawberry do.) */
+export const isWild = (type) => type === FIXED_TYPE || type === BERRY_TYPE;
 
 /**
  * A board is { size, cells } where cells[y][x] is a piece { id, type }.

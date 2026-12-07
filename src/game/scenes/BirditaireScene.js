@@ -7,7 +7,7 @@ import Phaser from "phaser";
 import { COLORS, GAME_HEIGHT, GAME_WIDTH } from "../config.js";
 import {
   SUITS, canPlaceOnTableau, createGame, drawFromStock, findHint, getAutoCompleteSteps,
-  isStuck, moveToFoundation, moveToTableau, undoMove,
+  isStuck, moveToFoundation, moveToTableau, undoMove, JOKER_CHANCE,
 } from "../logic/Birditaire.js";
 import { FONT, confirmLeave, formatTime, showDialog } from "../ui/Common.js";
 import { feedbackCorrect, feedbackWrong } from "../ui/Feedback.js";
@@ -20,6 +20,7 @@ import { SHADES, addPastelBackdrop, followBackdrop, tone } from "../ui/Backdrop.
 import { earnPoints, payoutText } from "../ui/Points.js";
 import { addPlayers } from "../ui/Players.js";
 import { mapFor } from "../ui/Maps.js";
+import { triggerSecretGame } from "../ui/SecretHook.js";
 
 const CW = 50;
 const CH = Math.round((CW * 16) / 9); // the photo cards are 9:16
@@ -50,12 +51,13 @@ export default class BirditaireScene extends Phaser.Scene {
   }
 
   create() {
-    addPlayers(this, "birditaire", { heather: [56, 784, 130, { depth: 1.5 }] }); // Heather playing along + the star bird watching (ui/Players.js)
+    addPlayers(this, "birditaire", { heather: [56, 784, 130, { depth: 1.5 }], buddy: ["Butterfly", 138, 784, 96, { depth: 1.5 }] }); // Heather teaching Butterfly cards (ui/Players.js)
     this.mistakes = 0; // wrong moves this game: fewer = more ★ points for a win
     buildCardTextures(this);
     deck = mapFor("birditaire") === "starlight" ? "sl-" : "";
     this.drawCount = getSettings().birditaireDraw === 3 ? 3 : 1;
-    this.state = createGame({ drawCount: this.drawCount });
+    // Now and then a joker hides in the deck (JokerFly): placing it opens Butterfly's pinball
+    this.state = createGame({ drawCount: this.drawCount, joker: Math.random() < JOKER_CHANCE });
     this.sprites = new Map(); // card id → image
     this.drag = null;
     this.busy = false; // auto-complete running
@@ -386,6 +388,7 @@ export default class BirditaireScene extends Phaser.Scene {
     this.updateHud();
     const st = this.state;
     if (st.status === "won") return this.win();
+    if (st.status === "joker") return this.jokerPlaced();
     if (getAutoCompleteSteps(st)) {
       this.autoButton.setVisible(true);
       // It runs by itself — the button is there in case you want it right away
@@ -432,7 +435,7 @@ export default class BirditaireScene extends Phaser.Scene {
       ring(first.x, first.y, CW, last.y - first.y + CH);
       g.lineStyle(4, 0x7fd67f, 1);
       if (h.type === "foundation") {
-        const f = SUIT_INDEX.get(cards[0].suit);
+        const f = SUIT_INDEX.get(cards[0].suit) ?? 0;
         g.strokeRoundedRect(colX(3 + f) - 3, TOP - 3, CW + 6, CH + 6, 8);
       } else {
         const pile = this.state.tableau[h.target];
@@ -507,6 +510,16 @@ export default class BirditaireScene extends Phaser.Scene {
   }
 
   // ---------- endings ----------
+
+  /** The joker went down: Butterfly takes over (the JokerFly secret). */
+  jokerPlaced() {
+    this.busy = true;
+    this.clearHint?.();
+    this.autoButton.setVisible(false);
+    const card = this.sprites.get("joker");
+    if (card) this.tweens.add({ targets: card, angle: 360, scale: card.scale * 1.25, duration: 700, ease: "Cubic.easeInOut" });
+    this.time.delayedCall(1000, () => triggerSecretGame("butterfly", this));
+  }
 
   /** Play every remaining card up to the foundations, one after another. */
   async autoComplete() {

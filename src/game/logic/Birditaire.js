@@ -43,9 +43,16 @@ export function createDeck() {
   })));
 }
 
-export function createGame({ random = Math.random, drawCount = 1 } = {}) {
+// The joker (rare — the JokerFly secret): one extra card that can go anywhere.
+// Placing it — on any tableau pile or foundation — ends the game with
+// status "joker" (BirditaireScene then opens Butterfly's pinball).
+export const JOKER_CHANCE = 1 / 12; // of games
+export const JOKER = { id: "joker", suit: "joker", rank: 0, joker: true };
+
+export function createGame({ random = Math.random, drawCount = 1, joker = false } = {}) {
   if (!DRAW_OPTIONS.includes(drawCount)) throw new RangeError("drawCount must be 1 or 3");
   const deck = createDeck();
+  if (joker) deck.push({ ...JOKER, faceUp: false });
   for (let i = deck.length - 1; i > 0; i--) {
     const j = Math.floor(random() * (i + 1));
     [deck[i], deck[j]] = [deck[j], deck[i]];
@@ -93,27 +100,35 @@ export function undoMove(state) {
 }
 
 export function cardColor(card) {
+  if (card.joker) return "joker";
   return SUITS.find((suit) => suit.id === card.suit).color;
 }
 
 export function canPlaceOnTableau(card, pile) {
+  if (card.joker) return !pile.length || pile[pile.length - 1].faceUp;
   if (!pile.length) return card.rank === 13;
   const top = pile[pile.length - 1];
   return top.faceUp && card.rank === top.rank - 1 && card.suit !== top.suit;
 }
 
 export function canPlaceOnFoundation(card, pile) {
+  if (card.joker) return true;
   if (!pile.length) return card.rank === 1;
   const top = pile[pile.length - 1];
   return card.suit === top.suit && card.rank === top.rank + 1;
 }
 
 function foundationIndex(card) {
+  if (card.joker) return 0; // the joker can go on any foundation; the first by default
   return SUITS.findIndex((suit) => suit.id === card.suit);
 }
 
-function finishMove(state) {
+function finishMove(state, moved = null) {
   state.moves++;
+  if (moved?.joker) {
+    state.status = "joker";
+    return;
+  }
   state.score = Math.max(0, state.score);
   if (state.foundations.every((pile) => pile.length === 13)) state.status = "won";
 }
@@ -167,7 +182,7 @@ export function moveToTableau(state, source, targetColumn) {
   }
   if (source.type === "foundation") state.score -= 15;
   if (source.type === "waste") state.score += 5;
-  finishMove(state);
+  finishMove(state, moving[0]);
   return true;
 }
 
@@ -178,7 +193,7 @@ export function moveToFoundation(state, source, targetIndex = undefined) {
   const index = source?.type === "tableau" ? source.cardIndex : sourcePile.length - 1;
   if (index !== sourcePile.length - 1) return false;
   const card = sourcePile[index];
-  const suitIndex = foundationIndex(card);
+  const suitIndex = card.joker ? targetIndex ?? 0 : foundationIndex(card);
   if (targetIndex !== undefined && targetIndex !== suitIndex) return false;
   const targetPile = state.foundations[suitIndex];
   if (!canPlaceOnFoundation(card, targetPile)) return false;
@@ -190,7 +205,7 @@ export function moveToFoundation(state, source, targetIndex = undefined) {
     state.score += 5;
   }
   state.score += 10;
-  finishMove(state);
+  finishMove(state, card);
   return true;
 }
 

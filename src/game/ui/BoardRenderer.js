@@ -294,7 +294,7 @@ export default class BoardRenderer {
     // T's stay put — draw them on top so falling pieces pass behind them
     for (const row of board.cells) {
       for (const piece of row) {
-        if (piece.type === "T") this.piecesLayer.bringToTop(this.sprites.get(piece.id));
+        if (piece.type === "T" || piece.type === "berry") this.piecesLayer.bringToTop(this.sprites.get(piece.id));
       }
     }
 

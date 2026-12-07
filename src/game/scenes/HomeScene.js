@@ -52,7 +52,7 @@ const sizeChips = (key) => ({ label: "Size", key, values: PUZZLE_SIZES, text: (n
 
 export const GAMES = [
   {
-    id: "nest", tab: "Nest", icon: "icon-nest-building", scene: "NestBuildingScene", title: "Nest Building",
+    id: "nest", tab: "Nest", icon: "icon-nest-building", scene: "NestBuildingScene", title: "Nesting",
     story: "Help Canariana build a nest.",
     blurb: "Shuffle feathers, paper, straw and sticks into matching combos and build your nest before the wind blows it away.",
     chips: { label: "Level", key: "nestLevel", values: DIFFICULTIES.map((d) => d.id), text: (id) => DIFFICULTIES.find((d) => d.id === id).bird },
@@ -141,8 +141,8 @@ export const GAMES = [
   },
   {
     id: "flocking", tab: "Flocking", icon: "icon-flocking", scene: "FlockingScene", title: "Flocking",
-    story: "Help Heather keep track of her flock.",
-    blurb: "Birds hop into bushes, the bushes shuffle, and you point out where the flock went. Keep a bird's-eye view.",
+    story: "Help Heather and Puffin keep track of the flock.",
+    blurb: "Puffin is the most social bird in the house, and he can't stand losing track of a single friend. Birds hop into bushes, the bushes shuffle, and you point out where the flock went. Keep a bird's-eye view.",
     chips: levelChips("flockingLevel"),
     info: () => `3×3 → 5×5 · 10 rounds · Best streak ${getSettings().flockingBest}`,
     rules: [
@@ -181,8 +181,8 @@ export const GAMES = [
   },
   {
     id: "birdination", tab: "Birdination", icon: "icon-birdination", scene: "BirdinationScene", title: "Birdination",
-    story: "Help Heather name every bird she meets.",
-    blurb: "A spotlight shows just one feature of a bird. Name that bird before the light gives it away.",
+    story: "Help Heather show Pearl every bird in the world.",
+    blurb: "Pearl is the youngest bird in the flock, and Heather is teaching him every bird out there. A spotlight shows just one feature of a bird. Name that bird before the light gives it away.",
     // Opens once you've collected enough birds in the Aviary
     locked: () => !birdinationUnlocked(getWallet()),
     chips: levelChips("birdinationLevel"),
@@ -201,8 +201,8 @@ export const GAMES = [
   },
   {
     id: "birditaire", tab: "Birditaire", icon: "icon-birditaire", scene: "BirditaireScene", title: "Birditaire",
-    story: "Deal Heather in for a hand of cards.",
-    blurb: "Classic Klondike solitaire with cockatiel photo cards. Send every bird home to roost.",
+    story: "Teach Butterfly how to play cards.",
+    blurb: "Heather is the smartest bird in the flock, and she's passing her card skills down to Butterfly. Classic Klondike solitaire with cockatiel photo cards. Send every bird home to roost.",
     chips: { label: "Draw", key: "birditaireDraw", values: [1, 3], text: (n) => `Draw ${n}`, wide: true },
     rules: [
       "Build the columns down: each card goes on one rank higher in a different color.",
@@ -489,10 +489,10 @@ export default class HomeScene extends Phaser.Scene {
     } else {
       this.pageButton(add, left, y, playW, btnH, "▶ Play", YELLOW, "#1d1a14", () => this.scene.start(game.scene, game.playData?.() ?? {}));
       this.pageButton(add, left + playW + 10, y, 100, btnH, "⚡ Quick", 0x3a3226, ON_CARD, () => startQuickGame(this, game.id));
-      // 📅 today's daily puzzle (ui/Daily.js): one try a day, a bird egg for a win
+      // 📅 today's daily puzzle (ui/Daily.js): one try a day; finish it (mistakes are fine) for a bird egg
       y += btnH + 8;
       const tried = dailyTried(game.id);
-      const label = !tried ? `📅 Daily puzzle · win for ${dailyPrize(game.id)}`
+      const label = !tried ? `📅 Daily puzzle · finish it for ${dailyPrize(game.id)}`
         : dailyWonToday(game.id) ? "🥚 Daily puzzle solved! New one tomorrow" : "📅 Today's try is used. New puzzle tomorrow";
       this.pageButton(add, left, y, INNER_W, 40, label, tried ? 0x3a3226 : 0xf6ecd2, tried ? ON_CARD_SOFT : "#1d1a14",
         () => { if (!tried) startDaily(this, game.id, game.scene, game.playData?.() ?? {}); }, { fontSize: 15, alpha: tried ? 0.75 : 1 });

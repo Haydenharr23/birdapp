@@ -1,5 +1,6 @@
 // Seed Rush artwork, drawn in code (HTML5 canvas) once at startup:
 //   "seed-0" … "seed-5"  the six treats (see KINDS in logic/SeedRush.js)
+//   "seed-6"              the rare glowing orb (logic/SeedRush.js ORB)
 //   "seed-row", "seed-col", "seed-bomb"  markings laid over a treat that's a special
 // Each texture is 128×128 and drawn centred, so it can be shown at any size.
 
@@ -273,8 +274,28 @@ function drawBomb(ctx) {
   ctx.stroke();
 }
 
+/** The glowing orb: a striped seed swallowed in a golden-green glow, with a sparkle. */
+function drawOrb(ctx) {
+  const halo = ctx.createRadialGradient(0, 0, 10, 0, 0, 62);
+  halo.addColorStop(0, "rgba(255,255,200,0.95)"); halo.addColorStop(0.55, "rgba(180,255,120,0.55)"); halo.addColorStop(1, "rgba(120,255,160,0)");
+  ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(0, 0, 62, 0, Math.PI * 2); ctx.fill();
+  const g = ctx.createRadialGradient(-12, -14, 4, 0, 0, 40);
+  g.addColorStop(0, "#ffffff"); g.addColorStop(0.4, "#f6ff9a"); g.addColorStop(1, "#5ad86a");
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 38, 0, Math.PI * 2); ctx.fill();
+  ctx.lineWidth = 4; ctx.strokeStyle = "rgba(30,90,40,0.9)"; ctx.stroke();
+  // a striped seed inside
+  ctx.save(); ctx.rotate(-0.35);
+  teardrop(ctx, 13, 22); ctx.fillStyle = "rgba(61,63,69,0.85)"; ctx.fill();
+  ctx.strokeStyle = "rgba(255,255,255,0.8)"; ctx.lineWidth = 3;
+  for (const x of [-5, 0, 5]) { ctx.beginPath(); ctx.moveTo(x, -16); ctx.lineTo(x * 1.3, 16); ctx.stroke(); }
+  ctx.restore();
+  ctx.fillStyle = "#ffffff";
+  ctx.beginPath(); for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2, r = i % 2 ? 4 : 11; ctx.lineTo(24 + Math.cos(a) * r, -24 + Math.sin(a) * r); } ctx.closePath(); ctx.fill();
+}
+
 export function buildSeedTextures(scene) {
   DRAW.forEach((draw, k) => withCanvas(scene, `seed-${k}`, draw));
+  withCanvas(scene, "seed-6", drawOrb);
   withCanvas(scene, "seed-row", (ctx) => drawShredder(ctx, false));
   withCanvas(scene, "seed-col", (ctx) => drawShredder(ctx, true));
   withCanvas(scene, "seed-bomb", drawBomb);

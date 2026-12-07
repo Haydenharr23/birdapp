@@ -15,6 +15,7 @@ import { BACKDROP_COLORS, SUPPORTER_COLORS, currentBackdropColor, getBackdropCho
 import { openColorPicker } from "./ColorPicker.js";
 import { isSupporter } from "./Supporter.js";
 import { openDevMode } from "./DevMode.js";
+import { openCodesBox } from "./Codes.js";
 import { openSaveBackup } from "./SaveBackup.js";
 import { APP_STORE } from "../Release.js";
 
@@ -137,13 +138,17 @@ export function openSettingsPanel(scene) {
 
   // Dev mode: a password adds ★ for testing (the screen showing them refreshes)
   // 💾 Save backup, ↺ Reset (back to 0 ★ and no birds; asks first), and on the website 🛠 Dev mode
+  // 🔑 Codes: the codes & easter eggs box (ui/Codes.js), separate from 🛠 Dev
+  const codes = () => { box.destroy(); scene.__settingsBox = null; openCodesBox(); };
   if (APP_STORE) {
-    box.add(addButton(scene, cx - 82, panelTop + 588, "💾 Save backup", () => openSaveBackup(), { fontSize: 16, padY: 10, width: 156 }));
-    box.add(addButton(scene, cx + 82, panelTop + 588, "↺ Reset Aviary", () => confirmReset(scene), { fontSize: 16, padY: 10, width: 156 }));
-  } else {
-    box.add(addButton(scene, cx - 110, panelTop + 588, "🛠 Dev", () => openDevMode(() => scene.refreshWallet?.()), { fontSize: 15, padY: 10, width: 100 }));
+    box.add(addButton(scene, cx - 110, panelTop + 588, "🔑 Codes", codes, { fontSize: 15, padY: 10, width: 100 }));
     box.add(addButton(scene, cx, panelTop + 588, "💾 Backup", () => openSaveBackup(), { fontSize: 15, padY: 10, width: 100 }));
     box.add(addButton(scene, cx + 110, panelTop + 588, "↺ Reset", () => confirmReset(scene), { fontSize: 15, padY: 10, width: 100 }));
+  } else {
+    box.add(addButton(scene, cx - 123, panelTop + 588, "🛠 Dev", () => openDevMode(() => scene.refreshWallet?.()), { fontSize: 14, padY: 10, width: 76 }));
+    box.add(addButton(scene, cx - 41, panelTop + 588, "🔑 Codes", codes, { fontSize: 14, padY: 10, width: 76 }));
+    box.add(addButton(scene, cx + 41, panelTop + 588, "💾 Backup", () => openSaveBackup(), { fontSize: 14, padY: 10, width: 76 }));
+    box.add(addButton(scene, cx + 123, panelTop + 588, "↺ Reset", () => confirmReset(scene), { fontSize: 14, padY: 10, width: 76 }));
   }
 
   // 💛 Support the game (the Donate screen)

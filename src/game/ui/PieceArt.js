@@ -3,6 +3,7 @@
 // The images are all 256×256. BootScene turns each one into a rounded tile
 // texture ("piece-X", "piece-O", …) once at startup; pieces are then just
 // images of that texture, shown at the same size on screen.
+import { buildBerryTile } from "./BerryArt.js";
 
 export const PIECE_IMAGES = {
   X: "feathers",
@@ -81,5 +82,6 @@ function roundedRect(ctx, x, y, w, h, r) {
 
 /** A piece image of `type`, `size` pixels square, centred on its position. */
 export function createPieceSprite(scene, type, size) {
+  if (type === "berry") return scene.add.image(0, 0, buildBerryTile(scene)).setDisplaySize(size, size);
   return scene.add.image(0, 0, `piece-${pieceSet}${type}`).setDisplaySize(size, size);
 }

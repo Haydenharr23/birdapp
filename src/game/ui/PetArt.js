@@ -46,6 +46,39 @@ for (const [path, url] of Object.entries(files).sort(([a], [b]) => a.localeCompa
   const shown = skin && !/^\d+$/.test(skin) ? skin.replace(/(?<!\?)!$/, "?!") : skin ? `${bird} ${skin}` : bird;
   PETS.push({ id, tier, bird, skin, name: shown, url, key: `pet-${id}`, ...(eggOnly && { eggOnly }), ...(supporterOnly && { supporterOnly }) });
 }
+// Skins that are in the game before their picture is: a drawn stand-in until a
+// file with that name is added (e.g. "Unlockable Skins/Uncommon/Puffin - Sad Puffin.png").
+const PLACEHOLDER_PETS = [
+  { tier: "uncommon", bird: "Puffin", skin: "Sad Puffin", emoji: "🥺", color: "#8ab0e8" }, // Puffin when his flock is gone (Lovin)
+];
+function standIn(label, emoji, color) {
+  if (typeof document === "undefined") return null;
+  const c = document.createElement("canvas");
+  c.width = c.height = 256;
+  const ctx = c.getContext("2d");
+  const g = ctx.createRadialGradient(128, 110, 10, 128, 128, 118);
+  g.addColorStop(0, "#ffffff"); g.addColorStop(1, color);
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(128, 128, 112, 0, Math.PI * 2); ctx.fill();
+  ctx.lineWidth = 8; ctx.strokeStyle = "rgba(30,22,18,.9)"; ctx.stroke();
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.font = "110px sans-serif"; ctx.fillText(emoji, 128, 116);
+  ctx.font = "bold 26px system-ui, sans-serif"; ctx.fillStyle = "#1d1a14"; ctx.fillText(label, 128, 200);
+  return c.toDataURL("image/png");
+}
+if (import.meta.env) {
+  for (const p of PLACEHOLDER_PETS) {
+    if (PETS.some((x) => x.bird === p.bird && x.skin?.toLowerCase() === p.skin.toLowerCase())) continue; // the real picture is in
+    const id = `pet:${slug(p.bird)}:${slug(p.skin)}:${p.tier}`;
+    const url = standIn(p.skin, p.emoji, p.color);
+    if (url) PETS.push({ id, tier: p.tier, bird: p.bird, skin: p.skin, name: p.skin, url, key: `pet-${id}`, standIn: true });
+  }
+}
+/** Sad Puffin's picture (Lovin), or null if it isn't loaded. */
+export const sadPuffinKey = (scene) => {
+  const p = PETS.find((x) => x.bird === "Puffin" && /^sad puffin$/i.test(x.skin ?? ""));
+  return p && scene.textures.exists(p.key) ? p.key : null;
+};
+
 /** Sort order for one bird's pictures: lowest tier first, and its plain default ("Heather - Heather") first of all. */
 export const defaultFirst = (a, b) =>
   (["uncommon", "rare", "legendary", "secret"].indexOf(a.tier) - ["uncommon", "rare", "legendary", "secret"].indexOf(b.tier))

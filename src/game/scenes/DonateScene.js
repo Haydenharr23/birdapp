@@ -4,8 +4,8 @@
 // (ui/Store.js). Tap a card (or Support us) to buy it; ↺ Restore brings
 // purchases back on a new device. No supporter code here.
 //
-// Website: the Donate box takes any amount from $3, and points to the iPhone
-// app for paying. In dev mode it also offers "Record a test donation", so the
+// Website: the Donate box takes any amount from $3 and pays through Stripe
+// Checkout, via the payments Worker (ui/WebPayments.js, worker/). In dev mode it also offers "Record a test donation", so the
 // unlocks can be tried. 🎟 Code: the supporter code unlocks every tier.
 
 import Phaser from "phaser";
@@ -20,6 +20,7 @@ import { getSettings } from "../ui/Settings.js";
 import { chime, tick } from "../ui/Sfx.js";
 import { APP_STORE } from "../Release.js";
 import { buyTier, loadPrices, restorePurchases, storeAvailable } from "../ui/Store.js";
+import { payOnWeb, webPaymentsReady } from "../ui/WebPayments.js";
 
 const VIEW = { top: 98, bottom: 756 }; // the cards always fit here (no scrolling)
 const CARD_X = 16;
@@ -305,6 +306,12 @@ export default class DonateScene extends Phaser.Scene {
     go.addEventListener("click", () => {
       if (!check()) { msg.style.color = "#c4121a"; msg.textContent = `Enter an amount of ${money(MIN_DONATION)} or more.`; return; }
       msg.style.color = "#3d3529";
+      if (webPaymentsReady()) {
+        msg.textContent = "Opening the secure payment page…";
+        go.disabled = true;
+        payOnWeb(amount()).catch((err) => { go.disabled = false; msg.style.color = "#c4121a"; msg.textContent = err.message; });
+        return;
+      }
       msg.textContent = "Donations go through the Falling Feathers iPhone app. Thank you for wanting to support us! 💛";
     });
     test?.addEventListener("click", () => {

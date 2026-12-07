@@ -28,6 +28,68 @@ export const STARRY_COLORS = [
   { key: "coral", name: "Coral", hex: 0xff7f5c, pattern: "stars" },
   { key: "lavender", name: "Lavender", hex: 0xc39bf0, pattern: "diamonds" },
 ];
+/** BirdMantha's storm (a secret mini-game): dark greens, dark reds and dark purples, same patterns. */
+export const BIRDMANTHA_COLORS = [
+  { key: "blood", name: "Blood", hex: 0x8a1a22, pattern: "dots" },
+  { key: "moss", name: "Moss", hex: 0x2e6a2a, pattern: "stripes" },
+  { key: "plum", name: "Plum", hex: 0x5a2478, pattern: "checks" },
+  { key: "wine", name: "Wine", hex: 0x5a0e1a, pattern: "waves" },
+  { key: "pine", name: "Pine", hex: 0x16452a, pattern: "stars" },
+  { key: "grape", name: "Grape", hex: 0x3a1650, pattern: "diamonds" },
+];
+/** ElectTrunks' night storm (a secret mini-game): the usual colours, darker, because it's night. */
+const darken = (hex, f) => ((((hex >> 16) & 255) * f) << 16) | ((((hex >> 8) & 255) * f) << 8) | ((hex & 255) * f);
+export const NIGHT_COLORS = COLORS.map((c) => ({ ...c, hex: darken(c.hex, 0.62) }));
+
+// ---------- storms (Macaw / hardcore, and the secret mini-games) ----------
+// A storm cloud gathers over a 3×3 patch of floor; when it strikes, a bird
+// standing under it is zapped (Macaw: a heart; 3 zaps in a row set off
+// ElectTrunks). Lightning bolts (the secret mini-games) knock single tiles out
+// of the floor while you're still running around.
+export const STORM_SIZE = 3;
+/** Is the bird inside the storm patch whose top-left tile is (r, c)? */
+export function inStorm(st, r, c) {
+  const here = tileUnder(st);
+  return here.r >= r && here.r < r + STORM_SIZE && here.c >= c && here.c < c + STORM_SIZE;
+}
+/** Where the next storm gathers: usually right over the bird. */
+export function pickStorm(st) {
+  const here = tileUnder(st);
+  const near = st.random() < 0.7;
+  const clamp = (v) => Math.max(0, Math.min(GRID - STORM_SIZE, v));
+  const r = near ? clamp(here.r - Math.floor(st.random() * STORM_SIZE)) : Math.floor(st.random() * (GRID - STORM_SIZE + 1));
+  const c = near ? clamp(here.c - Math.floor(st.random() * STORM_SIZE)) : Math.floor(st.random() * (GRID - STORM_SIZE + 1));
+  return { r, c };
+}
+/**
+ * The tile a lightning bolt will hit: often the one under the bird, else a
+ * random standing tile. It never takes a safe (target colour) tile when that
+ * would leave fewer than 2, so a wave can always be survived.
+ */
+export function pickBolt(st) {
+  const here = tileUnder(st);
+  const standing = [];
+  for (let r = 0; r < GRID; r++) for (let c = 0; c < GRID; c++) if (st.tiles[r][c].present) standing.push({ r, c });
+  let safeLeft = 0;
+  for (const { r, c } of standing) if (st.tiles[r][c].color === st.target) safeLeft++;
+  const ok = ({ r, c }) => st.tiles[r][c].present && (st.tiles[r][c].color !== st.target || safeLeft > 2);
+  if (st.random() < 0.55 && ok(here)) return here;
+  const choices = standing.filter(ok);
+  return choices.length ? choices[Math.floor(st.random() * choices.length)] : null;
+}
+/** A bolt hits (r, c): the tile falls away now. Returns true if the bird was on it. */
+export function strikeTile(st, r, c) {
+  if (!inside(r, c) || !st.tiles[r][c].present) return false;
+  st.tiles[r][c].present = false;
+  const here = tileUnder(st);
+  if (here.r === r && here.c === c && st.status === "playing") {
+    st.status = "lost";
+    st.moveTarget = null;
+    return true;
+  }
+  return false;
+}
+
 export const WAVES_TO_WIN = 12;
 export const DROP_TIME = 1.5; // s the floor takes to fall away
 export const RESET_TIME = 0.7; // s for the fallen tiles to pop back
@@ -186,6 +248,19 @@ export function step(st, dt, dir = { x: 0, y: 0 }) {
       ev.fell = true;
       ev.offEdge = true;
       return ev;
+    }
+
+    // a tile a lightning bolt knocked out: step into the hole and she falls
+    {
+      const { r, c } = tileUnder(st);
+      if (!st.tiles[r][c].present) {
+        st.status = "lost";
+        st.moveTarget = null;
+        st.gust = null;
+        ev.fell = true;
+        ev.hole = true;
+        return ev;
+      }
     }
 
     const before = Math.ceil(st.timeLeft);

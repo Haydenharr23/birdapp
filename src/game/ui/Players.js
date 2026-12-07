@@ -37,9 +37,18 @@ export function birdPicture(scene, bird) {
 /**
  * heather: [x, y, size, { flip, depth, key }] (x, y = where her feet go; key = a Heather picture to use)
  * watcher: [x, y, size, { flip, depth }] (x, y = where its feet go: perch it right on the board's edge)
+ * buddy: [bird, x, y, size, { flip, depth }] a pet bird sitting at the bottom beside Heather (Pearl in
+ *        Birdination, Butterfly in Birditaire): the one you've collected, or its plain default picture
  */
-export function addPlayers(scene, game, { heather, watcher } = {}) {
+export function addPlayers(scene, game, { heather, watcher, buddy } = {}) {
   const out = {};
+  const buddyKey = buddy && birdPicture(scene, buddy[0]);
+  if (buddyKey) {
+    const [, x, y, size, o = {}] = buddy;
+    out.buddy = fit(scene.add.image(x, y, buddyKey).setOrigin(0.5, 1), size).setFlipX(!!o.flip).setDepth(o.depth ?? 2);
+    const s = out.buddy.scaleY;
+    scene.tweens.add({ targets: out.buddy, scaleY: s * 1.05, duration: 950, delay: 300, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+  }
   if (heather) {
     const [x, y, size, o = {}] = heather;
     out.heather = fit(scene.add.image(x, y, o.key ?? titleHeatherKey(scene)).setOrigin(0.5, 1), size).setFlipX(!!o.flip).setDepth(o.depth ?? 2);
@@ -87,10 +96,35 @@ export function swoopStarBird(scene, game, x, y, size = 110) {
   });
 }
 
+/**
+ * A pet bird (not on a perch) flies in from the side of the screen, pecks
+ * at x, y for a moment and flies off the other way. Puffin does this on
+ * every bird you find in Flocking. One at a time.
+ */
+export function flyInBird(scene, bird, x, y, size = 96) {
+  const key = birdPicture(scene, bird);
+  if (!key) return;
+  if (scene.__flyIn?.active) { scene.tweens.killTweensOf(scene.__flyIn); scene.__flyIn.destroy(); }
+  const fromLeft = x > 195;
+  const startX = fromLeft ? -size : 390 + size;
+  const img = (scene.__flyIn = fit(scene.add.image(startX, y - 160, key).setOrigin(0.5, 0.85), size).setDepth(40));
+  img.setFlipX(!fromLeft);
+  const full = img.scale;
+  scene.tweens.chain({
+    targets: img,
+    tweens: [
+      { x, y, duration: 300, ease: "Quad.easeOut" },
+      { y: y + 8, angle: fromLeft ? 12 : -12, duration: 100, yoyo: true, repeat: 1, ease: "Sine.easeInOut" }, // a happy little hop
+      { x: fromLeft ? 390 + size : -size, y: y - 180, scale: full * 0.8, duration: 380, ease: "Quad.easeIn" },
+    ],
+    onComplete: () => { img.destroy(); if (scene.__flyIn === img) scene.__flyIn = null; },
+  });
+}
+
 // ---------- pet birds in Birdination ----------
 const PET_FACTS = {
   Heather: ["the star of the whole show", "Happy Heather is the main bird of every game. Happy… most of the time."],
-  Canariana: ["the best nest builder in the house", "Canariana stars in Nest Building. She builds the comfiest nests around."],
+  Canariana: ["the best nest builder in the house", "Canariana stars in Nesting. She builds the comfiest nests around."],
   Wednesday: ["a fruit-loving snacker", "Wednesday stars in Bubble Bird Pop. She never says no to a tasty fruit snack."],
   Herbie: ["a seed-collecting champion", "Herbie stars in Seed Rush. He'll take every seed you line up."],
   Maysilee: ["Heather's best friend", "Maysilee stars in Retreat. He always flies back to Heather."],

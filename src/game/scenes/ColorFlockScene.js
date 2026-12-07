@@ -5,7 +5,7 @@
 import Phaser from "phaser";
 import { COLORS as UI, GAME_WIDTH } from "../config.js";
 import {
-  COLORS, GRID, STARRY_COLORS, WAVES_TO_WIN, createGame, setMoveTarget, step,
+  BIRDMANTHA_COLORS, COLORS, GRID, NIGHT_COLORS, STARRY_COLORS, STORM_SIZE, WAVES_TO_WIN, createGame, inStorm, pickBolt, pickStorm, setMoveTarget, step, strikeTile,
 } from "../logic/ColorFlock.js";
 import { FONT, addHomeButton, confirmLeave, showDialog } from "../ui/Common.js";
 import { feedbackCorrect } from "../ui/Feedback.js";
@@ -19,6 +19,17 @@ import { earnPoints, payoutText } from "../ui/Points.js";
 import { fitPiece, pieceKey } from "../ui/Pieces.js";
 import { addPlayers } from "../ui/Players.js";
 import { mapFor } from "../ui/Maps.js";
+import { Hearts, feedbackWrong } from "../ui/Feedback.js";
+import { titleHeatherKey } from "../ui/HomeBirds.js";
+import { miniBirdKey, secretLost, secretWon } from "../ui/SecretGames.js";
+import { triggerSecretGame } from "../ui/SecretHook.js";
+import { boom, zap } from "../ui/Sfx.js";
+
+// Storms (Macaw, and both secret mini-games): a cloud gathers over a 3×3 patch, then strikes.
+export const STORM_WARN = 1.8; // s of warning before it strikes
+export const ZAPS_FOR_ELECTTRUNKS = 3; // zapped this many storms in a row (Macaw) → ElectTrunks
+// Lightning bolts (the secret mini-games): a glow on the tile, then the tile drops.
+const BOLT_WARN = 0.95;
 
 const T = 42; // tile width on screen
 const TOP_H = 36; // tile top-face height (squashed a little for a tilted view)
@@ -94,17 +105,30 @@ export default class ColorFlockScene extends Phaser.Scene {
 
   init(data) {
     this.quick = data?.quick ?? null;
+    // a secret mini-game (ui/SecretGames.js): "birdmantha" (BirdMantha's storm, from "twin")
+    // or "electtrunks" (zapped 3 storms in a row on Macaw)
+    this.secret = data?.secret ?? null;
+    this.secretGame = this.secret ? data?.secretGame ?? (this.secret === "birdmantha" ? "birdmantha" : "treetrunks") : null;
   }
 
   create() {
-    addPlayers(this, "colorflock", { heather: [70, 846, 140] }); // Heather playing along (TreeTrunks is on the board, so no watcher)
+    if (this.secret !== "birdmantha") addPlayers(this, "colorflock", { heather: [70, 846, 140] }); // Heather playing along (TreeTrunks is on the board, so no watcher)
     addPastelBackdrop(this);
-    // the map (ui/Maps.js): Starry Night has its own colours and a night sky
-    this.map = mapFor("colorflock");
-    this.palette = this.map === "starry" ? STARRY_COLORS : COLORS;
-    this.tilePrefix = this.map === "starry" ? "cf-star-" : "cf-tile-";
+    // the map (ui/Maps.js): Starry Night has its own colours and a night sky.
+    // The secret mini-games have their own: BirdMantha's dark greens, reds and purples; ElectTrunks' night colours.
+    this.map = this.secret ? "night" : mapFor("colorflock");
+    this.palette = this.secret === "birdmantha" ? BIRDMANTHA_COLORS : this.secret ? NIGHT_COLORS : this.map === "starry" ? STARRY_COLORS : COLORS;
+    this.tilePrefix = this.secret === "birdmantha" ? "cf-bm-" : this.secret ? "cf-night-" : this.map === "starry" ? "cf-star-" : "cf-tile-";
     buildColorFlockTextures(this, this.palette, this.tilePrefix);
-    this.level = levelOf(getSettings().colorFlockLevel);
+    this.level = this.secret ? "hardcore" : levelOf(getSettings().colorFlockLevel);
+    // storms: Macaw and the secret mini-games; bolts + rain: the secret mini-games
+    this.storms = this.level === "hardcore";
+    this.bolts = !!this.secret;
+    this.storm = null; // { r, c, left, gfx }
+    this.bolt = null; // { r, c, left, glow }
+    this.nextStorm = 4;
+    this.nextBolt = 2.5;
+    this.zapsInARow = 0;
     this.state = createGame({ level: this.level });
     this.ended = false;
     this.falling = false; // the scene object is reused on restart, so reset it here
@@ -127,7 +151,9 @@ export default class ColorFlockScene extends Phaser.Scene {
     this.tileScale = { x: this.tiles[0][0].scaleX, y: this.tiles[0][0].scaleY };
     this.paintTiles(true);
     this.shadow = this.add.ellipse(0, 0, 26, 9, 0x000000, 0.25);
-    this.bird = fitPiece(this.add.image(0, 0, pieceKey(this, "colorflock")).setOrigin(0.5, 0.85), 72, 72);
+    // BirdMantha's storm: your default Heather is the one on the board
+    const birdKey = this.secret === "birdmantha" ? titleHeatherKey(this) : this.secret === "electtrunks" ? miniBirdKey(this, { bird: "TreeTrunks" }) : pieceKey(this, "colorflock");
+    this.bird = fitPiece(this.add.image(0, 0, birdKey).setOrigin(0.5, 0.85), 72, 72);
     this.birdScale = this.bird.scaleX;
     this.windLines = this.add.graphics().setDepth(40);
 
@@ -139,13 +165,17 @@ export default class ColorFlockScene extends Phaser.Scene {
     }).setOrigin(1, 0).setDepth(50).setInteractive({ useHandCursor: true })
       .onTap(() => { setSetting("sfx", !getSettings().sfx); this.updateMute(); });
     this.updateMute();
-    this.add.text(GAME_WIDTH / 2, 30, "Color Flock", {
-      fontFamily: FONT, fontSize: "26px", fontStyle: "bold", color: UI.ink,
+    this.add.text(GAME_WIDTH / 2, 30, this.secret === "birdmantha" ? "Birdmantha" : this.secret ? "ElectTrunks" : "Color Flock", {
+      fontFamily: FONT, fontSize: "26px", fontStyle: "bold", color: this.secret ? "#f3ead8" : UI.ink,
     }).setOrigin(0.5);
     const hud = { fontFamily: FONT, fontSize: "14px", fontStyle: "bold", color: UI.ink };
     this.waveText = this.add.text(16, 64, "", hud).setOrigin(0, 0.5);
     this.bestText = this.add.text(GAME_WIDTH - 16, 64, "", hud).setOrigin(1, 0.5);
-    this.add.text(GAME_WIDTH / 2, 64, this.quick ? "⚡ Quick game" : "", { ...hud, color: UI.inkSoft }).setOrigin(0.5);
+    if (this.secret) { this.waveText.setColor("#f3ead8"); this.bestText.setColor("#f3ead8"); }
+    this.add.text(GAME_WIDTH / 2, 64, this.quick && !this.storms ? "⚡ Quick game" : "", { ...hud, color: UI.inkSoft }).setOrigin(0.5);
+    // storms zap hearts (Macaw and ElectTrunks; BirdMantha's bolts are what get you)
+    this.stormHearts = this.storms && this.secret !== "birdmantha" ? 3 : 0;
+    if (this.stormHearts) { this.hearts = new Hearts(this, GAME_WIDTH / 2, 64, 3); this.hearts.icons.forEach((h) => h.setFontSize(22).setDepth(50)); }
     // target swatch + name + timer
     const card = this.add.graphics();
     card.fillStyle(0xfbf8f2, 1);
@@ -175,8 +205,134 @@ export default class ColorFlockScene extends Phaser.Scene {
       if (r >= 0 && r < GRID && c >= 0 && c < GRID) setMoveTarget(this.state, r, c);
     });
 
+    if (this.secret) this.drawNight();
     this.announce();
     this.started = true;
+  }
+
+  /** The secret mini-games: night falls (and BirdMantha looms in the sky). */
+  drawNight() {
+    const night = this.add.graphics().setDepth(-1);
+    night.fillGradientStyle(0x05060f, 0x05060f, 0x1a1030, 0x1a1030, 1).fillRect(0, 0, GAME_WIDTH, 844);
+    this.rain = this.add.graphics().setDepth(45);
+    this.rainDim = this.add.rectangle(GAME_WIDTH / 2, (SKY_TOP + 844) / 2, GAME_WIDTH, 844 - SKY_TOP, 0x050610, 0).setDepth(44); // (over the floor, not the timer)
+    this.raining = 0; // s of heavy rain left
+    this.nextRain = 6;
+    this.flash = this.add.rectangle(GAME_WIDTH / 2, 422, GAME_WIDTH, 844, 0xffffff, 0).setDepth(70);
+    if (this.secret === "birdmantha") {
+      const key = miniBirdKey(this, { secret: "secret:birdmantha", emoji: "👁", tint: "#5a2478" });
+      // a yellow outline (a yellow copy just behind her) glows before every bolt
+      this.bmGlow = this.add.image(GAME_WIDTH / 2, 262, key).setDepth(0.7).setTintFill(0xffe84a).setAlpha(0);
+      this.bm = this.add.image(GAME_WIDTH / 2, 262, key).setDepth(0.8);
+      this.bm.setScale(Math.min(240 / this.bm.width, 190 / this.bm.height));
+      this.bmGlow.setScale(this.bm.scale * 1.08);
+      this.tweens.add({ targets: [this.bm, this.bmGlow], y: 252, duration: 2200, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+    }
+  }
+
+  // ---------- storms, bolts and rain ----------
+  tileXY(r, c) { return { x: LEFT + c * T + T / 2, y: TOP + r * TOP_H + TOP_H / 2 }; }
+
+  weather(dt) {
+    const st = this.state;
+    const running = st.phase === "announce";
+    // heavy rain comes and goes (hard to see through)
+    if (this.rain) {
+      if (this.raining > 0) this.raining -= dt;
+      else if ((this.nextRain -= dt) <= 0) { this.raining = 4 + Math.random() * 2; this.nextRain = 7 + Math.random() * 5; }
+      const heavy = this.raining > 0;
+      this.rainDim.fillAlpha += ((heavy ? 0.5 : 0.12) - this.rainDim.fillAlpha) * Math.min(1, dt * 3);
+      this.rain.clear().lineStyle(heavy ? 2 : 1, 0xaac4ff, heavy ? 0.6 : 0.35);
+      const t = this.time.now / 1000;
+      for (let k = 0; k < (heavy ? 90 : 30); k++) {
+        const x = ((k * 97.3 + t * 140) % (GAME_WIDTH + 40)) - 20;
+        const y = ((k * 53.7 + t * 900) % 900) - 40;
+        this.rain.lineBetween(x, y, x - 6, y + 22);
+      }
+    }
+    if (!running) return;
+    // a storm cloud gathers, then strikes the patch under it
+    if (this.storms) {
+      if (!this.storm && (this.nextStorm -= dt) <= 0) {
+        const { r, c } = pickStorm(st);
+        const p = this.tileXY(r, c);
+        const g = this.add.graphics().setDepth(42);
+        const w = STORM_SIZE * T, h = STORM_SIZE * TOP_H;
+        g.fillStyle(0x1a1a2e, 0.45).fillRoundedRect(p.x - T / 2, p.y - TOP_H / 2, w, h, 8);
+        const cloud = this.add.container(p.x - T / 2 + w / 2, p.y - TOP_H / 2 - 30).setDepth(43);
+        for (const [dx, dy, rr] of [[0, 0, 26], [24, 6, 20], [-24, 6, 20], [10, -12, 18]]) cloud.add(this.add.circle(dx, dy, rr, 0x3a3a4e, 0.95));
+        this.storm = { r, c, left: STORM_WARN, g, cloud };
+        this.tweens.add({ targets: g, alpha: 0.5, duration: 160, yoyo: true, repeat: -1 });
+      } else if (this.storm && (this.storm.left -= dt) <= 0) this.strikeStorm();
+    }
+    // a lightning bolt picks a tile, glows, and knocks it out of the floor
+    if (this.bolts) {
+      if (!this.bolt && (this.nextBolt -= dt) <= 0) {
+        const pick = pickBolt(st);
+        if (pick) {
+          const p = this.tileXY(pick.r, pick.c);
+          const glow = this.add.rectangle(p.x, p.y, T - 4, TOP_H - 2).setStrokeStyle(4, 0xffe84a).setFillStyle(0xffe84a, 0.25).setDepth(41);
+          this.tweens.add({ targets: glow, alpha: 0.3, duration: 120, yoyo: true, repeat: -1 });
+          this.bolt = { ...pick, left: BOLT_WARN, glow };
+          if (this.bmGlow) this.tweens.add({ targets: this.bmGlow, alpha: 0.95, duration: 200 }); // she glows before she shoots
+        } else this.nextBolt = 1;
+      } else if (this.bolt && (this.bolt.left -= dt) <= 0) this.strikeBolt();
+    }
+  }
+
+  lightning(x0, y0, x1, y1) {
+    const g = this.add.graphics().setDepth(60);
+    g.lineStyle(5, 0xfff6a0, 1);
+    g.beginPath(); g.moveTo(x0, y0);
+    const n = 7;
+    for (let k = 1; k < n; k++) g.lineTo(x0 + ((x1 - x0) * k) / n + Phaser.Math.Between(-14, 14), y0 + ((y1 - y0) * k) / n);
+    g.lineTo(x1, y1); g.strokePath();
+    this.tweens.add({ targets: g, alpha: 0, duration: 260, onComplete: () => g.destroy() });
+    if (this.flash) { this.flash.fillAlpha = 0.5; this.tweens.add({ targets: this.flash, fillAlpha: 0, duration: 300 }); }
+  }
+
+  strikeStorm() {
+    const { r, c, g, cloud } = this.storm;
+    this.storm = null;
+    this.nextStorm = 4 + Math.random() * 3;
+    const p = this.tileXY(r + 1, c + 1);
+    this.lightning(cloud.x, cloud.y, p.x, p.y);
+    this.tweens.killTweensOf(g);
+    this.tweens.add({ targets: [g, cloud], alpha: 0, duration: 400, onComplete: () => { g.destroy(); cloud.destroy(); } });
+    boom();
+    if (!inStorm(this.state, r, c)) { this.zapsInARow = 0; return; }
+    // zapped!
+    zap();
+    this.zapsInARow += 1;
+    this.bird.setTintFill(0xfff6a0);
+    this.time.delayedCall(140, () => this.bird.clearTint());
+    feedbackWrong(this, { subtle: true });
+    this.flashBanner("⚡ Zapped!");
+    if (!this.stormHearts) return;
+    this.stormHearts -= 1;
+    this.hearts.set(this.stormHearts);
+    // Macaw: zapped 3 storms in a row → ElectTrunks' secret mini-game
+    if (!this.secret && this.zapsInARow >= ZAPS_FOR_ELECTTRUNKS) {
+      this.ended = true;
+      this.time.delayedCall(700, () => triggerSecretGame("treetrunks", this));
+      return;
+    }
+    if (this.stormHearts <= 0) this.fall("Struck by lightning!");
+  }
+
+  strikeBolt() {
+    const { r, c, glow } = this.bolt;
+    this.bolt = null;
+    this.nextBolt = Math.max(1.1, 2.4 - this.state.wave * 0.08) + Math.random() * 0.8;
+    glow.destroy();
+    if (this.bmGlow) this.tweens.add({ targets: this.bmGlow, alpha: 0, duration: 300 });
+    const p = this.tileXY(r, c);
+    this.lightning(this.bm ? this.bm.x : p.x + Phaser.Math.Between(-60, 60), this.bm ? this.bm.y + 60 : SKY_TOP, p.x, p.y);
+    zap();
+    const fell = strikeTile(this.state, r, c);
+    const img = this.tiles[r][c];
+    this.tweens.add({ targets: img, y: img.y + 420, angle: Phaser.Math.Between(-40, 40), alpha: 0, duration: 800, ease: "Quad.easeIn", onComplete: () => img.setVisible(false) });
+    if (fell) this.fall("Struck by lightning!");
   }
 
   drawSky() {
@@ -198,7 +354,7 @@ export default class ColorFlockScene extends Phaser.Scene {
       const c = this.add.container(Phaser.Math.Between(-40, GAME_WIDTH + 40), Phaser.Math.Between(SKY_TOP + 20, 820)).setDepth(1);
       const s = Phaser.Math.FloatBetween(0.6, 1.3);
       for (const [dx, dy, r] of [[0, 0, 26], [24, 6, 20], [-24, 6, 20], [10, -12, 18]]) {
-        c.add(this.add.circle(dx * s, dy * s, r * s, this.map === "starry" ? 0x8a8ac8 : 0xffffff, this.map === "starry" ? 0.35 : 0.85));
+        c.add(this.add.circle(dx * s, dy * s, r * s, this.map === "starry" ? 0x8a8ac8 : this.map === "night" ? 0x4a4a6a : 0xffffff, this.map === "starry" ? 0.35 : this.map === "night" ? 0.5 : 0.85));
       }
       c.speed = Phaser.Math.FloatBetween(6, 16);
       this.clouds.push(c);
@@ -232,7 +388,7 @@ export default class ColorFlockScene extends Phaser.Scene {
     chime();
     const best = getSettings().colorFlockBest;
     this.waveText.setText(`Wave ${st.wave}/${WAVES_TO_WIN}`);
-    this.bestText.setText(`Best wave ${best}`);
+    this.bestText.setText(this.secret ? "" : `Best wave ${best}`);
     if (st.cfg.wind && st.wave === 4) this.flashBanner("Watch out — wind gusts!");
     if (st.wave === 7) this.flashBanner("The timer gets shorter now!");
   }
@@ -258,13 +414,15 @@ export default class ColorFlockScene extends Phaser.Scene {
         dir.x = (k.RIGHT.isDown || k.D.isDown ? 1 : 0) - (k.LEFT.isDown || k.A.isDown ? 1 : 0);
         dir.y = (k.DOWN.isDown || k.S.isDown ? 1 : 0) - (k.UP.isDown || k.W.isDown ? 1 : 0);
       }
+      this.weather(dt);
       const prevX = st.x;
-      const ev = step(st, dt, dir);
+      const ev = this.ended ? {} : step(st, dt, dir);
       if (st.x !== prevX) this.bird.setFlipX(st.x < prevX);
-      if (ev.tick !== null && ev.tick > 0) tock(ev.tick % 2 === 1);
-      if (ev.tick !== null && ev.tick <= 3 && ev.tick > 0) this.tweens.add({ targets: this.timerText, scale: 1.25, duration: 90, yoyo: true });
+      if (ev.tick != null && ev.tick > 0) tock(ev.tick % 2 === 1);
+      if (ev.tick != null && ev.tick <= 3 && ev.tick > 0) this.tweens.add({ targets: this.timerText, scale: 1.25, duration: 90, yoyo: true });
       if (ev.gust) this.gustFx(ev.gust);
       if (ev.offEdge) this.fall("Off the edge!");
+      if (ev.hole) this.fall("Into the hole!");
       if (ev.drop) this.dropTiles(ev.fell);
       if (ev.reset) { this.paintTiles(true); this.announce(); }
       if (ev.won) this.win();
@@ -337,6 +495,7 @@ export default class ColorFlockScene extends Phaser.Scene {
 
   dropTiles(fell) {
     whoosh();
+    this.clearWeather();
     const st = this.state;
     for (let r = 0; r < GRID; r++) for (let c = 0; c < GRID; c++) {
       if (st.tiles[r][c].present) continue;
@@ -354,8 +513,15 @@ export default class ColorFlockScene extends Phaser.Scene {
     } else {
       this.time.delayedCall(450, () => chirp(2));
       const best = getSettings().colorFlockBest;
-      if (st.wave > best) setSetting("colorFlockBest", st.wave);
+      if (st.wave > best && !this.secret) setSetting("colorFlockBest", st.wave);
     }
+  }
+
+  /** Between waves: any storm or bolt still gathering blows over. */
+  clearWeather() {
+    if (this.storm) { this.tweens.killTweensOf(this.storm.g); this.storm.g.destroy(); this.storm.cloud.destroy(); this.storm = null; this.nextStorm = 3 + Math.random() * 2; }
+    if (this.bolt) { this.bolt.glow.destroy(); this.bolt = null; this.nextBolt = 1.5; }
+    if (this.bmGlow) this.bmGlow.setAlpha(0);
   }
 
   updateMute() {
@@ -367,6 +533,12 @@ export default class ColorFlockScene extends Phaser.Scene {
   win() {
     if (this.ended) return;
     this.ended = true;
+    if (this.secret) {
+      feedbackCorrect(this);
+      return this.time.delayedCall(600, () => secretWon(this, this.secretGame, this.secret === "birdmantha"
+        ? "The storm breaks. BirdMantha stares down at you for a long moment… and lets you keep the sky."
+        : "The storm rolls away. TreeTrunks is still crackling, and he looks thrilled about it."));
+    }
     earnPoints(this, { won: true, tier: tierOf(this.level), mistakes: 0 }); // no lives here: winning at all is perfect
     feedbackCorrect(this);
     setSetting("colorFlockBest", Math.max(getSettings().colorFlockBest, WAVES_TO_WIN));
@@ -383,6 +555,7 @@ export default class ColorFlockScene extends Phaser.Scene {
   }
 
   lose() {
+    if (this.secret) { this.dialog = secretLost(this, this.secretGame, this.secret === "birdmantha" ? "BirdMantha's storm swallowed you. She's waiting for a rematch." : "The storm got the better of TreeTrunks. Try again!"); return; }
     playJumpscare(this, { onRetry: () => this.scene.restart({ quick: this.quick }) });
   }
 

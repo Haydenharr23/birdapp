@@ -19,6 +19,26 @@ import { MID_H, WALL_H, buildRetreatMapTextures, buildRetreatTextures } from "..
 import { mapFor } from "../ui/Maps.js";
 import { earnPoints, payoutText } from "../ui/Points.js";
 import { fitPiece, pieceKey } from "../ui/Pieces.js";
+import { triggerSecretGame } from "../ui/SecretHook.js";
+
+/** A little stone T-rex on a plinth (Retreat's dinosaur statue, 34×44). */
+function buildDinoTexture(scene) {
+  if (scene.textures.exists("rt-dino")) return "rt-dino";
+  const tex = scene.textures.createCanvas("rt-dino", 34, 44);
+  const ctx = tex.getContext();
+  ctx.fillStyle = "#8b8478"; ctx.strokeStyle = "#4a443c"; ctx.lineWidth = 1.5;
+  ctx.fillRect(3, 36, 28, 8); ctx.strokeRect(3.5, 36.5, 27, 7);
+  ctx.fillStyle = "#a9a194";
+  ctx.beginPath();
+  ctx.moveTo(6, 36); ctx.lineTo(9, 26); ctx.lineTo(2, 22); ctx.lineTo(10, 20); // tail
+  ctx.quadraticCurveTo(14, 10, 20, 9); ctx.lineTo(22, 3); ctx.lineTo(31, 4); ctx.lineTo(32, 9); // head
+  ctx.lineTo(26, 10); ctx.lineTo(24, 14); ctx.lineTo(28, 16); ctx.lineTo(23, 17); // arm
+  ctx.quadraticCurveTo(24, 24, 20, 28); ctx.lineTo(22, 36); ctx.lineTo(17, 36); ctx.lineTo(16, 30); ctx.lineTo(12, 30); ctx.lineTo(12, 36);
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#2a2620"; ctx.fillRect(26, 5, 2, 2);
+  tex.refresh();
+  return "rt-dino";
+}
 
 const PLAY_TOP = 146;
 const FLOOR_Y = 560;
@@ -60,7 +80,7 @@ export default class RetreatScene extends Phaser.Scene {
     addPastelBackdrop(this);
     prepareRetreatArt(this);
     this.level = levelOf(getSettings().retreatLevel);
-    this.run = createRun({ mode: this.mode, level: this.level });
+    this.run = createRun({ mode: this.mode, level: this.level, dinos: this.level === "normal" || this.level === "hard" });
     this.started = false;
     this.ended = false;
     this.dialog = null;
@@ -244,6 +264,7 @@ export default class RetreatScene extends Phaser.Scene {
       if (ev.jumped) flap();
       if (ev.landed) footstep(true);
       if (ev.hit) this.onHit();
+      if (ev.dino) this.bonkDino(ev.dino, ev.dinoTrio);
       if (ev.caught) this.lose();
       if (ev.won) this.win();
       if (run.onGround && !run.crouching) {
@@ -308,12 +329,28 @@ export default class RetreatScene extends Phaser.Scene {
     }
   }
 
+  /** Maysilee bumped a dinosaur statue: harmless — but the third in a row is the Maysisourus. */
+  bonkDino(o, trio) {
+    const s = this.sprites.get(o.id);
+    if (s) this.tweens.add({ targets: s.list[0], angle: { from: -12, to: 0 }, duration: 380, ease: "Back.easeOut" });
+    const t = this.add.text(o.x + 17, FLOOR_Y - 70, trio ? "RAWR!" : `bonk ×${this.run.dinoStreak}`, {
+      fontFamily: FONT, fontSize: trio ? "30px" : "18px", color: "#3f6a2a", fontStyle: "bold", stroke: "#ffffff", strokeThickness: 4,
+    }).setOrigin(0.5).setDepth(20);
+    this.tweens.add({ targets: t, y: t.y - 40, alpha: 0, delay: trio ? 700 : 300, duration: 600, onComplete: () => t.destroy() });
+    footstep(false);
+    if (!trio) return;
+    this.ended = true;
+    this.cameras.main.shake(400, 0.01);
+    this.time.delayedCall(1100, () => triggerSecretGame("maysilee", this));
+  }
+
   addObstacle(o) {
     const c = this.add.container(o.x, 0).setDepth(3);
     switch (o.kind) {
       case "ball": c.add(this.add.image(o.w / 2, FLOOR_Y - o.h / 2, `rt-ball${this.sfx}`)); break;
       case "dish": c.add(this.add.image(0, FLOOR_Y, `rt-dish${this.sfx}`).setOrigin(0, 1)); break;
       case "books": c.add(this.add.image(0, FLOOR_Y, `rt-books${this.sfx}`).setOrigin(0, 1)); break;
+      case "dino": c.add(this.add.image(0, FLOOR_Y, buildDinoTexture(this)).setOrigin(0, 1)); break;
       case "cord": c.add(this.add.image(0, FLOOR_Y, `rt-cord${this.sfx}`).setOrigin(0, 1)); break;
       case "lamp": c.add(this.add.image(0, FLOOR_Y - OVERHANG, `rt-lamp${this.sfx}`).setOrigin(0, 1)); break;
       case "curtain": c.add(this.add.image(-1, FLOOR_Y - OVERHANG, `rt-curtain${this.sfx}`).setOrigin(0, 1)); break;
