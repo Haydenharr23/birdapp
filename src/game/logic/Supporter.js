@@ -6,7 +6,9 @@
 // the website, dev mode can record a test donation to try the unlocks.
 
 export const MIN_DONATION = 3;
-export const QUICK_AMOUNTS = [3, 5, 10, 20];
+/** What the Donate screen suggests (any amount from MIN_DONATION still counts). */
+export const SUGGESTED_DONATION = 5;
+export const QUICK_AMOUNTS = [5, 10, 20, 50];
 /** Supporters earn this much more ★ from every win. */
 export const SUPPORTER_STAR_BOOST = 1.25;
 /** Supporters earn Avayna (secret) after this many wins. */

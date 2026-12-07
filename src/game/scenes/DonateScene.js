@@ -12,7 +12,7 @@ import Phaser from "phaser";
 import { COLORS, GAME_WIDTH } from "../config.js";
 import { FONT, addButton, addHomeButton, fitText } from "../ui/Common.js";
 import { SHADES, addPastelBackdrop, followBackdrop, tone } from "../ui/Backdrop.js";
-import { MIN_DONATION, QUICK_AMOUNTS, TIERS, parseAmount, tiersReached, validAmount } from "../logic/Supporter.js";
+import { MIN_DONATION, QUICK_AMOUNTS, SUGGESTED_DONATION, TIERS, parseAmount, tiersReached, validAmount } from "../logic/Supporter.js";
 import { recordDonation, restoreDonationTotal, supportTotal } from "../ui/Supporter.js";
 import { isDevMode } from "../ui/Points.js";
 import { getSettings } from "../ui/Settings.js";
@@ -44,7 +44,7 @@ export default class DonateScene extends Phaser.Scene {
     const code = !APP_STORE && getSettings().support?.code;
     const status = this.add.text(cx, 74, code ? "🎟 Code active: everything's unlocked. Thank you! 💛"
       : total ? (APP_STORE ? "Thank you for supporting us! 💛" : `You've given ${money(total)}. Thank you! 💛`)
-      : APP_STORE ? "Tap a tier to unlock it. Each is a one-time purchase." : `Donate any amount from ${money(MIN_DONATION)}. It all adds up.`, {
+      : APP_STORE ? "Tap a tier to unlock it. Each is a one-time purchase." : `We suggest ${money(SUGGESTED_DONATION)} or more. It all adds up.`, {
       fontFamily: FONT, fontSize: "14px", fontStyle: "bold", color: COLORS.ink, align: "center",
     }).setOrigin(0.5);
     fitText(status, 360, 20, 10);
@@ -236,7 +236,7 @@ export default class DonateScene extends Phaser.Scene {
     const px = (n) => `${n}px`;
     const headH = Math.round(size * 3); // the coloured header strip
     const parts = [];
-    const price = APP_STORE ? (this.prices[tier.id] ?? money(tier.min)) : `${money(tier.min)}+`;
+    const price = APP_STORE ? (this.prices[tier.id] ?? money(tier.min)) : `${money(Math.max(tier.min, SUGGESTED_DONATION))}+`; // (the web suggests $5+; $3 still unlocks it)
     const head = this.add.text(CARD_X + pad, top + headH / 2, `${tier.emoji} ${price}  ${tier.title}`, {
       fontFamily: FONT, fontSize: px(Math.round(size * 1.4)), fontStyle: "bold", color: "#1d1a14",
     }).setOrigin(0, 0.5);
@@ -260,7 +260,7 @@ export default class DonateScene extends Phaser.Scene {
     };
     followBackdrop(this, (bg) => { if (g.scene) paint(bg); });
     const zone = this.add.zone(GAME_WIDTH / 2, (top + bottom) / 2, CARD_W, bottom - top).setInteractive({ useHandCursor: true })
-      .onTap(() => (APP_STORE ? (got ? null : this.buy(tier)) : this.openAmountBox(tier.min)));
+      .onTap(() => (APP_STORE ? (got ? null : this.buy(tier)) : this.openAmountBox(Math.max(tier.min, SUGGESTED_DONATION))));
     this.list.add([g, ...parts, zone]);
     return bottom;
   }
@@ -275,12 +275,12 @@ export default class DonateScene extends Phaser.Scene {
     const box = document.createElement("div");
     Object.assign(box.style, { background: "#fbf8f2", border: "3px solid #000", borderRadius: "18px", padding: "20px", width: "300px", textAlign: "center", color: "#3d3529" });
     box.innerHTML = `<div style="font-size:22px;font-weight:bold;margin-bottom:4px">💛 Donate</div>
-      <div style="font-size:13px;margin-bottom:12px">Any amount from ${money(MIN_DONATION)}</div>`;
+      <div style="font-size:13px;margin-bottom:12px">We suggest ${money(SUGGESTED_DONATION)} or more</div>`;
     const field = document.createElement("div");
     Object.assign(field.style, { display: "flex", alignItems: "center", border: "2px solid #3d3529", borderRadius: "10px", padding: "0 10px", background: "#fff" });
     field.innerHTML = `<span style="font-size:22px;font-weight:bold">$</span>`;
     const input = document.createElement("input");
-    Object.assign(input, { type: "text", inputMode: "decimal", placeholder: String(MIN_DONATION), autocomplete: "off", value: start ? String(start) : "" });
+    Object.assign(input, { type: "text", inputMode: "decimal", placeholder: String(SUGGESTED_DONATION), autocomplete: "off", value: start ? String(start) : "" });
     Object.assign(input.style, { flex: "1", border: "none", outline: "none", fontSize: "22px", padding: "10px 6px", background: "transparent", userSelect: "text", webkitUserSelect: "text", minWidth: "0" });
     field.append(input);
     const chips = document.createElement("div");

@@ -308,7 +308,7 @@ export function pickSpot(bird, isOpaque, random = Math.random) {
 }
 
 /** Seconds the reveal stays up before the next bird comes on by itself. */
-export const REVEAL_TIME = 8;
+export const REVEAL_TIME = 5;
 
 /** Points for a right answer with `timeLeft` seconds left, at the current streak. */
 export function pointsFor(timeLeft, streak, spotTime = SPOT_TIME) {
