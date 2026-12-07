@@ -40,12 +40,19 @@ export function birdPicture(scene, bird) {
  * buddy: [bird, x, y, size, { flip, depth }] a pet bird sitting at the bottom beside Heather (Pearl in
  *        Birdination, Butterfly in Birditaire): the one you've collected, or its plain default picture
  */
+/** The buddy's picture: the one picked (or shuffled) on the game's page ("<game>-buddy"), else the bird's own (null: no picture yet). */
+export function buddyKey(scene, game, bird) {
+  const own = birdPicture(scene, bird);
+  if (!own || !PIECE_GAMES[`${game}-buddy`]) return own;
+  return pieceKey(scene, `${game}-buddy`, own);
+}
+
 export function addPlayers(scene, game, { heather, watcher, buddy } = {}) {
   const out = {};
-  const buddyKey = buddy && birdPicture(scene, buddy[0]);
-  if (buddyKey) {
+  const buddyPic = buddy && buddyKey(scene, game, buddy[0]);
+  if (buddyPic) {
     const [, x, y, size, o = {}] = buddy;
-    out.buddy = fit(scene.add.image(x, y, buddyKey).setOrigin(0.5, 1), size).setFlipX(!!o.flip).setDepth(o.depth ?? 2);
+    out.buddy = fit(scene.add.image(x, y, buddyPic).setOrigin(0.5, 1), size).setFlipX(!!o.flip).setDepth(o.depth ?? 2);
     const s = out.buddy.scaleY;
     scene.tweens.add({ targets: out.buddy, scaleY: s * 1.05, duration: 950, delay: 300, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
   }
@@ -103,8 +110,8 @@ export function swoopStarBird(scene, game, x, y, size = 110) {
  * at x, y for a moment and flies off the other way. Puffin does this on
  * every bird you find in Flocking. One at a time.
  */
-export function flyInBird(scene, bird, x, y, size = 96) {
-  const key = birdPicture(scene, bird);
+export function flyInBird(scene, bird, x, y, size = 96, game = null) {
+  const key = game ? buddyKey(scene, game, bird) : birdPicture(scene, bird); // (game: the one picked on that game's page)
   if (!key) return;
   if (scene.__flyIn?.active) { scene.tweens.killTweensOf(scene.__flyIn); scene.__flyIn.destroy(); }
   const fromLeft = x > 195;

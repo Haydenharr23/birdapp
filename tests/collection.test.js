@@ -187,6 +187,13 @@ test("pieces: each star bird's game is that bird only, Round Up is Heather only,
   assert.deepEqual(as("Heather"), ["birddoku", "birdination", "birditaire", "bubble", "colorflock", "flocking", "housetour", "nest", "preening", "roundup", "seedrush"]); // (Heather launches in Bubble Bird Pop, and sits at the bottom of the others)
   assert.deepEqual(as("TreeTrunks"), ["birddoku", "colorflock", "flocking", "preening"]);
   assert.deepEqual(as("Wednesday"), ["birddoku", "bubble", "flocking", "preening"]); // (as the watcher)
+  assert.deepEqual(as("Pearl"), ["birddoku", "birdination", "flocking", "preening"]); // (beside Heather)
+  assert.deepEqual(as("Butterfly"), ["birddoku", "birditaire", "flocking", "preening"]);
+  assert.deepEqual(as("Puffin"), ["birddoku", "flocking", "preening"]); // (flying in, in Flocking)
+  // unlocked secrets: a choice in their bird's games, never on the any-games' boards
+  assert.deepEqual(as("Herbie", "secret"), ["seedrush"]);
+  assert.deepEqual(as("Maysilee", "secret"), ["retreat"]);
+  assert.deepEqual(P.gamesFor({ id: "secret:egg", tier: "secret", bird: "Egg", url: "x.png" }), []); // (not a pet bird's)
   assert.deepEqual(P.gamesFor({ id: "robin", tier: "common", url: "x.png" }), []); // drawn birds are never pieces
   assert.ok(P.isAnyGame("birddoku") && !P.isAnyGame("retreat"));
   // a shuffle keeps every bird exactly once
