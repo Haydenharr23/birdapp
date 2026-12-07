@@ -16,7 +16,7 @@ import { getSettings, setSetting } from "./Settings.js";
 import { recordDonation } from "./Supporter.js";
 import { grantSupporterBirds } from "./SupporterBirds.js";
 
-export const PAYMENTS_API = ""; // e.g. https://falling-feathers-payments.<you>.workers.dev
+export const PAYMENTS_API = ""; // e.g. https://birdapp.<you>.workers.dev
 
 /** Can the website take a donation right now? */
 export const webPaymentsReady = () => !APP_STORE && /^https:\/\/\S+$/.test(PAYMENTS_API);

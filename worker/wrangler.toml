@@ -1,5 +1,5 @@
 # Falling Feathers payments (Cloudflare Worker). Deploy: see worker/README.md
-name = "falling-feathers-payments"
+name = "birdapp"
 main = "src/index.js"
 compatibility_date = "2026-12-01"
 

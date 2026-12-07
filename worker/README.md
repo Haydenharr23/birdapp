@@ -17,10 +17,10 @@ A tiny server between the website and Stripe. It creates a Stripe Checkout page 
    ```
    npx wrangler deploy
    ```
-   It prints the Worker's address, like `https://falling-feathers-payments.<you>.workers.dev`.
+   It prints the Worker's address, like `https://birdapp.<you>.workers.dev`.
    Quick check that it's working (put your address in):
    ```
-   curl -X POST https://falling-feathers-payments.<you>.workers.dev/checkout -H "Content-Type: application/json" -d '{"amount":5}'
+   curl -X POST https://birdapp.<you>.workers.dev/checkout -H "Content-Type: application/json" -d '{"amount":5}'
    ```
    It should answer with a `checkout.stripe.com` link. Open it to see the $5 checkout page.
 4. Put that address in `PAYMENTS_API` in `src/game/ui/WebPayments.js` (or send it to Claude).
