@@ -3,14 +3,14 @@
 //
 //   twin      → BirdMantha's pop-up, then her storm (ui/SecretGames.js)
 //   lorikeet  → Lori the Lorikeet's pop-up, then the cat House Tour
-//   gabrielle → Birdrielle's pop-up, then her hardcore Cage Round Up
+//   ginger    → Birdrielle's pop-up, then her Cage Round Up
 //   the supporter code (website only) → every supporter perk (ui/Supporter.js)
 //   the dev password (website only) → dev mode (ui/DevMode.js); the box then
 //     also shows the dev buttons (+★, reset ★, unlock all birds)
 // In dev mode: "secret" and "rip" (ui/DevMode.js devCode), and a bird's name
 // sets off that bird's secret mini-game as if its hidden task had just been
 // done (e.g. "herbie" → Big Mama), for testing.
-// On a computer keyboard, typing "twin", "lorikeet" or "gabrielle" anywhere works too.
+// On a computer keyboard, typing "twin", "lorikeet" or "ginger" anywhere works too.
 
 import { SECRET_GAMES, secretGameFor, startSecretGame } from "./SecretGames.js";
 import { isDevMode } from "./Points.js";
@@ -24,7 +24,7 @@ let onChange = null; // the screen to refresh after ★ or birds change (from Se
 const CODES = {
   twin: "birdmantha", birdmantha: "birdmantha",
   lorikeet: "lorikeet", lori: "lorikeet", "lori the lorikeet": "lorikeet",
-  gabrielle: "birdrielle", birdrielle: "birdrielle",
+  ginger: "birdrielle", birdrielle: "birdrielle",
 };
 
 /** Call once at start-up (with the Phaser game). */

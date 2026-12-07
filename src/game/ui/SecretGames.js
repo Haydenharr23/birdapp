@@ -3,7 +3,7 @@
 // mini-game is its own scene or a special mode of a main game's scene).
 //
 //   startSecretGame(name, scene)  ← the hidden task in a main game, the codes box
-//                                    ("twin", "lorikeet", "gabrielle"), or dev mode (any bird's name)
+//                                    ("twin", "lorikeet", "ginger"), or dev mode (any bird's name)
 //   showSecretPopup({...})        ← the big HTML pop-up a mini-game opens with
 //   secretWon(scene, name, line)  ← a mini-game was beaten: the secret, with its reveal
 //   secretLost(scene, name, msg)  ← lost: "Try again" or "Home"
@@ -83,9 +83,9 @@ export const SECRET_GAMES = {
     intro: { bird: "Pearl", pearl: true, line: "Pearl", sub: "Welcome to the farm. Name 10 barn birds before the light goes out." },
   },
   birdrielle: {
-    secret: "secret:birdrielle", words: ["birdrielle", "gabrielle"],
+    secret: "secret:birdrielle", words: ["birdrielle", "ginger"],
     scene: "CageRoundUpScene", data: { level: "birdrielle" },
-    intro: { secretPic: "secret:birdrielle", line: "Hate your miserable job?", sub: "Birdrielle will help you get a new one. Fly her through every perch to the cage: hardcore, so one crash and it's over." },
+    intro: { secretPic: "secret:birdrielle", line: "Hate your miserable job?", sub: "Birdrielle will help you get a new one. Fly her through every perch to the cage. You've got 3 hearts." },
   },
   lorikeet: {
     secret: "secret:lorikeet", words: ["lorikeet", "lori"],

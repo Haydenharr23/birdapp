@@ -43,12 +43,42 @@ const DEFAULTS = {
   music: true, // background music
 };
 
-function stored() {
+// The save lives in memory (`cache`) and is written through to the browser's
+// storage on every change. Memory is what the game reads, so a device whose
+// storage is blocked, full or flaky (private browsing, some in-app browsers,
+// old iPhones) still keeps everything for the whole session instead of losing
+// each change the moment it's made.
+let cache = null;
+let storageWorks = true; // false once a write didn't stick: from then on memory is the only copy
+let lastJson; // what the browser's storage held when we last read or wrote it
+function readStorage() {
   try {
-    return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) || "{}") };
+    const json = localStorage.getItem(KEY);
+    lastJson = json;
+    const parsed = json ? JSON.parse(json) : {};
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
   } catch {
-    return { ...DEFAULTS }; // storage unavailable (private mode etc.)
+    return {}; // storage unavailable, or a damaged save
   }
+}
+function writeStorage(json) {
+  try {
+    localStorage.setItem(KEY, json);
+    lastJson = localStorage.getItem(KEY);
+    storageWorks = lastJson === json; // (some browsers accept the write and keep nothing)
+  } catch {
+    storageWorks = false; // storage unavailable or full: memory still has it
+  }
+  return storageWorks;
+}
+/** Changed by someone else (another tab, a reset)? Then read it again; otherwise memory is up to date. */
+function changedElsewhere() {
+  if (!storageWorks) return false;
+  try { return localStorage.getItem(KEY) !== lastJson; } catch { return false; }
+}
+function stored() {
+  if (!cache || changedElsewhere()) cache = readStorage();
+  return { ...DEFAULTS, ...cache };
 }
 
 // Settings a daily puzzle plays with, on top of your own until it ends (never saved)
@@ -60,16 +90,12 @@ export function getSettings() {
 }
 
 export function setSetting(key, value) {
-  const settings = stored();
-  settings[key] = value;
-  const json = JSON.stringify(settings);
-  try {
-    localStorage.setItem(KEY, json);
-  } catch {
-    /* storage unavailable — the setting still applies until the app closes */
-  }
-  for (const fn of savedListeners) fn(json);
-  return settings;
+  if (!cache || changedElsewhere()) cache = readStorage();
+  cache = { ...cache, [key]: value };
+  const json = JSON.stringify(cache);
+  writeStorage(json);
+  for (const fn of savedListeners) fn(json); // (the iPhone app also keeps its own copy: ui/SaveBackup.js)
+  return stored();
 }
 
 // ---------- the whole save (for backups: ui/SaveBackup.js) ----------
@@ -79,10 +105,13 @@ const savedListeners = new Set();
 export function onSettingsSaved(fn) { savedListeners.add(fn); }
 /** Everything saved on this device, as JSON text (or null if nothing is). */
 export function rawSave() {
-  try { return localStorage.getItem(KEY); } catch { return null; }
+  if (!cache || changedElsewhere()) cache = readStorage();
+  return Object.keys(cache).length ? JSON.stringify(cache) : null; // (null: nothing saved yet)
 }
-/** Replace everything saved with this JSON text. */
+/** Replace everything saved with this JSON text. Returns true if the browser's storage kept it too. */
 export function writeRawSave(json) {
-  localStorage.setItem(KEY, json);
+  try { const parsed = JSON.parse(json); cache = parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {}; } catch { /* not a save: keep the old one */ return false; }
+  const kept = writeStorage(json);
   for (const fn of savedListeners) fn(json);
+  return kept;
 }

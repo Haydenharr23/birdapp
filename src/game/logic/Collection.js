@@ -135,7 +135,7 @@ export const SECRETS = [
   { id: "secret:puffin-1", name: "Lovin", bird: "Puffin", fixed: true, art: "Puffin Secret 1", description: "What a social butterfly! How dare you separate him from the flock?" },
   { id: "secret:pearl-1", name: "Pearl", bird: "Pearl", fixed: true, art: "Pearl Secret 1", nameFont: "pearl", description: "I'm a flocking seed! The whole aviary's gonna know my name!" },
   { id: "secret:lorikeet", name: "Lori the Lorikeet", bird: "Lorikeet", fixed: true, art: "Lorikeet", description: "Her elevator definitely goes all the way to the top." },
-  // typing "Gabrielle" in the codes box, then beating her hardcore Cage Round Up (ui/SecretGames.js)
+  // typing "ginger" in the codes box, then beating her Cage Round Up (ui/SecretGames.js)
   { id: "secret:birdrielle", name: "Birdrielle", bird: "Birdrielle", fixed: true, art: "Birdrielle", description: "Hate your miserable job? She'll help you get a new one! Birdrielle is cool like that." },
   ...DUOS.map(({ with: other, ...d }) => ({
     ...d, name: d.name ?? `${d.bird} and ${other}`,

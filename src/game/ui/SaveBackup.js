@@ -55,7 +55,13 @@ export async function restoreNativeCopy() {
   try {
     const here = rawSave();
     const { value } = await Preferences.get({ key: SAVE_KEY });
-    if (!here && value) { localStorage.setItem(SAVE_KEY, value); location.reload(); return true; }
+    if (!here && value) {
+      // iOS cleared the web storage: put the app's copy back. Reload only if the
+      // browser's storage really kept it (otherwise it would reload forever);
+      // either way the game plays on with the restored save.
+      if (writeRawSave(value)) { location.reload(); return true; }
+      return false;
+    }
     if (here && here !== value) await Preferences.set({ key: SAVE_KEY, value: here });
   } catch { /* the web storage still works on its own */ }
   return false;
