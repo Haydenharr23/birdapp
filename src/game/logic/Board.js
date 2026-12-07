@@ -4,17 +4,18 @@
 import { BOARD_SIZE, tLimits } from "../config.js";
 
 // The regular pieces. These are the only types that appear in combos.
-export const PIECE_TYPES = ["X", "O", "L", "V"];
+// T = seeds: a regular piece that moves any way (see MovementRules.js).
+export const PIECE_TYPES = ["X", "O", "L", "V", "T"];
+export const SEED_TYPE = "T";
 
-// T: never moves, and counts as ANY piece when a combo is placed over it.
-export const FIXED_TYPE = "T";
-
-// The strawberry (Nesting, once a game): a wildcard like T that never moves —
-// and a combo on it doesn't clear it until its 3rd use (see placeCombo in GameState.js)
+// The strawberry: never moves, and counts as ANY piece when a combo is placed
+// over it (+1 point). A combo on it doesn't clear it (until Baldnary's 3rd use;
+// see placeCombo in GameState.js).
 export const BERRY_TYPE = "berry";
-export const isFixed = (piece) => piece.type === FIXED_TYPE || piece.type === BERRY_TYPE;
-/** Does this board piece match any combo square? (T seeds and the strawberry do.) */
-export const isWild = (type) => type === FIXED_TYPE || type === BERRY_TYPE;
+export const FIXED_TYPE = BERRY_TYPE; // (the unmovable wildcard)
+export const isFixed = (piece) => piece.type === BERRY_TYPE;
+/** Does this board piece match any combo square? (Only the strawberry does.) */
+export const isWild = (type) => type === BERRY_TYPE;
 
 /**
  * A board is { size, cells } where cells[y][x] is a piece { id, type }.
@@ -29,8 +30,8 @@ export function createBoard(types2d) {
 }
 
 /**
- * Fill the board with random regular pieces, then drop `tCount` T's onto
- * random cells. `random` is injectable for tests.
+ * Fill the board with random regular pieces, then drop `tCount` strawberries
+ * onto random cells. `random` is injectable for tests.
  */
 export function createRandomBoard(size = BOARD_SIZE, random = Math.random, tCount = tLimits(size).start) {
   const types = [];
@@ -81,7 +82,7 @@ export function countType(board, type) {
  * and fill the empty spaces at the top of each column with new pieces from
  * `makePiece()`.
  *
- * T pieces that aren't cleared stay exactly where they are — falling pieces
+ * Strawberries that aren't cleared stay exactly where they are — falling pieces
  * pass behind them.
  *
  * Returns a NEW board plus what happened (for animation):
@@ -106,7 +107,7 @@ export function clearAndRefill(board, cellsToClear, makePiece) {
       if (cleared) removed.push(piece.id);
 
       if (!cleared && isFixed(piece)) {
-        cells[y][x] = piece; // T stays put
+        cells[y][x] = piece; // a strawberry stays put
       } else {
         targets.push(y);
         if (!cleared) survivors.push(piece);

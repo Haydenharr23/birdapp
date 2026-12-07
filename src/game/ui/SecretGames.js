@@ -12,7 +12,7 @@
 // can be tried again straight away after a loss.
 
 import { secretById } from "../logic/Collection.js";
-import { fullCollection } from "./PetArt.js";
+import { PETS, fullCollection } from "./PetArt.js";
 import { unlockSecret } from "./Secrets.js";
 import { showDialog } from "./Common.js";
 import { showHatefulHeatherEgg, hideHatefulHeatherEgg } from "./Jumpscare.js";
@@ -70,12 +70,12 @@ export const SECRET_GAMES = {
   butterfly: {
     secret: "secret:butterfly-1", words: ["butterfly", "jokerfly"],
     scene: "PinballScene",
-    intro: { bird: "Butterfly", line: "You found the Jester!", sub: "Butterfly has a new game: shoot seeds into the dishes. 10,000 points wins. Steer clear of the red dishes!" },
+    intro: { bird: "Butterfly", line: "You found the Jester!", sub: "Butterfly has a new game: shoot seeds into the dishes, then slide Butterfly's perch to bounce them back up. Hit dishes in a row for up to 5x points. 10,000 wins. Steer clear of the red HOT dishes!" },
   },
   puffin: {
     secret: "secret:puffin-1", words: ["puffin", "lovin"],
     scene: "SimonScene",
-    intro: { bird: "Puffin", sad: true, line: "The flock flew away…", sub: "Puffin is heartbroken. Repeat the lights to call his flock back, all 10 times." },
+    intro: { bird: "Puffin", sad: true, pic: "sad-puffin", line: "The flock flew away…", sub: "Puffin is heartbroken. Repeat the lights to call his flock back, all 10 times." },
   },
   pearl: {
     secret: "secret:pearl-1", words: ["pearl"],
@@ -120,7 +120,9 @@ export function startSecretGame(name, scene) {
   const go = () => scene.scene.start(game.scene, { ...(game.data ?? {}), secretGame: name });
   const { intro } = game;
   // the pop-up shows the secret you're playing for (Big Mama, La Bruja, Baldnary…); the bird's own picture only as a fallback
-  const url = secretUrl(intro.secretPic ?? game.secret) ?? (intro.bird ? petUrl(scene, intro.bird) : null);
+  // (Lovin's pop-up shows Sad Puffin instead: the flock has just left him)
+  const lookUrl = intro.pic === "sad-puffin" ? PETS.find((p) => p.bird === "Puffin" && /^sad puffin$/i.test(p.skin ?? ""))?.url : null;
+  const url = lookUrl ?? secretUrl(intro.secretPic ?? game.secret) ?? (intro.bird ? petUrl(scene, intro.bird) : null);
   const popup = () => showSecretPopup({ ...intro, url, onDone: go });
   if (game.jumpscare && showHatefulHeatherEgg(scene)) {
     // her face first (the title screen's easter egg), then the challenge

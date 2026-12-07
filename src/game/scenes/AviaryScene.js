@@ -24,12 +24,12 @@ import { feedbackCorrect } from "../ui/Feedback.js";
 import { chime, chirp, tick, tock } from "../ui/Sfx.js";
 import { BIRDS } from "../logic/Birdination.js";
 import { DIVINATION, REPEAT_EVERY, REPEAT_REFUND, buyEggs, countOf, divinationOpen, eggCount, openEgg, startDivination, totalEggs } from "../logic/Wallet.js";
-import { ALL_EGGS, EGGS, EGG_PACKS, GAME_NAMES, TIERS, TIER_INFO, birdName, eggById, eggOdds } from "../logic/Collection.js";
+import { ALL_EGGS, EGGS, EGG_PACKS, TIERS, TIER_INFO, birdName, eggById, eggOdds } from "../logic/Collection.js";
 import { eggTexture } from "../ui/Eggs.js";
 import { cheatBird, getWallet, isDevMode, keepForReal, saveWallet } from "../ui/Points.js";
 import { getSettings, setSetting } from "../ui/Settings.js";
 import { fullCollection, itemKey } from "../ui/PetArt.js";
-import { MAX_BOARD_PICKS, boardEligible, boardPicks, gamesFor, isBoardPick, toggleBoardPick } from "../ui/Pieces.js";
+import { MAX_BOARD_PICKS, boardEligible, boardPicks, isBoardPick, toggleBoardPick } from "../ui/Pieces.js";
 import { addHomeBirds, chooseHomeBird, clearHomeBird, isHomeBird } from "../ui/HomeBirds.js";
 import { isSupporter } from "../ui/Supporter.js";
 
@@ -291,11 +291,13 @@ export default class AviaryScene extends Phaser.Scene {
     }
     chirp(2);
     const bird = BIRDS.find((b) => b.id === item.id);
-    const games = item.url && item.tier !== "secret" ? gamesFor(item) : []; // (secrets: just the name and description)
-    const message = bird ? bird.fact
+    // secrets: their description, then how you found it
+    const found = item.tier === "secret" && item.found ? `🔍 How you found it: ${item.found}` : "";
+    const about = bird ? bird.fact
       : item.descriptionOnly ? item.description
-      : (item.description ? `✨ ${item.description}` : `${TIER_INFO[item.tier].name} ${item.bird ? birdName(item.bird) : ""}`.trim())
-        + (games.length ? `\nUse this bird in: ${games.map((g) => GAME_NAMES[g]).join(", ")}.` : "");
+      : item.description ? `✨ ${item.description}`
+      : found ? "" : `${TIER_INFO[item.tier].name} ${item.bird ? birdName(item.bird) : ""}`.trim();
+    const message = [about, found].filter(Boolean).join("\n\n");
     // Pet birds can float on the home screen (one of each kind); a Heather becomes your default Heather (title screen + games)
     // takes the big spot in the middle instead
     const floats = item.url && item.bird && item.tier !== "common";

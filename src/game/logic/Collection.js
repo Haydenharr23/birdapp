@@ -91,8 +91,8 @@ export const ANGER_TO_UNLOCK = 5; // losses in a row (any games) → the SCP: H1
 
 /**
  * Every secret and how it's earned. No hints for locked secrets, on purpose;
- * `description` only shows on a secret's card once you own it (descriptionOnly:
- * the card shows nothing else). `art` is
+ * `description` and `found` (how you earned it) only show on a secret's card
+ * once you own it (descriptionOnly: no ✨ or tier line). `art` is
  * its picture's file name in "Unlockable Skins/Secret/" (matched ignoring
  * case, spaces and punctuation). Only secrets whose picture exists are shown
  * in the Aviary or handed out (ui/PetArt.js), so dropping in a new file like
@@ -118,33 +118,33 @@ export const SECRETS = [
   // fixed: earned by its own easter egg, task or mini-game (ui/SecretGames.js), never part of a pool (below).
   // `placeholder`: in the game before its picture exists (a file named like `art` in "Unlockable Skins/Secret/" switches it in).
   // `nameFont`: the name is shown in its own font on the bird's card.
-  { id: "secret:sabrina-espresso", name: "MiEspresso", bird: "Espresso", fixed: true, art: "Sabrina Espresso Secret",
+  { id: "secret:sabrina-espresso", name: "MiEspresso", bird: "Espresso", fixed: true, found: "Tapped House Tour's back door three times in a row, then survived 5 turns in Sabrina's dark house.", art: "Sabrina Espresso Secret",
     description: "She leaves quite an impression, some say she knows a way in that isn't the front door. Take her House Tour, she'll fly you to the first, second, third floor." },
-  { id: "secret:hateful-heather", name: "Hateful Heather", bird: "Heather", fixed: true, art: "Hateful Heather Secret", description: "Some say if you wait long enough on the title screen, she shows her true face." },
+  { id: "secret:hateful-heather", name: "Hateful Heather", bird: "Heather", fixed: true, found: "Woke Hateful Heather on the title screen.", art: "Hateful Heather Secret", description: "Some say if you wait long enough on the title screen, she shows her true face." },
   // typing "twin" in the codes box (ui/TwinEgg.js), then beating her storm; `description` replaces the usual card text entirely
-  { id: "secret:birdmantha", name: "Birdmantha", bird: "Birdmantha", fixed: true, art: "Birdmantha", description: "The Wicked Jezebel.", descriptionOnly: true },
+  { id: "secret:birdmantha", name: "Birdmantha", bird: "Birdmantha", fixed: true, found: "Typed \"twin\" in Codes, then made it through Birdmantha's lightning storm in Color Flock.", art: "Birdmantha", description: "The Wicked Jezebel.", descriptionOnly: true },
   // the gravestone outside House Tour's house (every 5th game)
-  { id: "secret:feather", name: "Feather", bird: "Feather", fixed: true, art: "Feather", description: "🌼 Feather\nRIP 03-28-26 🌼", descriptionOnly: true },
-  { id: "secret:heather-1", name: "SCP: H1128", bird: "Heather", fixed: true, art: "Heather Secret 1", description: "Oh god what is that. How could you unleash such horrors on this world?" },
-  { id: "secret:la-bruja", name: "La Bruja", bird: "Wednesday", fixed: true, art: "Wednesday Secret", description: "It's been Wednesday all along." },
-  { id: "secret:herbie-2", name: "Big Mama", bird: "Herbie", fixed: true, art: "Herbie Secret 3", description: "Must. Go. On. Diet.\nNo. More. MILLET!" },
-  { id: "secret:treetrunks-1", name: "ElectTrunks", bird: "TreeTrunks", fixed: true, art: "TreeTrunks Secret", description: "Where's your hammer??" },
-  { id: "secret:canariana-1", name: "Baldnary", bird: "Canariana", fixed: true, art: "Canariana Secret", description: "Oh my seed! She's bald! She's bald and she's torturing birds who have feathers!" },
-  { id: "secret:maysilee-3", name: "Maysisourus", bird: "Maysilee", fixed: true, art: "Maysilee Secret 3", description: "Rawr. This bird has de-evolved back to its roots." },
-  { id: "secret:butterfly-1", name: "JokerFly", bird: "Butterfly", fixed: true, art: "Butterfly Secret 1", description: "Ye olde Jester." },
-  { id: "secret:puffin-1", name: "Lovin", bird: "Puffin", fixed: true, art: "Puffin Secret 1", description: "What a social butterfly! How dare you separate him from the flock?" },
-  { id: "secret:pearl-1", name: "Pearl", bird: "Pearl", fixed: true, art: "Pearl Secret 1", nameFont: "pearl", description: "I'm a flocking seed! The whole aviary's gonna know my name!" },
-  { id: "secret:lorikeet", name: "Lori the Lorikeet", bird: "Lorikeet", fixed: true, art: "Lorikeet", description: "Her elevator definitely goes all the way to the top." },
+  { id: "secret:feather", name: "Feather", bird: "Feather", fixed: true, found: "Tapped the gravestone outside House Tour's house.", art: "Feather", description: "🌼 Feather\nRIP 03-28-26 🌼", descriptionOnly: true },
+  { id: "secret:heather-1", name: "SCP: H1128", bird: "Heather", fixed: true, found: "Lost 5 games in a row, then beat Hateful Heather in battle.", art: "Heather Secret 1", description: "Oh god what is that. How could you unleash such horrors on this world?" },
+  { id: "secret:la-bruja", name: "La Bruja", bird: "Wednesday", fixed: true, found: "Won 5 games in a row as a witch, then beat Wednesday in her witch duel.", art: "Wednesday Secret", description: "It's been Wednesday all along." },
+  { id: "secret:herbie-2", name: "Big Mama", bird: "Herbie", fixed: true, found: "Set off 3 orb seeds at once in Seed Rush, then scored 5,000 points inside Big Mama's stomach.", art: "Herbie Secret 3", description: "Must. Go. On. Diet.\nNo. More. MILLET!" },
+  { id: "secret:treetrunks-1", name: "ElectTrunks", bird: "TreeTrunks", fixed: true, found: "Got zapped by the storm 3 times in a row in Color Flock, then beat TreeTrunks' night-time Color Flock.", art: "TreeTrunks Secret", description: "Where's your hammer??" },
+  { id: "secret:canariana-1", name: "Baldnary", bird: "Canariana", fixed: true, found: "Used a strawberry in 3 combos in Nesting, then saved 10 berries from Espresso.", art: "Canariana Secret", description: "Oh my seed! She's bald! She's bald and she's torturing birds who have feathers!" },
+  { id: "secret:maysilee-3", name: "Maysisourus", bird: "Maysilee", fixed: true, found: "Bumped 3 dinosaur statues in a row in Retreat, then found Maysilee 10 times in hide-and-seek.", art: "Maysilee Secret 3", description: "Rawr. This bird has de-evolved back to its roots." },
+  { id: "secret:butterfly-1", name: "JokerFly", bird: "Butterfly", fixed: true, found: "Placed a joker in Birditaire, then scored 10,000 points in Butterfly's pinball.", art: "Butterfly Secret 1", description: "Ye olde Jester." },
+  { id: "secret:puffin-1", name: "Lovin", bird: "Puffin", fixed: true, found: "Let the flock fly off in Flocking without tapping once, then beat Puffin's light memory game.", art: "Puffin Secret 1", description: "What a social butterfly! How dare you separate him from the flock?" },
+  { id: "secret:pearl-1", name: "Pearl", bird: "Pearl", fixed: true, found: "Answered \"Pearl\" when the axe came out in Birdination, then named 10 birds in Pearl's Barn.", art: "Pearl Secret 1", nameFont: "pearl", description: "I'm a flocking seed! The whole aviary's gonna know my name!" },
+  { id: "secret:lorikeet", name: "Lori the Lorikeet", bird: "Lorikeet", fixed: true, found: "Typed \"lorikeet\" in Codes, then found all 6 of Lori's cats.", art: "Lorikeet", description: "Her elevator definitely goes all the way to the top." },
   // typing "ginger" in the codes box, then beating her Cage Round Up (ui/SecretGames.js)
-  { id: "secret:birdrielle", name: "Birdrielle", bird: "Birdrielle", fixed: true, art: "Birdrielle", description: "Hate your miserable job? She'll help you get a new one! Birdrielle is cool like that." },
+  { id: "secret:birdrielle", name: "Birdrielle", bird: "Birdrielle", fixed: true, found: "Typed \"ginger\" in Codes, then flew Birdrielle through all 10 perches to the cage.", art: "Birdrielle", description: "Hate your miserable job? She'll help you get a new one! Birdrielle is cool like that." },
   ...DUOS.map(({ with: other, ...d }) => ({
     ...d, name: d.name ?? `${d.bird} and ${other}`,
-    description: `Beat ${GAME_NAMES[d.game]} on its hardest level ${HARD_WINS_PER_SECRET} times.`,
+    found: `Beat ${GAME_NAMES[d.game]} on its hardest level ${HARD_WINS_PER_SECRET} times.`,
   })),
   // "Heather and <bird>": each one won in its own bird's game (fixed: never a random pick from a pool)
   ...Object.entries(STREAK_BIRDS).map(([game, bird]) => ({
     id: `secret:streak-${game}`, name: `Heather and ${bird}`, bird: "Heather", art: `Heather Secret ${bird}`, game, fixed: true,
-    description: `Win ${GAME_NAMES[game]} ${STREAK_TO_UNLOCK} times in a row.`,
+    found: `Won ${GAME_NAMES[game]} ${STREAK_TO_UNLOCK} times in a row.`,
   })),
 ];
 export const secretById = (id) => SECRETS.find((s) => s.id === id);

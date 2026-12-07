@@ -148,21 +148,25 @@ export default class SeedRushScene extends Phaser.Scene {
     });
   }
 
-  /** Big Mama: the board is Herbie himself, a warm pink stomach glow over him, faint squares on top. */
+  /**
+   * Big Mama: all of Herbie, huge, behind everything, with the grid and seeds
+   * sitting right in his round stomach (no board, just the lines).
+   */
   drawStomach(w, h) {
+    const key = miniBirdKey(this, { secret: "secret:herbie-2", bird: "Herbie", emoji: "🐦", tint: "#2bb3a6" });
+    const herbie = this.add.image(0, 0, key).setDepth(-1);
+    // Where his belly is in Big Mama's picture (fractions of the picture): the wide, round part of him
+    const own = key === "pet-secret:herbie-2";
+    const belly = own ? { x: 0.5, y: 0.58, h: 0.53 } : { x: 0.5, y: 0.6, h: 0.6 };
+    // big enough that the board fits inside the belly with room around it
+    const scale = (h + 70) / (herbie.height * belly.h);
+    herbie.setScale(scale).setPosition(this.left + w / 2 + (0.5 - belly.x) * herbie.width * scale, TOP + h / 2 + (0.5 - belly.y) * herbie.height * scale);
+    this.tweens.add({ targets: herbie, scale: scale * 1.02, duration: 900, yoyo: true, repeat: -1, ease: "Sine.easeInOut" }); // breathing
+    // no board: just the grid lines, with the seeds sitting right in his stomach
     const g = this.add.graphics();
-    g.fillStyle(0x000000, 1).fillRect(this.left - 3, TOP - 3, w + 6, h + 6);
-    g.fillStyle(0xe8a0a8, 1).fillRect(this.left, TOP, w, h);
-    const mask = this.make.graphics({ add: false });
-    mask.fillStyle(0xffffff).fillRect(this.left, TOP, w, h);
-    const herbie = this.add.image(this.left + w / 2, TOP + h / 2, miniBirdKey(this, { secret: "secret:herbie-2", bird: "Herbie", emoji: "🐦", tint: "#2bb3a6" }));
-    herbie.setScale(Math.max(w / herbie.width, h / herbie.height) * 1.05).setMask(mask.createGeometryMask());
-    this.tweens.add({ targets: herbie, scale: herbie.scale * 1.03, duration: 900, yoyo: true, repeat: -1, ease: "Sine.easeInOut" }); // breathing
-    const glow = this.add.graphics();
-    glow.fillStyle(0xd84a6a, 0.32).fillRect(this.left, TOP, w, h);
-    glow.lineStyle(1, 0x5a0a1a, 0.35);
-    for (let r = 1; r < this.rows; r++) glow.lineBetween(this.left, TOP + r * CELL, this.left + w, TOP + r * CELL);
-    for (let c = 1; c < this.cols; c++) glow.lineBetween(this.left + c * CELL, TOP, this.left + c * CELL, TOP + h);
+    g.lineStyle(1.5, 0x3a1a10, 0.55);
+    for (let r = 0; r <= this.rows; r++) g.lineBetween(this.left, TOP + r * CELL, this.left + w, TOP + r * CELL);
+    for (let c = 0; c <= this.cols; c++) g.lineBetween(this.left + c * CELL, TOP, this.left + c * CELL, TOP + h);
   }
 
   pos(r, c) {

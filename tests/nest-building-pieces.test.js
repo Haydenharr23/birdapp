@@ -6,11 +6,12 @@ import { generateCombos, matchesAt, scoreMatch } from "../src/game/logic/Combos.
 import { createGameState, missCombo, placeCombo } from "../src/game/logic/GameState.js";
 import { DIFFICULTIES } from "../src/game/config.js";
 
-const grid = (rows) => createBoard(rows.map((r) => r.split("")));
+// "S" = a strawberry (the unmovable wildcard); "T" = seeds (a regular piece)
+const grid = (rows) => createBoard(rows.map((r) => r.split("").map((c) => (c === "S" ? "berry" : c))));
 
 const BOARD = grid([
-  "XTLOV",
-  "OLTXV",
+  "XSLOV",
+  "OLSXV",
   "VVOLX",
   "LXVOO",
   "OOLXV",
@@ -25,37 +26,56 @@ const L_SHAPE = {
   ],
 };
 
-test("a new random board has exactly 2 T's", () => {
-  for (let i = 0; i < 50; i++) assert.equal(countType(createRandomBoard(), "T"), 2);
+test("a new random board has exactly 2 strawberries", () => {
+  for (let i = 0; i < 50; i++) assert.equal(countType(createRandomBoard(), "berry"), 2);
 });
 
-test("T never moves, and nothing can swap with it", () => {
-  // T at (1,0) has no moves of its own; pieces next to a T can't swap into it
+test("seeds move any way: up, down, side to side and diagonally", () => {
+  const b = grid(["VVVVV", "VVVVV", "VVTVV", "VVVVV", "VVVVV"]);
+  assert.deepEqual(getAvailableMoves(b, 2, 2, "swap").sort(), ["down", "downLeft", "downRight", "left", "right", "up", "upLeft", "upRight"]);
+  const moved = applyMove(b, 2, 2, "upLeft", "swap");
+  assert.equal(moved.cells[1][1].type, "T");
+  // but not through a strawberry
+  const blocked = grid(["VVVVV", "VSVVV", "VVTVV", "VVVVV", "VVVVV"]);
+  assert.ok(!getAvailableMoves(blocked, 2, 2, "swap").includes("upLeft"));
+});
+
+test("seeds are a regular piece: they show up in combos and aren't wild", () => {
+  let seen = false;
+  for (let i = 0; i < 200 && !seen; i++) seen = generateCombos(createRandomBoard(5)).some((c) => c.cells.some((k) => k.type === "T"));
+  assert.ok(seen);
+  const b = grid(["TVVVV", "VVVVV", "VVVVV", "VVVVV", "VVVVV"]);
+  assert.equal(matchesAt(b, { cells: [{ dx: 0, dy: 0, type: "X" }] }, 0, 0), false);
+  assert.equal(matchesAt(b, { cells: [{ dx: 0, dy: 0, type: "T" }] }, 0, 0), true);
+});
+
+test("a strawberry never moves, and nothing can swap with it", () => {
+  // strawberry at (1,0) has no moves of its own; pieces next to one can't swap into it
   assert.deepEqual(getAvailableMoves(BOARD, 1, 0, "swap"), []);
-  assert.equal(applyMove(BOARD, 2, 0, "left", "swap"), null); // L → T blocked
-  assert.equal(applyMove(BOARD, 1, 1, "right", "swap"), null); // L at (1,1) → T at (2,1) blocked
+  assert.equal(applyMove(BOARD, 2, 0, "left", "swap"), null); // L → strawberry blocked
+  assert.equal(applyMove(BOARD, 1, 1, "right", "swap"), null); // L at (1,1) → strawberry at (2,1) blocked
   assert.ok(applyMove(BOARD, 1, 1, "left", "swap")); // L at (1,1) → O at (0,1) fine
 });
 
-test("shove mode: a line with a T in it can't be shoved", () => {
-  assert.equal(applyMove(BOARD, 2, 0, "right", "shove"), null); // row 0 has a T
-  assert.ok(applyMove(BOARD, 0, 3, "right", "shove")); // row 3 has no T
+test("shove mode: a line with a strawberry in it can't be shoved", () => {
+  assert.equal(applyMove(BOARD, 2, 0, "right", "shove"), null); // row 0 has a strawberry
+  assert.ok(applyMove(BOARD, 0, 3, "right", "shove")); // row 3 has none
 });
 
-test("T counts as any piece when matching a combo", () => {
-  // At (1,0): X lands on a T, L on an L, O on a T — the two T's stand in for X and O
+test("a strawberry counts as any piece when matching a combo", () => {
+  // At (1,0): X lands on a strawberry, L on an L, O on a strawberry — they stand in for X and O
   assert.equal(matchesAt(BOARD, L_SHAPE, 1, 0), true);
-  // At (0,2): X→V (not T) — no match
+  // At (0,2): X→V (no strawberry) — no match
   assert.equal(matchesAt(BOARD, L_SHAPE, 0, 2), false);
 });
 
-test("1 point per square, +1 bonus per T", () => {
-  assert.equal(scoreMatch(BOARD, L_SHAPE, 1, 0), 5); // 3 squares + 2 T's
+test("1 point per square, +1 bonus per strawberry", () => {
+  assert.equal(scoreMatch(BOARD, L_SHAPE, 1, 0), 5); // 3 squares + 2 strawberries
   const noT = grid(["XLVVV", "VOVVV", "VVVVV", "VVVVV", "VVVVV"]);
-  assert.equal(scoreMatch(noT, L_SHAPE, 0, 0), 3); // 3 squares, no T
+  assert.equal(scoreMatch(noT, L_SHAPE, 0, 0), 3); // 3 squares, no strawberry
 });
 
-test("placing a combo over T's scores the bonus and clears the T's", () => {
+test("placing a combo over strawberries scores the bonus", () => {
   const state = createGameState(BOARD, [structuredClone(L_SHAPE)]);
   const result = placeCombo(state, "L", 1, 0);
   assert.equal(result.points, 5);
@@ -64,25 +84,25 @@ test("placing a combo over T's scores the bonus and clears the T's", () => {
   assert.ok(isBoardFull(state.board));
 });
 
-test("refill: a T that isn't cleared stays put while pieces fall past it", () => {
+test("refill: a strawberry that isn't cleared stays put while pieces fall past it", () => {
   const board = grid([
     "AVVVV",
     "BVVVV",
-    "TVVVV",
+    "SVVVV",
     "CVVVV",
     "DVVVV",
   ]);
   let n = 0;
   const { board: next } = clearAndRefill(board, [{ x: 0, y: 4 }], () => ({ id: `n${++n}`, type: "*" }));
-  // D cleared. C falls to row 4, B falls past the T to row 3, A to row 1, new piece at row 0
-  assert.equal(next.cells.map((r) => r[0].type).join(""), "*ATBC");
+  // D cleared. C falls to row 4, B falls past the strawberry to row 3, A to row 1, new piece at row 0
+  assert.deepEqual(next.cells.map((r) => r[0].type), ["*", "A", "berry", "B", "C"]);
   assert.ok(isBoardFull(next));
 });
 
-test("the tray never contains a T", () => {
+test("the tray never contains a strawberry", () => {
   for (let i = 0; i < 200; i++) {
     const combos = generateCombos(createRandomBoard(5, Math.random, 3));
-    for (const combo of combos) assert.ok(combo.cells.every((c) => c.type !== "T"));
+    for (const combo of combos) assert.ok(combo.cells.every((c) => c.type !== "berry"));
   }
 });
 
@@ -95,14 +115,14 @@ for (const d of DIFFICULTIES) {
     state.score = d.target - 2;
     placeCombo(state, "one", 0, 0); // +1
     assert.equal(state.status, "playing");
-    state.combos[0].cells = [{ dx: 0, dy: 0, type: state.board.cells[0][0].type === "T" ? "X" : state.board.cells[0][0].type }];
-    placeCombo(state, state.combos[0].id, 0, 0); // +1 (or +2 with a T)
+    state.combos[0].cells = [{ dx: 0, dy: 0, type: state.board.cells[0][0].type === "berry" ? "X" : state.board.cells[0][0].type }];
+    placeCombo(state, state.combos[0].id, 0, 0); // +1 (or +2 with a strawberry)
     assert.equal(state.status, "won");
   });
 }
 
-test("hardcore (Macaw) scores 1 point per combo, plus the T bonus", () => {
-  assert.equal(scoreMatch(BOARD, L_SHAPE, 1, 0, "perCombo"), 3); // 1 combo + 2 T's
+test("hardcore (Macaw) scores 1 point per combo, plus the strawberry bonus", () => {
+  assert.equal(scoreMatch(BOARD, L_SHAPE, 1, 0, "perCombo"), 3); // 1 combo + 2 strawberries
   const noT = grid(["XLVVV", "VOVVV", "VVVVV", "VVVVV", "VVVVV"]);
   assert.equal(scoreMatch(noT, L_SHAPE, 0, 0, "perCombo"), 1);
   const state = createGameState(BOARD, [structuredClone(L_SHAPE)], Math.random, "macaw");
@@ -112,7 +132,7 @@ test("hardcore (Macaw) scores 1 point per combo, plus the T bonus", () => {
 test("the other birds score 1 point per square", () => {
   for (const id of ["parakeet", "conure", "cockatiel"]) {
     const state = createGameState(BOARD, [structuredClone(L_SHAPE)], Math.random, id);
-    assert.equal(placeCombo(state, "L", 1, 0).points, 5); // 3 squares + 2 T's
+    assert.equal(placeCombo(state, "L", 1, 0).points, 5); // 3 squares + 2 strawberries
   }
 });
 
@@ -140,12 +160,12 @@ test("Nest boards: Parakeet 5×5, Conure 6×6, Cockatiel 7×7, Macaw 8×8", () =
   assert.deepEqual(sizes, { parakeet: 5, conure: 6, cockatiel: 7, macaw: 8 });
 });
 
-test("Nest: bigger boards start with proportionally more rocks", () => {
+test("Nest: bigger boards start with proportionally more strawberries", () => {
   for (const d of DIFFICULTIES) {
     const board = createRandomBoard(d.boardSize);
     assert.equal(board.size, d.boardSize);
     assert.ok(isBoardFull(board));
-    assert.equal(countType(board, "T"), Math.round(2 * (d.boardSize ** 2) / 25));
+    assert.equal(countType(board, "berry"), Math.round(2 * (d.boardSize ** 2) / 25));
   }
 });
 

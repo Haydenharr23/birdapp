@@ -3,7 +3,8 @@
 //   O — moves vertically (↑ ↓)
 //   L — moves horizontally (← →)
 //   V — never moves by itself; only moves when another piece moves into it
-//   T — never moves at all, and blocks other pieces from moving through it
+//   T — seeds: move any way (↑ ↓ ← → and all four diagonals)
+//   strawberry — never moves at all, and blocks other pieces from moving through it
 //
 // Two movement modes (being play-tested — pick one later):
 //   "swap"  — the piece trades places with its neighbour in that direction.
@@ -33,7 +34,8 @@ export const MOVE_RULES = {
   O: ["up", "down"],
   L: ["left", "right"],
   V: [],
-  T: [], // T never moves — and nothing can move it (see canMove below)
+  T: ["up", "down", "left", "right", "upRight", "downLeft", "upLeft", "downRight"],
+  berry: [], // the strawberry never moves — and nothing can move it (see canMove below)
 };
 
 /**
@@ -50,8 +52,8 @@ export function getTargetCell(board, x, y, direction, mode = DEFAULT_MOVE_MODE) 
 }
 
 /**
- * Can the piece at (x, y) move in `direction`? Besides the board edge, a T
- * blocks moves: you can't swap with a T, and you can't shove a line with a T in it.
+ * Can the piece at (x, y) move in `direction`? Besides the board edge, a strawberry
+ * blocks moves: you can't swap with one, and you can't shove a line with one in it.
  */
 function canMove(board, x, y, direction, mode) {
   const target = getTargetCell(board, x, y, direction, mode);

@@ -7,7 +7,7 @@ import { generateCombos } from "../logic/Combos.js";
 import { getPiece } from "../logic/Board.js";
 import { getAvailableMoves, getRuleDirections, getTargetCell } from "../logic/MovementRules.js";
 import { findAllMatches, fitsOnBoard, matchesAt, shapeBounds } from "../logic/Combos.js";
-import { createGameState, makeMove, missCombo, placeCombo, rollBerry, setWindEnabled, tickGame } from "../logic/GameState.js";
+import { createGameState, makeMove, missCombo, placeCombo, setWindEnabled, tickGame } from "../logic/GameState.js";
 import { windProgress } from "../logic/WindSystem.js";
 import BoardRenderer from "../ui/BoardRenderer.js";
 import ComboTray from "../ui/ComboTray.js";
@@ -19,7 +19,7 @@ import { addPastelBackdrop } from "../ui/Backdrop.js";
 import { POPUP_ARM_MS, fitText } from "../ui/Common.js";
 
 const HINT_W = 156; // the hint's width between the two perched birds
-import { earnPoints, payoutText } from "../ui/Points.js";
+import { earnPoints, getWallet, payoutText } from "../ui/Points.js";
 import { addPlayers, swoopStarBird } from "../ui/Players.js";
 import { mapFor } from "../ui/Maps.js";
 import { setPieceSet } from "../ui/PieceArt.js";
@@ -31,7 +31,7 @@ const DRAG_START = 10; // px the finger must travel before a press becomes a dra
 const COMMIT_FRACTION = 0.35; // drag at least this much of a cell to make the move
 const FONT = "system-ui, sans-serif";
 
-const MOVE_NAMES = { X: "diagonally", O: "up and down", L: "left and right" };
+const MOVE_NAMES = { X: "diagonally", O: "up and down", L: "left and right", T: "any way, even diagonally" };
 // What each piece type looks like (matches PIECE_IMAGES in PieceArt.js)
 const PIECE_NAMES = { X: "Feathers", O: "Paper", L: "Straw", V: "Sticks", T: "Seeds" };
 
@@ -61,7 +61,8 @@ export default class NestBuildingScene extends Phaser.Scene {
     // Birds without the wind toggle (Macaw) always play with wind on
     const windOn = this.state.difficulty.windToggle ? this.registry.get("windEnabled") ?? this.state.windEnabled : true;
     setWindEnabled(this.state, windOn);
-    this.state.berryAt = rollBerry(); // the hidden strawberry: rare (logic/GameState.js BERRY_GAME_CHANCE), and never announced
+    // Baldnary: until you have her, the 3rd combo on a strawberry calls Canariana (logic/GameState.js); after that strawberries just clear when used
+    this.state.berryTrigger = !getWallet().birds.includes("secret:canariana-1");
     this.locked = false; // true while a move animates
     this.drag = null; // combo being dragged: { item, grabbed, anchor, valid }
     this.press = null; // finger down on the board: { x, y, cell, moved, dir, amount }
@@ -240,21 +241,23 @@ export default class NestBuildingScene extends Phaser.Scene {
 
   /** Tell the player why a piece didn't move. */
   /** The strawberry wobbles when a combo uses it (it stays on the board until its last use). */
-  bounceBerry() {
-    const piece = this.state.board.cells.flat().find((p) => p.type === "berry");
-    const sprite = piece && this.renderer.sprites.get(piece.id);
-    if (!sprite) return;
-    this.tweens.add({ targets: sprite, scaleX: sprite.scaleX * 1.18, scaleY: sprite.scaleY * 1.18, duration: 130, yoyo: true, repeat: 1, ease: "Sine.easeOut" });
+  bounceBerry(cells) {
+    for (const { x, y } of cells) {
+      const piece = this.state.board.cells[y][x];
+      const sprite = piece.type === "berry" && this.renderer.sprites.get(piece.id);
+      if (sprite) this.tweens.add({ targets: sprite, scaleX: sprite.scaleX * 1.18, scaleY: sprite.scaleY * 1.18, duration: 130, yoyo: true, repeat: 1, ease: "Sine.easeOut" });
+    }
   }
 
   explainPiece(cell) {
     const { board, moveMode } = this.state;
     const type = getPiece(board, cell.x, cell.y).type;
-    if (type === "berry") return this.updateHud("A strawberry! Like a seed, it never moves and fits any combo — and it doesn't get used up right away…");
-    if (type === "T") return this.updateHud("Seeds never move — but they count as any piece in a combo, and each seed tile is +1 point.");
+    if (type === "berry") return this.updateHud(this.state.berryTrigger
+      ? "A strawberry! It never moves and fits any combo (+1 point) — and it doesn't get used up right away…"
+      : "A strawberry! It never moves, but it fits any combo, and each one is +1 point.");
     if (type === "V") return this.updateHud("Sticks can't move on their own — another piece has to move into them.");
     if (getRuleDirections(type).length && getAvailableMoves(board, cell.x, cell.y, moveMode).length === 0) {
-      return this.updateHud(`${PIECE_NAMES[type]} is blocked — it can't move off the board or past seeds.`);
+      return this.updateHud(`${PIECE_NAMES[type]} is blocked — it can't move off the board or past strawberries.`);
     }
     this.updateHud(`${PIECE_NAMES[type]} only moves ${MOVE_NAMES[type]}.`);
   }
@@ -386,8 +389,8 @@ export default class NestBuildingScene extends Phaser.Scene {
       this.meter.setValue(this.state.score);
       this.tray.replace(item, result.replacement, result.slot);
       this.renderer.removePieces(result.removed);
-      if (result.onBerry && !result.berryEaten) this.bounceBerry();
-      const bonus = result.tBonus ? ` (${result.tBonus} seed bonus)` : "";
+      if (result.onBerry && !result.berryEaten && this.state.berryTrigger) this.bounceBerry(result.cells);
+      const bonus = result.tBonus ? ` (${result.tBonus} strawberry bonus)` : "";
       this.updateHud(this.state.status === "won"
         ? `You reached ${this.state.difficulty.target} points!`
         : `Match! +${result.points} point${result.points > 1 ? "s" : ""}${bonus}. The wind calms down.`);

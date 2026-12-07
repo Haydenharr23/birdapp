@@ -3,6 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import * as BT from "../src/game/logic/Battle.js";
 import * as GS from "../src/game/logic/GameState.js";
+import { T_SPAWN_CHANCE } from "../src/game/config.js";
 import { BERRY_TYPE, FIXED_TYPE } from "../src/game/logic/Board.js";
 import * as RT from "../src/game/logic/Retreat.js";
 import * as BI from "../src/game/logic/Birditaire.js";
@@ -43,7 +44,6 @@ function berryState() {
   const cells = Array.from({ length: 5 }, (_, y) => Array.from({ length: 5 }, (_, x) => ({ id: `p${n++}`, type: x === 2 && y === 2 ? BERRY_TYPE : "X" })));
   const board = { size: 5, cells };
   const st = GS.createGameState(board, [{ id: "c0", cells: [{ dx: 0, dy: 0, type: "O" }] }], seeded(2));
-  st.berrySpawned = true;
   st.difficulty = { ...st.difficulty, target: 1e9 };
   return st;
 }
@@ -74,18 +74,15 @@ test("strawberry: a combo somewhere else leaves it alone", () => {
   assert.ok(st.board.cells.flat().some((p) => p.type === BERRY_TYPE));
 });
 
-test("strawberry: drops in once, after berryAt matches", () => {
+test("strawberry: once you have Baldnary, strawberries clear when used and never call Canariana", () => {
   const st = berryState();
-  st.board.cells[2][2].type = "X";
-  st.berrySpawned = false;
-  st.berryAt = 1;
-  st.combos[0] = { id: "c0", cells: [{ dx: 0, dy: 0, type: "X" }] };
-  const res = GS.placeCombo(st, "c0", 0, 0);
-  assert.equal(res.spawned.filter((s) => s.piece.type === BERRY_TYPE).length, 1);
-  assert.ok(st.berrySpawned);
-  const count = () => st.board.cells.flat().filter((p) => p.type === BERRY_TYPE).length;
-  assert.equal(count(), 1);
-  assert.notEqual(BERRY_TYPE, FIXED_TYPE);
+  st.berryTrigger = false;
+  st.board.cells.flat().forEach((p) => { if (p.type === BERRY_TYPE && p !== st.board.cells[2][2]) p.type = "X"; });
+  const res = GS.placeCombo(st, oCombo(st), 2, 2);
+  assert.ok(res.onBerry && !res.berryEaten);
+  assert.equal(res.berryUses, 0);
+  assert.ok(res.removed.length === 1); // the strawberry itself was cleared
+  assert.equal(FIXED_TYPE, BERRY_TYPE); // the strawberry is the board's unmovable wildcard now
 });
 
 // ---------- Maysisourus: Retreat's dinosaur statues ----------
@@ -264,9 +261,24 @@ test("birdination: one pet look a game (rarer tiers less often), with other look
   assert.deepEqual([...q.choices].sort(), looks.map((l) => l.id).sort());
 });
 
-test("strawberry: rare — most Nesting games have none", () => {
-  let s = 7; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
-  let games = 0;
-  for (let k = 0; k < 3000; k++) { const at = GS.rollBerry(rnd); if (at != null) { games++; assert.ok(at >= 1 && at <= 4); } }
-  assert.ok(games / 3000 > 0.03 && games / 3000 < 0.11); // about 1 in 15
+test("strawberry: refills like seeds used to, never past the board's limit", () => {
+  let dropped = 0;
+  for (let g = 0; g < 100; g++) {
+    let n = 0;
+    const cells = Array.from({ length: 5 }, () => Array.from({ length: 5 }, () => ({ id: `p${n++}`, type: "X" })));
+    const st = GS.createGameState({ size: 5, cells }, [{ id: "c0", cells: [{ dx: 0, dy: 0, type: "X" }] }], seeded(g + 1));
+    st.difficulty = { ...st.difficulty, target: 1e9 };
+    st.berryTrigger = false;
+    for (let k = 0; k < 40; k++) {
+      const spot = st.board.cells.flat().findIndex((p) => p.type !== BERRY_TYPE);
+      if (spot < 0) break;
+      st.combos[0] = { id: st.combos[0].id, cells: [{ dx: 0, dy: 0, type: st.board.cells[Math.floor(spot / 5)][spot % 5].type }] };
+      const res = GS.placeCombo(st, st.combos[0].id, spot % 5, Math.floor(spot / 5));
+      dropped += res.spawned.filter((x) => x.piece.type === BERRY_TYPE).length;
+      assert.ok(st.board.cells.flat().filter((p) => p.type === BERRY_TYPE).length <= 3);
+    }
+  }
+  assert.equal(GS.BERRY_SPAWN_CHANCE, T_SPAWN_CHANCE);
+  assert.ok(dropped > 50);
 });
+

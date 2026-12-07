@@ -21,7 +21,7 @@ export const BERRIES_TO_WIN = 10;
 const ARENA = { left: 30, right: GAME_WIDTH - 30, top: 190, bottom: 790 };
 const HEATHER_SPEED = 380; // px/s
 /** Espresso's speed and the spare time a quick tap gets, for the nth berry (0-based). */
-export const espressoFor = (n) => ({ speed: 85 + n * 12, spare: Math.max(1.4, 3.2 - n * 0.2) });
+export const espressoFor = (n) => ({ speed: 110 + n * 15, spare: Math.max(1.1, 2.6 - n * 0.17) });
 
 export { buildBerryTexture };
 

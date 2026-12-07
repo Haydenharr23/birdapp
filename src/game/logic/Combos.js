@@ -4,7 +4,7 @@
 
 import { FIXED_TYPE, PIECE_TYPES, isWild } from "./Board.js";
 
-// Combo blocks only ever use the regular types (never T).
+// Combo blocks only ever use the regular types, seeds included (never the strawberry).
 const randomType = (random) => PIECE_TYPES[Math.floor(random() * PIECE_TYPES.length)];
 
 const NEIGHBORS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
@@ -52,7 +52,7 @@ export function fitsOnBoard(board, combo, x, y) {
   });
 }
 
-/** Does every block of the combo match the grid piece under it? A T on the board matches anything. */
+/** Does every block of the combo match the grid piece under it? A strawberry on the board matches anything. */
 export function matchesAt(board, combo, x, y) {
   if (!fitsOnBoard(board, combo, x, y)) return false;
   return combo.cells.every((c) => {
@@ -62,7 +62,7 @@ export function matchesAt(board, combo, x, y) {
 }
 
 /**
- * Points for matching the combo at (x, y), plus 1 bonus for every T it covers.
+ * Points for matching the combo at (x, y), plus 1 bonus for every strawberry it covers.
  *   "perSquare" — 1 point per square in the combo
  *   "perCombo"  — 1 point for the whole combo (hardcore)
  */
@@ -71,7 +71,7 @@ export function scoreMatch(board, combo, x, y, scoring = "perSquare") {
   return base + countTsCovered(board, combo, x, y);
 }
 
-/** How many T's the combo covers when placed at (x, y). */
+/** How many strawberries the combo covers when placed at (x, y). */
 export function countTsCovered(board, combo, x, y) {
   return combo.cells.filter((c) => board.cells[y + c.dy][x + c.dx].type === FIXED_TYPE).length;
 }
@@ -126,8 +126,8 @@ function stampPreformed(board, used, minSize, maxSize, random) {
     if (shape.some((c) => used.has(`${x + c.dx},${y + c.dy}`))) continue;
 
     for (const c of shape) used.add(`${x + c.dx},${y + c.dy}`);
-    // Copy the board's types. A T on the board matches anything, so the combo
-    // gets a random regular type there instead (T never appears in the tray).
+    // Copy the board's types. A strawberry matches anything, so the combo gets a
+    // random regular type there instead (strawberries never appear in the tray).
     const cells = shape.map((c) => {
       const type = board.cells[y + c.dy][x + c.dx].type;
       return { ...c, type: isWild(type) ? randomType(random) : type };
