@@ -1,7 +1,7 @@
 // The board model: a 5×5 grid where every cell holds exactly one piece.
 // Pure data + functions, no Phaser — so it can be tested in Node.
 
-import { BOARD_SIZE, tLimits } from "../config.js";
+import { BOARD_SIZE, START_BERRIES } from "../config.js";
 
 // The regular pieces. These are the only types that appear in combos.
 // T = seeds: a regular piece that moves any way (see MovementRules.js).
@@ -9,8 +9,7 @@ export const PIECE_TYPES = ["X", "O", "L", "V", "T"];
 export const SEED_TYPE = "T";
 
 // The strawberry: never moves, and counts as ANY piece when a combo is placed
-// over it (+1 point). A combo on it doesn't clear it (until Baldnary's 3rd use;
-// see placeCombo in GameState.js).
+// over it (+1 point). A combo on it uses it up (see placeCombo in GameState.js).
 export const BERRY_TYPE = "berry";
 export const FIXED_TYPE = BERRY_TYPE; // (the unmovable wildcard)
 export const isFixed = (piece) => piece.type === BERRY_TYPE;
@@ -29,14 +28,11 @@ export function createBoard(types2d) {
   return { size: types2d.length, cells };
 }
 
-/** Every Nesting board starts with at least this many strawberries (Baldnary needs 3 combos on them). */
-export const MIN_BERRIES = 3;
-
 /**
  * Fill the board with random regular pieces, then drop `tCount` strawberries
- * onto random cells (at least MIN_BERRIES; bigger boards get more). `random` is injectable for tests.
+ * onto random cells (START_BERRIES; the rest of a game's fall in later). `random` is injectable for tests.
  */
-export function createRandomBoard(size = BOARD_SIZE, random = Math.random, tCount = Math.max(MIN_BERRIES, tLimits(size).start)) {
+export function createRandomBoard(size = BOARD_SIZE, random = Math.random, tCount = START_BERRIES) {
   const types = [];
   for (let y = 0; y < size; y++) {
     const row = [];

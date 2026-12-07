@@ -22,8 +22,7 @@ const SQUARE_X = {
   ],
 };
 
-// A fake random() that alternates between values: here 0 picks type X,
-// and 0.99 means "don't spawn a strawberry".
+// A fake random() that alternates between values: 0 picks type X.
 function alternate(...values) {
   let i = 0;
   return () => values[i++ % values.length];
@@ -120,7 +119,8 @@ test("clearAndRefill: pieces above fall down, new pieces fill the top", () => {
 
 test("placing a matching combo scores, clears those pieces, and refills the board", () => {
   const other = { ...SQUARE_X, id: "other", cells: [{ dx: 0, dy: 0, type: "V" }] };
-  const state = createGameState(BOARD, [structuredClone(SQUARE_X), other], alternate(0, 0.99)); // new pieces are all X, never a strawberry
+  const state = createGameState(BOARD, [structuredClone(SQUARE_X), other], alternate(0)); // new pieces are all X
+  state.berryDrops = []; // (no strawberries falling in)
   const matchedIds = [state.board.cells[2][3].id, state.board.cells[2][4].id, state.board.cells[3][3].id, state.board.cells[3][4].id];
 
   assert.equal(placeCombo(state, "sq", 0, 0), null); // wrong spot
@@ -161,7 +161,8 @@ test("a matched combo is replaced in the same tray slot by a new one to build", 
 });
 
 test("new combo ids stay unique over many matches", () => {
-  const state = createGameState(BOARD, [structuredClone(SQUARE_X)], alternate(0.3, 0.99)); // no strawberries spawn
+  const state = createGameState(BOARD, [structuredClone(SQUARE_X)], alternate(0.3, 0.99));
+  state.berryDrops = [];
   const seen = new Set(["sq"]);
   for (let i = 0; i < 20; i++) {
     // Force the tray combo to match the top-left 1×1 cell so it can be placed

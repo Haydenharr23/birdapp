@@ -1,19 +1,27 @@
 // Central game state — the single source of truth. The renderer only draws it.
 
-import { BERRY_TYPE, MIN_BERRIES, PIECE_TYPES, clearAndRefill, countType, createRandomBoard, isBoardFull } from "./Board.js";
+import { BERRY_TYPE, PIECE_TYPES, clearAndRefill, countType, createRandomBoard, isBoardFull } from "./Board.js";
 import { applyMove } from "./MovementRules.js";
 import { countTsCovered, generateBuildCombo, generateCombos, matchesAt, scoreMatch } from "./Combos.js";
 import { createWind, tickWind, windOnCombo, windOnMove } from "./WindSystem.js";
-import { DEFAULT_MOVE_MODE, T_SPAWN_CHANCE, WIND_ENABLED, getDifficulty, tLimits } from "../config.js";
+import { BERRIES_PER_GAME, BERRY_DROP_BY, DEFAULT_MOVE_MODE, WIND_ENABLED, getDifficulty } from "../config.js";
 
-/** Combos that use the strawberry before it's eaten (and Canariana comes for it). */
+/** Combos on a strawberry (in total) before Canariana comes for one (Baldnary). */
 export const BERRY_USES = 3;
 /**
- * Strawberries are the board's unmovable wildcards: a board starts with a few
- * (tLimits in config.js) and each refilled piece has this chance of being one,
- * up to the board's limit.
+ * Strawberries are the board's unmovable wildcards, used up by one combo each.
+ * Every game gets 3 or 4 (BERRIES_PER_GAME): the board starts with a few, and
+ * the rest fall from the top, one each after random combos within the first
+ * BERRY_DROP_BY (berryDrops: the combo numbers they fall after).
  */
-export const BERRY_SPAWN_CHANCE = T_SPAWN_CHANCE;
+export function planBerryDrops(onBoard, random = Math.random) {
+  const [lo, hi] = BERRIES_PER_GAME;
+  const total = lo + Math.floor(random() * (hi - lo + 1));
+  const slots = Array.from({ length: BERRY_DROP_BY }, (_, i) => i + 1);
+  const drops = [];
+  for (let k = 0; k < Math.min(total - onBoard, slots.length); k++) drops.push(slots.splice(Math.floor(random() * slots.length), 1)[0]);
+  return drops.sort((a, b) => a - b);
+}
 
 export function createGameState(
   board = createRandomBoard(),
@@ -37,11 +45,11 @@ export function createGameState(
     spawnCount: 0, // gives every new piece a unique id
     comboCount: combos.length, // gives every new combo a unique id
     placed: 0, // combos matched so far
-    // Baldnary (always on in Nesting, even once you have her): a strawberry stays
-    // put when a combo uses it, and the BERRY_USES-th combo on a strawberry (in
-    // total) eats it and calls Canariana. Off: strawberries clear when used.
+    // Baldnary (always on in Nesting, even once you have her): the BERRY_USES-th
+    // combo on a strawberry (in total) calls Canariana. Off: it never does.
     berryUses: 0,
     berryTrigger: true,
+    berryDrops: planBerryDrops(countType(board, BERRY_TYPE), random), // combo numbers a strawberry falls in after
   };
 }
 
@@ -69,7 +77,7 @@ export function makeMove(state, x, y, direction) {
  * Try to place a combo with its top-left block at (x, y).
  * If it matches:
  *  - points: 1 per square in the combo, plus 1 bonus for every T it covers
- *  - the matched pieces disappear (strawberries stay while berryTrigger is on), pieces above fall, new
+ *  - the matched pieces disappear (strawberries too: each is used up), pieces above fall, new
  *    pieces fill from the top
  *  - the combo is replaced in the tray by a brand-new combo to build
  *  - the wind calms down completely
@@ -89,30 +97,22 @@ export function placeCombo(state, comboId, x, y) {
   const tBonus = countTsCovered(state.board, combo, x, y);
   const cells = combo.cells.map((c) => ({ x: x + c.dx, y: y + c.dy }));
 
-  // Strawberries: wildcards. While berryTrigger is on they stay put when a combo
-  // uses them, until the BERRY_USES-th combo on one (in total), which eats them
-  // (they leave the board like any matched piece) and calls Canariana (berryEaten)
-  const berryCells = cells.filter((c) => state.board.cells[c.y][c.x].type === BERRY_TYPE);
-  const onBerry = berryCells.length > 0;
+  // Strawberries: wildcards, used up (cleared like any matched piece). While
+  // berryTrigger is on, the BERRY_USES-th combo on one (in total) calls Canariana (berryEaten)
+  const onBerry = cells.some((c) => state.board.cells[c.y][c.x].type === BERRY_TYPE);
   if (onBerry && state.berryTrigger) state.berryUses += 1;
   const berryEaten = onBerry && state.berryTrigger && state.berryUses >= BERRY_USES;
-  const keep = state.berryTrigger && !berryEaten ? new Set(berryCells) : new Set();
-  const toClear = cells.filter((c) => !keep.has(c));
   state.placed += 1;
 
-  // New pieces: occasionally a strawberry, but never more than the board's limit at once
-  const maxBerries = Math.max(MIN_BERRIES, tLimits(state.board.size).max);
-  let berriesLeft = countType(state.board, BERRY_TYPE) - (berryCells.length - keep.size);
-  const makePiece = () => {
-    let type = PIECE_TYPES[Math.floor(state.random() * PIECE_TYPES.length)];
-    if (berriesLeft < maxBerries && state.random() < BERRY_SPAWN_CHANCE) {
-      type = BERRY_TYPE;
-      berriesLeft += 1;
-    }
-    return { id: `n${++state.spawnCount}`, type };
-  };
-  const { board, removed, spawned } = clearAndRefill(state.board, toClear, makePiece);
+  const makePiece = () => ({ id: `n${++state.spawnCount}`, type: PIECE_TYPES[Math.floor(state.random() * PIECE_TYPES.length)] });
+  const { board, removed, spawned } = clearAndRefill(state.board, cells, makePiece);
   if (!isBoardFull(board)) throw new Error("Refill left the board without exactly 25 pieces");
+  // a planned strawberry falls in from the top with the new pieces
+  while (state.berryDrops?.[0] <= state.placed) {
+    state.berryDrops.shift();
+    const plain = spawned.filter((s) => s.piece.type !== BERRY_TYPE);
+    if (plain.length) plain[Math.floor(state.random() * plain.length)].piece.type = BERRY_TYPE;
+  }
 
   state.board = board;
   state.selected = null;
