@@ -59,10 +59,27 @@ export function getSettings() {
 export function setSetting(key, value) {
   const settings = stored();
   settings[key] = value;
+  const json = JSON.stringify(settings);
   try {
-    localStorage.setItem(KEY, JSON.stringify(settings));
+    localStorage.setItem(KEY, json);
   } catch {
     /* storage unavailable — the setting still applies until the app closes */
   }
+  for (const fn of savedListeners) fn(json);
   return settings;
+}
+
+// ---------- the whole save (for backups: ui/SaveBackup.js) ----------
+export const SAVE_KEY = KEY;
+const savedListeners = new Set();
+/** Run fn(json) after every save (the iPhone app keeps a copy; see ui/SaveBackup.js). */
+export function onSettingsSaved(fn) { savedListeners.add(fn); }
+/** Everything saved on this device, as JSON text (or null if nothing is). */
+export function rawSave() {
+  try { return localStorage.getItem(KEY); } catch { return null; }
+}
+/** Replace everything saved with this JSON text. */
+export function writeRawSave(json) {
+  localStorage.setItem(KEY, json);
+  for (const fn of savedListeners) fn(json);
 }

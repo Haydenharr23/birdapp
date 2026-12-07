@@ -16,7 +16,7 @@ test("supporter: $3 minimum, amounts parse, tiers at $3 / $10 / $20", () => {
   assert.ok(!L.validAmount(L.parseAmount("abc")));
   assert.deepEqual(L.tiersReached(2).map((t) => t.id), []);
   assert.deepEqual(L.tiersReached(10).map((t) => t.id), ["supporter", "anybird"]);
-  assert.deepEqual(L.tiersReached(25).map((t) => t.id), ["supporter", "anybird", "shelter"]);
+  assert.deepEqual(L.tiersReached(25).map((t) => t.id), ["supporter", "anybird"]);
 });
 
 test("supporter: donations add up and unlock maps, the star boost and any bird", () => {
@@ -36,7 +36,7 @@ test("supporter: the code unlocks every tier", () => {
   localStorage.removeItem("birdgames-settings");
   assert.ok(!U.isSupportCode("nope") && U.isSupportCode(" LowBudgetCloaca "));
   U.redeemSupportCode();
-  assert.deepEqual(L.tiersReached(U.supportTotal()).map((t) => t.id), ["supporter", "anybird", "shelter"]);
+  assert.deepEqual(L.tiersReached(U.supportTotal()).map((t) => t.id), ["supporter", "anybird"]);
 });
 
 test("supporter birds never hatch from eggs", () => {

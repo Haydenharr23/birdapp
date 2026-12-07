@@ -25,6 +25,13 @@ import HouseTourScene from "./game/scenes/HouseTourScene.js";
 import BirdinationScene from "./game/scenes/BirdinationScene.js";
 import BirditaireScene from "./game/scenes/BirditaireScene.js";
 import DonateScene from "./game/scenes/DonateScene.js";
+import { restoreNativeCopy } from "./game/ui/SaveBackup.js";
+import { checkPurchasesOnLaunch } from "./game/ui/Store.js";
+import { currentBackdropColor } from "./game/ui/Backdrop.js";
+
+// The iPhone app keeps its own copy of the save: put it back first if iOS
+// cleared the web storage (ui/SaveBackup.js). Reloads if it restored one.
+if (await restoreNativeCopy()) await new Promise(() => {});
 
 // Draw at the screen's real pixel density so text and lines are sharp on retina
 // screens. Scenes still lay things out on the 390×844 logical screen (see ui/HiDpi.js).
@@ -51,6 +58,15 @@ const game = new Phaser.Game({
 });
 
 installHiDpiInput(game);
+checkPurchasesOnLaunch(); // the iPhone app: re-check App Store purchases (ui/Store.js)
+
+// The page around the game (behind the notch and the home bar on iPhones)
+// takes the background colour too, so the game blends into the edges.
+let edge = null;
+game.events.on("poststep", () => {
+  const c = currentBackdropColor();
+  if (c !== edge) { edge = c; document.body.style.background = `#${c.toString(16).padStart(6, "0")}`; }
+});
 installDevMode(game); // dev codes + the dev mode badge (ui/DevMode.js)
 
 // Reliable taps: buttons need the finger to go down AND up on them (see ui/Tap.js)

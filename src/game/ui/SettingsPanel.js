@@ -15,6 +15,8 @@ import { BACKDROP_COLORS, SUPPORTER_COLORS, currentBackdropColor, getBackdropCho
 import { openColorPicker } from "./ColorPicker.js";
 import { isSupporter } from "./Supporter.js";
 import { openDevMode } from "./DevMode.js";
+import { openSaveBackup } from "./SaveBackup.js";
+import { APP_STORE } from "../Release.js";
 
 /**
  * Settings pop-up: sound effects on/off, music on/off, and the background
@@ -134,9 +136,15 @@ export function openSettingsPanel(scene) {
   paint();
 
   // Dev mode: a password adds ★ for testing (the screen showing them refreshes)
-  box.add(addButton(scene, cx - 82, panelTop + 588, "🛠 Dev mode", () => openDevMode(() => scene.refreshWallet?.()), { fontSize: 16, padY: 10, width: 156 }));
-  // Reset: back to 0 ★ and no birds (asks first)
-  box.add(addButton(scene, cx + 82, panelTop + 588, "↺ Reset Aviary", () => confirmReset(scene), { fontSize: 16, padY: 10, width: 156 }));
+  // 💾 Save backup, ↺ Reset (back to 0 ★ and no birds; asks first), and on the website 🛠 Dev mode
+  if (APP_STORE) {
+    box.add(addButton(scene, cx - 82, panelTop + 588, "💾 Save backup", () => openSaveBackup(), { fontSize: 16, padY: 10, width: 156 }));
+    box.add(addButton(scene, cx + 82, panelTop + 588, "↺ Reset Aviary", () => confirmReset(scene), { fontSize: 16, padY: 10, width: 156 }));
+  } else {
+    box.add(addButton(scene, cx - 110, panelTop + 588, "🛠 Dev", () => openDevMode(() => scene.refreshWallet?.()), { fontSize: 15, padY: 10, width: 100 }));
+    box.add(addButton(scene, cx, panelTop + 588, "💾 Backup", () => openSaveBackup(), { fontSize: 15, padY: 10, width: 100 }));
+    box.add(addButton(scene, cx + 110, panelTop + 588, "↺ Reset", () => confirmReset(scene), { fontSize: 15, padY: 10, width: 100 }));
+  }
 
   // 💛 Support the game (the Donate screen)
   box.add(addButton(scene, cx, panelTop + 648, isSupporter() ? "💛 Thank you, supporter!" : "💛 Support Falling Feathers", () => { box.destroy(); scene.__settingsBox = null; scene.scene.start("DonateScene", { back: scene.scene.key }); }, { fontSize: 17, padY: 11, width: 320, primary: !isSupporter() }));

@@ -234,11 +234,10 @@ Each play pays only once, and every win dialog shows what it paid, e.g. "Perfect
   - **Floating on the home screen** (`src/game/ui/HomeBirds.js`): each kind of pet bird you own (one Maysilee, one Espresso…) takes turns flying across the title screen, two at most at a time. Tap an owned pet bird in the Aviary and press **🏠 Float on home screen** to pick which look flies for that kind; until then it's the rarest one you own (secret, then legendary, rare, uncommon). They fly only along a lane above the title and one below the buttons, behind everything. Heather doesn't float: pressing **⭐ Make my default Heather** on a Heather makes it the big bird on the title screen **and** the Heather sitting at the bottom of every game (and standing in for birds you don't have yet). **↺ Back to classic Heather** undoes it. The birds watching from the top of games, and the birds on the boards, keep their own pickers on each game's page.
   - **Board birds** (Settings): Birddoku, Preening and Flocking shuffle all your pet birds. **Common birds in shuffles** adds your drawn birds too. **Shuffle only my picks** limits it to up to 10 birds you pick in the Aviary (tap a bird, then 📌).
   - **Saved for good:** birds, stars and settings live in the browser's storage, and the app asks the browser to keep it permanently. Old numbered picture ids (`Espresso 6`…) move over to today's names automatically.
-  - **💛 Support us** (`src/game/scenes/DonateScene.js`, `src/game/logic/Supporter.js`; the 💛 button on the home screen, Settings, or any locked map chip): tier cards and a Donate button for any amount from $3. Donations add up:
-    - **$3+ Supporter:** 10 more background colours, the supporter birds (pictures named `… [supporter].png`, e.g. birds on top of our cats, plus the secret **Avayna**, a ✨ placeholder until `Avayna.png` exists), every supporter map, the Starlight Birditaire deck, +25% ★ from every win, no ads, and a chance to get your pet bird added.
-    - **$10+:** play any of your birds in any game.
-    - **$20+:** 50% goes to a local no-kill animal shelter and 50% to Heather.
-    - **Payments aren't wired up yet** (the plan is Apple in-app purchase once the App Store version exists): "Continue" says so and charges nothing. Until then, **🎟 Have a code?** with the code `lowbudgetcloaca` unlocks every tier. Dev mode also offers "Record a test donation".
+  - **💛 Support us** (`src/game/scenes/DonateScene.js`, `src/game/logic/Supporter.js`; the 💛 button on the home screen, Settings, or any locked map chip): two tier cards. On the website, a Donate button takes any amount from $3, and donations add up:
+    - **$3+ Supporter:** 10 more background colors (or pick your own with the color wheel), the supporter birds (pictures named `… [supporter].png`, e.g. birds on top of our cats, plus the secret **Avayna**, a ✨ placeholder until `Avayna.png` exists), every supporter map, the Starlight Birditaire deck, +25% ★ from every win, no ads, and a chance to get your pet bird added.
+    - **$10+ Any Bird:** play any of your uncommon, rare and legendary birds in any game (never commons or secrets).
+    - **In the iPhone app** each tier is an Apple in-app purchase, with ↺ Restore (see "iPhone app" below). **On the website**, **🎟 Code** with the code `lowbudgetcloaca` unlocks both tiers, and dev mode offers "Record a test donation".
   - **🗺 Maps** (`src/game/ui/Maps.js`; "Map" chips on each game page, 💛 = supporter): Retreat **Garden** and **Midnight**, Color Flock **Starry Night** (6 brand new colours), House Tour **Winter**, Nest Building **Forest Floor** (the original feathers/leaves/grass/sticks/rock art, in `public/assets/images/nest-building/forest/`), Cage Round Up **Night Flight**, Flocking **Pumpkin Patch**, and Birditaire's **Starlight** deck. All drawn in code except Forest Floor.
   - **Dark buttons** take the backdrop's colour, darkened, and follow it as it rotates (`installDarkTone` in `src/game/ui/Backdrop.js`).
   - **Dev mode (for testing):** Settings → 🛠 Dev mode asks for a password. The right one adds 100,000 ★ and turns on dev mode until the app reloads. Opening it again shows the dev commands: **+100,000 ★**, **Reset ★ to 0** and **🔓 Unlock all birds**. A small **🛠 Dev mode** badge stays in the corner. Tap it for a code box (or type on a keyboard): **secret** during a pet bird's game unlocks one of that bird's secrets; **RIP** on the home or title screen puts Feather's gravestone outside the next House Tour. Typing **Twin** in the password box opens the Twin easter egg (for phones). In the Aviary, **double-tap any bird to unlock it** (secrets included; a single tap still opens its card), or **double-tap a tier tab or tier bar to unlock every bird in it**. Cheated birds are listed in `wallet.cheated` and taken away the next time the app starts, unless you earn one for real first (hatch it, or trigger the secret). The ★ stay. The password check lives in the app, so it's a convenience, not security.
@@ -357,3 +356,17 @@ src/
   game/scenes/GameScene.js  input → logic → renderer
 tests/movement.test.js
 ```
+
+## iPhone app (App Store)
+
+The iPhone app wraps the game with [Capacitor](https://capacitorjs.com). The Xcode project is in `ios/`.
+
+- `npm run build:ios` builds the App Store version (`vite --mode appstore`) and copies it into `ios/`.
+- `npm run ios` does the same, then opens Xcode.
+- `npm run icons` regenerates the app icon and launch screen from `appstore/icon/`.
+
+The App Store build (`src/game/Release.js`) hides Dev mode and turns off the supporter code. It sells the support tiers as Apple in-app purchases (`src/game/ui/Store.js`), with ↺ Restore on the Support screen. The website build keeps the code and Dev mode.
+
+Save backup (Settings → 💾) turns the whole save into a code you can copy or share, and loads one back in. In the iPhone app, the save is also copied into iOS's own storage after every change, and restored if the web storage is ever cleared.
+
+The listing text, in-app purchase setup, privacy answers, screenshots and submission steps are in `appstore/LISTING.md`.

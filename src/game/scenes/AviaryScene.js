@@ -147,7 +147,7 @@ export default class AviaryScene extends Phaser.Scene {
       const list = this.items.filter((i) => i.tier === tier);
       y = this.sectionHeader(tier, list, y);
       if (!list.length) {
-        this.grid.add(this.add.text(GAME_WIDTH / 2, y + 22, `No ${TIER_INFO[tier].name.toLowerCase()} birds yet. They're on their way!`, {
+        this.grid.add(this.add.text(GAME_WIDTH / 2, y + 22, `No ${TIER_INFO[tier].name.toLowerCase()} birds here.`, {
           fontFamily: FONT, fontSize: "13px", fontStyle: "italic", color: COLORS.inkSoft,
         }).setOrigin(0.5));
         y += 52;

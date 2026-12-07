@@ -22,6 +22,7 @@ import { cheatBird, getWallet, isDevMode, saveWallet, startDevMode } from "./Poi
 import { fullCollection, secretHasArt } from "./PetArt.js";
 import { SCENE_GAMES, unlockFromPool } from "./Secrets.js";
 import { showTwinEgg } from "./TwinEgg.js";
+import { APP_STORE } from "../Release.js";
 
 let game = null; // the Phaser game (to see which game is being played)
 let graveNext = false; // "RIP": the next House Tour shows Feather's gravestone
@@ -35,7 +36,7 @@ const onHomeOrTitle = () => (game?.scene.getScenes(true) ?? []).some((s) => ["Ho
 /** Call once at start-up: the badge and the typed dev codes. */
 export function installDevMode(phaserGame) {
   game = phaserGame;
-  if (typeof window === "undefined") return;
+  if (typeof window === "undefined" || APP_STORE) return; // (no dev mode in the App Store build)
   let typed = "";
   window.addEventListener("keydown", (e) => {
     if (!isDevMode() || e.target?.closest?.("input, textarea") || e.key.length !== 1) return;
@@ -143,7 +144,7 @@ const row = (...items) => {
 
 /** Open the dev box (password first, unless dev mode is already on). onChange() runs after ★ change. */
 export function openDevMode(onChange) {
-  if (document.getElementById("dev-mode")) return;
+  if (APP_STORE || document.getElementById("dev-mode")) return;
   const wrap = document.createElement("div");
   wrap.id = "dev-mode";
   Object.assign(wrap.style, {

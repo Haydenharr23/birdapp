@@ -3,9 +3,8 @@
 // Donations add up (settings.support.total, in dollars) and unlock tiers:
 //   $3+   Supporter: the perks in TIERS[0]
 //   $10+  play any of your birds in any game (never commons or secrets)
-//   $20+  half goes to a local no-kill animal shelter, half to Heather
-// The payment itself isn't wired up yet (ui/Donate.js shows a placeholder);
-// dev mode can record a test donation to try the unlocks.
+// The App Store build sells each tier as an Apple purchase (ui/Store.js); on
+// the website, dev mode can record a test donation to try the unlocks.
 
 export const MIN_DONATION = 3;
 export const QUICK_AMOUNTS = [3, 5, 10, 20];
@@ -21,7 +20,7 @@ export const TIERS = [
       "New legendary collectibles: birds on top of our cats",
       "A new secret collectible: birds on top of Avayna",
       "2 new Retreat maps: the Garden and Midnight",
-      "A brand new Color Flock map with brand new colours",
+      "A brand new Color Flock map with brand new colors",
       "A new House Tour map: Winter",
       "A new Nest Building map: Forest Floor",
       "A new Cage Round Up map: Night Flight",
@@ -36,11 +35,6 @@ export const TIERS = [
     id: "anybird", min: 10, title: "Any Bird", emoji: "🦜", color: 0x8cc66d,
     blurb: "Everything above, plus:",
     perks: ["Play any of your uncommon, rare and legendary birds in any game"],
-  },
-  {
-    id: "shelter", min: 20, title: "Shelter Hero", emoji: "🐾", color: 0xe0735a,
-    blurb: "Everything above, plus:",
-    perks: ["50% goes to a local no-kill animal shelter and 50% goes to Heather"],
   },
 ];
 

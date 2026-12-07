@@ -1,0 +1,11 @@
+{
+  "appId": "com.fallingfeathers.game",
+  "appName": "Falling Feathers",
+  "webDir": "dist",
+  "backgroundColor": "#f6ecd2",
+  "ios": {
+    "contentInset": "never",
+    "scrollEnabled": false,
+    "allowsLinkPreview": false
+  }
+}

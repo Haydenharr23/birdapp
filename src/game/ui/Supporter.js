@@ -2,8 +2,18 @@
 
 import { SUPPORTER_STAR_BOOST, TIERS, addDonation, anyBirdTotal, isSupporterTotal } from "../logic/Supporter.js";
 import { getSettings, setSetting } from "./Settings.js";
+import { APP_STORE } from "../Release.js";
 
-export const supportTotal = () => getSettings().support?.total || 0;
+/**
+ * How much support counts. In the App Store build only Apple purchases count
+ * (the highest tier bought): never the supporter code, and never a save
+ * pasted in from somewhere else.
+ */
+export const supportTotal = () => {
+  const s = getSettings().support || {};
+  if (!APP_STORE) return s.total || 0;
+  return Math.max(0, ...TIERS.filter((t) => (s.store || []).includes(t.id)).map((t) => t.min));
+};
 export const isSupporter = () => isSupporterTotal(supportTotal());
 export const canPlayAnyBird = () => anyBirdTotal(supportTotal());
 /** The ★ multiplier for wins (supporters get more). */
@@ -13,13 +23,21 @@ const listeners = new Set();
 /** Run fn whenever a donation is recorded (returns an unsubscribe). */
 export function onSupportChange(fn) { listeners.add(fn); return () => listeners.delete(fn); }
 
-// Until payments are set up (iOS App Store), this code unlocks every tier
+// The website's supporter code: unlocks every tier. Switched off in the App
+// Store build (Apple only allows unlocks bought with in-app purchase).
 const SUPPORT_CODE = "lowbudgetcloaca";
-export const isSupportCode = (text) => String(text ?? "").trim().toLowerCase() === SUPPORT_CODE;
+export const isSupportCode = (text) => !APP_STORE && String(text ?? "").trim().toLowerCase() === SUPPORT_CODE;
 /** The right code: every tier and perk, as if the top tier was donated. */
 export function redeemSupportCode() {
   const s = getSettings().support || {};
   setSetting("support", { ...s, total: Math.max(s.total || 0, TIERS.at(-1).min), code: true });
+  for (const fn of listeners) fn();
+}
+
+/** The tiers this Apple ID has bought (ui/Store.js), replacing the list. */
+export function setStorePurchases(tierIds) {
+  const s = getSettings().support || {};
+  setSetting("support", { ...s, store: [...tierIds] });
   for (const fn of listeners) fn();
 }
 
