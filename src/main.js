@@ -31,6 +31,7 @@ import WitchDuelScene from "./game/scenes/secret/WitchDuelScene.js";
 import BerryScene from "./game/scenes/secret/BerryScene.js";
 import HideSeekScene from "./game/scenes/secret/HideSeekScene.js";
 import PinballScene from "./game/scenes/secret/PinballScene.js";
+import MallScene from "./game/scenes/secret/MallScene.js";
 import SimonScene from "./game/scenes/secret/SimonScene.js";
 import { restoreNativeCopy } from "./game/ui/SaveBackup.js";
 import { checkPurchasesOnLaunch } from "./game/ui/Store.js";
@@ -66,7 +67,7 @@ const game = new Phaser.Game({
     autoCenter: Phaser.Scale.CENTER_BOTH,
   },
   // The first scene listed starts first. TitleScene is the start-up screen; HomeScene is the game menu.
-  scene: [BootScene, TitleScene, HomeScene, AviaryScene, NestBuildingMenuScene, NestBuildingScene, BirddokuScene, PreeningScene, CageRoundUpScene, SeedRushScene, BubbleBirdPopScene, RetreatScene, FlockingScene, ColorFlockScene, HouseTourScene, BirdinationScene, BirditaireScene, DonateScene, BattleScene, WitchDuelScene, BerryScene, HideSeekScene, PinballScene, SimonScene],
+  scene: [BootScene, TitleScene, HomeScene, AviaryScene, NestBuildingMenuScene, NestBuildingScene, BirddokuScene, PreeningScene, CageRoundUpScene, SeedRushScene, BubbleBirdPopScene, RetreatScene, FlockingScene, ColorFlockScene, HouseTourScene, BirdinationScene, BirditaireScene, DonateScene, BattleScene, WitchDuelScene, BerryScene, HideSeekScene, PinballScene, SimonScene, MallScene],
 });
 
 installHiDpiInput(game);

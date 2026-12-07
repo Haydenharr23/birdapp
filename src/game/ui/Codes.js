@@ -4,6 +4,7 @@
 //   twin      → BirdMantha's pop-up, then her storm (ui/SecretGames.js)
 //   lorikeet  → Lori the Lorikeet's pop-up, then the cat House Tour
 //   ginger    → Birdrielle's pop-up, then her Cage Round Up
+//   rock      → HH24's pop-up, then the mall game
 //   the supporter code (website only) → every supporter perk (ui/Supporter.js)
 //   the dev password (website only) → dev mode (ui/DevMode.js); the box then
 //     also shows the dev buttons (+★, reset ★, unlock all birds)
@@ -25,6 +26,7 @@ const CODES = {
   twin: "birdmantha", birdmantha: "birdmantha",
   lorikeet: "lorikeet", lori: "lorikeet", "lori the lorikeet": "lorikeet",
   ginger: "birdrielle", birdrielle: "birdrielle",
+  rock: "hh24", hh24: "hh24",
 };
 
 /** Call once at start-up (with the Phaser game). */

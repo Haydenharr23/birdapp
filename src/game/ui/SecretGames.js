@@ -87,6 +87,11 @@ export const SECRET_GAMES = {
     scene: "CageRoundUpScene", data: { level: "birdrielle" },
     intro: { secretPic: "secret:birdrielle", line: "Hate your miserable job?", sub: "Birdrielle will help you get a new one. Fly her through every perch to the cage. You've got 3 hearts." },
   },
+  hh24: {
+    secret: "secret:hh24", words: ["hh24", "rock"],
+    scene: "MallScene",
+    intro: { secretPic: "secret:hh24", line: "RRRRRRRRRRRROOOOOOOOOOOOOCCCCCCCCCCCCCCKKKKKKKKKKKKKKKKKKKKK music.", sub: "Watch which Heather hides in each shopping bag, then pick the one shown in the corner. Find her 10 times." },
+  },
   lorikeet: {
     secret: "secret:lorikeet", words: ["lorikeet", "lori"],
     scene: "HouseTourScene", data: { secret: "cats" },
@@ -165,7 +170,7 @@ export function showSecretPopup({ line, sub = "", url = null, scary = false, wit
        </div>`
     : "";
   wrap.innerHTML = `${pic}
-    <div style="${lineStyle};line-height:1.15;max-width:360px">${line}</div>
+    <div style="${lineStyle};line-height:1.15;max-width:360px;overflow-wrap:anywhere">${line}</div>
     ${sub ? `<div style="color:#e8e0d4;font-size:16px;max-width:330px;line-height:1.35">${sub}</div>` : ""}
     <div style="color:#a8a094;font-size:13px;margin-top:6px">tap to begin</div>`;
   if (storm) {

@@ -13,7 +13,7 @@ import { isDailyActive } from "./Daily.js";
 import { SCENE_GAMES } from "./Secrets.js";
 import { tick } from "./Sfx.js";
 
-const SECRET_SCENES = ["BattleScene", "WitchDuelScene", "BerryScene", "HideSeekScene", "PinballScene", "SimonScene"];
+const SECRET_SCENES = ["BattleScene", "WitchDuelScene", "BerryScene", "HideSeekScene", "PinballScene", "SimonScene", "MallScene"];
 // Where it goes on each screen (it has to miss the titles and the HUD):
 //   right: its right edge, y: its top; cx: centred there instead
 const WITH_MUTE = { right: GAME_WIDTH - 70, y: 14 }; // just left of the 🔊 button

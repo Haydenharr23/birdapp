@@ -258,3 +258,11 @@ test("secrets: Birdrielle is her own secret, and every witch look counts as a wi
   for (const name of ["Witchfly", "Witchariana", "Witchy Pearl", "Witchin' Puffin", "Witchtrunks"]) assert.ok(C.isWitchLook({ bird: "X", tier: "legendary", name }), name);
   for (const name of ["Brewtrunks", "Wizardnesday"]) assert.ok(!C.isWitchLook({ bird: "X", tier: "legendary", name }), name);
 });
+
+test("HH24: a fixed Heather secret with its description and how it's found", () => {
+  const s = C.secretById("secret:hh24");
+  assert.ok(s && s.fixed && s.bird === "Heather" && s.name === "HH24");
+  assert.equal(s.description, "Let's go chirping. I'll buy a seed bag.");
+  assert.match(s.found, /rock/i);
+  assert.deepEqual(C.secretPool("secret:hh24"), ["secret:hh24"]); // its own task, never a random pick
+});

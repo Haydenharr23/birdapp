@@ -33,6 +33,8 @@ const FONT = "system-ui, sans-serif";
 
 const MOVE_NAMES = { X: "diagonally", O: "up and down", L: "left and right", T: "any way, even diagonally" };
 // What each piece type looks like (matches PIECE_IMAGES in PieceArt.js)
+/** Rock taps in a row on Forest Floor that start HH24's mall game. */
+export const ROCK_TAPS = 10;
 const PIECE_NAMES = { X: "Feathers", O: "Paper", L: "Straw", V: "Sticks", T: "Seeds" };
 
 export default class NestBuildingScene extends Phaser.Scene {
@@ -209,6 +211,7 @@ export default class NestBuildingScene extends Phaser.Scene {
 
   handleTap(px, py) {
     const { board, selected, moveMode } = this.state;
+    if (this.countRockTap(px, py)) return;
 
     // With a piece selected: tapping an arrow, or the square it points to, moves it
     if (selected) {
@@ -274,9 +277,30 @@ export default class NestBuildingScene extends Phaser.Scene {
   }
 
   /** Make a move and animate it. Returns true if the move happened. */
+  /**
+   * HH24: on the Forest Floor map, tapping a rock (seeds) 10 times in a row (no
+   * other piece tapped, no move made in between) starts her mall game.
+   * Returns true when it did.
+   */
+  countRockTap(px, py) {
+    const cell = this.renderer.toCell(px, py);
+    const rock = mapFor("nest") === "forest" && cell && getPiece(this.state.board, cell.x, cell.y).type === "T";
+    this.rockTaps = rock ? (this.rockTaps || 0) + 1 : 0;
+    if (this.rockTaps < ROCK_TAPS) return false;
+    this.rockTaps = 0;
+    this.cancelInteractions();
+    this.stopShaking();
+    setWindEnabled(this.state, false);
+    this.state.status = "lost"; // stop the game underneath
+    this.updateHud("RRRROOOOCK…");
+    this.time.delayedCall(500, () => triggerSecretGame("hh24", this));
+    return true;
+  }
+
   tryMove(x, y, dir) {
     const oldBoard = this.state.board;
     if (!makeMove(this.state, x, y, dir)) return false;
+    this.rockTaps = 0;
 
     this.renderer.commitDrag(); // a drag in progress flows straight into the animation
     this.locked = true;

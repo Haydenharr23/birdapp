@@ -137,6 +137,8 @@ export const SECRETS = [
   { id: "secret:lorikeet", name: "Lori the Lorikeet", bird: "Lorikeet", fixed: true, found: "Typed \"lorikeet\" in Codes, then found all 6 of Lori's cats.", art: "Lorikeet", description: "Her elevator definitely goes all the way to the top." },
   // typing "ginger" in the codes box, then beating her Cage Round Up (ui/SecretGames.js)
   { id: "secret:birdrielle", name: "Birdrielle", bird: "Birdrielle", fixed: true, found: "Typed \"ginger\" in Codes, then flew Birdrielle through all 10 perches to the cage.", art: "Birdrielle", description: "Hate your miserable job? She'll help you get a new one! Birdrielle is cool like that." },
+  // tapping a rock 10 times in a row on Nesting's Forest Floor, or typing "rock" in the codes box, then the mall game (ui/SecretGames.js)
+  { id: "secret:hh24", name: "HH24", bird: "Heather", fixed: true, found: "Tapped a rock 10 times in a row on Nesting's Forest Floor (or typed \"rock\" in Codes), then found the right Heather in the shopping bags 10 times.", art: "HH24", description: "Let's go chirping. I'll buy a seed bag." },
   ...DUOS.map(({ with: other, ...d }) => ({
     ...d, name: d.name ?? `${d.bird} and ${other}`,
     found: `Beat ${GAME_NAMES[d.game]} on its hardest level ${HARD_WINS_PER_SECRET} times.`,
