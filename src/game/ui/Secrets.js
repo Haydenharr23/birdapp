@@ -18,7 +18,7 @@
 // Streaks and counts are saved.
 
 import {
-  ANGER_TO_UNLOCK, HARD_TIER, HARD_WINS_PER_SECRET, STREAK_BIRDS, STREAK_TO_UNLOCK, grant, pickSecret, secretById,
+  ANGER_TO_UNLOCK, HARD_TIER, HARD_WINS_PER_SECRET, STREAK_BIRDS, STREAK_TO_UNLOCK, grant, isWitchLook, pickSecret, secretById,
 } from "../logic/Collection.js";
 import { getSettings, setSetting } from "./Settings.js";
 import { cheatBird, getWallet, keepForReal, saveWallet } from "./Points.js";
@@ -37,13 +37,12 @@ export const SCENE_GAMES = {
 
 // ---------- La Bruja: 5 wins in a row as a witch ----------
 export const WITCH_WINS = 5;
-const WITCHY = /witch|hex|bruja/i; // Witchspresso, Witcherbie, Witchsilee, Hexther…
 /** Was this game played as a witch? (the bird you play as, or your default Heather playing along) */
 function playedAsWitch(scene) {
   let heather = null;
   try { heather = titleHeatherKey(scene); } catch { /* (no textures: tests) */ }
   const keys = new Set([...Object.values(scene.__pieceKeys || {}).flat(), heather]);
-  return fullCollection().some((i) => keys.has(i.key) && WITCHY.test(i.name));
+  return fullCollection().some((i) => keys.has(i.key) && isWitchLook(i)); // (any bird's witch look: logic/Collection.js)
 }
 
 export function recordWin(scene, tier) {

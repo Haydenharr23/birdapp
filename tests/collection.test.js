@@ -235,3 +235,9 @@ test("secrets: Pearl's name has its own font, and the new mini-game secrets stan
     assert.ok(C.secretById(id).placeholder && C.secretById(id).fixed, id);
   }
 });
+
+test("witch looks: any bird's witch look counts as a witch (La Bruja) and nothing else does", () => {
+  for (const name of ["Witchspresso", "Witcherbie", "Witchsilee", "Hexther"]) assert.ok(C.isWitchLook({ bird: "X", tier: "rare", name }));
+  assert.ok(!C.isWitchLook({ bird: "X", tier: "rare", name: "Double Shot" }));
+  assert.ok(!C.isWitchLook({ bird: "X", tier: "secret", name: "La Bruja" })); // (secrets aren't looks you play as)
+});

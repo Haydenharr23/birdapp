@@ -83,6 +83,34 @@ test("wallet: bird divination opens at 6 birds, offers a locked bird, and a righ
   assert.equal(W.startDivination(all), null); // nothing left to divine
 });
 
+test("wallet: the Oracle shows common, uncommon and rare birds, never legendary, secret, egg-only or supporter looks", () => {
+  const items = [
+    { id: "pet:e:u1:uncommon", tier: "uncommon", bird: "Espresso", name: "Double Shot", url: "x" },
+    { id: "pet:e:u2:uncommon", tier: "uncommon", bird: "Espresso", name: "Mocha", url: "x" },
+    { id: "pet:e:r1:rare", tier: "rare", bird: "Espresso", name: "Moonspresso", url: "x" },
+    { id: "pet:e:l1:legendary", tier: "legendary", bird: "Espresso", name: "Devilspresso", url: "x" },
+    { id: "pet:h:egg:rare", tier: "rare", bird: "Heather", name: "Egg Heather", url: "x", eggOnly: true },
+    { id: "pet:h:cat:legendary", tier: "legendary", bird: "Heather", name: "Cat Heather", url: "x", supporterOnly: true },
+    { id: "secret:x", tier: "secret", bird: "Heather", name: "Secret", url: "x" },
+  ];
+  const wallet = { ...W.emptyWallet(), points: 1e6, birds: W.AVIARY.map((b) => b.id) }; // every common found
+  const seen = new Set();
+  const rnd = seeded(5);
+  for (let k = 0; k < 200; k++) {
+    const d = W.startDivination(wallet, rnd, items);
+    seen.add(d.unlock);
+    assert.equal(d.id, W.quizIdOf(d.unlock));
+    assert.ok(d.choices.includes(d.id) && new Set(d.choices).size === d.choices.length);
+    assert.ok(!d.choices.includes(W.quizIdOf("pet:h:cat:legendary")));
+  }
+  assert.deepEqual([...seen].sort(), ["pet:e:r1:rare", "pet:e:u1:uncommon", "pet:e:u2:uncommon"]);
+  const d = W.startDivination(wallet, seeded(2), items);
+  const right = W.answerDivination(d.wallet, d.id, d.id, d.unlock);
+  assert.ok(right.wallet.birds.includes(d.unlock));
+  const done = { ...wallet, birds: [...wallet.birds, "pet:e:u1:uncommon", "pet:e:u2:uncommon", "pet:e:r1:rare"] };
+  assert.equal(W.divinationOpen(done, items), false); // only legendary/secret/egg/supporter left
+});
+
 test("wallet: Birdination unlocks at 10 birds and quizzes your Aviary birds first", () => {
   const ids = W.AVIARY.map((b) => b.id);
   assert.equal(W.birdinationUnlocked({ birds: ids.slice(0, 9) }), false);

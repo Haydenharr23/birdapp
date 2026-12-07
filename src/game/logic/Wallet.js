@@ -135,10 +135,18 @@ export const isDevPassword = (text) => String(text ?? "").trim().toLowerCase() =
 //   2. The Feather Oracle: once you have DIVINATION.MIN_BIRDS birds, pay
 //      DIVINATION.COST for one round of Birdination's spotlight game on a
 //      locked bird; name it in time (from DIVINATION.CHOICES options) and it's yours.
+//      The Oracle shows common birds and uncommon and rare pet looks (never
+//      legendary or secret, nor egg-only or supporter looks): ORACLE_TIER_WEIGHT.
 
 export const EGG_COST = 300;
 // The Feather Oracle (called "divination" in the code); a try costs more than an egg
 export const DIVINATION = { COST: 450, MIN_BIRDS: 6, CHOICES: 4 };
+/** How likely each tier is to come up in the Oracle (among the tiers you still have locked birds in). */
+export const ORACLE_TIER_WEIGHT = { common: 5, uncommon: 3, rare: 2 };
+/** The pet looks (collection items) the Oracle can show: uncommon and rare, not egg-only or supporter birds. */
+export const oracleLooks = (items = []) => items.filter((i) => (i.tier === "uncommon" || i.tier === "rare") && i.bird && !i.eggOnly && !i.supporterOnly);
+/** A pet look's id in the Birdination quiz (ui/Players.js buildPetQuizBirds). */
+export const quizIdOf = (id) => `pet-${id}`;
 
 /** The Birdination game opens once this many Aviary birds are collected. */
 export const BIRDINATION_UNLOCK = 10;
@@ -189,26 +197,51 @@ export function hatchEgg(wallet, random = Math.random, egg = null, items = null)
   };
 }
 
-export function divinationOpen(wallet) {
-  return wallet.birds.length >= DIVINATION.MIN_BIRDS && lockedBirds(wallet).length > 0;
+/** What the Oracle could still show you: { common: [ids], uncommon: [items], rare: [items] }. */
+function oraclePool(wallet, items) {
+  const looks = oracleLooks(items).filter((i) => !wallet.birds.includes(i.id));
+  return { common: lockedBirds(wallet), uncommon: looks.filter((i) => i.tier === "uncommon"), rare: looks.filter((i) => i.tier === "rare") };
+}
+
+/** Is the Oracle open (enough birds, and something left to find)? items = the collection, for the pet looks. */
+export function divinationOpen(wallet, items = []) {
+  return wallet.birds.length >= DIVINATION.MIN_BIRDS && Object.values(oraclePool(wallet, items)).some((l) => l.length);
 }
 
 /**
- * Start a divination: pays DIVINATION.COST and picks a locked bird.
- * Returns { wallet, id, choices } (choices: the answer + others, shuffled), or null.
+ * Start a divination: pays DIVINATION.COST and picks a locked bird: a tier by
+ * ORACLE_TIER_WEIGHT, then a bird of it. Returns { wallet, id, unlock, choices, tier }
+ * or null. id and choices are quiz ids (a pet look is "pet-<id>"); unlock is the
+ * wallet id it adds. A pet look's wrong answers are other looks of the same bird first.
  */
-export function startDivination(wallet, random = Math.random) {
-  if (!divinationOpen(wallet) || wallet.points < DIVINATION.COST) return null;
-  const id = pick(lockedBirds(wallet), random);
-  const others = shuffle(AVIARY.map((b) => b.id).filter((b) => b !== id), random).slice(0, DIVINATION.CHOICES - 1);
-  return { wallet: { ...wallet, points: wallet.points - DIVINATION.COST }, id, choices: shuffle([id, ...others], random) };
+export function startDivination(wallet, random = Math.random, items = []) {
+  if (!divinationOpen(wallet, items) || wallet.points < DIVINATION.COST) return null;
+  const pool = oraclePool(wallet, items);
+  const tiers = Object.keys(ORACLE_TIER_WEIGHT).filter((t) => pool[t].length);
+  let r = random() * tiers.reduce((sum, t) => sum + ORACLE_TIER_WEIGHT[t], 0);
+  const tier = tiers.find((t) => (r -= ORACLE_TIER_WEIGHT[t]) < 0) ?? tiers.at(-1);
+  const paid = { ...wallet, points: wallet.points - DIVINATION.COST };
+  const n = DIVINATION.CHOICES - 1;
+  if (tier === "common") {
+    const id = pick(pool.common, random);
+    const others = shuffle(AVIARY.map((b) => b.id).filter((b) => b !== id), random).slice(0, n);
+    return { wallet: paid, id, unlock: id, tier, choices: shuffle([id, ...others], random) };
+  }
+  const look = pick(pool[tier], random);
+  // wrong answers: any uncommon/rare/legendary look with a picture (one per name), same bird first
+  const seen = new Set([look.name]);
+  const pets = items.filter((i) => ["uncommon", "rare", "legendary"].includes(i.tier) && i.bird && i.url && !i.supporterOnly && !seen.has(i.name) && seen.add(i.name));
+  const sameBird = shuffle(pets.filter((i) => i.bird === look.bird), random);
+  const rest = shuffle(pets.filter((i) => i.bird !== look.bird), random);
+  const others = [...sameBird, ...rest].slice(0, n).map((i) => quizIdOf(i.id));
+  return { wallet: paid, id: quizIdOf(look.id), unlock: look.id, tier, choices: shuffle([quizIdOf(look.id), ...others], random) };
 }
 
-/** Answer a divination (only ever a bird you don't have): a right guess adds it. Returns { wallet, correct }. */
-export function answerDivination(wallet, id, guess) {
+/** Answer a divination (only ever a bird you don't have): a right guess adds it (unlock = its wallet id). Returns { wallet, correct }. */
+export function answerDivination(wallet, id, guess, unlock = id) {
   const correct = id === guess;
-  if (!correct || wallet.birds.includes(id)) return { wallet, correct };
-  return { wallet: { ...wallet, birds: [...wallet.birds, id], counts: { ...(wallet.counts || {}), [id]: 1 } }, correct };
+  if (!correct || wallet.birds.includes(unlock)) return { wallet, correct };
+  return { wallet: { ...wallet, birds: [...wallet.birds, unlock], counts: { ...(wallet.counts || {}), [unlock]: 1 } }, correct };
 }
 
 export function birdinationUnlocked(wallet) {

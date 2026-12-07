@@ -114,7 +114,7 @@ function drawHouse(g, winter = false) {
   g.lineStyle(3, OUT, 1); g.strokeRect(10, 150, 340, 420);
 }
 
-/** Winter (a supporter map, ui/Maps.js): snow on the roof and chimney, icicles, a snowman. Drawn over the house. */
+/** Winter (a supporter map, ui/Maps.js): snow on the roof and chimney, and icicles. Drawn over the house (the snowman: drawSnowman). */
 function drawWinter(g) {
   // snow along both roof edges and on the chimney
   g.fillStyle(0xffffff, 1);
@@ -128,13 +128,18 @@ function drawWinter(g) {
   // icicles under the eaves
   g.fillStyle(0xd8eefc, 1);
   for (let x = 4; x < 356; x += 14) g.fillTriangle(x, 158, x + 8, 158, x + 4, 166 + ((x * 7) % 9));
-  // a snowman on the lawn
+}
+
+/** Winter's snowman, standing on the lawn in front of the house (its own layer, over the walls). */
+function drawSnowman(g) {
   const sx = 256; // (between the path and where Feather's gravestone stands)
-  g.fillStyle(0xffffff, 1); g.fillCircle(sx, 584, 14); g.fillCircle(sx, 562, 10);
-  g.lineStyle(1.5, OUT, 0.8); g.strokeCircle(sx, 584, 14); g.strokeCircle(sx, 562, 10);
-  g.fillStyle(0x1d1a14, 1); g.fillCircle(sx - 3, 560, 1.4); g.fillCircle(sx + 3, 560, 1.4);
-  g.fillStyle(0xf08a24, 1); g.fillTriangle(sx, 563, sx, 566, sx + 7, 564);
-  g.fillStyle(0xe5484d, 1); g.fillRect(sx - 9, 569, 18, 4);
+  const by = 592, hy = 575; // body and head centres: all of it on the lawn (y 566+), never over a room
+  g.fillStyle(0xffffff, 1); g.fillCircle(sx, by, 12); g.fillCircle(sx, hy, 8);
+  g.lineStyle(1.5, OUT, 0.8); g.strokeCircle(sx, by, 12); g.strokeCircle(sx, hy, 8);
+  g.fillStyle(0x1d1a14, 1); g.fillCircle(sx - 2.5, hy - 2, 1.2); g.fillCircle(sx + 2.5, hy - 2, 1.2);
+  g.fillCircle(sx, by - 4, 1.1); g.fillCircle(sx, by + 1, 1.1); // buttons
+  g.fillStyle(0xf08a24, 1); g.fillTriangle(sx, hy, sx, hy + 3, sx + 6, hy + 1.5);
+  g.fillStyle(0xe5484d, 1); g.fillRect(sx - 8, hy + 5, 16, 3.5);
 }
 
 /** Drawing helpers in room fractions. Outlined shapes count as "objects"
@@ -524,6 +529,7 @@ export default class HouseTourScene extends Phaser.Scene {
     this.bird = this.add.image(0, 0, "__DEFAULT").setVisible(false);
     this.fx = this.add.graphics();
     this.world.add([house, this.bird, front, this.fx]);
+    if (this.map === "winter") { const snowman = this.add.graphics(); drawSnowman(snowman); this.world.add(snowman); } // (in front of the house)
     if (this.map === "winter") {
       // snow falling past the screen
       this.snow = Array.from({ length: 40 }, () => this.add.circle(Math.random() * GAME_WIDTH, VIEW.y + Math.random() * VIEW.h, 1.5 + Math.random() * 2, 0xffffff, 0.85).setDepth(2));

@@ -9,7 +9,7 @@ import {
   D, DANGER_Y, FIELD_WIDTH, LAUNCH, LEVELS, MISSES_BEFORE_DROP, R, ROW_H, SHOTS,
   cellCenter, clampAngle, createGame, getLevel, shoot, swapFruits, traceShot,
 } from "../logic/BubbleBirdPop.js";
-import { FONT, addHomeButton, confirmLeave, showDialog } from "../ui/Common.js";
+import { FONT, addHomeButton, confirmLeave, fitText, showDialog } from "../ui/Common.js";
 import { feedbackCorrect, feedbackWrong } from "../ui/Feedback.js";
 import { playJumpscare } from "../ui/Jumpscare.js";
 import { SHADES, addPastelBackdrop, followBackdrop, tone } from "../ui/Backdrop.js";
@@ -58,9 +58,10 @@ export default class BubbleBirdPopScene extends Phaser.Scene {
     }).setOrigin(1, 0).setDepth(10).setInteractive({ useHandCursor: true })
       .onTap(() => { setSetting("sfx", !getSettings().sfx); this.updateMute(); });
     this.updateMute();
-    this.add.text(GAME_WIDTH / 2, 54, "Bubble Bird Pop", {
+    // (sized to fit between ‹ Home and the 🔊 / ↻ buttons)
+    fitText(this.add.text(GAME_WIDTH / 2, 54, "Bubble Bird Pop", {
       fontFamily: FONT, fontSize: "28px", fontStyle: "bold", color: COLORS.ink,
-    }).setOrigin(0.5);
+    }).setOrigin(0.5), 2 * (GAME_WIDTH / 2 - 108), 34, 16);
     this.add.text(GAME_WIDTH / 2, 84, `${this.quick ? "⚡ Quick game · " : ""}${numberedName(this.levelNo)}${getLevel(this.levelNo).hardcore ? " · one mistake ends it" : ""}`, {
       fontFamily: FONT, fontSize: "14px", color: COLORS.inkSoft,
     }).setOrigin(0.5);

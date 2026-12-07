@@ -9,7 +9,7 @@ import {
   SUITS, canPlaceOnTableau, createGame, drawFromStock, findHint, getAutoCompleteSteps,
   isStuck, moveToFoundation, moveToTableau, undoMove, JOKER_CHANCE,
 } from "../logic/Birditaire.js";
-import { FONT, confirmLeave, formatTime, showDialog } from "../ui/Common.js";
+import { FONT, confirmLeave, fitText, formatTime, showDialog } from "../ui/Common.js";
 import { feedbackCorrect, feedbackWrong } from "../ui/Feedback.js";
 import { playJumpscare } from "../ui/Jumpscare.js";
 import { getSettings, setSetting } from "../ui/Settings.js";
@@ -493,7 +493,7 @@ export default class BirditaireScene extends Phaser.Scene {
 
   updateHud() {
     const st = this.state;
-    this.stats.setText(`${this.quick ? "⚡ " : ""}Moves ${st.moves}  ·  ${formatTime(this.elapsed)}  ·  Score ${st.score}`);
+    fitText(this.stats.setFontSize(13).setText(`${this.quick ? "⚡ " : ""}Moves ${st.moves}  ·  ${formatTime(this.elapsed)}  ·  Score ${st.score}`), 150, 20, 9); // (between ‹ Home and ↻)
     this.drawLabel.setText(`Draw ${this.drawCount}`);
   }
 

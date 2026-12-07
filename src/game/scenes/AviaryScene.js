@@ -225,10 +225,10 @@ export default class AviaryScene extends Phaser.Scene {
       this.eggButtons[i].setText(`${egg.emoji} ${egg.name.replace(" Egg", "")}\n${egg.cost.toLocaleString()} ★`);
       this.eggButtons[i].setAlpha(wallet.points >= egg.cost ? 1 : 0.55);
     });
-    const open = divinationOpen(wallet);
+    const open = divinationOpen(wallet, this.items);
     this.oracleButton.setText(wallet.birds.length < DIVINATION.MIN_BIRDS
       ? `🔮 Feather Oracle · 🔒 at ${DIVINATION.MIN_BIRDS} birds (${wallet.birds.length}/${DIVINATION.MIN_BIRDS})`
-      : open ? `🔮 Feather Oracle · ${DIVINATION.COST} ★ a try` : "🔮 Feather Oracle · all common birds found!");
+      : open ? `🔮 Feather Oracle · ${DIVINATION.COST} ★ a try` : "🔮 Feather Oracle · every bird found!");
     this.oracleButton.setAlpha(open && wallet.points >= DIVINATION.COST ? 1 : 0.6);
     for (const c of this.cards) {
       const owned = wallet.birds.includes(c.item.id);
@@ -674,12 +674,12 @@ export default class AviaryScene extends Phaser.Scene {
       tick();
       return this.toast(`The Feather Oracle opens once you have ${DIVINATION.MIN_BIRDS} birds (${wallet.birds.length}/${DIVINATION.MIN_BIRDS}).`);
     }
-    if (!divinationOpen(wallet)) { tick(); return this.toast("You've found every common bird!"); }
+    if (!divinationOpen(wallet, this.items)) { tick(); return this.toast("The Oracle has no more birds to show you!"); }
     if (wallet.points < DIVINATION.COST) { tick(); return this.toast(`The Feather Oracle costs ${DIVINATION.COST} ★. Keep playing!`); }
     const close = () => { this.dialog?.destroy(); this.dialog = null; };
     this.dialog = showDialog(this, {
       title: "The Feather Oracle",
-      message: `Spend ${DIVINATION.COST} ★: a spotlight shows a common bird you don't have.\nName it in time and it joins your aviary!`,
+      message: `Spend ${DIVINATION.COST} ★: a spotlight shows a bird you don't have (common, uncommon or rare).\nName it in time and it joins your aviary!`,
       primary: { label: "🔮 Into the spotlight", onPress: () => { close(); this.divine(); } },
       secondary: { label: "Not yet", onPress: close },
       depth: 30,
@@ -688,10 +688,10 @@ export default class AviaryScene extends Phaser.Scene {
 
   /** Pay, pick a locked bird, and play it in the Birdination spotlight. */
   divine() {
-    const res = startDivination(getWallet());
+    const res = startDivination(getWallet(), Math.random, this.items);
     if (!res) return;
     saveWallet(res.wallet);
-    this.scene.start("BirdinationScene", { divination: { id: res.id, choices: res.choices } });
+    this.scene.start("BirdinationScene", { divination: { id: res.id, unlock: res.unlock, choices: res.choices } });
   }
 
   toast(text) {

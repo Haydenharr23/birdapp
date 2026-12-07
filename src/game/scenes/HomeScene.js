@@ -27,7 +27,7 @@ import { LEVELS, LEVEL_NAMES, numberedName } from "../logic/Difficulty.js";
 import { SHADES, addPastelBackdrop, currentBackdropColor, tone } from "../ui/Backdrop.js";
 import { MAPS, chooseMap, mapFor, mapLocked } from "../ui/Maps.js";
 import { dailyPrize, dailyTried, dailyWonToday, startDaily } from "../ui/Daily.js";
-import { PIECE_GAMES, PIECE_PAGE, isWatcher, choosePiece, chosenPiece, fitPiece, isAnyGame, ownedPieces, pieceOptions } from "../ui/Pieces.js";
+import { PIECE_EXTRAS, PIECE_GAMES, PIECE_PAGE, isWatcher, choosePiece, chosenPiece, fitPiece, isAnyGame, ownedPieces, pieceOptions } from "../ui/Pieces.js";
 
 const PAGE_SHADE = SHADES.card;
 const TAB_SHADE = SHADES.strip;
@@ -649,10 +649,10 @@ export default class HomeScene extends Phaser.Scene {
     const g = this.add.graphics();
     g.fillStyle(0xfdf3dc, 1).fillRoundedRect(20, top, W, H, 18).lineStyle(3, 0x000000, 1).strokeRoundedRect(20, top, W, H, 18);
     box.add(g);
-    box.add(this.add.text(GAME_WIDTH / 2, top + 28, isWatcher(pieceId) ? `${PIECE_GAMES[pieceId][0]} watching` : PIECE_PAGE[pieceId] ? `Your ${PIECE_GAMES[pieceId][0]} in ${game.title}` : `Play ${game.title} as…`, { fontFamily: FONT, fontSize: "20px", fontStyle: "bold", color: "#1d1a14" }).setOrigin(0.5));
+    box.add(this.add.text(GAME_WIDTH / 2, top + 28, isWatcher(pieceId) ? `${birdName(PIECE_GAMES[pieceId][0])} watching` : PIECE_PAGE[pieceId] ? `Your ${birdName(PIECE_GAMES[pieceId][0])} in ${game.title}` : `Play ${game.title} as…`, { fontFamily: FONT, fontSize: "20px", fontStyle: "bold", color: "#1d1a14" }).setOrigin(0.5));
     fitText(box.last, W - 24, 28);
     const rule = PIECE_GAMES[pieceId];
-    box.add(this.add.text(GAME_WIDTH / 2, top + 52, options.length === 1 && (isWatcher(pieceId) || options[0].name !== "Heather") ? `Collect more ${birdName(rule[0])} looks in the Aviary` : options.length === 1 && rule[0] !== "Heather" ? `Heather until you unlock a ${birdName(rule[0])}` : `${birdName(rule[0])} only${options.some((o) => o.shuffle) ? " · 🔀 picks a new one each game" : ""}`, {
+    box.add(this.add.text(GAME_WIDTH / 2, top + 52, options.length === 1 && (isWatcher(pieceId) || options[0].name !== "Heather") ? `Collect more ${birdName(rule[0])} looks in the Aviary` : options.length === 1 && rule[0] !== "Heather" ? `Heather until you unlock a ${birdName(rule[0])}` : `${birdName(rule[0])}${PIECE_EXTRAS[pieceId] ? " or any witch look" : " only"}${options.some((o) => o.shuffle) ? " · 🔀 picks a new one each game" : ""}`, {
       fontFamily: FONT, fontSize: "13px", color: "#6a5a44",
     }).setOrigin(0.5));
     fitText(box.last, W - 24, 20);

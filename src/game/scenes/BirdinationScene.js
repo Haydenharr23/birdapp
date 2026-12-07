@@ -65,8 +65,11 @@ export default class BirdinationScene extends Phaser.Scene {
       const ids = Phaser.Utils.Array.Shuffle(BARN_BIRDS.map((b) => b.id));
       this.state = createGame({ order: [...ids, ids[0]], pool: BARN_BIRDS, spotTime: BARN_SPOT_TIME, rounds: BARN_TO_WIN + 2, toWin: BARN_TO_WIN });
     } else if (this.divination) {
-      this.state = createGame({ order: [this.divination.id] });
-      this.state.question.choices = [...this.divination.choices];
+      // (a pet look — uncommon or rare — needs the pet pictures in the quiz pool)
+      const pets = this.divination.id.startsWith("pet-") ? buildPetQuizBirds(this) : [];
+      this.state = createGame({ order: [this.divination.id], extra: pets });
+      const known = this.divination.choices.filter((id) => birdIn(this.state, id));
+      this.state.question.choices = known.length === this.divination.choices.length ? [...this.divination.choices] : this.state.question.choices;
     } else {
       // Ask about your own Aviary birds; top up with ones you haven't collected yet
       this.level = levelOf(getSettings().birdinationLevel);
@@ -361,7 +364,7 @@ export default class BirdinationScene extends Phaser.Scene {
     this.phase = "reveal";
     this.ended = true;
     const bird = birdIn(this.state, res.answer);
-    const out = answerDivination(getWallet(), bird.id, choice);
+    const out = answerDivination(getWallet(), bird.id, choice, this.divination.unlock ?? bird.id);
     saveWallet(out.wallet);
     this.tweens.add({ targets: this.spot, alpha: 0, duration: 450 });
     for (const b of this.choiceButtons) this.paintChoice(b, b.id === res.answer ? "right" : b === button ? "wrong" : "dim");
@@ -373,7 +376,7 @@ export default class BirdinationScene extends Phaser.Scene {
     else feedbackWrong(this, { subtle: true });
     this.time.delayedCall(1800, () => showDialog(this, {
       title: out.correct ? "Adopted!" : "The vision fades…",
-      message: out.correct ? `The Oracle smiles on you!\nThe ${bird.name} joined your aviary.` : `It was a ${bird.name}.\nAsk the Feather Oracle again in the Aviary.`,
+      message: out.correct ? `The Oracle smiles on you!\n${bird.pet ? "" : "The "}${bird.name} joined your aviary.` : `It was ${bird.pet ? "" : "a "}${bird.name}.\nAsk the Feather Oracle again in the Aviary.`,
       primary: { label: "Back to the Aviary", onPress: () => this.scene.start("AviaryScene") },
       secondary: { label: "Home", onPress: () => this.scene.start("HomeScene") },
       depth: 30,

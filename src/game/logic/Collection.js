@@ -37,6 +37,9 @@ export const PET_BIRDS = ["Heather", "Canariana", "Wednesday", "Herbie", "Maysil
 // ids, picture file names and saves ("pet:canariana:…").
 export const BIRD_DISPLAY = { Canariana: "Canariana Grande" };
 export const birdName = (bird) => BIRD_DISPLAY[bird] ?? bird;
+/** A witch look of any bird (Witchspresso, Witcherbie, Witchsilee, Hexther…): playable in Bubble Bird Pop, and 5 wins in a row as one brings La Bruja. */
+export const WITCHY = /witch|hex|bruja/i;
+export const isWitchLook = (item) => !!item?.bird && item.tier !== "secret" && WITCHY.test(item.name ?? "");
 
 /**
  * Bird eggs: one per pet bird, never sold. Each daily puzzle (logic/Daily.js)

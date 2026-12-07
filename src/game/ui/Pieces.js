@@ -9,7 +9,7 @@
 //     TreeTrunks, House Tour → Espresso. Until then: Retreat, Color Flock and
 //     House Tour use that bird's plain picture (so the story always fits),
 //     Bubble Bird Pop uses Heather.
-//   • Cage Round Up: Heather only.
+//   • Cage Round Up: Heather only. Bubble Bird Pop: Heather, or any bird's witch look.
 //   • Heather sitting at the bottom of a game, and Heather standing in for a
 //     bird you don't have yet, is your default Heather (picked in the
 //     Aviary, ui/HomeBirds.js titleHeatherKey), the same one as on the title screen.
@@ -22,6 +22,7 @@
 // Within one run of a game the choice stays put (cached on the scene until it shuts down).
 
 import { defaultFirst, fullCollection } from "./PetArt.js";
+import { isWitchLook } from "../logic/Collection.js";
 import { getSettings, setSetting } from "./Settings.js";
 import { getWallet } from "./Points.js";
 import { titleHeatherKey } from "./HomeBirds.js";
@@ -30,7 +31,7 @@ import { titleHeatherKey } from "./HomeBirds.js";
 export const PIECE_GAMES = {
   birddoku: "any", preening: "any", flocking: "any",
   roundup: ["Heather"],
-  bubble: ["Heather"], // the bird at the launcher; Wednesday watches ("bubble-watcher")
+  bubble: ["Heather"], // the bird at the launcher (Heather, or any bird's witch look: PIECE_EXTRAS); Wednesday watches ("bubble-watcher")
   "nest-watcher": ["Canariana"],
   "seedrush-watcher": ["Herbie"],
   "bubble-watcher": ["Wednesday"],
@@ -38,6 +39,8 @@ export const PIECE_GAMES = {
   retreat: ["Maysilee"],
   housetour: ["Espresso"],
 };
+/** More looks a game allows besides its birds: Bubble Bird Pop takes any bird's witch look (Witchspresso, Witcherbie…). */
+export const PIECE_EXTRAS = { bubble: isWitchLook };
 /** Extra choices shown on another game's page: piece id → the game it belongs to. */
 export const PIECE_PAGE = {
   "nest-watcher": "nest", "seedrush-watcher": "seedrush", "bubble-watcher": "bubble",
@@ -55,7 +58,7 @@ const allowed = (game, item) => {
   const rule = PIECE_GAMES[game];
   // common and secret birds are never playable (not even for supporters)
   if (!rule || item.tier === "common" || item.tier === "secret" || !item.url || !item.bird) return false;
-  return rule === "any" || rule.includes(item.bird);
+  return rule === "any" || rule.includes(item.bird) || !!PIECE_EXTRAS[game]?.(item);
 };
 
 /** The games you could play as this item in. */

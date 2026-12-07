@@ -6,6 +6,7 @@
 // Not shown on a 📅 daily puzzle (one try a day) or a 🔮 Feather Oracle
 // reading (already paid for).
 
+import { keepTextClearOfButtons } from "./ClearButtons.js";
 import { GAME_WIDTH } from "../config.js";
 import { FONT, showDialog } from "./Common.js";
 import { isDailyActive } from "./Daily.js";
@@ -29,7 +30,7 @@ export function installReplay(game) {
   const hook = () => {
     for (const key of [...Object.keys(SCENE_GAMES), ...SECRET_SCENES]) {
       const scene = game.scene.getScene(key);
-      scene?.events.on("create", () => addReplayButton(scene));
+      scene?.events.on("create", () => { addReplayButton(scene); keepTextClearOfButtons(scene); });
     }
   };
   if (game.scene.isBooted) hook();
