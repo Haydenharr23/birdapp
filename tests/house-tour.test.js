@@ -93,3 +93,13 @@ test("house tour: three lives, wrong taps cost one, the back door is in the sunr
   assert.equal(H.roomAt(d.x + d.w / 2, d.y + d.h / 2), H.ROOMS.findIndex((r) => r.id === "sunroom"));
   for (const room of H.ROOMS) for (const s of room.spots) assert.ok(["down", "left", "right"].includes(s.into));
 });
+
+test("dark house: after every room has had its look, they open up again", async () => {
+  const HT = await import("../src/game/logic/HouseTour.js");
+  const st = HT.createGame({ level: "hard", oneZoomPerRoom: true, random: () => 0.3 });
+  const n = HT.ROOMS.length;
+  for (let k = 0; k < n - 1; k++) HT.zoomInto(st, k);
+  assert.ok(HT.alreadySearched(st, 0));
+  HT.zoomInto(st, n - 1);
+  assert.ok(!HT.alreadySearched(st, 0)); // every room can be looked into again
+});

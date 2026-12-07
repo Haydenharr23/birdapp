@@ -197,6 +197,9 @@ export function zoomInto(st, roomIndex) {
   const out = { moved: false, rustle: false };
   if (st.phase !== "hunt") return out;
   st.searched?.add(roomIndex);
+  // The dark house: once every room has had its look, they all open up again
+  // (so missing her once never leaves a round that can't be won)
+  if (st.oneZoomPerRoom && st.searched.size >= (st.rooms ?? ROOMS).length) st.searched = new Set([roomIndex]);
   st.zooms += 1;
   out.rustle = st.cfg.rustleClue && roomIndex === st.hide.room;
   if (st.cfg.movesAfter && st.zooms >= st.cfg.movesAfter && roomIndex !== st.hide.room) {

@@ -47,28 +47,31 @@ function berryState() {
   st.difficulty = { ...st.difficulty, target: 1e9 };
   return st;
 }
-const resetCombo = (st) => { st.combos[0] = { id: st.combos[0].id, cells: [{ dx: 0, dy: 0, type: "O" }] }; };
 
-test("strawberry: a wildcard that stays put when a combo uses it", () => {
-  const st = berryState();
-  const res = GS.placeCombo(st, "c0", 2, 2); // an O combo on the strawberry: it matches anything
-  assert.ok(res && res.onBerry && !res.berryTrio);
-  assert.equal(st.board.cells[2][2].type, BERRY_TYPE);
-  assert.equal(st.berryStreak, 1);
-});
+const oCombo = (st) => { st.combos[0] = { id: st.combos[0].id, cells: [{ dx: 0, dy: 0, type: "O" }] }; return st.combos[0].id; };
 
-test("strawberry: three combos in a row on it call Canariana; one elsewhere resets the count", () => {
+test("strawberry: a wildcard that stays put for two uses; the third eats it and calls Canariana", () => {
   const st = berryState();
-  resetCombo(st); assert.ok(GS.placeCombo(st, st.combos[0].id, 2, 2));
-  resetCombo(st); assert.ok(GS.placeCombo(st, st.combos[0].id, 2, 2));
-  // a combo somewhere else breaks the streak
+  for (let k = 1; k <= 2; k++) {
+    const res = GS.placeCombo(st, oCombo(st), 2, 2); // an O combo on the strawberry: it matches anything
+    assert.ok(res && res.onBerry && !res.berryEaten);
+    assert.equal(res.berryUses, k);
+    assert.equal(st.board.cells[2][2].type, BERRY_TYPE); // still there, in the same spot
+  }
+  // a combo somewhere else in between doesn't reset the count
   st.combos[0] = { id: st.combos[0].id, cells: [{ dx: 0, dy: 0, type: st.board.cells[0][0].type }] };
   assert.ok(GS.placeCombo(st, st.combos[0].id, 0, 0));
-  assert.equal(st.berryStreak, 0);
-  let res;
-  for (let k = 0; k < 3; k++) { resetCombo(st); res = GS.placeCombo(st, st.combos[0].id, 2, 2); }
-  assert.ok(res.berryTrio);
-  assert.notEqual(st.board.cells[2][2].type, BERRY_TYPE); // eaten
+  const res = GS.placeCombo(st, oCombo(st), 2, 2);
+  assert.ok(res.onBerry && res.berryEaten);
+  assert.ok(!st.board.cells.flat().some((p) => p.type === BERRY_TYPE)); // eaten: off the board
+});
+
+test("strawberry: a combo somewhere else leaves it alone", () => {
+  const st = berryState();
+  st.combos[0] = { id: "c0", cells: [{ dx: 0, dy: 0, type: "X" }] };
+  const res = GS.placeCombo(st, "c0", 0, 0);
+  assert.ok(res && !res.onBerry && !res.berryEaten);
+  assert.ok(st.board.cells.flat().some((p) => p.type === BERRY_TYPE));
 });
 
 test("strawberry: drops in once, after berryAt matches", () => {
@@ -259,4 +262,11 @@ test("birdination: one pet look a game (rarer tiers less often), with other look
   const st = createGame({ random: rnd, order: ["pet-e0"], extra: [...looks, other], rounds: 1 });
   const q = st.question ?? nextQuestion(st);
   assert.deepEqual([...q.choices].sort(), looks.map((l) => l.id).sort());
+});
+
+test("strawberry: rare — most Nesting games have none", () => {
+  let s = 7; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  let games = 0;
+  for (let k = 0; k < 3000; k++) { const at = GS.rollBerry(rnd); if (at != null) { games++; assert.ok(at >= 1 && at <= 4); } }
+  assert.ok(games / 3000 > 0.03 && games / 3000 < 0.11); // about 1 in 15
 });

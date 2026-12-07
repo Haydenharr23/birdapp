@@ -79,14 +79,13 @@ test("collection: granting a secret only counts once", () => {
   assert.equal(wallet.birds.length, 1);
 });
 
-test("collection: each starring game has a first-try secret (or its own mini-game secret) and a 3-in-a-row Heather secret", () => {
-  const ownGame = { nest: "secret:canariana-1", bubble: "secret:la-bruja", colorflock: "secret:treetrunks-1" };
-  for (const [game, bird] of Object.entries(C.GAME_BIRDS)) {
-    if (ownGame[game]) { assert.equal(C.secretById(ownGame[game]).bird, bird); assert.ok(!C.secretById(`secret:hard-${game}`)); }
-    else assert.ok(C.secretById(`secret:hard-${game}`).name.includes(bird));
+test("collection: every bird's game has a duo (won on its hardest level) and a 3-in-a-row Heather secret", () => {
+  for (const [game, bird] of Object.entries(C.STREAK_BIRDS)) {
+    assert.ok(C.secretById(`secret:hard-${game}`).name.startsWith(`${bird} and `), game);
     assert.equal(C.secretById(`secret:streak-${game}`).name, `Heather and ${bird}`);
     assert.ok(C.HARD_TIER[game] >= 3);
   }
+  assert.equal(C.secretById("secret:hard-nest").name, "Canariana and Canariana"); // her game's duo
   for (const id of ["secret:sabrina-espresso", "secret:hateful-heather", "secret:heather-1"]) assert.ok(C.secretById(id));
 });
 
@@ -116,17 +115,17 @@ test("secrets: 3 wins in a row of a starring game unlock a Heather and …; a lo
 });
 
 test("secrets: pools go by the first bird in the name, never hold easter-egg secrets, and give ones you don't have", () => {
-  assert.deepEqual(C.secretPool("secret:hard-seedrush"), ["secret:hard-seedrush"]); // (Big Mama, Herbie's other secret, has its own mini-game)
-  assert.deepEqual(C.secretPool("secret:hard-retreat").sort(), ["secret:hard-retreat", "secret:maysilee-2"]);
+  assert.deepEqual(C.secretPool("secret:hard-retreat"), ["secret:hard-retreat"]); // (Maysisourus has its own mini-game)
+  assert.deepEqual(C.secretPool("secret:hard-seedrush").sort(), ["secret:hard-seedrush", "secret:herbie-duo-2"]);
   const heathers = C.secretPool("secret:streak-nest");
   assert.ok(heathers.every((id) => id.startsWith("secret:streak-")));
   assert.ok(!heathers.includes("secret:hateful-heather") && !heathers.includes("secret:heather-1"));
   assert.deepEqual(C.secretPool("secret:sabrina-espresso"), ["secret:sabrina-espresso"]);
   for (const id of ["secret:herbie-2", "secret:la-bruja", "secret:canariana-1", "secret:maysilee-3", "secret:pearl-1"]) assert.deepEqual(C.secretPool(id), [id]);
-  assert.equal(C.pickSecret("secret:hard-retreat", ["secret:hard-retreat"]), "secret:maysilee-2");
-  assert.equal(C.pickSecret("secret:hard-retreat", ["secret:hard-retreat", "secret:maysilee-2"]), null);
+  assert.equal(C.pickSecret("secret:hard-seedrush", ["secret:hard-seedrush"]), "secret:herbie-duo-2");
+  assert.equal(C.pickSecret("secret:hard-seedrush", ["secret:hard-seedrush", "secret:herbie-duo-2"]), null);
   const seen = new Set();
-  for (let k = 0; k < 40; k++) seen.add(C.pickSecret("secret:hard-retreat", []));
+  for (let k = 0; k < 40; k++) seen.add(C.pickSecret("secret:hard-seedrush", []));
   assert.equal(seen.size, 2); // shuffled between the two
 });
 
@@ -144,24 +143,25 @@ test("secrets: losing 5 games in a row sets off Hateful Heather's battle (not th
 
 test("secrets: every 3 hardest-level wins of a game (in total) give another of its bird's duos", () => {
   saveWallet(W.emptyWallet());
-  const hard = scene("RetreatScene", { level: "hard" });
-  const maysilees = () => ["secret:hard-retreat", "secret:maysilee-2"].filter(owned).length;
+  const hard = scene("SeedRushScene", { levelNo: 3 });
+  const herbies = () => ["secret:hard-seedrush", "secret:herbie-duo-2"].filter(owned).length;
   S.recordWin(hard, 3);
   S.recordLoss(hard); // a loss in between doesn't reset the count
-  S.recordWin(scene("RetreatScene", { level: "easy" }), 1); // not the hardest level: doesn't count
+  S.recordWin(scene("SeedRushScene", { levelNo: 1 }), 1); // not the hardest level: doesn't count
   S.recordWin(hard, 3);
-  assert.equal(maysilees(), 0);
+  assert.equal(herbies(), 0);
   S.recordWin(hard, 3);
-  assert.equal(maysilees(), 1); // Maysilee and Wednesday or Maysilee and Herbie
+  assert.equal(herbies(), 1); // Herbie and Puffin or Herbie Seeing Red
   S.recordWin(hard, 3); S.recordWin(hard, 3);
-  assert.equal(maysilees(), 1);
+  assert.equal(herbies(), 1);
   S.recordWin(hard, 3);
-  assert.equal(maysilees(), 2); // the other one
-  for (let k = 0; k < 2; k++) S.recordWin(scene("SeedRushScene", { levelNo: 3 }), 3);
-  assert.ok(!owned("secret:hard-seedrush"));
-  S.recordWin(scene("SeedRushScene", { levelNo: 3 }), 3);
-  assert.ok(owned("secret:hard-seedrush"));
-  for (let k = 0; k < 3; k++) S.recordWin(scene("BubbleBirdPopScene", { levelNo: 3 }), 3); // Wednesday's secret is La Bruja's duel
+  assert.equal(herbies(), 2); // the other one
+  for (let k = 0; k < 2; k++) S.recordWin(scene("RetreatScene", { level: "hard" }), 3);
+  assert.ok(!owned("secret:hard-retreat"));
+  S.recordWin(scene("RetreatScene", { level: "hard" }), 3);
+  assert.ok(owned("secret:hard-retreat")); // Maysilee and Herbie
+  for (let k = 0; k < 3; k++) S.recordWin(scene("BubbleBirdPopScene", { levelNo: 3 }), 3);
+  assert.ok(owned("secret:hard-bubble")); // Wednesday and Maysilee (La Bruja is still the witch duel's)
   assert.ok(!owned("secret:la-bruja"));
 });
 
@@ -229,15 +229,32 @@ test("secrets: Birdmantha's card says only 'The Wicked Jezebel.'", () => {
   assert.ok(s.descriptionOnly);
 });
 
-test("secrets: Pearl's name has its own font, and the new mini-game secrets stand in until their pictures arrive", () => {
+test("secrets: Pearl's name has its own font, and the mini-game secrets have their pictures", () => {
   assert.equal(C.secretById("secret:pearl-1").nameFont, "pearl");
-  for (const id of ["secret:la-bruja", "secret:treetrunks-1", "secret:canariana-1", "secret:maysilee-3", "secret:butterfly-1", "secret:puffin-1", "secret:pearl-1", "secret:lorikeet"]) {
-    assert.ok(C.secretById(id).placeholder && C.secretById(id).fixed, id);
+  for (const id of ["secret:la-bruja", "secret:treetrunks-1", "secret:canariana-1", "secret:maysilee-3", "secret:butterfly-1", "secret:puffin-1", "secret:pearl-1", "secret:lorikeet", "secret:birdrielle"]) {
+    assert.ok(!C.secretById(id).placeholder && C.secretById(id).fixed, id);
   }
+  assert.equal(C.secretById("secret:herbie-2").art, "Herbie Secret 3"); // Big Mama
+  assert.equal(C.secretById("secret:maysilee-3").name, "Maysisourus");
 });
 
 test("witch looks: any bird's witch look counts as a witch (La Bruja) and nothing else does", () => {
   for (const name of ["Witchspresso", "Witcherbie", "Witchsilee", "Hexther"]) assert.ok(C.isWitchLook({ bird: "X", tier: "rare", name }));
   assert.ok(!C.isWitchLook({ bird: "X", tier: "rare", name: "Double Shot" }));
   assert.ok(!C.isWitchLook({ bird: "X", tier: "secret", name: "La Bruja" })); // (secrets aren't looks you play as)
+});
+
+test("Sad Puffin: a rare that only hatches once you own Lovin", () => {
+  const sad = { id: "pet:puffin:sad-puffin:rare", tier: "rare", bird: "Puffin", needsSecret: "secret:puffin-1" };
+  const other = { id: "pet:puffin:puffin:uncommon", tier: "uncommon", bird: "Puffin" };
+  const egg = C.BIRD_EGGS.find((e) => e.bird === "Puffin");
+  assert.ok(!C.eggPool(egg, [sad, other]).includes(sad));
+  assert.ok(!C.eggPool(C.EGGS[2], [sad, other], { owned: [] }).includes(sad));
+  assert.ok(C.eggPool(egg, [sad, other], { owned: ["secret:puffin-1"] }).includes(sad));
+});
+
+test("secrets: Birdrielle is her own secret, and every witch look counts as a witch", () => {
+  assert.equal(C.secretById("secret:birdrielle").name, "Birdrielle");
+  for (const name of ["Witchfly", "Witchariana", "Witchy Pearl", "Witchin' Puffin", "Witchtrunks"]) assert.ok(C.isWitchLook({ bird: "X", tier: "legendary", name }), name);
+  for (const name of ["Brewtrunks", "Wizardnesday"]) assert.ok(!C.isWitchLook({ bird: "X", tier: "legendary", name }), name);
 });

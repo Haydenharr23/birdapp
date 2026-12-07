@@ -3,7 +3,7 @@
 // mini-game is its own scene or a special mode of a main game's scene).
 //
 //   startSecretGame(name, scene)  ← the hidden task in a main game, the codes box
-//                                    ("twin", "lorikeet"), or dev mode (any bird's name)
+//                                    ("twin", "lorikeet", "gabrielle"), or dev mode (any bird's name)
 //   showSecretPopup({...})        ← the big HTML pop-up a mini-game opens with
 //   secretWon(scene, name, line)  ← a mini-game was beaten: the secret, with its reveal
 //   secretLost(scene, name, msg)  ← lost: "Try again" or "Home"
@@ -40,7 +40,7 @@ export const SECRET_GAMES = {
   birdmantha: {
     secret: "secret:birdmantha", words: ["birdmantha", "twin"],
     scene: "ColorFlockScene", data: { secret: "birdmantha" },
-    intro: { secretPic: "secret:birdmantha", scary: true, line: "might i suggest you dont FW my sis" },
+    intro: { secretPic: "secret:birdmantha", scary: true, line: "Might I suggest you don't FW my sis?" },
   },
   wednesday: {
     secret: "secret:la-bruja", words: ["wednesday", "labruja", "la bruja"],
@@ -50,7 +50,7 @@ export const SECRET_GAMES = {
   herbie: {
     secret: "secret:herbie-2", words: ["herbie", "bigmama", "big mama"],
     scene: "SeedRushScene", data: { secret: "bigmama" },
-    intro: { bird: "Herbie", grow: true, line: "must. go. on. diet.", sub: "Herbie ate the whole board… now the seeds are inside Big Mama. Hit the target before time runs out!" },
+    intro: { bird: "Herbie", grow: true, line: "Must. Go. On. Diet.", sub: "Herbie ate the whole board… now the seeds are inside Big Mama. Hit the target before time runs out!" },
   },
   treetrunks: {
     secret: "secret:treetrunks-1", words: ["treetrunks", "electtrunks"],
@@ -81,6 +81,11 @@ export const SECRET_GAMES = {
     secret: "secret:pearl-1", words: ["pearl"],
     scene: "BirdinationScene", data: { secret: "barn" },
     intro: { bird: "Pearl", pearl: true, line: "Pearl", sub: "Welcome to the farm. Name 10 barn birds before the light goes out." },
+  },
+  birdrielle: {
+    secret: "secret:birdrielle", words: ["birdrielle", "gabrielle"],
+    scene: "CageRoundUpScene", data: { level: "birdrielle" },
+    intro: { secretPic: "secret:birdrielle", line: "Hate your miserable job?", sub: "Birdrielle will help you get a new one. Fly her through every perch to the cage: hardcore, so one crash and it's over." },
   },
   lorikeet: {
     secret: "secret:lorikeet", words: ["lorikeet", "lori"],
@@ -114,7 +119,8 @@ export function startSecretGame(name, scene) {
   if (!game || !scene?.scene) return false;
   const go = () => scene.scene.start(game.scene, { ...(game.data ?? {}), secretGame: name });
   const { intro } = game;
-  const url = intro.secretPic ? secretUrl(intro.secretPic) : intro.bird ? petUrl(scene, intro.bird) : null;
+  // the pop-up shows the secret you're playing for (Big Mama, La Bruja, Baldnary…); the bird's own picture only as a fallback
+  const url = secretUrl(intro.secretPic ?? game.secret) ?? (intro.bird ? petUrl(scene, intro.bird) : null);
   const popup = () => showSecretPopup({ ...intro, url, onDone: go });
   if (game.jumpscare && showHatefulHeatherEgg(scene)) {
     // her face first (the title screen's easter egg), then the challenge
@@ -134,9 +140,11 @@ let popupOpen = false;
  * sad: the picture droops, blue. storm: lightning flashes behind.
  */
 export function showSecretPopup({ line, sub = "", url = null, scary = false, witch = false, pearl = false, grow = false, sad = false, storm = false, onDone }) {
-  if (popupOpen) return;
+  if (popupOpen && document.getElementById("secret-popup")) return;
+  document.getElementById("secret-popup")?.remove(); // (a pop-up that never closed properly can't block the next one)
   popupOpen = true;
   const wrap = document.createElement("div");
+  wrap.id = "secret-popup";
   wrap.style.cssText = "position:fixed;inset:0;z-index:100001;background:rgba(0,0,0,.86);display:flex;flex-direction:column;"
     + "align-items:center;justify-content:center;gap:14px;opacity:0;transition:opacity .25s;font-family:system-ui,sans-serif;text-align:center;padding:24px;overflow:hidden";
   const outline = (c) => Array.from({ length: 16 }, (_, k) => { const a = (k / 16) * Math.PI * 2; return `${(Math.cos(a) * 2).toFixed(2)}px ${(Math.sin(a) * 2).toFixed(2)}px 0 ${c}`; }).join(",");
@@ -202,8 +210,16 @@ export function secretWon(scene, name, closing = "", then = null) {
     <div style="color:#e8c8ff;font-weight:700;font-size:17px">${isNew ? "✨ Secret bird unlocked! ✨" : "✨ You beat it again! ✨"}</div>
     <div style="${style};margin-top:-4px">${secret?.name ?? ""}</div>
     ${isNew ? `<div style="color:#d8d0c4;font-size:14px">find ${secret?.descriptionOnly ? "it" : "them"} in the Aviary</div>` : ""}
-    <div style="color:#a8a094;font-size:13px;margin-top:6px">tap to keep going</div>`;
+    <button data-again style="margin-top:8px;font:700 16px system-ui,sans-serif;padding:11px 22px;border-radius:12px;border:2px solid #000;background:#3a3226;color:#f3ead8">↻ Play again</button>
+    <div style="color:#a8a094;font-size:13px;margin-top:6px">tap anywhere else to keep going</div>`;
   document.body.appendChild(wrap);
+  // ↻ Play again: the same mini-game from the start
+  wrap.querySelector("[data-again]").addEventListener("pointerup", (e) => {
+    e.stopPropagation();
+    if (Date.now() - opened < 900) return;
+    wrap.style.opacity = "0";
+    setTimeout(() => { wrap.remove(); scene.scene.start(game.scene, { ...(game.data ?? {}), secretGame: name }); }, 250);
+  });
   requestAnimationFrame(() => requestAnimationFrame(() => {
     wrap.style.opacity = "1";
     const pic = wrap.querySelector("img") ?? wrap.querySelector("div div:last-child");

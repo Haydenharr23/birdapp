@@ -10,7 +10,7 @@ export const PIECE_TYPES = ["X", "O", "L", "V"];
 export const FIXED_TYPE = "T";
 
 // The strawberry (Nesting, once a game): a wildcard like T that never moves —
-// and a combo on it doesn't clear it (see placeCombo in GameState.js)
+// and a combo on it doesn't clear it until its 3rd use (see placeCombo in GameState.js)
 export const BERRY_TYPE = "berry";
 export const isFixed = (piece) => piece.type === FIXED_TYPE || piece.type === BERRY_TYPE;
 /** Does this board piece match any combo square? (T seeds and the strawberry do.) */

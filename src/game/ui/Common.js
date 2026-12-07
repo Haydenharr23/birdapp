@@ -58,7 +58,25 @@ export function fitText(text, maxW, maxH = Infinity, min = 9) {
   return text;
 }
 
-export function showDialog(scene, { title, message, primary, secondary, payout, depth = 30, titleStyle }) {
+// End-of-game replay (ui/Replay.js sets it): given a scene, a function that
+// plays that game again, or null where replaying isn't allowed.
+let replayFor = () => null;
+export const setReplayProvider = (fn) => { replayFor = fn; };
+const REPLAY_LABEL = /again|replay|start over/i;
+
+/**
+ * Is this dialog the end of a game (a win, or the end screen after one)?
+ * Then it gets a "↻ Play again" button, unless it already has one.
+ */
+function endReplay(scene, opts) {
+  if (opts.replay === false || /start over|leave/i.test(opts.title ?? "")) return null;
+  if ([opts.primary, opts.secondary].some((b) => REPLAY_LABEL.test(b?.label ?? ""))) return null;
+  const ended = opts.replay || "payout" in opts || scene.ended || scene.state?.status === "won" || scene.state?.status === "lost";
+  return ended ? replayFor(scene) : null;
+}
+
+export function showDialog(scene, opts) {
+  const { title, message, primary, secondary, payout, depth = 30, titleStyle } = opts;
   const cx = GAME_WIDTH / 2;
   const cy = GAME_HEIGHT / 2;
   const box = scene.add.container(0, 0).setDepth(depth);
@@ -81,6 +99,8 @@ export function showDialog(scene, { title, message, primary, secondary, payout, 
   // Pop-up buttons ignore touches for a moment, so a tap already in progress can't press them
   if (primary) box.add(addButton(scene, cx, cy + 44, primary.label, primary.onPress, { primary: true, armDelay: POPUP_ARM_MS }));
   if (secondary) box.add(addButton(scene, cx, cy + 108, secondary.label, secondary.onPress, { fontSize: 17, armDelay: POPUP_ARM_MS }));
+  const again = endReplay(scene, opts);
+  if (again) box.add(addButton(scene, cx, cy + (secondary ? 172 : primary ? 108 : 44), "↻ Play again", () => { box.destroy(); again(); }, { fontSize: 16, armDelay: POPUP_ARM_MS }));
   return box;
 }
 

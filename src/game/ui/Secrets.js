@@ -26,8 +26,6 @@ import { fullCollection, secretHasArt } from "./PetArt.js";
 import { dailyWon } from "./Daily.js";
 import { titleHeatherKey } from "./HomeBirds.js";
 import { triggerSecretGame } from "./SecretHook.js";
-import { isSupporter } from "./Supporter.js";
-import { AVAYNA_WINS } from "../logic/Supporter.js";
 
 export const SCENE_GAMES = {
   NestBuildingScene: "nest", BubbleBirdPopScene: "bubble", SeedRushScene: "seedrush", RetreatScene: "retreat",
@@ -60,12 +58,6 @@ export function recordWin(scene, tier) {
     streaks[game] = (streaks[game] || 0) + 1;
     setSetting("winStreaks", streaks);
     if (streaks[game] >= STREAK_TO_UNLOCK) unlockSecret(`secret:streak-${game}`);
-  }
-  // supporters earn Avayna with AVAYNA_WINS wins (any games, counted after donating)
-  if (isSupporter() && !getWallet().birds.includes("secret:avayna")) {
-    const wins = (getSettings().supporterWins || 0) + 1;
-    setSetting("supporterWins", wins);
-    if (wins >= AVAYNA_WINS) unlockSecret("secret:avayna");
   }
   // every 3rd hardest-level win of a game → another of its bird's duos
   if (secretById(`secret:hard-${game}`) && Math.round(tier) >= HARD_TIER[game]) {

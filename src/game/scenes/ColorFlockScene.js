@@ -120,9 +120,10 @@ export default class ColorFlockScene extends Phaser.Scene {
     this.palette = this.secret === "birdmantha" ? BIRDMANTHA_COLORS : this.secret ? NIGHT_COLORS : this.map === "starry" ? STARRY_COLORS : COLORS;
     this.tilePrefix = this.secret === "birdmantha" ? "cf-bm-" : this.secret ? "cf-night-" : this.map === "starry" ? "cf-star-" : "cf-tile-";
     buildColorFlockTextures(this, this.palette, this.tilePrefix);
-    this.level = this.secret ? "hardcore" : levelOf(getSettings().colorFlockLevel);
+    // (the secret storms play on Hard timing: storms, bolts, rain and wind on top made Hardcore near impossible)
+    this.level = this.secret ? "hard" : levelOf(getSettings().colorFlockLevel);
     // storms: Macaw and the secret mini-games; bolts + rain: the secret mini-games
-    this.storms = this.level === "hardcore";
+    this.storms = this.level === "hardcore" || !!this.secret;
     this.bolts = !!this.secret;
     this.storm = null; // { r, c, left, gfx }
     this.bolt = null; // { r, c, left, glow }
@@ -273,7 +274,7 @@ export default class ColorFlockScene extends Phaser.Scene {
           const p = this.tileXY(pick.r, pick.c);
           const glow = this.add.rectangle(p.x, p.y, T - 4, TOP_H - 2).setStrokeStyle(4, 0xffe84a).setFillStyle(0xffe84a, 0.25).setDepth(41);
           this.tweens.add({ targets: glow, alpha: 0.3, duration: 120, yoyo: true, repeat: -1 });
-          this.bolt = { ...pick, left: BOLT_WARN, glow };
+          this.bolt = { ...pick, left: BOLT_WARN + (this.secret ? 0.35 : 0), glow };
           if (this.bmGlow) this.tweens.add({ targets: this.bmGlow, alpha: 0.95, duration: 200 }); // she glows before she shoots
         } else this.nextBolt = 1;
       } else if (this.bolt && (this.bolt.left -= dt) <= 0) this.strikeBolt();
@@ -536,7 +537,7 @@ export default class ColorFlockScene extends Phaser.Scene {
     if (this.secret) {
       feedbackCorrect(this);
       return this.time.delayedCall(600, () => secretWon(this, this.secretGame, this.secret === "birdmantha"
-        ? "The storm breaks. BirdMantha stares down at you for a long moment… and lets you keep the sky."
+        ? "The storm breaks. Birdmantha stares down at you for a long moment… and lets you keep the sky."
         : "The storm rolls away. TreeTrunks is still crackling, and he looks thrilled about it."));
     }
     earnPoints(this, { won: true, tier: tierOf(this.level), mistakes: 0 }); // no lives here: winning at all is perfect
@@ -555,7 +556,7 @@ export default class ColorFlockScene extends Phaser.Scene {
   }
 
   lose() {
-    if (this.secret) { this.dialog = secretLost(this, this.secretGame, this.secret === "birdmantha" ? "BirdMantha's storm swallowed you. She's waiting for a rematch." : "The storm got the better of TreeTrunks. Try again!"); return; }
+    if (this.secret) { this.dialog = secretLost(this, this.secretGame, this.secret === "birdmantha" ? "Birdmantha's storm swallowed you. She's waiting for a rematch." : "The storm got the better of TreeTrunks. Try again!"); return; }
     playJumpscare(this, { onRetry: () => this.scene.restart({ quick: this.quick }) });
   }
 

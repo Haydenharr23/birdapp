@@ -60,9 +60,11 @@ export const eggById = (id) => ALL_EGGS.find((e) => e.id === id) ?? EGGS[0];
 /**
  * The items an egg can hatch: a bird egg, only its bird's pets; a standard egg,
  * everything but egg-only pictures. Supporter birds hatch only with
- * { supporter: true } (callers pass isSupporter()).
+ * { supporter: true } (callers pass isSupporter()); a look that needs a secret
+ * (`needsSecret`, e.g. Sad Puffin needs Lovin) only once `owned` has it.
  */
-export const eggPool = (egg, items, { supporter = false } = {}) => items.filter((i) => i.tier !== "secret" && (supporter || !i.supporterOnly)
+export const eggPool = (egg, items, { supporter = false, owned = [] } = {}) => items.filter((i) => i.tier !== "secret" && (supporter || !i.supporterOnly)
+  && (!i.needsSecret || owned.includes(i.needsSecret)) // (Sad Puffin hatches only once you have Lovin)
   && (egg.bird ? i.bird === egg.bird && i.tier !== "common" : !i.eggOnly));
 export const GAME_BIRDS = {
   nest: "Canariana",
@@ -78,7 +80,7 @@ export const GAME_NAMES = {
   flocking: "Flocking", roundup: "Cage Round Up", birditaire: "Birditaire", birdination: "Birdination",
 };
 /** The hardest level's tier in each starring game (what earnPoints reports). */
-export const HARD_TIER = { nest: 4, bubble: 3, seedrush: 3, retreat: 3, colorflock: 3, housetour: 3 };
+export const HARD_TIER = { nest: 4, bubble: 3, seedrush: 3, retreat: 3, colorflock: 3, housetour: 3, flocking: 3, birdination: 3, birditaire: 3 };
 // Each game's own bird, as the daily eggs and the watchers have them
 // (logic/Daily.js): its "Heather and <bird>" is won in that game.
 // (Birddoku and Preening are every bird's; Cage Round Up is Heather's own.)
@@ -97,14 +99,21 @@ export const ANGER_TO_UNLOCK = 5; // losses in a row (any games) → the SCP: H1
  * "Wednesday Secret.png" switches that one on. `trigger: false` = no way to
  * earn it yet.
  */
-// Secrets with their own names (the rest are "<Bird> Secret" / "Heather and <Bird>")
-const SECRET_NAMES = {
-  "secret:hard-seedrush": "Herbie and Puffin",
-  "secret:hard-retreat": "Maysilee and Wednesday",
-};
-// Starring games whose bird's first secret is now won in its own mini-game
-// (ui/SecretGames.js), so they have no "hardest level, first try" secret
-const OWN_GAME_SECRETS = ["nest", "bubble", "colorflock"];
+// Every bird's duo ("<Bird> and <another bird>"): won with hardest-level wins of
+// that bird's own game (HARD_WINS_PER_SECRET each). The picture is
+// "<Bird> Secret <Other>.png". A bird with two duos gets them one after the other.
+export const DUOS = [
+  { id: "secret:hard-nest", game: "nest", bird: "Canariana", with: "Canariana", art: "Canariana Secret Canariana" },
+  { id: "secret:hard-bubble", game: "bubble", bird: "Wednesday", with: "Maysilee", art: "Wednesday Secret Maysilee" },
+  { id: "secret:hard-seedrush", game: "seedrush", bird: "Herbie", with: "Puffin", art: "Herbie Secret Puffin" },
+  { id: "secret:herbie-duo-2", game: "seedrush", bird: "Herbie", name: "Herbie Seeing Red", art: "Herbie Secret 2" },
+  { id: "secret:hard-retreat", game: "retreat", bird: "Maysilee", with: "Herbie", art: "Maysilee Secret Herbie" },
+  { id: "secret:hard-colorflock", game: "colorflock", bird: "TreeTrunks", with: "Puffin", art: "TreeTrunks Secret Puffin" },
+  { id: "secret:hard-housetour", game: "housetour", bird: "Espresso", with: "Wednesday", art: "Espresso Secret Wednesday" },
+  { id: "secret:hard-flocking", game: "flocking", bird: "Puffin", with: "Wednesday", art: "Puffin Secret Wednesday" },
+  { id: "secret:hard-birdination", game: "birdination", bird: "Pearl", with: "Herbie", art: "Pearl Secret Herbie" },
+  { id: "secret:hard-birditaire", game: "birditaire", bird: "Butterfly", with: "Herbie", art: "Butterfly Secret Herbie" },
+];
 export const SECRETS = [
   // fixed: earned by its own easter egg, task or mini-game (ui/SecretGames.js), never part of a pool (below).
   // `placeholder`: in the game before its picture exists (a file named like `art` in "Unlockable Skins/Secret/" switches it in).
@@ -113,31 +122,30 @@ export const SECRETS = [
     description: "She leaves quite an impression, some say she knows a way in that isn't the front door. Take her House Tour, she'll fly you to the first, second, third floor." },
   { id: "secret:hateful-heather", name: "Hateful Heather", bird: "Heather", fixed: true, art: "Hateful Heather Secret", description: "Some say if you wait long enough on the title screen, she shows her true face." },
   // typing "twin" in the codes box (ui/TwinEgg.js), then beating her storm; `description` replaces the usual card text entirely
-  { id: "secret:birdmantha", name: "Birdmantha", bird: "Birdmantha", fixed: true, art: "BirdMantha (1)", description: "The Wicked Jezebel.", descriptionOnly: true },
+  { id: "secret:birdmantha", name: "Birdmantha", bird: "Birdmantha", fixed: true, art: "Birdmantha", description: "The Wicked Jezebel.", descriptionOnly: true },
   // the gravestone outside House Tour's house (every 5th game)
-  { id: "secret:feather", name: "Feather", bird: "Feather", fixed: true, placeholder: true, art: "Feather", description: "🌼 Feather\nRIP 03-28-26 🌼", descriptionOnly: true },
-  // a thank-you for supporters (logic/Supporter.js): earned with AVAYNA_WINS wins after donating ("Avayna.png" switches its picture in)
-  { id: "secret:avayna", name: "Avayna", bird: "Avayna", fixed: true, placeholder: true, supporterOnly: true, art: "Avayna", description: "💛 A thank-you from Avayna (and the birds on top of her). Supporters earn her by winning 10 games.", descriptionOnly: true },
+  { id: "secret:feather", name: "Feather", bird: "Feather", fixed: true, art: "Feather", description: "🌼 Feather\nRIP 03-28-26 🌼", descriptionOnly: true },
   { id: "secret:heather-1", name: "SCP: H1128", bird: "Heather", fixed: true, art: "Heather Secret 1", description: "Oh god what is that. How could you unleash such horrors on this world?" },
-  { id: "secret:la-bruja", name: "La Bruja", bird: "Wednesday", fixed: true, placeholder: true, art: "Wednesday Secret", description: "It's been Wednesday all along." },
-  { id: "secret:herbie-2", name: "Big Mama", bird: "Herbie", fixed: true, art: "Herbie Secret 2", description: "must. go. on. diet.\nno. more. MILLET!" },
-  { id: "secret:treetrunks-1", name: "ElectTrunks", bird: "TreeTrunks", fixed: true, placeholder: true, art: "TreeTrunks Secret", description: "Where's your hammer??" },
-  { id: "secret:canariana-1", name: "Baldnary", bird: "Canariana", fixed: true, placeholder: true, art: "Canariana Secret", description: "Oh my seed! She's bald! She's bald and she's torturing birds who have feathers!" },
-  { id: "secret:maysilee-3", name: "Maysisourus", bird: "Maysilee", fixed: true, placeholder: true, art: "Maysilee Secret 3", description: "Rawr. This bird has de-evolved back to its roots." },
-  { id: "secret:butterfly-1", name: "JokerFly", bird: "Butterfly", fixed: true, placeholder: true, art: "Butterfly Secret 1", description: "Ye olde Jester." },
-  { id: "secret:puffin-1", name: "Lovin", bird: "Puffin", fixed: true, placeholder: true, art: "Puffin Secret 1", description: "What a social butterfly, how dare you separate him and the flock." },
-  { id: "secret:pearl-1", name: "Pearl", bird: "Pearl", fixed: true, placeholder: true, art: "Pearl Secret 1", nameFont: "pearl", description: "I'm a flocking seed! The whole aviary's gonna know my name!" },
-  { id: "secret:lorikeet", name: "Lori the LoriKeet", bird: "Lorikeet", fixed: true, placeholder: true, art: "Lorikeet", description: "Her elevator definitely goes all the way to the top." },
-  ...Object.entries(GAME_BIRDS).filter(([game]) => !OWN_GAME_SECRETS.includes(game)).map(([game, bird]) => ({
-    id: `secret:hard-${game}`, name: SECRET_NAMES[`secret:hard-${game}`] ?? `${bird} Secret`, bird, art: `${bird} Secret`, game,
-    description: `Beat ${GAME_NAMES[game]} on its hardest level ${HARD_WINS_PER_SECRET} times.`,
+  { id: "secret:la-bruja", name: "La Bruja", bird: "Wednesday", fixed: true, art: "Wednesday Secret", description: "It's been Wednesday all along." },
+  { id: "secret:herbie-2", name: "Big Mama", bird: "Herbie", fixed: true, art: "Herbie Secret 3", description: "Must. Go. On. Diet.\nNo. More. MILLET!" },
+  { id: "secret:treetrunks-1", name: "ElectTrunks", bird: "TreeTrunks", fixed: true, art: "TreeTrunks Secret", description: "Where's your hammer??" },
+  { id: "secret:canariana-1", name: "Baldnary", bird: "Canariana", fixed: true, art: "Canariana Secret", description: "Oh my seed! She's bald! She's bald and she's torturing birds who have feathers!" },
+  { id: "secret:maysilee-3", name: "Maysisourus", bird: "Maysilee", fixed: true, art: "Maysilee Secret 3", description: "Rawr. This bird has de-evolved back to its roots." },
+  { id: "secret:butterfly-1", name: "JokerFly", bird: "Butterfly", fixed: true, art: "Butterfly Secret 1", description: "Ye olde Jester." },
+  { id: "secret:puffin-1", name: "Lovin", bird: "Puffin", fixed: true, art: "Puffin Secret 1", description: "What a social butterfly! How dare you separate him from the flock?" },
+  { id: "secret:pearl-1", name: "Pearl", bird: "Pearl", fixed: true, art: "Pearl Secret 1", nameFont: "pearl", description: "I'm a flocking seed! The whole aviary's gonna know my name!" },
+  { id: "secret:lorikeet", name: "Lori the Lorikeet", bird: "Lorikeet", fixed: true, art: "Lorikeet", description: "Her elevator definitely goes all the way to the top." },
+  // typing "Gabrielle" in the codes box, then beating her hardcore Cage Round Up (ui/SecretGames.js)
+  { id: "secret:birdrielle", name: "Birdrielle", bird: "Birdrielle", fixed: true, art: "Birdrielle", description: "Hate your miserable job? She'll help you get a new one! Birdrielle is cool like that." },
+  ...DUOS.map(({ with: other, ...d }) => ({
+    ...d, name: d.name ?? `${d.bird} and ${other}`,
+    description: `Beat ${GAME_NAMES[d.game]} on its hardest level ${HARD_WINS_PER_SECRET} times.`,
   })),
   // "Heather and <bird>": each one won in its own bird's game (fixed: never a random pick from a pool)
   ...Object.entries(STREAK_BIRDS).map(([game, bird]) => ({
     id: `secret:streak-${game}`, name: `Heather and ${bird}`, bird: "Heather", art: `Heather Secret ${bird}`, game, fixed: true,
     description: `Win ${GAME_NAMES[game]} ${STREAK_TO_UNLOCK} times in a row.`,
   })),
-  { id: "secret:maysilee-2", name: "Maysilee and Herbie", bird: "Maysilee", art: "Maysilee Secret 2", description: `Beat ${GAME_NAMES.retreat} on its hardest level ${HARD_WINS_PER_SECRET} times.` },
 ];
 export const secretById = (id) => SECRETS.find((s) => s.id === id);
 
@@ -145,8 +153,8 @@ export const secretById = (id) => SECRETS.find((s) => s.id === id);
  * Secret pools: a secret's type is the first bird in its name ("Herbie and
  * Maysilee" is a Herbie). Every secret of a type shares that type's way of
  * being earned, and earning it gives a random one of that type you don't have
- * yet. So beating Seed Rush's hardest level first try gives Herbie and Puffin
- * or Herbie and Maysilee; any 3-in-a-row gives one of the "Heather and …"s.
+ * yet. So every 3rd hardest-level win of Seed Rush gives Herbie and Puffin
+ * or Herbie Seeing Red (whichever you don't have); any 3-in-a-row gives one of the "Heather and …"s.
  * Secrets with their own easter egg or task (`fixed`) are never in a pool.
  */
 export const secretPool = (id) => {

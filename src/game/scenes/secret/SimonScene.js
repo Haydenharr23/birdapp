@@ -121,7 +121,7 @@ export default class SimonScene extends SecretScene {
     this.levelText.setText("The flock is home!");
     this.say.setText("");
     // Puffin perks right up
-    const happy = miniBirdKey(this, { bird: "Puffin", emoji: "🐧", tint: "#f2d16b" });
+    const happy = miniBirdKey(this, { secret: "secret:puffin-1", bird: "Puffin", emoji: "🐧", tint: "#f2d16b" }); // Lovin
     this.puffin.setTexture(happy);
     this.puffin.setScale(Math.min(150 / this.puffin.width, 150 / this.puffin.height));
     this.tweens.add({ targets: this.puffin, angle: { from: -10, to: 10 }, duration: 160, yoyo: true, repeat: 5 });

@@ -20,7 +20,7 @@ import { triggerSecretGame } from "../ui/SecretHook.js";
 
 // Big Mama (Herbie's secret mini-game, ui/SecretGames.js): Seed Rush inside
 // Herbie's stomach. The hardest board, no move limit, but timed.
-export const BIG_MAMA = { level: 3, target: 6000, seconds: 100 };
+export const BIG_MAMA = { level: 3, target: 5000, seconds: 120 };
 
 const CELL = 42;
 const TOP = 286; // (room above the board for Herbie to perch, big)
@@ -108,7 +108,7 @@ export default class SeedRushScene extends Phaser.Scene {
     // Help + level chips
     const below = TOP + this.rows * CELL + 22;
     this.add.text(GAME_WIDTH / 2, below, [
-      "Swap neighbouring treats to line up 3 or more.",
+      "Swap neighboring treats to line up 3 or more.",
       "4 in a line → Line Shredder · 5 or an L/T → Seed Bomb",
       ...(this.secret ? [] : ["✨ A match beside a glowing orb clears its row and column"]),
     ].join("\n"), {

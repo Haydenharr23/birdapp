@@ -465,3 +465,13 @@ test("quick game: Seed Rush's ⚡ shuffles only Seed Rush, a different level eac
   assert.ok(levels.every((n) => [1, 2, 3, 4].includes(n)));
   for (let k = 1; k < levels.length; k++) assert.notEqual(levels[k], levels[k - 1]);
 });
+
+test("birddoku: most puzzles start with one correct bird in place", () => {
+  const p = Birddoku.generatePuzzle({ size: 5 });
+  const game = Birddoku.createBirddokuGame(p);
+  const i = Birddoku.addStartingBird(game, () => 0.1, 0.8);
+  assert.equal(game.marks[i], Birddoku.MARK_BIRD);
+  assert.equal(p.solution[Math.floor(i / 5)], i % 5);
+  assert.equal(game.status, "playing");
+  assert.equal(Birddoku.addStartingBird(Birddoku.createBirddokuGame(p), () => 0.9, 0.8), null); // sometimes none
+});

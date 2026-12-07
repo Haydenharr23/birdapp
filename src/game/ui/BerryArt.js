@@ -30,11 +30,18 @@ export function buildBerryTile(scene) {
   ctx.beginPath();
   ctx.moveTo(r + b, b); ctx.arcTo(size - b, b, size - b, size - b, r); ctx.arcTo(size - b, size - b, b, size - b, r);
   ctx.arcTo(b, size - b, b, b, r); ctx.arcTo(b, b, size - b, b, r); ctx.closePath();
-  const g = ctx.createLinearGradient(0, 0, 0, size);
-  g.addColorStop(0, "#ffe3ec"); g.addColorStop(1, "#ffb3c8");
-  ctx.fillStyle = g; ctx.fill();
+  if (scene.textures.exists("strawberry-tile")) {
+    // the strawberry picture (public/assets/images/nest-building/strawberry.png), clipped to the tile
+    ctx.save(); ctx.clip();
+    ctx.drawImage(scene.textures.get("strawberry-tile").getSourceImage(), 0, 0, size, size);
+    ctx.restore();
+  } else {
+    const g = ctx.createLinearGradient(0, 0, 0, size);
+    g.addColorStop(0, "#ffe3ec"); g.addColorStop(1, "#ffb3c8");
+    ctx.fillStyle = g; ctx.fill();
+    ctx.drawImage(scene.textures.get("berry").getSourceImage(), 22, 12, 84, 96);
+  }
   ctx.lineWidth = b; ctx.strokeStyle = "rgba(20, 16, 10, 0.85)"; ctx.stroke();
-  ctx.drawImage(scene.textures.get("berry").getSourceImage(), 22, 12, 84, 96);
   tex.refresh();
   return "piece-berry";
 }

@@ -41,7 +41,7 @@ export default class BerryScene extends SecretScene {
     g.lineStyle(4, 0x0d0b08, 1).strokeRect(ARENA.left - 10, ARENA.top - 10, 350, 620);
     this.savedText = this.add.text(GAME_WIDTH / 2, 152, "", { fontFamily: FONT, fontSize: "18px", fontStyle: "bold", color: "#f3ead8" }).setOrigin(0.5);
     // Canariana cheering from the corner
-    const can = this.add.image(GAME_WIDTH - 44, 168, miniBirdKey(this, { bird: "Canariana", emoji: "🐤", tint: "#f2d16b" })).setDepth(30);
+    const can = this.add.image(GAME_WIDTH - 44, 168, miniBirdKey(this, { secret: "secret:canariana-1", bird: "Canariana", emoji: "🐤", tint: "#f2d16b" })).setDepth(30);
     can.setScale(Math.min(70 / can.width, 70 / can.height));
     this.tweens.add({ targets: can, angle: { from: -6, to: 6 }, duration: 700, yoyo: true, repeat: -1 });
     this.heather = this.add.image(GAME_WIDTH / 2, ARENA.bottom - 60, titleHeatherKey(this)).setDepth(20);

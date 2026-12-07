@@ -10,7 +10,7 @@ import Phaser from "phaser";
 import { GAME_WIDTH } from "../config.js";
 import {
   MARK_AUTO, MARK_BIRD, MARK_WRONG, MARK_X, PALETTE, START_HEARTS,
-  createBirddokuGame, generatePuzzle, placeBird, swipeMark, toggleX,
+  addStartingBird, createBirddokuGame, generatePuzzle, placeBird, swipeMark, toggleX,
 } from "../logic/Birddoku.js";
 import { FONT, addHomeButton, confirmLeave, formatTime, showDialog } from "../ui/Common.js";
 import { Hearts, feedbackCorrect, feedbackWrong } from "../ui/Feedback.js";
@@ -65,6 +65,7 @@ export default class BirddokuScene extends Phaser.Scene {
 
   build() {
     this.game_ = createBirddokuGame(generatePuzzle({ size: this.size }));
+    addStartingBird(this.game_); // most puzzles start with one bird in place
     this.cell = Math.floor(BOARD / this.size);
     this.grid = this.cell * this.size;
     this.left = Math.round((GAME_WIDTH - this.grid) / 2) + 6; // nudge right to leave room for row dots

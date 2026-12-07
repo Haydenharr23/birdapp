@@ -2,14 +2,15 @@
 // phone keyboard comes up).
 //
 //   twin      → BirdMantha's pop-up, then her storm (ui/SecretGames.js)
-//   lorikeet  → Lori the LoriKeet's pop-up, then the cat House Tour
+//   lorikeet  → Lori the Lorikeet's pop-up, then the cat House Tour
+//   gabrielle → Birdrielle's pop-up, then her hardcore Cage Round Up
 //   the supporter code (website only) → every supporter perk (ui/Supporter.js)
 //   the dev password (website only) → dev mode (ui/DevMode.js); the box then
 //     also shows the dev buttons (+★, reset ★, unlock all birds)
 // In dev mode: "secret" and "rip" (ui/DevMode.js devCode), and a bird's name
 // sets off that bird's secret mini-game as if its hidden task had just been
 // done (e.g. "herbie" → Big Mama), for testing.
-// On a computer keyboard, typing "twin" or "lorikeet" anywhere works too.
+// On a computer keyboard, typing "twin", "lorikeet" or "gabrielle" anywhere works too.
 
 import { SECRET_GAMES, secretGameFor, startSecretGame } from "./SecretGames.js";
 import { isDevMode } from "./Points.js";
@@ -19,7 +20,12 @@ import { APP_STORE } from "../Release.js";
 
 let game = null; // the Phaser game (for a scene to switch screens with)
 let onChange = null; // the screen to refresh after ★ or birds change (from Settings)
-const CODES = { twin: "birdmantha", lorikeet: "lorikeet" };
+// The easter-egg codes: for everyone, no dev mode needed (each one also answers to its bird's name)
+const CODES = {
+  twin: "birdmantha", birdmantha: "birdmantha",
+  lorikeet: "lorikeet", lori: "lorikeet", "lori the lorikeet": "lorikeet",
+  gabrielle: "birdrielle", birdrielle: "birdrielle",
+};
 
 /** Call once at start-up (with the Phaser game). */
 export function installCodes(phaserGame) {
@@ -41,7 +47,9 @@ export function runCode(text) {
   const code = String(text ?? "").trim().toLowerCase().replace(/\s+/g, " ");
   if (!code) return "";
   const scene = anyScene();
-  if (CODES[code]) return startSecretGame(CODES[code], scene) ? "" : "Try again in a moment.";
+  // (the phone keyboard can add a full stop, quotes or a capital: ignore everything but letters and spaces)
+  const egg = CODES[code] ?? CODES[code.replace(/[^a-z ]/g, "").trim()];
+  if (egg) return startSecretGame(egg, scene) ? "" : "Try again in a moment.";
   if (isSupportCode(code)) { redeemSupportCode(); onChange?.(); return "💛 Every supporter perk is unlocked. Thank you!"; }
   if (tryDevPassword(code)) { onChange?.(); return "🛠 Dev mode is on. +100,000 ★ added!"; }
   if (isDevMode() && !APP_STORE) {

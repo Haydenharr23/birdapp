@@ -17,6 +17,7 @@ import { startQuickGame } from "../ui/QuickGame.js";
 import { earnPoints, payoutText } from "../ui/Points.js";
 import { fitPiece, pieceKey } from "../ui/Pieces.js";
 import { mapFor } from "../ui/Maps.js";
+import { miniBirdKey, secretLost, secretWon } from "../ui/SecretGames.js";
 
 const BIRD_SIZE = 84; // Heather's picture, px
 const CAGE_SIZE = 170;
@@ -88,8 +89,15 @@ export default class CageRoundUpScene extends Phaser.Scene {
   }
 
   init(data) {
-    this.levelId = getLevel(data?.level ?? getSettings().roundupLevel).id;
-    this.quick = data?.quick ?? null;
+    // Birdrielle's secret run: her own hardcore level, flying as Birdrielle (ui/SecretGames.js)
+    this.secretGame = data?.secretGame === "birdrielle" ? "birdrielle" : null;
+    this.levelId = this.secretGame ? "birdrielle" : getLevel(data?.level ?? getSettings().roundupLevel).id;
+    this.quick = this.secretGame ? null : data?.quick ?? null;
+  }
+
+  /** The bird you fly: Birdrielle in her secret run, otherwise your Cage Round Up pick. */
+  flyerKey() {
+    return this.secretGame ? miniBirdKey(this, { secret: "secret:birdrielle", emoji: "😎", tint: "#e8a05a" }) : pieceKey(this, "roundup");
   }
 
   create() {
@@ -115,7 +123,7 @@ export default class CageRoundUpScene extends Phaser.Scene {
 
     this.branchLayer = this.add.graphics();
     this.cage = this.add.image(-200, T.cageY, "cage").setDisplaySize(CAGE_SIZE, CAGE_SIZE).setVisible(false);
-    this.bird = fitPiece(this.add.image(T.birdX, T.birdStartY, pieceKey(this, "roundup")), BIRD_SIZE, BIRD_SIZE).setDepth(5);
+    this.bird = fitPiece(this.add.image(T.birdX, T.birdStartY, this.flyerKey()), BIRD_SIZE, BIRD_SIZE).setDepth(5);
     this.birdScale = this.bird.scale;
 
     // Macaw distractions: gust streaks + a flurry of big leaves in front
@@ -135,7 +143,7 @@ export default class CageRoundUpScene extends Phaser.Scene {
       fontFamily: FONT, fontSize: "18px", fontStyle: "bold", color: COLORS.ink,
     }).setOrigin(0.5).setDepth(10);
     this.progressLayer = this.add.graphics().setDepth(10);
-    this.progressBird = fitPiece(this.add.image(0, 70, pieceKey(this, "roundup")), 28, 28).setDepth(11);
+    this.progressBird = fitPiece(this.add.image(0, 70, this.flyerKey()), 28, 28).setDepth(11);
     this.add.image(GAME_WIDTH - 30, 68, "cage").setDisplaySize(30, 30).setDepth(11);
     // (Always reset: this scene object is reused between runs, and a Macaw run
     // must never touch the hearts left over from a previous level — that froze the game.)
@@ -154,7 +162,7 @@ export default class CageRoundUpScene extends Phaser.Scene {
     if (this.map === "night") { // light HUD text over the night sky
       for (const o of this.children.list) if (o.type === "Text" && o.depth === 10) o.setColor("#f6ecd2");
     }
-    this.message = this.add.text(GAME_WIDTH / 2, 300, "Tap to round Heather up\nand fly her home", {
+    this.message = this.add.text(GAME_WIDTH / 2, 300, this.secretGame ? "Tap to fly Birdrielle\naway from that job" : "Tap to round Heather up\nand fly her home", {
       fontFamily: FONT, fontSize: "21px", fontStyle: "bold", color: COLORS.ink,
       align: "center", backgroundColor: "rgba(255,255,255,0.55)", padding: { x: 16, y: 10 },
     }).setOrigin(0.5).setDepth(12);
@@ -382,6 +390,7 @@ export default class CageRoundUpScene extends Phaser.Scene {
     this.ended = true;
     this.hearts?.set(0);
     this.cameras.main.shake(160, 0.008);
+    if (this.secretGame) { this.time.delayedCall(600, () => secretLost(this, this.secretGame, "Back to the miserable job… Birdrielle says try again.")); return; }
     // Hateful Heather, then "Try again" (same bird) or "Return to home"
     this.time.delayedCall(600, () => playJumpscare(this, {
       onRetry: () => this.scene.restart({ level: this.levelId, quick: this.quick }),
@@ -389,6 +398,15 @@ export default class CageRoundUpScene extends Phaser.Scene {
   }
 
   win() {
+    if (this.secretGame) {
+      if (this.ended) return;
+      this.ended = true;
+      feedbackCorrect(this);
+      const c = this.run.cage;
+      this.tweens.add({ targets: this.bird, x: c.x, y: c.y + 18, angle: 0, scale: this.birdScale * 0.75, duration: 450, ease: "Quad.easeOut" });
+      this.time.delayedCall(900, () => secretWon(this, this.secretGame, "New job, who dis? Birdrielle is cool like that."));
+      return;
+    }
     earnPoints(this, { won: true, tier: ["parakeet", "conure", "cockatiel", "macaw"].indexOf(this.levelId) + 1, mistakes: this.level.lives - this.run.hearts });
     if (this.ended) return;
     this.ended = true;

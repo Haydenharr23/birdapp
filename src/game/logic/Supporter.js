@@ -11,8 +11,6 @@ export const SUGGESTED_DONATION = 5;
 export const QUICK_AMOUNTS = [5, 10, 20, 50];
 /** Supporters earn this much more ★ from every win. */
 export const SUPPORTER_STAR_BOOST = 1.25;
-/** Supporters earn Avayna (secret) after this many wins. */
-export const AVAYNA_WINS = 10;
 
 export const TIERS = [
   {
@@ -20,8 +18,7 @@ export const TIERS = [
     blurb: "Show your support for the creators and unlock:",
     perks: [
       "10 more background colors, or pick your own",
-      "New legendary collectibles to hatch: birds on top of our cats",
-      `A new secret collectible to earn: birds on top of Avayna (win ${AVAYNA_WINS} games)`,
+      "New secret and legendary collectibles",
       "2 new Retreat maps: the Garden and Midnight",
       "A brand new Color Flock map with brand new colors",
       "A new House Tour map: Winter",

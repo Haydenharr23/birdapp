@@ -150,7 +150,7 @@ export function petLookName(item) {
 export function buildPetQuizBirds(scene) {
   const SIZE = 300;
   const owned = getWallet().birds;
-  const items = fullCollection().filter((i) => i.url && i.bird && ["uncommon", "rare", "legendary"].includes(i.tier) && !i.supporterOnly && scene.textures.exists(i.key));
+  const items = fullCollection().filter((i) => i.url && i.bird && ["uncommon", "rare", "legendary"].includes(i.tier) && !i.supporterOnly && !i.needsSecret && scene.textures.exists(i.key));
   const out = [];
   for (const item of items) {
     const id = `pet-${item.id}`;

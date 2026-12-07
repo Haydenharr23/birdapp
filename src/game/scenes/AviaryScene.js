@@ -32,7 +32,6 @@ import { fullCollection, itemKey } from "../ui/PetArt.js";
 import { MAX_BOARD_PICKS, boardEligible, boardPicks, gamesFor, isBoardPick, toggleBoardPick } from "../ui/Pieces.js";
 import { addHomeBirds, chooseHomeBird, clearHomeBird, isHomeBird } from "../ui/HomeBirds.js";
 import { isSupporter } from "../ui/Supporter.js";
-import { AVAYNA_WINS } from "../logic/Supporter.js";
 
 const COLS = 4;
 const GAP = 6;
@@ -284,11 +283,11 @@ export default class AviaryScene extends Phaser.Scene {
     const close = () => { this.dialog?.destroy(); this.dialog = null; };
     if (!wallet.birds.includes(item.id)) {
       tick();
-      if (item.id === "secret:avayna") return this.toast(isSupporter() ? `💛 Win ${AVAYNA_WINS - Math.min(AVAYNA_WINS - 1, getSettings().supporterWins || 0)} more games to earn Avayna.` : "💛 Supporters earn Avayna by winning games. Tap 💛 on the home screen to see how.");
       if (item.supporterOnly) return this.toast(isSupporter() ? "💛 A supporter bird! It hatches from eggs." : "💛 A supporter bird: supporters can hatch it from eggs. Tap 💛 on the home screen to see how.");
       if (item.tier === "secret") return this.toast("✨ A secret bird. Nobody's telling how to find it.");
+      if (item.needsSecret && !wallet.birds.includes(item.needsSecret)) return this.toast("✨ This one only hatches once you've found a certain secret bird…");
       if (item.tier === "common") return this.toast("Hatch an egg or ask the 🔮 Feather Oracle to get this bird!");
-      return this.toast(`A ${TIER_INFO[item.tier].name.toLowerCase()} bird!${item.eggOnly ? ` Only hatches from a ${birdName(item.bird)} Egg.` : ` Rainbow eggs and ${item.bird ? `the ${birdName(item.bird)} Egg` : "bird eggs"} have the best odds.`}`);
+      return this.toast(`A ${TIER_INFO[item.tier].name.toLowerCase()} bird!${item.eggOnly ? ` Only hatches from the ${item.bird} Egg.` : ` Rainbow Eggs and ${item.bird ? `the ${item.bird} Egg` : "bird eggs"} have the best odds.`}`);
     }
     chirp(2);
     const bird = BIRDS.find((b) => b.id === item.id);
@@ -393,7 +392,7 @@ export default class AviaryScene extends Phaser.Scene {
     if (this.dialog) return;
     const wallet = getWallet();
     if (wallet.points < egg.cost) { tick(); return this.toast(`A ${egg.name} costs ${egg.cost.toLocaleString()} ★. You need ${(egg.cost - wallet.points).toLocaleString()} more.`); }
-    const odds = eggOdds(egg, this.items, { supporter: isSupporter() });
+    const odds = eggOdds(egg, this.items, { supporter: isSupporter(), owned: getWallet().birds });
     const lines = Object.entries(odds).map(([t, p]) => `${TIER_INFO[t].name} ${pct(p)}`).join(" · ");
     const cx = GAME_WIDTH / 2;
     const box = this.add.container(0, 0).setDepth(30);
@@ -493,7 +492,7 @@ export default class AviaryScene extends Phaser.Scene {
     if (this.dialog) return;
     tick();
     const n = eggCount(getWallet(), egg.id);
-    const odds = eggOdds(egg, this.items, { supporter: isSupporter() });
+    const odds = eggOdds(egg, this.items, { supporter: isSupporter(), owned: getWallet().birds });
     const lines = Object.entries(odds).map(([t, p]) => `${TIER_INFO[t].name} ${pct(p)}`).join(" · ");
     const close = () => { this.dialog?.destroy(); this.dialog = null; };
     this.dialog = showDialog(this, {

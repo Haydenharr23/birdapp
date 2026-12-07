@@ -1,9 +1,10 @@
 // JokerFly (Butterfly's secret): seed pinball. Drag back from the launcher to
 // aim, let go to shoot a seed up into the board. It bounces off pegs and food
 // dishes, and every dish it hits scores its points (100 to 500). The golden
-// jackpot dish (2,500) sits inside a ring of red hot-pepper dishes: hit a red
-// one and you lose a heart and the seed. 10,000 points wins. You have 3 hearts
-// and 25 seeds.
+// jackpot dish (2,500) sits inside a ring of four red hot-pepper dishes (with
+// gaps a seed fits through): hit a red one and you lose a heart and the seed.
+// 10,000 points wins. You have 3 hearts and 30 seeds. A seed that stops
+// moving (resting on a peg or dish) drains, so a shot never gets stuck.
 
 import Phaser from "phaser";
 import { GAME_WIDTH } from "../../config.js";
@@ -14,7 +15,7 @@ import { pop, tick, chime, flap } from "../../ui/Sfx.js";
 import SecretScene from "./SecretScene.js";
 
 export const PINBALL_TARGET = 10000;
-export const SEEDS = 25;
+export const SEEDS = 30;
 const LAUNCH = { x: GAME_WIDTH / 2, y: 780 };
 const FIELD = { left: 14, right: GAME_WIDTH - 14, top: 150, bottom: 830 };
 const BALL_R = 9;
@@ -25,7 +26,7 @@ const SPEED = 980;
 const JACKPOT = { x: GAME_WIDTH / 2, y: 260 };
 export const DISHES = [
   { pts: 2500, x: JACKPOT.x, y: JACKPOT.y, r: 20, color: 0xf2c84a, label: "2500" },
-  ...[0, 1, 2, 3, 4, 5].map((k) => { const a = -Math.PI / 2 + (k / 6) * Math.PI * 2 + Math.PI / 6; return { red: true, x: JACKPOT.x + Math.cos(a) * 52, y: JACKPOT.y + Math.sin(a) * 52, r: 15, color: 0xd8281a, label: "HOT" }; }),
+  ...[0, 1, 2, 3].map((k) => { const a = Math.PI / 4 + (k / 4) * Math.PI * 2; return { red: true, x: JACKPOT.x + Math.cos(a) * 56, y: JACKPOT.y + Math.sin(a) * 56, r: 15, color: 0xd8281a, label: "HOT" }; }),
   { pts: 500, x: 62, y: 230, r: 22, color: 0xa64ad8, label: "500" },
   { pts: 500, x: GAME_WIDTH - 62, y: 230, r: 22, color: 0xa64ad8, label: "500" },
   { pts: 250, x: 100, y: 390, r: 24, color: 0x3a8ae8, label: "250" },
@@ -110,6 +111,7 @@ export default class PinballScene extends SecretScene {
     this.ball.vx = Math.cos(a) * SPEED;
     this.ball.vy = Math.sin(a) * SPEED;
     this.ball.age = 0;
+    this.ball.slow = 0; // seconds it has barely moved
   }
 
   bounce(b, cx, cy, r, kick = 0) {
@@ -141,13 +143,14 @@ export default class PinballScene extends SecretScene {
       for (const d of this.dishes) {
         if (!this.bounce(b, d.x, d.y, d.r, 60)) continue;
         if (d.red) return this.burnt(d);
-        if (this.time.now - d.last < 160) continue;
+        if (this.time.now - d.last < 350) continue;
         d.last = this.time.now;
         this.scoreDish(d);
       }
       const speed = Math.hypot(b.vx, b.vy);
       if (speed > 1300) { b.vx *= 1300 / speed; b.vy *= 1300 / speed; }
-      if (b.y > FIELD.bottom + 20 || b.age > 14) return this.drain();
+      b.slow = speed < 70 ? b.slow + dt : 0;
+      if (b.y > FIELD.bottom + 20 || b.age > 12 || b.slow > 1) return this.drain();
     }
     b.rotation = Math.atan2(b.vy, b.vx) + Math.PI / 2;
   }

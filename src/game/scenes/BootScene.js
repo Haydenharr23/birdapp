@@ -28,6 +28,7 @@ export default class BootScene extends Phaser.Scene {
     preloadPieceImages(this);
     // Bird + cage art (256×256, transparent background) — used by Preening, Birddoku and the home screen
     this.load.image("heather", "assets/images/preening/heather.png");
+    this.load.image("strawberry-tile", "assets/images/nest-building/strawberry.png"); // Nesting's strawberry tile (ui/BerryArt.js)
     this.load.image("cage", "assets/images/preening/cage.png");
     // Home screen game icons (256×256, rounded corners)
     this.load.image("icon-nest-building", "assets/images/icons/nest-building.png");

@@ -7,7 +7,7 @@ import { generateCombos } from "../logic/Combos.js";
 import { getPiece } from "../logic/Board.js";
 import { getAvailableMoves, getRuleDirections, getTargetCell } from "../logic/MovementRules.js";
 import { findAllMatches, fitsOnBoard, matchesAt, shapeBounds } from "../logic/Combos.js";
-import { createGameState, makeMove, missCombo, placeCombo, setWindEnabled, tickGame } from "../logic/GameState.js";
+import { createGameState, makeMove, missCombo, placeCombo, rollBerry, setWindEnabled, tickGame } from "../logic/GameState.js";
 import { windProgress } from "../logic/WindSystem.js";
 import BoardRenderer from "../ui/BoardRenderer.js";
 import ComboTray from "../ui/ComboTray.js";
@@ -61,7 +61,7 @@ export default class NestBuildingScene extends Phaser.Scene {
     // Birds without the wind toggle (Macaw) always play with wind on
     const windOn = this.state.difficulty.windToggle ? this.registry.get("windEnabled") ?? this.state.windEnabled : true;
     setWindEnabled(this.state, windOn);
-    this.state.berryAt = 1 + Math.floor(Math.random() * 4); // the strawberry drops in after 1–4 matches
+    this.state.berryAt = rollBerry(); // the hidden strawberry: rare (logic/GameState.js BERRY_GAME_CHANCE), and never announced
     this.locked = false; // true while a move animates
     this.drag = null; // combo being dragged: { item, grabbed, anchor, valid }
     this.press = null; // finger down on the board: { x, y, cell, moved, dir, amount }
@@ -239,10 +239,18 @@ export default class NestBuildingScene extends Phaser.Scene {
   }
 
   /** Tell the player why a piece didn't move. */
+  /** The strawberry wobbles when a combo uses it (it stays on the board until its last use). */
+  bounceBerry() {
+    const piece = this.state.board.cells.flat().find((p) => p.type === "berry");
+    const sprite = piece && this.renderer.sprites.get(piece.id);
+    if (!sprite) return;
+    this.tweens.add({ targets: sprite, scaleX: sprite.scaleX * 1.18, scaleY: sprite.scaleY * 1.18, duration: 130, yoyo: true, repeat: 1, ease: "Sine.easeOut" });
+  }
+
   explainPiece(cell) {
     const { board, moveMode } = this.state;
     const type = getPiece(board, cell.x, cell.y).type;
-    if (type === "berry") return this.updateHud("A wild strawberry! It never moves, it counts as any piece — and Canariana Grande loves them.");
+    if (type === "berry") return this.updateHud("A strawberry! Like a seed, it never moves and fits any combo — and it doesn't get used up right away…");
     if (type === "T") return this.updateHud("Seeds never move — but they count as any piece in a combo, and each seed tile is +1 point.");
     if (type === "V") return this.updateHud("Sticks can't move on their own — another piece has to move into them.");
     if (getRuleDirections(type).length && getAvailableMoves(board, cell.x, cell.y, moveMode).length === 0) {
@@ -378,14 +386,13 @@ export default class NestBuildingScene extends Phaser.Scene {
       this.meter.setValue(this.state.score);
       this.tray.replace(item, result.replacement, result.slot);
       this.renderer.removePieces(result.removed);
+      if (result.onBerry && !result.berryEaten) this.bounceBerry();
       const bonus = result.tBonus ? ` (${result.tBonus} seed bonus)` : "";
-      const berryNote = result.onBerry && !result.berryTrio ? ` 🍓 ×${result.berryStreak} in a row!` : "";
-      const berryNew = result.spawned.some((s) => s.piece.type === "berry") ? " A wild strawberry dropped in! 🍓" : "";
       this.updateHud(this.state.status === "won"
         ? `You reached ${this.state.difficulty.target} points!`
-        : `Match! +${result.points} point${result.points > 1 ? "s" : ""}${bonus}.${berryNote || berryNew || " The wind calms down."}`);
-      if (result.berryTrio) {
-        // Third match in a row on the strawberry: Canariana swoops in for it (Baldnary)
+        : `Match! +${result.points} point${result.points > 1 ? "s" : ""}${bonus}. The wind calms down.`);
+      if (result.berryEaten) {
+        // A combo used the strawberry: Canariana swoops in for it (Baldnary), even if you already have her secret
         this.cancelInteractions();
         this.stopShaking();
         setWindEnabled(this.state, false);

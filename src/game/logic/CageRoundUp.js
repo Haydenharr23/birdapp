@@ -58,7 +58,13 @@ export const LEVELS = [
   { id: "macaw", bird: "Macaw", level: "Hardcore", lives: 0, speed: 205, gap: 206, branches: 22, distractions: true, color: 0xe0735a },
 ];
 
+// Birdrielle's secret run ("Gabrielle" in the codes box): harder than Macaw —
+// faster, tighter gaps, gusts and bobbing gaps, and no hearts, but only 10 perches.
+// Not in the level picker.
+export const BIRDRIELLE_LEVEL = { id: "birdrielle", bird: "Birdrielle", level: "Hardcore", lives: 0, speed: 220, gap: 198, branches: 10, distractions: true, color: 0xd9741a };
+
 export function getLevel(id) {
+  if (id === BIRDRIELLE_LEVEL.id) return BIRDRIELLE_LEVEL;
   return LEVELS.find((l) => l.id === id) ?? LEVELS[0];
 }
 

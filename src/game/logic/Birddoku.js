@@ -405,6 +405,23 @@ export function createBirddokuGame(puzzle, hearts = START_HEARTS) {
   };
 }
 
+/** Most puzzles start with one bird already in place (a starting spot), to make them a little easier. */
+export const STARTING_BIRD_CHANCE = 0.8;
+
+/**
+ * Maybe (STARTING_BIRD_CHANCE) place one of the solution's birds to start,
+ * and cross off what it rules out. Returns its square, or null (no starting bird).
+ */
+export function addStartingBird(game, random = Math.random, chance = STARTING_BIRD_CHANCE) {
+  if (random() >= chance) return null;
+  const { size, solution } = game.puzzle;
+  const row = Math.floor(random() * size);
+  const i = row * size + solution[row];
+  game.marks[i] = MARK_BIRD;
+  autoCross(game);
+  return i;
+}
+
 /** Single tap: X a square out, or undo the X. Returns true if anything changed. */
 export function toggleX(game, i) {
   if (game.status !== "playing") return false;

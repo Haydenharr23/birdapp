@@ -8,7 +8,7 @@
 
 import { keepTextClearOfButtons } from "./ClearButtons.js";
 import { GAME_WIDTH } from "../config.js";
-import { FONT, showDialog } from "./Common.js";
+import { FONT, setReplayProvider, showDialog } from "./Common.js";
 import { isDailyActive } from "./Daily.js";
 import { SCENE_GAMES } from "./Secrets.js";
 import { tick } from "./Sfx.js";
@@ -24,6 +24,19 @@ const SPOTS = {
   NestBuildingScene: { cx: 231, y: 14 }, // between the Wind and Mode toggles
 };
 const DEFAULT_SPOT = { right: GAME_WIDTH - 14, y: 14 }; // the top-right corner
+
+/**
+ * Play this game again (same level, quick game or secret mini-game), or null
+ * where that isn't allowed: not a game screen, a 📅 daily puzzle, a 🔮 reading.
+ */
+export function replayAction(scene) {
+  const key = scene?.scene?.key;
+  if (!key || !(key in SCENE_GAMES || SECRET_SCENES.includes(key))) return null;
+  if (scene.divination || isDailyActive(SCENE_GAMES[key])) return null;
+  return () => scene.scene.restart();
+}
+// every end-of-game dialog (ui/Common.js showDialog) offers "↻ Play again"
+setReplayProvider(replayAction);
 
 /** Call once at start-up: every game scene gets a ↻ each time it's created. */
 export function installReplay(game) {

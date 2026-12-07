@@ -33,13 +33,13 @@ import { triggerSecretGame } from "../ui/SecretHook.js";
 //            outside. A flashlight lights
 //            up only what's under your finger when you zoom in; every room can be
 //            looked into once a round, close-ups are short, and 5 rounds win.
-//   "cats" — Lori the LoriKeet ("lorikeet"): Lori's house, with a basement and no
+//   "cats" — Lori the Lorikeet ("lorikeet"): Lori's house, with a basement and no
 //            attic, and her six cats hiding in it, one at a time.
 const DARK_ROUNDS = 5;
-const DARK_ZOOM = 2; // s per close-up in the dark
+const DARK_ZOOM = 3; // s per close-up in the dark
 const FLASHLIGHT = 1.9; // the flashlight's size (× the spotlight texture's hole)
 // The back door: tap it this many times in a row and the house goes dark
-const DOOR_LINES = ["Oh i leave quite a birdpression…", "5 Tweets to be exact…"];
+const DOOR_LINES = ["Oh, I leave quite a birdpression…", "Five tweets, to be exact…"];
 
 const VIEW = { x: 0, y: 150, w: GAME_WIDTH, h: 630 }; // where the house is shown
 const HOME_POS = { x: (GAME_WIDTH - HOUSE_W) / 2, y: 168 }; // the house at full view
@@ -487,7 +487,7 @@ export default class HouseTourScene extends Phaser.Scene {
 
   init(data) {
     this.quick = data?.quick ?? null;
-    this.secret = data?.secret ?? null; // "dark" (MiEspresso) or "cats" (Lori the LoriKeet)
+    this.secret = data?.secret ?? null; // "dark" (MiEspresso) or "cats" (Lori the Lorikeet)
     this.secretGame = this.secret ? data?.secretGame ?? (this.secret === "dark" ? "espresso" : "lorikeet") : null;
   }
 

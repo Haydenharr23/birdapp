@@ -80,7 +80,7 @@ export const repeatRefund = (count) => (count >= REPEAT_EVERY && count % REPEAT_
 export function openEgg(wallet, random, id, items, opts) {
   if (eggCount(wallet, id) < 1) return null;
   const egg = eggById(id);
-  const item = rollEgg(egg, items, random, opts);
+  const item = rollEgg(egg, items, random, { owned: wallet.birds, ...opts });
   if (!item) return null;
   const repeat = wallet.birds.includes(item.id);
   const count = countOf(wallet, item.id) + 1;
@@ -144,7 +144,7 @@ export const DIVINATION = { COST: 450, MIN_BIRDS: 6, CHOICES: 4 };
 /** How likely each tier is to come up in the Oracle (among the tiers you still have locked birds in). */
 export const ORACLE_TIER_WEIGHT = { common: 5, uncommon: 3, rare: 2 };
 /** The pet looks (collection items) the Oracle can show: uncommon and rare, not egg-only or supporter birds. */
-export const oracleLooks = (items = []) => items.filter((i) => (i.tier === "uncommon" || i.tier === "rare") && i.bird && !i.eggOnly && !i.supporterOnly);
+export const oracleLooks = (items = []) => items.filter((i) => (i.tier === "uncommon" || i.tier === "rare") && i.bird && !i.eggOnly && !i.supporterOnly && !i.needsSecret);
 /** A pet look's id in the Birdination quiz (ui/Players.js buildPetQuizBirds). */
 export const quizIdOf = (id) => `pet-${id}`;
 
@@ -176,7 +176,7 @@ function shuffle(list, random) {
 export function hatchEgg(wallet, random = Math.random, egg = null, items = null) {
   const cost = egg?.cost ?? EGG_COST;
   if (wallet.points < cost) return null;
-  const item = egg && items ? rollEgg(egg, items, random) : { id: pick(AVIARY.map((b) => b.id), random), tier: "common" };
+  const item = egg && items ? rollEgg(egg, items, random, { owned: wallet.birds }) : { id: pick(AVIARY.map((b) => b.id), random), tier: "common" };
   const id = item.id;
   const repeat = wallet.birds.includes(id);
   const count = countOf(wallet, id) + 1;
@@ -230,7 +230,7 @@ export function startDivination(wallet, random = Math.random, items = []) {
   const look = pick(pool[tier], random);
   // wrong answers: any uncommon/rare/legendary look with a picture (one per name), same bird first
   const seen = new Set([look.name]);
-  const pets = items.filter((i) => ["uncommon", "rare", "legendary"].includes(i.tier) && i.bird && i.url && !i.supporterOnly && !seen.has(i.name) && seen.add(i.name));
+  const pets = items.filter((i) => ["uncommon", "rare", "legendary"].includes(i.tier) && i.bird && i.url && !i.supporterOnly && !i.needsSecret && !seen.has(i.name) && seen.add(i.name));
   const sameBird = shuffle(pets.filter((i) => i.bird === look.bird), random);
   const rest = shuffle(pets.filter((i) => i.bird !== look.bird), random);
   const others = [...sameBird, ...rest].slice(0, n).map((i) => quizIdOf(i.id));

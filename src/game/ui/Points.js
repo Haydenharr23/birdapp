@@ -105,6 +105,66 @@ const SKIN_RENAMES = [
     "pet:treetrunks:1:uncommon": "pet:treetrunks:treetrunks:uncommon",
     "pet:wednesday:1:uncommon": "pet:wednesday:wednesday:uncommon",
   } },
+  // numbered pictures get their names; the witch looks move up to legendary; Maysilee and Herbie is now Maysilee's duo
+  { version: 3, ids: {
+    "pet:butterfly:10:legendary": "pet:butterfly:dreamfly:legendary",
+    "pet:butterfly:8:legendary": "pet:butterfly:witchfly:legendary",
+    "pet:canariana:10:legendary": "pet:canariana:witchariana:legendary",
+    "pet:canariana:11:legendary": "pet:canariana:snackariana:legendary",
+    "pet:pearl:6:legendary": "pet:pearl:witchy-pearl:legendary",
+    "pet:puffin:6:legendary": "pet:puffin:merpuffin:legendary",
+    "pet:puffin:7:legendary": "pet:puffin:witchin-puffin:legendary",
+    "pet:treetrunks:10:legendary": "pet:treetrunks:brewtrunks:legendary",
+    "pet:treetrunks:7:legendary": "pet:treetrunks:witchtrunks:legendary",
+    "pet:wednesday:9:legendary": "pet:wednesday:wizardnesday:legendary",
+    "pet:butterfly:9:rare": "pet:butterfly:red-admiral:rare",
+    "pet:canariana:2:rare": "pet:canariana:scruffariana:rare",
+    "pet:heather:13:rare": "pet:heather:strutther:rare",
+    "pet:pearl:3:rare": "pet:pearl:wet-pearl:rare",
+    "pet:puffin:10:rare": "pet:puffin:sad-puffin:rare",
+    "pet:puffin:5:rare": "pet:puffin:rockin-puffin:rare",
+    "pet:puffin:8:rare": "pet:puffin:huffin-puffin:rare",
+    "pet:treetrunks:8:rare": "pet:treetrunks:lilac-trunks:rare",
+    "pet:wednesday:10:rare": "pet:wednesday:rosenesday:rare",
+    "pet:wednesday:6:rare": "pet:wednesday:twignesday:rare",
+    "pet:butterfly:2:uncommon": "pet:butterfly:mothfly:uncommon",
+    "pet:butterfly:3:uncommon": "pet:butterfly:skyfly:uncommon",
+    "pet:butterfly:4:uncommon": "pet:butterfly:curious-butterfly:uncommon",
+    "pet:butterfly:5:uncommon": "pet:butterfly:snugglefly:uncommon",
+    "pet:butterfly:6:uncommon": "pet:butterfly:rooftop-butterfly:uncommon",
+    "pet:butterfly:7:uncommon": "pet:butterfly:cottonfly:uncommon",
+    "pet:canariana:3:uncommon": "pet:canariana:banded-canariana:uncommon",
+    "pet:canariana:4:uncommon": "pet:canariana:puffariana:uncommon",
+    "pet:canariana:5:uncommon": "pet:canariana:tangeriana:uncommon",
+    "pet:canariana:6:uncommon": "pet:canariana:peachariana:uncommon",
+    "pet:canariana:7:uncommon": "pet:canariana:goldariana:uncommon",
+    "pet:canariana:8:uncommon": "pet:canariana:chirpariana:uncommon",
+    "pet:canariana:9:uncommon": "pet:canariana:pinkariana:uncommon",
+    "pet:pearl:2:uncommon": "pet:pearl:ruby-pearl:uncommon",
+    "pet:pearl:4:uncommon": "pet:pearl:beaded-pearl:uncommon",
+    "pet:pearl:5:uncommon": "pet:pearl:snow-pearl:uncommon",
+    "pet:puffin:2:uncommon": "pet:puffin:blueberry-puffin:uncommon",
+    "pet:puffin:3:uncommon": "pet:puffin:puffin-stuff:uncommon",
+    "pet:puffin:4:uncommon": "pet:puffin:peekin-puffin:uncommon",
+    "pet:puffin:9:uncommon": "pet:puffin:seaside-puffin:uncommon",
+    "pet:treetrunks:2:uncommon": "pet:treetrunks:leafy-trunks:uncommon",
+    "pet:treetrunks:3:uncommon": "pet:treetrunks:swim-trunks:uncommon",
+    "pet:treetrunks:4:uncommon": "pet:treetrunks:lime-trunks:uncommon",
+    "pet:treetrunks:5:uncommon": "pet:treetrunks:grape-trunks:uncommon",
+    "pet:treetrunks:6:uncommon": "pet:treetrunks:violet-trunks:uncommon",
+    "pet:treetrunks:9:uncommon": "pet:treetrunks:hanging-trunks:uncommon",
+    "pet:wednesday:2:uncommon": "pet:wednesday:frostnesday:uncommon",
+    "pet:wednesday:3:uncommon": "pet:wednesday:swingnesday:uncommon",
+    "pet:wednesday:4:uncommon": "pet:wednesday:cloudnesday:uncommon",
+    "pet:wednesday:5:uncommon": "pet:wednesday:peeknesday:uncommon",
+    "pet:wednesday:7:uncommon": "pet:wednesday:lilacnesday:uncommon",
+    "pet:wednesday:8:uncommon": "pet:wednesday:plumnesday:uncommon",
+    "pet:espresso:witchspresso:rare": "pet:espresso:witchspresso:legendary",
+    "pet:heather:hexther:rare": "pet:heather:hexther:legendary",
+    "pet:maysilee:witchsilee:rare": "pet:maysilee:witchsilee:legendary",
+    "pet:maysilee:queen-maysilee:legendary": "pet:maysilee:king-maysilee:legendary", // (he's a boy)
+    "secret:maysilee-2": "secret:hard-retreat",
+  } },
 ];
 
 /** On startup: move owned birds and choices over to renamed skins' new ids. */
@@ -118,7 +178,7 @@ export function migrateSkinIds() {
     if (w) {
       const counts = {};
       for (const [id, n] of Object.entries(w.counts || {})) counts[to(id)] = n;
-      saveWallet({ ...w, birds: (w.birds || []).map(to), counts, cheated: (w.cheated || []).map(to) });
+      saveWallet({ ...w, birds: [...new Set((w.birds || []).map(to))], counts, cheated: [...new Set((w.cheated || []).map(to))] });
     }
     for (const key of ["pieces", "homeBirds"]) {
       const map = getSettings()[key] || {};

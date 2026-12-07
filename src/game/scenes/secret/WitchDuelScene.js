@@ -13,6 +13,7 @@ import { GAME_WIDTH, GAME_HEIGHT } from "../../config.js";
 import { FONT } from "../../ui/Common.js";
 import { miniBirdKey } from "../../ui/SecretGames.js";
 import { fullCollection } from "../../ui/PetArt.js";
+import { isWitchLook } from "../../logic/Collection.js";
 import { getWallet } from "../../ui/Points.js";
 import { titleHeatherKey } from "../../ui/HomeBirds.js";
 import { birdEggColor } from "../../ui/Eggs.js";
@@ -43,7 +44,7 @@ export default class WitchDuelScene extends SecretScene {
     this.addHearts(3);
     this.roundText = this.add.text(GAME_WIDTH / 2, 152, "", { fontFamily: FONT, fontSize: "17px", fontStyle: "bold", color: "#d8c8ff" }).setOrigin(0.5).setDepth(50);
     // you: a witch you own (Witchspresso, Hexther…), else your default Heather
-    const witch = fullCollection().find((i) => getWallet().birds.includes(i.id) && /witch|hex/i.test(i.name) && this.textures.exists(i.key));
+    const witch = fullCollection().find((i) => getWallet().birds.includes(i.id) && isWitchLook(i) && this.textures.exists(i.key));
     this.magic = hex(birdEggColor(witch?.bird ?? "Heather"));
     this.player = this.add.image(GAME_WIDTH / 2, PLAYER_Y, witch?.key ?? titleHeatherKey(this)).setDepth(20);
     this.player.setScale(Math.min(80 / this.player.width, 80 / this.player.height));
@@ -51,7 +52,7 @@ export default class WitchDuelScene extends SecretScene {
     this.glow = this.add.circle(this.player.x, this.player.y, 46, this.magic, 0.25).setDepth(19);
     this.targetX = this.player.x;
     // Wednesday, huge
-    this.wed = this.add.image(GAME_WIDTH / 2, 300, miniBirdKey(this, { bird: "Wednesday", emoji: "🧙", tint: "#6ad86a" })).setDepth(10);
+    this.wed = this.add.image(GAME_WIDTH / 2, 300, miniBirdKey(this, { secret: "secret:la-bruja", bird: "Wednesday", emoji: "🧙", tint: "#6ad86a" })).setDepth(10);
     this.wed.setScale(Math.min(170 / this.wed.width, 170 / this.wed.height));
     this.wedAura = this.add.circle(this.wed.x, this.wed.y, 95, 0x3cff6a, 0.15).setDepth(9);
     this.bursts = [];

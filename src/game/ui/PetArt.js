@@ -46,32 +46,11 @@ for (const [path, url] of Object.entries(files).sort(([a], [b]) => a.localeCompa
   const shown = skin && !/^\d+$/.test(skin) ? skin.replace(/(?<!\?)!$/, "?!") : skin ? `${bird} ${skin}` : bird;
   PETS.push({ id, tier, bird, skin, name: shown, url, key: `pet-${id}`, ...(eggOnly && { eggOnly }), ...(supporterOnly && { supporterOnly }) });
 }
-// Skins that are in the game before their picture is: a drawn stand-in until a
-// file with that name is added (e.g. "Unlockable Skins/Uncommon/Puffin - Sad Puffin.png").
-const PLACEHOLDER_PETS = [
-  { tier: "uncommon", bird: "Puffin", skin: "Sad Puffin", emoji: "🥺", color: "#8ab0e8" }, // Puffin when his flock is gone (Lovin)
-];
-function standIn(label, emoji, color) {
-  if (typeof document === "undefined") return null;
-  const c = document.createElement("canvas");
-  c.width = c.height = 256;
-  const ctx = c.getContext("2d");
-  const g = ctx.createRadialGradient(128, 110, 10, 128, 128, 118);
-  g.addColorStop(0, "#ffffff"); g.addColorStop(1, color);
-  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(128, 128, 112, 0, Math.PI * 2); ctx.fill();
-  ctx.lineWidth = 8; ctx.strokeStyle = "rgba(30,22,18,.9)"; ctx.stroke();
-  ctx.textAlign = "center"; ctx.textBaseline = "middle";
-  ctx.font = "110px sans-serif"; ctx.fillText(emoji, 128, 116);
-  ctx.font = "bold 26px system-ui, sans-serif"; ctx.fillStyle = "#1d1a14"; ctx.fillText(label, 128, 200);
-  return c.toDataURL("image/png");
-}
-if (import.meta.env) {
-  for (const p of PLACEHOLDER_PETS) {
-    if (PETS.some((x) => x.bird === p.bird && x.skin?.toLowerCase() === p.skin.toLowerCase())) continue; // the real picture is in
-    const id = `pet:${slug(p.bird)}:${slug(p.skin)}:${p.tier}`;
-    const url = standIn(p.skin, p.emoji, p.color);
-    if (url) PETS.push({ id, tier: p.tier, bird: p.bird, skin: p.skin, name: p.skin, url, key: `pet-${id}`, standIn: true });
-  }
+// Looks that only hatch once you own a secret (logic/Collection.js eggPool)
+const NEEDS_SECRET = [{ bird: "Puffin", skin: /^sad puffin$/i, secret: "secret:puffin-1" }]; // Sad Puffin: after Lovin
+for (const p of PETS) {
+  const rule = NEEDS_SECRET.find((r) => r.bird === p.bird && r.skin.test(p.skin ?? ""));
+  if (rule) p.needsSecret = rule.secret;
 }
 // Secrets without their own picture yet borrow their bird's plain picture
 // ("Pearl - Pearl.png"), so every secret and its mini-game can be played and
@@ -80,8 +59,8 @@ const borrowedArt = new Set();
 if (import.meta.env) {
   for (const s of SECRETS) {
     if (secretArt[s.id]) continue;
-    const plain = PETS.find((p) => p.bird === s.bird && !p.standIn && p.skin?.toLowerCase() === s.bird.toLowerCase())
-      ?? PETS.find((p) => p.bird === s.bird && !p.standIn && p.tier === "uncommon");
+    const plain = PETS.find((p) => p.bird === s.bird && p.skin?.toLowerCase() === s.bird.toLowerCase())
+      ?? PETS.find((p) => p.bird === s.bird && p.tier === "uncommon");
     if (plain) { secretArt[s.id] = plain.url; borrowedArt.add(s.id); }
   }
 }
