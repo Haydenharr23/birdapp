@@ -232,16 +232,20 @@ export default class HomeScene extends Phaser.Scene {
     addHomeButton(this, () => this.scene.start("TitleScene"), "‹ Title", { big: true });
     this.add.text(GAME_WIDTH - 14, 14, "⚙", {
       fontFamily: FONT, fontSize: "24px", fontStyle: "bold", color: COLORS.text,
-      backgroundColor: "#3a3226", padding: { x: 0, y: 4 }, fixedWidth: 46, align: "center", // fixedWidth includes padding
+      backgroundColor: "#3a3226", padding: { x: 0, top: 6, bottom: 0 }, fixedWidth: 46, fixedHeight: 39, align: "center", // (same height as ‹ Title and 💛; fixed sizes include padding)
     }).setOrigin(1, 0).setDepth(10).setInteractive({ useHandCursor: true }).onTap(() => openSettingsPanel(this));
     // 💛 support the game
     this.add.text(GAME_WIDTH - 66, 14, "💛", {
       fontFamily: FONT, fontSize: "22px", color: COLORS.text,
-      backgroundColor: "#3a3226", padding: { x: 0, y: 6 }, fixedWidth: 46, align: "center",
+      backgroundColor: "#3a3226", padding: { x: 0, top: 7, bottom: 0 }, fixedWidth: 46, fixedHeight: 39, align: "center",
     }).setOrigin(1, 0).setDepth(10).setInteractive({ useHandCursor: true }).onTap(() => this.scene.start("DonateScene", { back: "HomeScene" }));
-    fitText(this.add.text(cx - 12, 34, "Falling Feathers", {
-      fontFamily: FONT, fontSize: "22px", fontStyle: "bold", color: COLORS.ink,
-    }).setOrigin(0.5), 150, 30, 15);
+    fitText(this.add.text(cx - 12, 26, "Falling Feathers", {
+      fontFamily: FONT, fontSize: "20px", fontStyle: "bold", color: COLORS.ink,
+    }).setOrigin(0.5), 150, 26, 14);
+    // your ★, under the title (the Aviary button just says Aviary)
+    this.starsText = this.add.text(cx - 12, 47, "", {
+      fontFamily: FONT, fontSize: "14px", fontStyle: "bold", color: COLORS.ink,
+    }).setOrigin(0.5);
 
     this.repaints = []; // painters that depend on the background colour (tabs)
     this.pageRepaints = []; // the same, for the current page (rebuilt on tab change)
@@ -253,17 +257,18 @@ export default class HomeScene extends Phaser.Scene {
     this.lockBadges = []; // updaters for locked tabs (fresh each visit)
     this.tabs = GAMES.map((g, i) => this.addTab(g, i));
 
-    // Bottom: Quick game across everything, and the Aviary (with your points)
+    // Bottom: Quick game across everything, and the Aviary
     const qy = 812;
     this.add.text(cx - 91, qy, "⚡ Quick game", {
       fontFamily: FONT, fontSize: "18px", fontStyle: "bold", color: "#1d1a14",
       backgroundColor: "#f2d16b", padding: { x: 6, y: 13 }, fixedWidth: 166, align: "center",
     }).setOrigin(0.5).setInteractive({ useHandCursor: true }).onTap(() => startQuickGame(this, "all"));
-    this.aviaryButton = this.add.text(cx + 91, qy, `🐦 Aviary ★ ${getWallet().points.toLocaleString()}`, {
-      fontFamily: FONT, fontSize: "16px", fontStyle: "bold", color: ON_CARD,
-      backgroundColor: "#3a3226", padding: { x: 6, y: 14 }, fixedWidth: 166, align: "center",
+    this.aviaryButton = this.add.text(cx + 91, qy, "🐦 Aviary", {
+      fontFamily: FONT, fontSize: "18px", fontStyle: "bold", color: ON_CARD,
+      backgroundColor: "#3a3226", padding: { x: 6, y: 13 }, fixedWidth: 166, align: "center",
     }).setOrigin(0.5).setInteractive({ useHandCursor: true }).onTap(() => this.scene.start("AviaryScene"));
 
+    this.showStars();
     this.showPage(this.selected);
 
     // ‹ › arrows beside the logo: show the cards can be swiped (and flip on a tap)
@@ -313,9 +318,14 @@ export default class HomeScene extends Phaser.Scene {
     this.showPage(next.id, step);
   }
 
-  /** After Settings → Dev mode adds ★. */
+  /** Your ★, under the title. */
+  showStars() {
+    this.starsText?.setText(`★ ${getWallet().points.toLocaleString()}`);
+  }
+
+  /** After a code (dev mode) changes ★ or birds. */
   refreshWallet() {
-    this.aviaryButton?.setText(`🐦 Aviary ★ ${getWallet().points.toLocaleString()}`);
+    this.showStars();
     this.lockBadges?.forEach((update) => update());
     this.showPage(this.selected); // e.g. Birdination's locked / unlocked page
   }
