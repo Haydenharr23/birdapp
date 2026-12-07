@@ -103,3 +103,17 @@ test("dark house: after every room has had its look, they open up again", async 
   HT.zoomInto(st, n - 1);
   assert.ok(!HT.alreadySearched(st, 0)); // every room can be looked into again
 });
+
+test("coffee machine: only by its own very rare roll, never in Lori's house or with no chance", async () => {
+  const HT = await import("../src/game/logic/HouseTour.js");
+  let s = 11; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  // no chance (the dark house, tests): never
+  for (let k = 0; k < 300; k++) { const st = HT.createGame({ random: rnd }); assert.ok(!HT.atCoffee(st)); }
+  // Lori's house never uses it (its kitchen has the spot, but it's rare-only)
+  for (let k = 0; k < 300; k++) { const st = HT.createGame({ random: rnd, rooms: HT.CAT_ROOMS, coffeeChance: 1 }); assert.ok(!st.rooms[st.hide.room].spots[st.hide.spot].rare); }
+  // the main game: rare
+  let hits = 0;
+  for (let k = 0; k < 2000; k++) if (HT.atCoffee(HT.createGame({ random: rnd, coffeeChance: HT.COFFEE_CHANCE }))) hits++;
+  assert.ok(hits > 10 && hits < 100); // about 1 in 50
+  assert.ok(HT.atCoffee(HT.createGame({ random: rnd, coffeeChance: 1 })));
+});

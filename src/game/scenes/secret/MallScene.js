@@ -1,5 +1,5 @@
 // HH24 (a Heather secret): a black-and-white shopping trip. Shopping bags
-// stand in a mall; a few different Heathers peek out of them, then duck down
+// stand in a mall (3 of them); different Heathers peek out of them, then duck down
 // (later rounds shuffle the bags). The Heather to find shows in the corner box
 // for a moment; tap the bag she's in. Find her 10 times; the 10th is HH24
 // herself, who's then yours. A wrong bag costs one of 3 hearts.
@@ -14,10 +14,10 @@ import { chime, pop, rustle, whoosh } from "../../ui/Sfx.js";
 import SecretScene from "./SecretScene.js";
 
 export const FINDS_TO_WIN = 10;
-/** Bags in round n (1-based): 4, then 5, then 6. */
-export const bagsFor = (n) => (n <= 3 ? 4 : n <= 6 ? 5 : 6);
-/** How long the Heathers peek out of their bags in round n (ms). */
-export const peekMs = (n) => Math.max(1100, 2400 - (n - 1) * 140);
+/** Bags in a round: always 3. */
+export const bagsFor = () => 3;
+/** How long the Heathers peek out of their bags in round n (ms): about 4.5 s, down to 3.5 s. */
+export const peekMs = (n) => Math.max(3500, 4500 - (n - 1) * 110);
 /** Bag swaps after they duck down in round n. */
 export const swapsFor = (n) => (n <= 2 ? 0 : Math.min(6, n - 2));
 /** How long the corner box shows who to find (ms). */
@@ -26,6 +26,7 @@ export const showMs = (n) => Math.max(1200, 2000 - (n - 1) * 90);
 const GREY = { ink: 0x111111, dark: 0x2a2a2a, mid: 0x6a6a6a, light: 0xbdbdbd, paper: 0xf2f2f2 };
 const BAG = { w: 96, h: 92 };
 const SLOTS = {
+  3: [[70, 610], [195, 610], [320, 610]],
   4: [[100, 520], [290, 520], [100, 700], [290, 700]],
   5: [[70, 520], [195, 520], [320, 520], [130, 700], [260, 700]],
   6: [[70, 520], [195, 520], [320, 520], [70, 700], [195, 700], [320, 700]],

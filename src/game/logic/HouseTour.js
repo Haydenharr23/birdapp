@@ -64,12 +64,13 @@ export const ROOMS = [
     ],
   },
   {
-    id: "kitchen", name: "Kitchen", color: 0xc4ecd6, rect: { x: 185, y: 300, w: 155, h: 130 },
+    id: "kitchen", name: "Kitchen", color: 0xccd3f5, rect: { x: 185, y: 300, w: 155, h: 130 },
     spots: [
       { x: 0.28, y: 0.35, into: "left" }, // beside the retro fridge
       { x: 0.479, y: 0.55, into: "right" }, // behind the teapot
       { x: 0.85, y: 0.3, into: "down" }, // in the window herbs
       { x: 0.37, y: 0.5, into: "down" }, // behind the cookie jar
+      { x: 0.77, y: 0.42, into: "down", rare: true }, // behind the periwinkle coffee machine (Espresso Bean; only by COFFEE_CHANCE)
     ],
   },
   {
@@ -120,6 +121,12 @@ export const CATS = [
   { id: "callie", name: "Callie" },
 ];
 
+/** The coffee machine: a round's (very rare) chance Espresso hides behind it, in the main House Tour. */
+export const COFFEE_CHANCE = 1 / 50;
+export const COFFEE_SPOT = { room: ROOMS.findIndex((r) => r.id === "kitchen"), spot: ROOMS.find((r) => r.id === "kitchen").spots.findIndex((s) => s.rare) };
+/** Is the hider behind the coffee machine right now? */
+export const atCoffee = (st) => st.rooms === ROOMS && st.hide?.room === COFFEE_SPOT.room && st.hide?.spot === COFFEE_SPOT.spot;
+
 /** The sunroom's back door (house coordinates) — an easter egg, not a room. */
 export const BACK_DOOR = { x: 247, y: 459, w: 45, h: 87 };
 export const LIVES = 3;
@@ -141,12 +148,13 @@ export function roundConfig(round) {
  * game. zoomTime / roundTime override the level's. oneZoomPerRoom: each room
  * can only be looked into once a round (MiEspresso's dark house), and the
  * hider never moves. allowed(round) → the room indexes the hider may use.
+ * coffeeChance: each round's chance the hider is behind the coffee machine (main game: COFFEE_CHANCE).
  */
-export function createGame({ random = Math.random, level = "normal", rooms = ROOMS, roundsToWin = ROUNDS_TO_WIN, zoomTime, roundTime, oneZoomPerRoom = false, allowed = null } = {}) {
+export function createGame({ random = Math.random, level = "normal", rooms = ROOMS, roundsToWin = ROUNDS_TO_WIN, zoomTime, roundTime, oneZoomPerRoom = false, allowed = null, coffeeChance = 0 } = {}) {
   const L = TOUR_LEVELS[level] ?? TOUR_LEVELS.normal;
   const st = {
     random, level, roundTime: roundTime ?? L.roundTime, zoomTime: zoomTime ?? L.zoomTime,
-    rooms, roundsToWin, oneZoomPerRoom, allowed,
+    rooms, roundsToWin, oneZoomPerRoom, allowed, coffeeChance,
     round: 0, score: 0, status: "playing", found: 0, lives: L.lives ?? LIVES,
   };
   startRound(st, 1);
@@ -159,7 +167,10 @@ function pickHide(st, avoidRoom = -1) {
   const allowed = st.allowed?.(st.round) ?? rooms.map((_, i) => i);
   let room, guard = 0;
   do room = allowed[Math.floor(r() * allowed.length)]; while (guard++ < 50 && (room === avoidRoom || (allowed.length > 1 && st.lastHide && room === st.lastHide.room && avoidRoom < 0 && r() < 0.7)));
-  const spot = Math.floor(r() * rooms[room].spots.length);
+  // the coffee machine only ever by its own (very rare) roll
+  if (st.coffeeChance && rooms === ROOMS && avoidRoom !== COFFEE_SPOT.room && r() < st.coffeeChance) return { ...COFFEE_SPOT };
+  const open = rooms[room].spots.map((s, i) => (s.rare ? -1 : i)).filter((i) => i >= 0);
+  const spot = open[Math.floor(r() * open.length)];
   return { room, spot };
 }
 

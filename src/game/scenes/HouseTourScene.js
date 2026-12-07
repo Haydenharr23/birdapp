@@ -10,7 +10,7 @@ import { fitPiece, pieceKey } from "../ui/Pieces.js";
 import { COLORS, GAME_WIDTH } from "../config.js";
 import {
   CATS, CAT_ROOMS, HOUSE_W, LIVES, ROOMS, ROUNDS_TO_WIN,
-  alreadySearched, birdPosition, createGame, isBackDoor, roomAt, startRound, tapAt, tickTime, wrongTap, zoomInto,
+  COFFEE_CHANCE, alreadySearched, atCoffee, birdPosition, createGame, isBackDoor, roomAt, startRound, tapAt, tickTime, wrongTap, zoomInto,
 } from "../logic/HouseTour.js";
 import { FONT, addHomeButton, confirmLeave, showDialog } from "../ui/Common.js";
 import { feedbackCorrect, feedbackWrong } from "../ui/Feedback.js";
@@ -20,12 +20,13 @@ import { getSettings, setSetting } from "../ui/Settings.js";
 import { levelOf, tierOf } from "../logic/Difficulty.js";
 import { startQuickGame } from "../ui/QuickGame.js";
 import { chime, chirp, rustle, tick, tock, trill } from "../ui/Sfx.js";
-import { earnPoints, payoutText } from "../ui/Points.js";
+import { earnPoints, getWallet, payoutText } from "../ui/Points.js";
+import { fullCollection } from "../ui/PetArt.js";
 import { addPlayers } from "../ui/Players.js";
 import { takeGraveNext } from "../ui/DevMode.js";
 import { mapFor } from "../ui/Maps.js";
 import { buildBirdinationTextures } from "../ui/BirdArt.js";
-import { secretLost, secretWon } from "../ui/SecretGames.js";
+import { secretLost, secretWon, showSecretPopup } from "../ui/SecretGames.js";
 import { triggerSecretGame } from "../ui/SecretHook.js";
 
 // The secret mini-games played in this house (ui/SecretGames.js):
@@ -319,9 +320,9 @@ const ROOM_ART = {
     const t = roomTools(g, room.rect, objs);
     const ft = roomTools(f, room.rect, objs);
     t.rect(0.72, 0.06, 0.26, 0.26, 0xbfe3f5, 2); t.line(0.85, 0.06, 0.85, 0.32, 0xffffff, 2); // window
-    t.rect(0.32, 0.62, 0.66, 0.06, 0xf6efe0, 2); // counter
-    t.rect(0.34, 0.68, 0.62, 0.2, 0xa8dcc0, 2);
-    for (let k = 0; k < 3; k++) t.circ(0.44 + k * 0.2, 0.76, 2, 0x6a8a7a, false);
+    t.rect(0.32, 0.62, 0.66, 0.06, 0xf3f1fb, 2); // counter
+    t.rect(0.34, 0.68, 0.62, 0.2, 0xa9b4ea, 2);
+    for (let k = 0; k < 3; k++) t.circ(0.44 + k * 0.2, 0.76, 2, 0x5a64a0, false);
     // in front: herb box, fridge, cookie jar, teapot
     ft.rect(0.74, 0.3, 0.22, 0.07, 0xd9825b, 2);
     ft.leaves(0.79, 0.28, 6, 6, 0x5f9a3a); ft.leaves(0.91, 0.28, 6, 6, 0x6fb84a);
@@ -329,6 +330,12 @@ const ROOM_ART = {
     ft.line(0.04, 0.46, 0.28, 0.46, 0xc96a6a, 2); ft.rect(0.23, 0.3, 0.02, 0.1, 0xf6efe0, 1); ft.rect(0.23, 0.52, 0.02, 0.14, 0xf6efe0, 1);
     ft.rect(0.33, 0.5, 0.08, 0.12, 0xfff3c8, 3); ft.rect(0.32, 0.48, 0.1, 0.03, 0xf7d0e0, 1);
     ft.ell(0.55, 0.55, 11, 8, 0xf7d0e0); ft.line(0.62, 0.53, 0.68, 0.48, 0xf7d0e0, 3); ft.circ(0.55, 0.47, 2.5, 0xf7d0e0);
+    // the periwinkle coffee machine on the counter (Espresso Bean's very rare hiding spot)
+    ft.rect(0.7, 0.42, 0.14, 0.2, 0x8c9cf0, 4); // body
+    ft.rect(0.7, 0.4, 0.14, 0.05, 0x6a78d0, 3); // top
+    ft.rect(0.73, 0.49, 0.08, 0.03, 0x4a54a0, 1); // spout
+    ft.rect(0.745, 0.54, 0.05, 0.07, 0xffffff, 2); // cup
+    ft.circ(0.815, 0.465, 1.8, 0xf2f2ff, false);
   },
   sunroom(g, f, room, objs) {
     const r = room.rect;
@@ -504,7 +511,7 @@ export default class HouseTourScene extends Phaser.Scene {
       this.state = createGame({ level: this.level, rooms: this.rooms, roundsToWin: CATS.length, allowed: (round) => (this.catOrder[round - 1]?.basement ? down : up) });
     } else if (this.secret === "dark") {
       this.state = createGame({ level: this.level, roundsToWin: DARK_ROUNDS, zoomTime: DARK_ZOOM, oneZoomPerRoom: true });
-    } else this.state = createGame({ level: this.level });
+    } else this.state = createGame({ level: this.level, coffeeChance: COFFEE_CHANCE });
     this.doorTaps = 0; // the back door, tapped in a row
     this.ended = false;
     this.dialog = null;
@@ -904,13 +911,16 @@ export default class HouseTourScene extends Phaser.Scene {
     this.tweens.add({ targets: pts, y: 340, alpha: 0, delay: 700, duration: 600, onComplete: () => pts.destroy() });
     this.prompt.setText(`Found in the ${this.rooms[st.hide.room].name} with ${Math.ceil(st.timeLeft)}s to spare!`);
     this.updateHud();
-    this.time.delayedCall(1100, () => {
-      this.zoomOut(() => {
-        if (st.status === "won") return this.win();
-        startRound(st, st.round + 1);
-        this.setupRound();
-      });
+    const next = () => this.zoomOut(() => {
+      if (st.status === "won") return this.win();
+      startRound(st, st.round + 1);
+      this.setupRound();
     });
+    // Espresso Bean: the first time she's found behind the coffee machine
+    const bean = !this.secret && atCoffee(st) && !getWallet().birds.includes("secret:espresso-bean");
+    this.time.delayedCall(1100, () => (bean
+      ? showSecretPopup({ line: "That's that….You know the rest.", url: fullCollection().find((i) => i.id === "secret:espresso-bean")?.url ?? null, onDone: () => { unlockSecret("secret:espresso-bean"); next(); } })
+      : next()));
   }
 
   timeUp() {
