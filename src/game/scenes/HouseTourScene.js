@@ -10,7 +10,7 @@ import { fitPiece, pieceKey } from "../ui/Pieces.js";
 import { COLORS, GAME_WIDTH } from "../config.js";
 import {
   CATS, CAT_ROOMS, HOUSE_W, LIVES, ROOMS, ROUNDS_TO_WIN,
-  COFFEE_CHANCE, alreadySearched, atCoffee, birdPosition, createGame, isBackDoor, roomAt, startRound, tapAt, tickTime, wrongTap, zoomInto,
+  COFFEE_CHANCE, COFFEE_SPOT, alreadySearched, atCoffee, birdPosition, createGame, isBackDoor, roomAt, startRound, tapAt, tickTime, wrongTap, zoomInto,
 } from "../logic/HouseTour.js";
 import { FONT, addHomeButton, confirmLeave, showDialog } from "../ui/Common.js";
 import { feedbackCorrect, feedbackWrong } from "../ui/Feedback.js";
@@ -23,7 +23,7 @@ import { chime, chirp, rustle, tick, tock, trill } from "../ui/Sfx.js";
 import { earnPoints, getWallet, payoutText } from "../ui/Points.js";
 import { fullCollection } from "../ui/PetArt.js";
 import { addPlayers } from "../ui/Players.js";
-import { takeGraveNext } from "../ui/DevMode.js";
+import { takeCoffeeNext, takeGraveNext } from "../ui/DevMode.js";
 import { mapFor } from "../ui/Maps.js";
 import { buildBirdinationTextures } from "../ui/BirdArt.js";
 import { secretLost, secretWon, showSecretPopup } from "../ui/SecretGames.js";
@@ -623,6 +623,7 @@ export default class HouseTourScene extends Phaser.Scene {
 
   setupRound() {
     const st = this.state;
+    if (!this.secret && takeCoffeeNext()) st.hide = { ...COFFEE_SPOT }; // dev "bean": behind the coffee machine this round
     const room = this.rooms[st.hide.room];
     const look = BIRD_LOOKS[(st.round - 1) % BIRD_LOOKS.length];
     makeBirdTexture(this, "ht-bird", lerpColor(look[0], room.color, st.cfg.blend), lerpColor(look[1], room.color, st.cfg.blend * 0.8));

@@ -25,6 +25,8 @@ export const showMs = (n) => Math.max(1200, 2000 - (n - 1) * 90);
 
 const GREY = { ink: 0x111111, dark: 0x2a2a2a, mid: 0x6a6a6a, light: 0xbdbdbd, paper: 0xf2f2f2 };
 const BAG = { w: 96, h: 92 };
+/** The bags say MUSIC, FEATHERS, SEEDS, in that order (repeating). */
+export const BAG_SHOPS = ["MUSIC", "FEATHERS", "SEEDS"];
 const SLOTS = {
   3: [[70, 610], [195, 610], [320, 610]],
   4: [[100, 520], [290, 520], [100, 700], [290, 700]],
@@ -61,15 +63,15 @@ function buildMallArt(scene) {
     c.lineWidth = 4; c.strokeStyle = "#111"; c.lineJoin = "round";
     draw(c); t.refresh();
   };
-  // a shopping bag: paper front, folded top, two rope handles
-  make("mall-bag", BAG.w, BAG.h + 34, (c) => {
+  // a shopping bag for each shop: paper front, folded top, two rope handles, the shop's name
+  for (const shop of BAG_SHOPS) make(`mall-bag-${shop}`, BAG.w, BAG.h + 34, (c) => {
     c.beginPath(); c.lineWidth = 5; c.strokeStyle = "#222";
     c.arc(BAG.w * 0.33, 40, 16, Math.PI, 0); c.stroke();
     c.beginPath(); c.arc(BAG.w * 0.67, 40, 16, Math.PI, 0); c.stroke();
     c.lineWidth = 4; c.strokeStyle = "#111";
     c.fillStyle = "#d8d8d8"; c.beginPath(); c.moveTo(6, 34); c.lineTo(BAG.w - 6, 34); c.lineTo(BAG.w - 2, BAG.h + 30); c.lineTo(2, BAG.h + 30); c.closePath(); c.fill(); c.stroke();
     c.fillStyle = "#bdbdbd"; c.fillRect(8, 36, BAG.w - 16, 12);
-    c.fillStyle = "#555"; c.font = "bold 13px sans-serif"; c.textAlign = "center"; c.fillText("SEEDS", BAG.w / 2, 82);
+    c.fillStyle = "#555"; c.font = "bold 13px sans-serif"; c.textAlign = "center"; c.fillText(shop, BAG.w / 2, 82);
     c.strokeStyle = "#888"; c.lineWidth = 2; c.beginPath(); c.moveTo(BAG.w / 2 - 22, 92); c.lineTo(BAG.w / 2 + 22, 92); c.stroke();
   });
 }
@@ -133,7 +135,7 @@ export default class MallScene extends SecretScene {
     this.bags = SLOTS[n].map(([x, y], i) => {
       const bird = this.add.image(x, y + 10, fill[i]).setDepth(5);
       bird.setScale(Math.min(78 / bird.width, 78 / bird.height));
-      const bag = this.add.image(x, y, "mall-bag").setDepth(10).setInteractive({ useHandCursor: true });
+      const bag = this.add.image(x, y, `mall-bag-${BAG_SHOPS[i % BAG_SHOPS.length]}`).setDepth(10).setInteractive({ useHandCursor: true });
       bag.on("pointerdown", () => this.pick(i));
       return { bag, bird, key: fill[i], x, y, right: i === at };
     });

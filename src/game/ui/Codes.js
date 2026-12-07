@@ -8,7 +8,7 @@
 //   the supporter code (website only) → every supporter perk (ui/Supporter.js)
 //   the dev password (website only) → dev mode (ui/DevMode.js); the box then
 //     also shows the dev buttons (+★, reset ★, unlock all birds)
-// In dev mode: "secret" and "rip" (ui/DevMode.js devCode), and a bird's name
+// In dev mode: "secret", "rip" and "bean" (ui/DevMode.js devCode), and a bird's name
 // sets off that bird's secret mini-game as if its hidden task had just been
 // done (e.g. "herbie" → Big Mama), for testing.
 // On a computer keyboard, typing "twin", "lorikeet" or "ginger" anywhere works too.
@@ -56,7 +56,7 @@ export function runCode(text) {
   if (tryDevPassword(code)) { onChange?.(); return "🛠 Dev mode is on. +100,000 ★ added!"; }
   if (isDevMode() && !APP_STORE) {
     const dev = devCode(code);
-    if (dev) return dev;
+    if (dev != null) return dev; // ("" = it opened something)
     const name = secretGameFor(code);
     if (name) return startSecretGame(name, scene) ? "" : "Try again in a moment.";
   }
@@ -75,7 +75,7 @@ export function openCodesBox(message = "", refresh = undefined) {
   Object.assign(box.style, { background: "#fbf8f2", border: "3px solid #000", borderRadius: "18px", padding: "20px 18px 16px", width: "300px", textAlign: "center", color: "#3d3529" });
   box.innerHTML = `<div style="font-size:22px;font-weight:bold;margin-bottom:4px">🔑 Codes</div>
     <div style="font-size:14px;margin-bottom:12px">Know a secret word? Type it here.</div>`
-    + (dev ? `<div style="font-size:12px;line-height:1.35;margin:-6px 0 10px;color:#8a3ab8">🛠 Dev mode: <b>secret</b> during a bird's game, <b>RIP</b> on the home screen, or a bird's name to start its secret (${Object.values(SECRET_GAMES).map((g) => g.words[0]).join(", ")}). In the Aviary, double-tap a bird (or a tier) to unlock it until you reload.</div>` : "");
+    + (dev ? `<div style="font-size:12px;line-height:1.35;margin:-6px 0 10px;color:#8a3ab8">🛠 Dev mode: <b>secret</b> during a bird's game, <b>RIP</b> on the home screen, or a bird's name to start its secret (${Object.values(SECRET_GAMES).map((g) => g.words[0]).join(", ")}), and <b>bean</b> to put Espresso behind House Tour's coffee machine next round. In the Aviary, double-tap a bird (or a tier) to unlock it until you reload.</div>` : "");
   const input = document.createElement("input");
   Object.assign(input, { type: "text", placeholder: "Secret word", autocomplete: "off", autocapitalize: "off", spellcheck: false });
   input.setAttribute("autocorrect", "off");

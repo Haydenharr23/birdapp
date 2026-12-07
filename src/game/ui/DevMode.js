@@ -29,6 +29,8 @@ let graveNext = false; // "RIP": the next House Tour shows Feather's gravestone
 
 /** House Tour asks once per game: should the gravestone show up this time? */
 export function takeGraveNext() { const on = graveNext; graveNext = false; return on; }
+let coffeeNext = false; // "bean": the next House Tour round, Espresso hides behind the coffee machine (Espresso Bean)
+export function takeCoffeeNext() { const on = coffeeNext; coffeeNext = false; return on; }
 
 /** Is the home or title screen showing? */
 const onHomeOrTitle = () => (game?.scene.getScenes(true) ?? []).some((s) => ["HomeScene", "TitleScene"].includes(s.scene.key));
@@ -68,6 +70,10 @@ export function devCode(text) {
     const item = unlockFromPool(trigger, { cheat: true });
     if (item) return `🛠 ${item.name} unlocked (until you reload)`;
     return pickSecret(trigger, [], secretHasArt) ? "You already have all of this bird's secrets." : "This bird has no secrets yet.";
+  }
+  if (code === "bean" || code === "espresso bean") {
+    coffeeNext = true;
+    return "☕ Espresso will hide behind the coffee machine in the next House Tour round.";
   }
   return null; // (not a dev code)
 }
