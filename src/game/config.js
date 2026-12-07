@@ -40,16 +40,10 @@ export const WIND_ENABLED = true; // the in-game "Wind" button overrides this
 export const CALM_LIMIT_MS = 15000;
 export const SHAKE_LIMIT_MS = 10000;
 
-// T pieces: never move, count as any piece in a combo, +1 point each.
-export const START_T_COUNT = 2; // T's on a new 5×5 board (bigger boards get proportionally more)
-export const MAX_T_ON_BOARD = 3; // refills never push a 5×5 board past this (scaled the same way)
-
-/** How many T's a board of this size starts with, and the most it can hold. */
-export function tLimits(size) {
-  const scale = (size * size) / 25;
-  return { start: Math.round(START_T_COUNT * scale), max: Math.round(MAX_T_ON_BOARD * scale) };
-}
-export const T_SPAWN_CHANCE = 0.05; // chance each refilled piece is a T
+// Strawberries: never move, count as any piece in a combo, +1 point each, used up by one combo.
+export const BERRIES_PER_GAME = [3, 4]; // every game gets 3 or 4 in all, whatever the board size
+export const START_BERRIES = 1; // on the board at the start; the rest fall from the top
+export const BERRY_DROP_BY = 5; // the rest have all fallen in by this many combos
 
 // Placeholder palette — swap freely when the real art direction is decided.
 export const COLORS = {

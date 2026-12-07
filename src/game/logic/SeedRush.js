@@ -38,11 +38,11 @@ export const LEVELS = [
   { level: 4, target: 7000, moves: 22, hardcore: true }, // Macaw: a swap that doesn't match ends the game
 ];
 
-// The glowing orb (Big Mama's secret): a rare treat of its own that drops in
-// now and then. A match right next to one sets it off: it clears its whole row
+// The glowing orb (Big Mama's secret): a treat of its own that drops in now
+// and then (one is on the board from the start). A match right next to one sets it off: it clears its whole row
 // AND column. Line up 3 orbs and Herbie eats the whole board (ui/SecretGames.js).
 export const ORB = KINDS.length; // its kind (never matches an ordinary treat)
-export const ORB_CHANCE = 0.012; // per new treat dropping in
+export const ORB_CHANCE = 0.04; // per new treat dropping in (a few a game)
 export const MAX_ORBS = 3; // never more than this on the board at once
 
 export const POINTS_PER_TILE = 20; // × the cascade round (1, 2, 3…)
@@ -85,7 +85,13 @@ export function createGame({ level = 1, rows = 8, cols = 8, random = Math.random
     rows, cols, level: lv.level, target: target ?? lv.target, movesLeft: moves ?? lv.moves,
     score: 0, status: "playing", random, nextId: 1, board: null, orbs,
   };
-  do fillFresh(state); while (!hasValidMove(state));
+  do {
+    fillFresh(state);
+    if (orbs) { // one glowing orb on the board from the start
+      const r = Math.floor(random() * rows), c = Math.floor(random() * cols);
+      state.board[r][c] = { ...newTile(state, ORB), special: "orb" };
+    }
+  } while (!hasValidMove(state));
   return state;
 }
 

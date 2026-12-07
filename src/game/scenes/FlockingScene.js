@@ -290,7 +290,7 @@ export default class FlockingScene extends Phaser.Scene {
     this.extras.push(bird);
     this.tweens.add({ targets: bird, scale: full, y: pos.y - s * 0.25, duration: 320, ease: "Back.easeOut" });
     this.confetti(pos.x, pos.y);
-    flyInBird(this, "Puffin", pos.x, pos.y - s * 0.2, Math.min(96, s * 1.1)); // Puffin flies in to say hi to his friend
+    flyInBird(this, "Puffin", pos.x, pos.y - s * 0.2, Math.min(96, s * 1.1), "flocking"); // Puffin flies in to say hi to his friend
   }
 
   /** Little coloured feathers burst out. */

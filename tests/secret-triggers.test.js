@@ -3,8 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import * as BT from "../src/game/logic/Battle.js";
 import * as GS from "../src/game/logic/GameState.js";
-import { T_SPAWN_CHANCE } from "../src/game/config.js";
-import { BERRY_TYPE, FIXED_TYPE } from "../src/game/logic/Board.js";
+import { BERRY_TYPE, FIXED_TYPE, createRandomBoard } from "../src/game/logic/Board.js";
 import * as RT from "../src/game/logic/Retreat.js";
 import * as BI from "../src/game/logic/Birditaire.js";
 import * as FL from "../src/game/logic/Flocking.js";
@@ -29,6 +28,30 @@ test("battle: types beat each other in a cycle, and rarer birds hit harder and l
   assert.ok(secret.maxHp > common.maxHp && secret.power > common.power);
 });
 
+test("battle: a bird's type comes from which bird it is", () => {
+  const want = { Maysilee: "earth", TreeTrunks: "earth", Pearl: "air", Wednesday: "air", Butterfly: "air", Heather: "fire", Espresso: "fire", Canariana: "fire", Herbie: "water", Puffin: "water" };
+  for (const [bird, type] of Object.entries(want)) assert.equal(BT.typeOfBird(bird), type, bird);
+  assert.equal(BT.typeOfBird("Birdmantha"), null);
+  const secret = (bird) => BT.typeOfItem({ tier: "secret", bird });
+  assert.deepEqual(["Birdrielle", "Lorikeet", "Birdmantha", "Feather", "Egg"].map(secret), ["fire", "air", "earth", "fire", "water"]);
+  assert.equal(secret("Maysilee"), "earth"); // (a pet bird's secret: its bird's type)
+  assert.ok(BT.TYPES.includes(secret("Somebird")) && secret("Somebird") === secret("Somebird")); // a future secret: random, but always the same
+  assert.equal(BT.typeOfItem({ tier: "common" }), null);
+});
+
+test("battle: the team pool takes uncommon, rare, legendary and secret pet birds, strongest first", () => {
+  const items = [
+    { id: "robin", tier: "common" },
+    { id: "u", tier: "uncommon", bird: "Herbie" },
+    { id: "r", tier: "rare", bird: "Pearl" },
+    { id: "l", tier: "legendary", bird: "Maysilee" },
+    { id: "s", tier: "secret", bird: "Heather" },
+    { id: "egg", tier: "secret", bird: "Egg" }, // (every secret can battle)
+    { id: "x", tier: "legendary", bird: "Puffin" }, // (not owned)
+  ];
+  assert.deepEqual(BT.battlePool(items, ["robin", "u", "r", "l", "s", "egg"]).map((i) => i.id), ["s", "egg", "l", "r", "u"]);
+});
+
 test("battle: a team of secrets beats Hateful Heather by attacking", () => {
   const team = BT.TYPES.slice(0, 3).map((type, i) => BT.makeFighter({ name: `s${i}`, type, tier: "secret" }));
   const st = BT.createBattle(team, seeded(4));
@@ -50,24 +73,29 @@ function berryState() {
 
 const oCombo = (st) => { st.combos[0] = { id: st.combos[0].id, cells: [{ dx: 0, dy: 0, type: "O" }] }; return st.combos[0].id; };
 
-test("strawberry: a wildcard that stays put for two uses; the third eats it and calls Canariana", () => {
+test("strawberry: one combo uses it up; the third combo on a strawberry calls Canariana", () => {
   const st = berryState();
+  st.berryDrops = [];
+  const berryAt = (x, y) => { st.board.cells.flat().forEach((p) => { if (p.type === BERRY_TYPE) p.type = "X"; }); st.board.cells[y][x].type = BERRY_TYPE; };
   for (let k = 1; k <= 2; k++) {
+    berryAt(2, 2);
     const res = GS.placeCombo(st, oCombo(st), 2, 2); // an O combo on the strawberry: it matches anything
     assert.ok(res && res.onBerry && !res.berryEaten);
     assert.equal(res.berryUses, k);
-    assert.equal(st.board.cells[2][2].type, BERRY_TYPE); // still there, in the same spot
+    assert.ok(!st.board.cells.flat().some((p) => p.type === BERRY_TYPE)); // used up
   }
   // a combo somewhere else in between doesn't reset the count
   st.combos[0] = { id: st.combos[0].id, cells: [{ dx: 0, dy: 0, type: st.board.cells[0][0].type }] };
   assert.ok(GS.placeCombo(st, st.combos[0].id, 0, 0));
+  berryAt(2, 2);
   const res = GS.placeCombo(st, oCombo(st), 2, 2);
   assert.ok(res.onBerry && res.berryEaten);
-  assert.ok(!st.board.cells.flat().some((p) => p.type === BERRY_TYPE)); // eaten: off the board
+  assert.ok(!st.board.cells.flat().some((p) => p.type === BERRY_TYPE));
 });
 
 test("strawberry: a combo somewhere else leaves it alone", () => {
   const st = berryState();
+  st.berryDrops = [];
   st.combos[0] = { id: "c0", cells: [{ dx: 0, dy: 0, type: "X" }] };
   const res = GS.placeCombo(st, "c0", 0, 0);
   assert.ok(res && !res.onBerry && !res.berryEaten);
@@ -236,7 +264,9 @@ test("house tour: one look per room each turn, and a shorter win", () => {
 test("seed rush: orbs only show up when asked for", () => {
   const off = SR.createGame({ random: seeded(12) });
   assert.ok(!SR.allTiles(off).some((t) => t.kind === SR.ORB));
-  assert.ok(SR.ORB_CHANCE > 0 && SR.ORB_CHANCE < 0.05);
+  assert.ok(SR.ORB_CHANCE >= 0.03 && SR.ORB_CHANCE < 0.1);
+  const on = SR.createGame({ random: seeded(12), orbs: true });
+  assert.equal(SR.allTiles(on).filter((t) => t.kind === SR.ORB).length, 1); // one from the start
 });
 
 test("birdination: one pet look a game (rarer tiers less often), with other looks of that bird as wrong answers", async () => {
@@ -261,24 +291,27 @@ test("birdination: one pet look a game (rarer tiers less often), with other look
   assert.deepEqual([...q.choices].sort(), looks.map((l) => l.id).sort());
 });
 
-test("strawberry: refills like seeds used to, never past the board's limit", () => {
-  let dropped = 0;
+test("strawberry: 3 or 4 a game: 1 on the board, the rest fall from the top within the first 5 combos", () => {
+  const totals = new Set();
   for (let g = 0; g < 100; g++) {
-    let n = 0;
-    const cells = Array.from({ length: 5 }, () => Array.from({ length: 5 }, () => ({ id: `p${n++}`, type: "X" })));
-    const st = GS.createGameState({ size: 5, cells }, [{ id: "c0", cells: [{ dx: 0, dy: 0, type: "X" }] }], seeded(g + 1));
+    const board = createRandomBoard(5, seeded(g + 1));
+    assert.equal(board.cells.flat().filter((p) => p.type === BERRY_TYPE).length, 1);
+    const st = GS.createGameState(board, [{ id: "c0", cells: [{ dx: 0, dy: 0, type: "X" }] }], seeded((g + 7) * 2654435761));
     st.difficulty = { ...st.difficulty, target: 1e9 };
     st.berryTrigger = false;
-    for (let k = 0; k < 40; k++) {
-      const spot = st.board.cells.flat().findIndex((p) => p.type !== BERRY_TYPE);
-      if (spot < 0) break;
+    let total = 1;
+    for (let k = 1; k <= 12; k++) {
+      const spot = st.board.cells.flat().findIndex((p) => p.type !== BERRY_TYPE); // (never on a strawberry: count every one that falls)
       st.combos[0] = { id: st.combos[0].id, cells: [{ dx: 0, dy: 0, type: st.board.cells[Math.floor(spot / 5)][spot % 5].type }] };
       const res = GS.placeCombo(st, st.combos[0].id, spot % 5, Math.floor(spot / 5));
-      dropped += res.spawned.filter((x) => x.piece.type === BERRY_TYPE).length;
-      assert.ok(st.board.cells.flat().filter((p) => p.type === BERRY_TYPE).length <= 3);
+      const fell = res.spawned.filter((x) => x.piece.type === BERRY_TYPE);
+      fell.forEach((x) => assert.ok(x.startY < 0)); // dropped in from above the board
+      if (k > 5) assert.equal(fell.length, 0);
+      total += fell.length;
     }
+    assert.ok(total === 3 || total === 4, `game ${g}: ${total}`);
+    totals.add(total);
   }
-  assert.equal(GS.BERRY_SPAWN_CHANCE, T_SPAWN_CHANCE);
-  assert.ok(dropped > 50);
+  assert.deepEqual([...totals].sort(), [3, 4]);
 });
 

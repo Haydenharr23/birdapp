@@ -60,7 +60,7 @@ export const GAMES = [
     playData: () => ({ difficulty: getSettings().nestLevel }),
     rules: [
       "Feathers move diagonally, paper up and down, straw side to side, and seeds any way. Sticks only move when shoved, and strawberries never move.",
-      "Drag a combo from the tray onto pieces that all match it to score a point per square. Strawberries count as any piece and add a bonus.",
+      "Drag a combo from the tray onto pieces that all match it to score a point per square. Strawberries count as any piece and add a bonus, then they're used up.",
       "Reach your bird's target score to win.",
       "Wait 15 seconds without moving and the wind starts. Place a combo within 10 seconds or it takes the nest.",
     ],

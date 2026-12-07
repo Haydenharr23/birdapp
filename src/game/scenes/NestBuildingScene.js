@@ -241,21 +241,10 @@ export default class NestBuildingScene extends Phaser.Scene {
   }
 
   /** Tell the player why a piece didn't move. */
-  /** The strawberry wobbles when a combo uses it (it stays on the board until its last use). */
-  bounceBerry(cells) {
-    for (const { x, y } of cells) {
-      const piece = this.state.board.cells[y][x];
-      const sprite = piece.type === "berry" && this.renderer.sprites.get(piece.id);
-      if (sprite) this.tweens.add({ targets: sprite, scaleX: sprite.scaleX * 1.18, scaleY: sprite.scaleY * 1.18, duration: 130, yoyo: true, repeat: 1, ease: "Sine.easeOut" });
-    }
-  }
-
   explainPiece(cell) {
     const { board, moveMode } = this.state;
     const type = getPiece(board, cell.x, cell.y).type;
-    if (type === "berry") return this.updateHud(this.state.berryTrigger
-      ? "A strawberry! It never moves and fits any combo (+1 point) — and it doesn't get used up right away…"
-      : "A strawberry! It never moves, but it fits any combo, and each one is +1 point.");
+    if (type === "berry") return this.updateHud("A strawberry! It never moves, but it fits any combo (+1 point). One combo uses it up.");
     if (type === "V") return this.updateHud("Sticks can't move on their own — another piece has to move into them.");
     if (getRuleDirections(type).length && getAvailableMoves(board, cell.x, cell.y, moveMode).length === 0) {
       return this.updateHud(`${PIECE_NAMES[type]} is blocked — it can't move off the board or past strawberries.`);
@@ -411,7 +400,6 @@ export default class NestBuildingScene extends Phaser.Scene {
       this.meter.setValue(this.state.score);
       this.tray.replace(item, result.replacement, result.slot);
       this.renderer.removePieces(result.removed);
-      if (result.onBerry && !result.berryEaten && this.state.berryTrigger) this.bounceBerry(result.cells);
       const bonus = result.tBonus ? ` (${result.tBonus} strawberry bonus)` : "";
       this.updateHud(this.state.status === "won"
         ? `You reached ${this.state.difficulty.target} points!`

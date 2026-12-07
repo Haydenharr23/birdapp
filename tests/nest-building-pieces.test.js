@@ -26,8 +26,8 @@ const L_SHAPE = {
   ],
 };
 
-test("a new random board has at least 3 strawberries", () => {
-  for (let i = 0; i < 50; i++) assert.equal(countType(createRandomBoard(), "berry"), 3);
+test("a new random board starts with 1 strawberry (the rest of the game's fall in later)", () => {
+  for (let i = 0; i < 50; i++) assert.equal(countType(createRandomBoard(), "berry"), 1);
 });
 
 test("seeds move any way: up, down, side to side and diagonally", () => {
@@ -160,12 +160,12 @@ test("Nest boards: Parakeet 5×5, Conure 6×6, Cockatiel 7×7, Macaw 8×8", () =
   assert.deepEqual(sizes, { parakeet: 5, conure: 6, cockatiel: 7, macaw: 8 });
 });
 
-test("Nest: bigger boards start with proportionally more strawberries", () => {
+test("Nest: every board size starts with 1 strawberry", () => {
   for (const d of DIFFICULTIES) {
     const board = createRandomBoard(d.boardSize);
     assert.equal(board.size, d.boardSize);
     assert.ok(isBoardFull(board));
-    assert.equal(countType(board, "berry"), Math.max(3, Math.round(2 * (d.boardSize ** 2) / 25)));
+    assert.equal(countType(board, "berry"), 1);
   }
 });
 

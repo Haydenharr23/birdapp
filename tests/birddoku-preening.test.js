@@ -489,16 +489,16 @@ test("birddoku: a single-square puzzle has one 1-square colour (its bird's), the
   }
 });
 
-test("birddoku: about a third of games get a single-square colour, and no bird is ever placed for you", () => {
+test("birddoku: 9 in 10 games get a single-square colour, and no bird is ever placed for you", () => {
   let s = 3; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
   let singles = 0;
-  for (let k = 0; k < 24; k++) {
+  for (let k = 0; k < 40; k++) {
     const g = Birddoku.newBirddokuGame(6, rnd);
     const sizes = Array.from({ length: 6 }, (_, r) => g.puzzle.regionOf.filter((v) => v === r).length);
     assert.equal(sizes.includes(1), g.single);
     assert.equal(g.marks.filter((m) => m === Birddoku.MARK_BIRD).length, 0);
     if (g.single) singles++;
   }
-  assert.ok(singles >= 3 && singles <= 16);
+  assert.ok(singles >= 30 && singles < 40, `${singles}/40`); // (most, but not all)
 });
 

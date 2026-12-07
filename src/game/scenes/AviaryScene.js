@@ -25,7 +25,7 @@ import { feedbackCorrect } from "../ui/Feedback.js";
 import { chime, chirp, tick, tock } from "../ui/Sfx.js";
 import { BIRDS } from "../logic/Birdination.js";
 import { DIVINATION, REPEAT_EVERY, REPEAT_REFUND, buyEggs, buyMagicEgg, countOf, divinationOpen, eggCount, openEgg, startDivination, totalEggs } from "../logic/Wallet.js";
-import { ALL_EGGS, EGGS, EGG_PACKS, MAGIC_EGG, MAGIC_EGG_SECRET, TIERS, TIER_INFO, birdName, eggById, eggOdds } from "../logic/Collection.js";
+import { ALL_EGGS, EGGS, EGG_PACKS, MAGIC_EGG, MAGIC_EGG_SECRET, TIERS, aviarySort, TIER_INFO, birdName, eggById, eggOdds } from "../logic/Collection.js";
 import { eggTexture } from "../ui/Eggs.js";
 import { cheatBird, getWallet, isDevMode, keepForReal, saveWallet } from "../ui/Points.js";
 import { getSettings, setSetting } from "../ui/Settings.js";
@@ -152,7 +152,7 @@ export default class AviaryScene extends Phaser.Scene {
     const tiers = this.tab === "all" ? TIER_ORDER : [this.tab];
     let y = VIEW.top + 6;
     for (const tier of tiers) {
-      const list = this.items.filter((i) => i.tier === tier);
+      const list = aviarySort(this.items.filter((i) => i.tier === tier)); // (Heather, Canariana, Espresso… then the rest)
       y = this.sectionHeader(tier, list, y);
       if (!list.length) {
         this.grid.add(this.add.text(GAME_WIDTH / 2, y + 22, `No ${TIER_INFO[tier].name.toLowerCase()} birds here.`, {

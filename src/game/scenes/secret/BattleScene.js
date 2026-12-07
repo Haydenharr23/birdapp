@@ -1,7 +1,7 @@
 // SCP: H1128 (Analog Heather's secret): you angered Heather 5 times in a row,
 // and now Hateful Heather wants a battle. Pick 3 of your birds and fight her
-// turn by turn (rules in logic/Battle.js). Each bird's type comes from its
-// colours; her mood (and so her type) shifts every turn, so swap to the
+// turn by turn (rules in logic/Battle.js). Each bird's type comes from which
+// bird it is (Maysilee → earth, Puffin → water…); her mood (and so her type) shifts every turn, so swap to the
 // bird that's strong against it. Beat her for SCP: H1128.
 
 import Phaser from "phaser";
@@ -11,28 +11,11 @@ import { fullCollection, itemKey } from "../../ui/PetArt.js";
 import { getWallet } from "../../ui/Points.js";
 import { titleHeatherKey } from "../../ui/HomeBirds.js";
 import { buildBirdinationTextures } from "../../ui/BirdArt.js";
-import { POWER, TYPE_INFO, createBattle, effectiveness, makeFighter, playTurn, typeFromPixels, MOVES } from "../../logic/Battle.js";
+import { TYPE_INFO, battlePool, createBattle, effectiveness, makeFighter, playTurn, typeOfItem, MOVES } from "../../logic/Battle.js";
 import { boom, pop, zap } from "../../ui/Sfx.js";
 import SecretScene from "./SecretScene.js";
 
 const TEAM = 3;
-
-/** A picture's type, from its colours (cached per texture). */
-const typeCache = new Map();
-function typeOfKey(scene, key) {
-  if (typeCache.has(key)) return typeCache.get(key);
-  let type = "air";
-  try {
-    const src = scene.textures.get(key).getSourceImage();
-    const c = document.createElement("canvas");
-    c.width = c.height = 64;
-    const ctx = c.getContext("2d", { willReadFrequently: true });
-    ctx.drawImage(src, 0, 0, 64, 64);
-    type = typeFromPixels(ctx.getImageData(0, 0, 64, 64).data);
-  } catch { /* unreadable → air */ }
-  typeCache.set(key, type);
-  return type;
-}
 
 const fit = (img, size) => img.setScale(Math.min(size / img.width, size / img.height));
 
@@ -47,31 +30,52 @@ export default class BattleScene extends SecretScene {
 
   // ---------- picking your team ----------
   pickTeam() {
-    const owned = getWallet().birds;
-    let birds = fullCollection().filter((i) => owned.includes(i.id) && !i.supporterOnly && this.textures.exists(itemKey(this, i)) && itemKey(this, i) !== "secret-placeholder");
-    birds.sort((a, b) => (POWER[b.tier] ?? 1) - (POWER[a.tier] ?? 1));
-    birds = birds.slice(0, 15);
-    if (!birds.length) birds = [{ id: "classic", name: "Heather", tier: "uncommon", key: titleHeatherKey(this) }];
+    // every uncommon, rare, legendary and secret bird you own (logic/Battle.js battlePool), strongest first
+    let birds = battlePool(fullCollection(), getWallet().birds).filter((i) => this.textures.exists(itemKey(this, i)) && itemKey(this, i) !== "secret-placeholder");
+    if (!birds.length) birds = [{ id: "classic", name: "Heather", tier: "uncommon", bird: "Heather", key: titleHeatherKey(this) }];
     this.picked = [];
     this.pickLayer = this.add.container(0, 0);
-    const cols = 3, cell = 112, left = (GAME_WIDTH - cols * cell) / 2;
+    // the grid scrolls between the type chart and the button when there are lots of birds
+    const VIEW = { top: 134, bottom: 748 };
+    const grid = this.add.container(0, 0);
+    const maskShape = this.make.graphics({ add: false });
+    maskShape.fillStyle(0xffffff, 1).fillRect(0, VIEW.top, GAME_WIDTH, VIEW.bottom - VIEW.top);
+    grid.setMask(maskShape.createGeometryMask());
+    this.pickLayer.add(grid);
+    this.pickLayer.once("destroy", () => maskShape.destroy());
+    const cols = 3, cell = 112, rowH = 118, left = (GAME_WIDTH - cols * cell) / 2;
+    const inView = (p) => p.y >= VIEW.top && p.y <= VIEW.bottom;
     birds.forEach((item, i) => {
-      const x = left + (i % cols) * cell + cell / 2, y = 170 + Math.floor(i / cols) * 118;
+      const x = left + (i % cols) * cell + cell / 2, y = VIEW.top + 16 + Math.floor(i / cols) * rowH;
       const key = item.key && this.textures.exists(item.key) ? item.key : itemKey(this, item);
-      const type = typeOfKey(this, key);
+      const type = typeOfItem(item) ?? "fire";
       const bg = this.add.rectangle(x, y + 40, cell - 8, 110, 0x2e1a1a).setStrokeStyle(3, 0x5a2a2a).setInteractive({ useHandCursor: true });
       const img = fit(this.add.image(x, y + 26, key), 64);
       const name = this.add.text(x, y + 72, item.name, { fontFamily: FONT, fontSize: "11px", color: "#ffd8d0", align: "center", wordWrap: { width: cell - 14 } }).setOrigin(0.5);
       const badge = this.add.text(x, y - 6, `${TYPE_INFO[type].emoji} ${TYPE_INFO[type].name}`, { fontFamily: FONT, fontSize: "11px", fontStyle: "bold", color: "#fff", backgroundColor: `#${TYPE_INFO[type].color.toString(16).padStart(6, "0")}`, padding: { x: 5, y: 2 } }).setOrigin(0.5);
-      this.pickLayer.add([bg, img, name, badge]);
-      bg.on("pointerdown", () => {
-        const at = this.picked.findIndex((p) => p.item === item);
+      grid.add([bg, img, name, badge]);
+      bg.onTap((p) => {
+        if (!inView(p)) return; // (a card scrolled out of view)
+        const at = this.picked.findIndex((q) => q.item === item);
         if (at >= 0) { this.picked.splice(at, 1); bg.setStrokeStyle(3, 0x5a2a2a); }
         else if (this.picked.length < TEAM) { this.picked.push({ item, key, type }); bg.setStrokeStyle(4, 0xf2d16b); }
         pop();
         this.goBtn.setText(this.picked.length ? `Battle with ${this.picked.length} ▶` : "Pick your birds");
       });
     });
+    // drag (or mouse wheel) to scroll
+    const maxScroll = Math.max(0, VIEW.top + 16 + Math.ceil(birds.length / cols) * rowH - VIEW.bottom);
+    const scrollTo = (v) => { grid.y = -Phaser.Math.Clamp(v, 0, maxScroll); };
+    if (maxScroll) {
+      let drag = null;
+      const down = (p) => { if (inView(p)) drag = { y: p.y, from: -grid.y }; };
+      const move = (p) => { if (drag && p.isDown) scrollTo(drag.from + drag.y - p.y); };
+      const up = () => { drag = null; };
+      const wheel = (p, over, dx, dy) => scrollTo(-grid.y + dy);
+      this.input.on("pointerdown", down).on("pointermove", move).on("pointerup", up).on("wheel", wheel);
+      this.pickLayer.once("destroy", () => this.input.off("pointerdown", down).off("pointermove", move).off("pointerup", up).off("wheel", wheel));
+      this.pickLayer.add(this.add.text(GAME_WIDTH / 2, VIEW.bottom + 4, `${birds.length} birds · drag to see them all`, { fontFamily: FONT, fontSize: "11px", color: "#ffd8d0" }).setOrigin(0.5, 0).setAlpha(0.7));
+    }
     this.pickLayer.add(this.add.text(GAME_WIDTH / 2, 118, "💧 beats 🔥 · 🔥 beats 🌿 · 🌿 beats 🌪 · 🌪 beats 💧", { fontFamily: FONT, fontSize: "13px", color: "#ffd8d0" }).setOrigin(0.5));
     this.goBtn = addButton(this, GAME_WIDTH / 2, 790, "Pick your birds", () => { if (this.picked.length) this.startBattle(); }, { primary: true, width: 280 });
     this.pickLayer.add(this.goBtn);

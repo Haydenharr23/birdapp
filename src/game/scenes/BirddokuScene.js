@@ -64,7 +64,7 @@ export default class BirddokuScene extends Phaser.Scene {
   }
 
   build() {
-    this.game_ = newBirddokuGame(this.size); // a third of puzzles: one single-square colour
+    this.game_ = newBirddokuGame(this.size); // 9 in 10 puzzles: one single-square colour (a starting point)
     this.cell = Math.floor(BOARD / this.size);
     this.grid = this.cell * this.size;
     this.left = Math.round((GAME_WIDTH - this.grid) / 2) + 6; // nudge right to leave room for row dots
