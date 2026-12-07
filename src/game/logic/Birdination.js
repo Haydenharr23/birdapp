@@ -179,7 +179,7 @@ export const BARN_BIRDS = [
     fact: "Homing pigeons carried messages for thousands of years, flying home from hundreds of miles away." },
 ];
 export const BARN_TO_WIN = 10; // right answers to win Pearl's barn game
-export const BARN_SPOT_TIME = 2.6; // s — faster than any normal level
+export const BARN_SPOT_TIME = 4; // s — less than Easy or Normal, with a dimmer, smaller light
 
 // The axe: about 1 in 10 Birdination games, one round is an axe. Its right
 // answer is "Pearl" — pick it and Pearl's barn game opens. Any other answer
