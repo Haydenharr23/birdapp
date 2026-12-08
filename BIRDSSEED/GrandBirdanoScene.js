@@ -1,7 +1,7 @@
 // Grand Birdano (the BIRDSSEED pack): a piano-tiles rhythm game in four lanes.
 // Screens, all in this one scene:
-//   menu   → the title, who you play as, the four modes, ▶ Play
-//   songs  → pick a song (best score and ★ for the mode)
+//   songs  → pick a song (best score and ★ for the mode); the mode and the bird
+//            you play as are picked on its home-screen card (scenes/HomeScene.js)
 //   play   → black tiles fall to the beat; tap each one as it reaches the line
 //            and it plays its note, so the song plays as you tap. Long tiles:
 //            press and hold. Two tiles side by side: tap both. Every lap of
@@ -15,17 +15,16 @@
 import Phaser from "phaser";
 import { GAME_WIDTH as W, GAME_HEIGHT as H } from "../src/game/config.js";
 import { FONT, addButton, confirmLeave } from "../src/game/ui/Common.js";
-import { getSettings } from "../src/game/ui/Settings.js";
-import { earnPoints, getWallet } from "../src/game/ui/Points.js";
+import { getSettings, setSetting } from "../src/game/ui/Settings.js";
+import { earnPoints } from "../src/game/ui/Points.js";
 import { currentTrack, duckMusic, setMusicTrack, unlockedTracks } from "../src/game/ui/Music.js";
 import { secretLost, secretWon, startSecretGame } from "../src/game/ui/SecretGames.js";
-import { eggCount } from "../src/game/logic/Wallet.js";
 import {
-  BIRDLY_MODE, GREEN_TILE_CHANCE, HOLD_POINTS_PER_STEP, LANES, MODES, SONGS, buildChart, comboMultiplier, judge,
+  BIRDLY_MODE, GREEN_TILE_CHANCE, HOLD_POINTS_PER_STEP, LANES, SONGS, buildChart, comboMultiplier, judge,
   chordAt, chordNotes, modeById, prizeText, modeTier, noteFreq, placeGreenTile, songById, stepsPerSecond, tapScore,
 } from "./GrandBirdano.js";
 import { bestFor, playableBirds, record, recordBirdano, saveBest, saveRecord, startPackSecret } from "./Pack.js";
-import { BIRDSSEED_EGG, MEMBERS } from "./PackData.js";
+import { MEMBERS } from "./PackData.js";
 import { ownsPack } from "./Owned.js";
 
 const LANE_W = W / LANES;
@@ -184,16 +183,13 @@ export default class GrandBirdanoScene extends Phaser.Scene {
     this.birdly = !!data?.birdly;
     this.dev = !!data?.dev; // (a dev-mode code: open it without owning the pack)
     this.secretGame = this.birdly ? data.secretGame ?? "birdly" : null;
-    this.back = data?.back ?? this.back ?? "TitleScene";
-    this.startScreen = data?.screen ?? "menu";
-    // opened from its home-screen tile (mode and bird are chosen there): the song list is its first screen, and ‹ goes home
-    this.fromHome = this.startScreen === "songs" && this.back === "HomeScene";
+    // mode and bird are chosen on its home-screen card: the song list is its first screen, and ‹ goes back to that card
   }
 
   create() {
     // (Phaser reuses this object: start every visit fresh)
     this.screen = null; this.run = null; this.ended = false; this.dialog = null; this.__pointsPaid = false;
-    if (!this.birdly && !this.dev && !ownsPack()) return this.scene.start("ShopScene", { back: this.back });
+    if (!this.birdly && !this.dev && !ownsPack()) return this.scene.start("ShopScene", { back: "HomeScene" });
     this.piano = new Piano(this.sound.context);
     this.input.addPointer(3); // (a long tile held while tapping the next one)
     this.bg = this.add.graphics().setDepth(0);
@@ -212,8 +208,7 @@ export default class GrandBirdanoScene extends Phaser.Scene {
     this.song = songById(r.song);
     this.asId = r.as ?? null;
     if (this.birdly) this.startRun(songById("birdy-froot"), BIRDLY_MODE);
-    else if (this.startScreen === "songs") this.showSongs();
-    else this.showMenu();
+    else this.showSongs();
   }
 
   // ---------- shared bits ----------
@@ -260,83 +255,10 @@ export default class GrandBirdanoScene extends Phaser.Scene {
     return birds.find((b) => b.id === this.asId) ?? birds[0] ?? null;
   }
 
-  // ---------- menu ----------
-
-  showMenu() {
-    this.state = "menu";
-    duckMusic(false);
-    const c = this.newScreen();
-    this.paintSky(0x140f33, 0x5a1a6c);
-    c.add(this.backButton("‹ Back", () => this.scene.start(this.back)));
-    c.add(this.text(W / 2, 96, "BIRDSSEED presents", { fontSize: "15px", fontStyle: "bold", color: "#e8c8ff" }));
-    c.add(this.text(W / 2, 140, "Grand Birdano", {
-      fontFamily: '"Pacifico", cursive', fontSize: "44px", color: "#ffffff", stroke: "#2a0a3a", strokeThickness: 8, padding: { x: 8, y: 8 },
-    }));
-    c.add(this.keysStrip(196));
-
-    // who you play as
-    const birds = playableBirds();
-    const as = this.asItem();
-    if (as && this.textures.exists(as.key)) {
-      const img = this.add.image(W / 2, 330, as.key);
-      img.setScale(Math.min(150 / img.width, 150 / img.height));
-      this.tweens.add({ targets: img, y: 320, duration: 900, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
-      c.add(img);
-      c.add(this.text(W / 2, 420, as.name, { fontSize: "18px", fontStyle: "bold" }));
-      c.add(this.text(W / 2, 442, birds.length > 1 ? "playing as · tap ‹ › to change" : "playing as", { fontSize: "12px", color: "#d8c8f0" }));
-      if (birds.length > 1) {
-        [[-1, 60, "‹"], [1, W - 60, "›"]].forEach(([step, x, glyph]) => {
-          const b = this.text(x, 330, glyph, { fontSize: "40px", fontStyle: "bold", color: "#1d1a14", backgroundColor: "#f2d16b", padding: { x: 14, y: 0 } });
-          b.setInteractive({ useHandCursor: true }).onTap(() => {
-            const i = birds.findIndex((x2) => x2.id === as.id);
-            this.asId = birds[(i + step + birds.length) % birds.length].id;
-            saveRecord({ as: this.asId });
-            this.showMenu();
-          });
-          c.add(b);
-        });
-      }
-    } else {
-      c.add(this.text(W / 2, 320, "🎹", { fontSize: "96px" }));
-      c.add(this.text(W / 2, 410, "Hatch BIRDSSEED Eggs to play as the members!", { fontSize: "14px", color: "#e8d8ff", align: "center", wordWrap: { width: 300 } }));
-    }
-
-    // the four modes
-    c.add(this.text(W / 2, 484, "Mode", { fontSize: "14px", fontStyle: "bold", color: "#e8c8ff" }));
-    const chipW = 86;
-    MODES.forEach((m, k) => {
-      const x = W / 2 + (k - 1.5) * (chipW + 6);
-      const on = m.id === this.mode.id;
-      const chip = this.add.text(x, 516, m.name, {
-        fontFamily: FONT, fontSize: "14px", fontStyle: "bold", color: on ? "#1d1a14" : "#ffffff",
-        backgroundColor: on ? `#${m.color.toString(16).padStart(6, "0")}` : "#00000066", padding: { x: 4, y: 10 }, fixedWidth: chipW, align: "center",
-      }).setOrigin(0.5).setInteractive({ useHandCursor: true }).onTap(() => { this.mode = m; saveRecord({ mode: m.id }); this.showMenu(); });
-      c.add(chip);
-    });
-    const m = this.mode;
-    c.add(this.text(W / 2, 554, `${"♥".repeat(m.lives)} ${m.lives === 1 ? "life" : "lives"} · ${m.holds ? "long tiles" : "taps only"}${m.doubles ? " · double tiles" : ""}`, { fontSize: "13px", color: "#f3e8ff" }));
-    c.add(this.text(W / 2, 576, `Win: ${prizeText(m)}`, { fontSize: "14px", fontStyle: "bold", color: "#ffe14a", align: "center", wordWrap: { width: 340 } }));
-
-    c.add(addButton(this, W / 2, 648, "▶  Play", () => this.showSongs(), { primary: true, fontSize: 28, padY: 14, width: 260 }));
-    const r = record();
-    const eggs = eggCount(getWallet(), BIRDSSEED_EGG.id);
-    c.add(this.text(W / 2, 720, `${r.wins} win${r.wins === 1 ? "" : "s"} · ${r.losses} loss${r.losses === 1 ? "" : "es"}${eggs ? ` · ${eggs} egg${eggs === 1 ? "" : "s"} waiting in the Aviary's Incubator` : ""}`, { fontSize: "12px", color: "#d8c8f0", align: "center", wordWrap: { width: 340 } }));
-    c.add(this.text(W / 2, 774, "Tap the black tiles as they reach the line. Hold the long ones. Don't tap the empty lanes!", { fontSize: "13px", color: "#f3e8ff", align: "center", wordWrap: { width: 330 } }));
-  }
-
-  /** A little row of piano keys. */
-  keysStrip(y) {
-    const g = this.add.graphics();
-    const n = 14, kw = 300 / n, x0 = W / 2 - 150;
-    for (let i = 0; i < n; i++) {
-      g.fillStyle(0xffffff, 1); g.fillRect(x0 + i * kw, y, kw - 1.5, 34);
-    }
-    for (let i = 0; i < n - 1; i++) {
-      if (i % 7 === 2 || i % 7 === 6) continue;
-      g.fillStyle(0x111111, 1); g.fillRect(x0 + (i + 1) * kw - kw * 0.3, y, kw * 0.6, 20);
-    }
-    g.lineStyle(2, 0x000000, 1); g.strokeRect(x0, y, 300, 34);
-    return g;
+  /** Back to Grand Birdano's card on the home screen (its mode and bird are picked there). */
+  goHome() {
+    setSetting("homeTab", "birdano");
+    this.scene.start("HomeScene");
   }
 
   // ---------- song select ----------
@@ -346,7 +268,7 @@ export default class GrandBirdanoScene extends Phaser.Scene {
     duckMusic(false);
     const c = this.newScreen();
     this.paintSky(0x1a0f3a, 0x3a1a5c);
-    c.add(this.fromHome ? this.backButton("‹ Home", () => this.scene.start("HomeScene")) : this.backButton("‹ Menu", () => this.showMenu()));
+    c.add(this.backButton("‹ Home", () => this.goHome()));
     c.add(this.text(W / 2, 74, "Choose a song", { fontSize: "26px", fontStyle: "bold" }));
     const m = this.mode;
     c.add(this.text(W / 2, 104, `${m.name} mode · win ${prizeText(m, { short: true })}`, {
@@ -842,8 +764,6 @@ export default class GrandBirdanoScene extends Phaser.Scene {
     const by = won && unlockedTracks().includes(run.song.id) ? 44 : 0; // (room for the 🎵 music line)
     c.add(addButton(this, W / 2, 560 + by, "↻ Play again", () => this.startRun(run.song, run.mode), { primary: true, fontSize: 22, width: 240 }));
     c.add(addButton(this, W / 2, 626 + by, "🎵 Songs", () => this.showSongs(), { fontSize: 18, width: 240 }));
-    c.add(this.fromHome
-      ? addButton(this, W / 2, 686 + by, "‹ Home", () => this.scene.start("HomeScene"), { fontSize: 18, width: 240 })
-      : addButton(this, W / 2, 686 + by, "🎹 Menu", () => this.showMenu(), { fontSize: 18, width: 240 }));
+    c.add(addButton(this, W / 2, 686 + by, "‹ Home", () => this.goHome(), { fontSize: 18, width: 240 }));
   }
 }

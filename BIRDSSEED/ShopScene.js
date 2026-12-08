@@ -12,6 +12,7 @@ import { addShopTabs } from "../src/game/ui/ShopTabs.js";
 import { buyTier, loadPrices, restorePurchases, storeAvailable } from "../src/game/ui/Store.js";
 import { buyPackOnWeb, webPaymentsReady } from "../src/game/ui/WebPayments.js";
 import { APP_STORE } from "../src/game/Release.js";
+import { setSetting } from "../src/game/ui/Settings.js";
 import { PACK_WEB_PRICE, onPackChange, ownsPack } from "./Owned.js";
 import { PACK, PACK_SECRETS, PACK_SKINS } from "./PackData.js";
 import { SONGS } from "./GrandBirdano.js";
@@ -73,7 +74,7 @@ export default class ShopScene extends Phaser.Scene {
     const by = CARD.y + CARD.h - 150;
     if (ownsPack()) {
       this.add.text(W / 2, by - 22, "✓ Owned", { fontFamily: FONT, fontSize: "18px", fontStyle: "bold", color: "#1d1a14", backgroundColor: "#8affc0", padding: { x: 14, y: 6 } }).setOrigin(0.5);
-      addButton(this, W / 2, by + 40, "🎹  Play Grand Birdano", () => this.scene.start("GrandBirdanoScene", { back: "ShopScene" }), { primary: true, fontSize: 22, padY: 14, width: 290 });
+      addButton(this, W / 2, by + 40, "🎹  Play Grand Birdano", () => { setSetting("homeTab", "birdano"); this.scene.start("HomeScene"); } /* (its card, with the other games) */, { primary: true, fontSize: 22, padY: 14, width: 290 });
       this.status.setText("BIRDSSEED Eggs hatch in the Aviary's 🥚 Incubator.");
     } else if (storeAvailable()) {
       const buy = addButton(this, W / 2, by, "Buy BIRDSSEED", () => this.buyApple(), { primary: true, fontSize: 22, padY: 14, width: 290 });
