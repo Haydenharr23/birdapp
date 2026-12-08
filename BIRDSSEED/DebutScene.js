@@ -13,8 +13,8 @@
 //     you're playing (the hearts at the top are theirs). A member with no
 //     hearts left sits out for 12 seconds, then comes back with 1 heart.
 //     All four out at once, and it's over.
-// Each win gives one of the DEBUT skins (Secret Birda, Birdgan, Birdyella,
-// Birdchae, in any order), and Secret Birdphia last. Losing gives "hiatus".
+// Each win gives one of the DEBUT skins (Super Birda, Birdgan, Birdyella,
+// Birdchae, in any order), and Super Birdphia last. Losing gives "hiatus".
 
 import { GAME_WIDTH as W, GAME_HEIGHT as H } from "../src/game/config.js";
 import { FONT } from "../src/game/ui/Common.js";
@@ -276,7 +276,7 @@ export default class DebutScene extends SecretScene {
     this.won();
   }
 
-  /** A win: the next DEBUT skin (a member you don't have, Secret Birdphia last). */
+  /** A win: the next DEBUT skin (a member you don't have, Super Birdphia last). */
   won() {
     if (this.ended) return;
     this.ended = true;

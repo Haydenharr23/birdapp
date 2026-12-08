@@ -34,7 +34,7 @@ test("birdsseed: only the BIRDSSEED Egg hatches the pack's skins, never its secr
   assert.deepEqual(Object.keys(C.eggOdds(egg, items)).sort(), ["legendary", "rare"]);
 });
 
-test("birdsseed: DEBUT gives the four heroes first (any order), Secret Birdphia last, then nothing", () => {
+test("birdsseed: DEBUT gives the four heroes first (any order), Super Birdphia last, then nothing", () => {
   const owned = [];
   for (let k = 0; k < 4; k++) {
     const id = P.nextDebutSecret(owned, seeded(k + 3));
