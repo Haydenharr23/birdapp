@@ -26,6 +26,8 @@
 import SUPPORT_PAGE from "../../public/support.html";
 import PRIVACY_PAGE from "../../public/privacy.html";
 const PAGES = { "/support": SUPPORT_PAGE, "/support.html": SUPPORT_PAGE, "/privacy": PRIVACY_PAGE, "/privacy.html": PRIVACY_PAGE };
+// AdMob's app-ads.txt (the App Store "Marketing URL" is this Worker's address, so this is its root)
+const APP_ADS_TXT = "google.com, pub-2772785582546830, DIRECT, f08c47fec0942fa0\n";
 
 export const MIN_AMOUNT = 3;
 export const MAX_AMOUNT = 10000;
@@ -189,6 +191,10 @@ export default {
     const headers = cors(request, env);
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers });
     const { pathname } = new URL(request.url);
+    if (request.method === "GET" && pathname === "/app-ads.txt") {
+      return new Response(APP_ADS_TXT, { headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "public, max-age=3600" } });
+    }
+    if (request.method === "GET" && pathname === "/") return Response.redirect("https://birdapp.haydenharr.workers.dev/support", 302);
     if (request.method === "GET" && PAGES[pathname]) {
       return new Response(PAGES[pathname], { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=300" } });
     }
