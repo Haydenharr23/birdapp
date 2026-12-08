@@ -60,7 +60,7 @@ NO ADS
 No ads, no accounts, no tracking. Your birds and stars stay on your phone, and you can back them up with a save code in Settings.
 
 SUPPORT US
-If you'd like to chip in, the support tiers unlock extra maps, background colors, a new card deck, more stars per win, and more.
+If you'd like to chip in, pick any amount from $3 to become a Supporter. It unlocks extra maps, background colors, a new card deck, more stars per win, and more.
 ```
 
 ## What's New (first version)
