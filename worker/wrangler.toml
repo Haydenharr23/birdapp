@@ -18,11 +18,10 @@ RESTORE_FROM = "Falling Feathers <onboarding@resend.dev>"
 
 # 👥 Friends: accounts, friend codes and gifts (src/friends.js). Made with
 #   npx wrangler d1 create birdapp-friends
-# (put the database_id it prints below and remove the #s), then
+# then (after adding a migration in migrations/):
 #   npx wrangler d1 migrations apply birdapp-friends --remote
-# Until then the game says friends aren't set up yet; payments are unaffected.
-# [[d1_databases]]
-# binding = "DB"
-# database_name = "birdapp-friends"
-# database_id = "REPLACE_WITH_DATABASE_ID"
-# migrations_dir = "migrations"
+[[d1_databases]]
+binding = "DB"
+database_name = "birdapp-friends"
+database_id = "ba8350f5-740a-40a6-8860-fd7d76b9c45b"
+migrations_dir = "migrations"
