@@ -64,12 +64,14 @@ export const ROOMS = [
     ],
   },
   {
-    id: "kitchen", name: "Kitchen", color: 0xccd3f5, rect: { x: 185, y: 300, w: 155, h: 130 },
+    // mint (it was periwinkle, Espresso's own colour: she all but vanished)
+    id: "kitchen", name: "Kitchen", color: 0xcfeccf, rect: { x: 185, y: 300, w: 155, h: 130 },
     spots: [
-      { x: 0.28, y: 0.35, into: "left" }, // beside the retro fridge
-      { x: 0.479, y: 0.55, into: "right" }, // behind the teapot
-      { x: 0.85, y: 0.3, into: "down" }, // in the window herbs
-      { x: 0.37, y: 0.5, into: "down" }, // behind the cookie jar
+      // (these used to sit right on the furniture's edge, so Espresso was all but hidden: now she peeks out a little more)
+      { x: 0.3, y: 0.35, into: "left" }, // beside the retro fridge
+      { x: 0.46, y: 0.54, into: "right" }, // behind the teapot
+      { x: 0.85, y: 0.265, into: "down" }, // in the window herbs
+      { x: 0.37, y: 0.45, into: "down" }, // behind the cookie jar
       { x: 0.77, y: 0.42, into: "down", rare: true }, // behind the periwinkle coffee machine (Espresso Bean; only by COFFEE_CHANCE)
     ],
   },

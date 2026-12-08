@@ -65,7 +65,20 @@ export const BIRD_EGGS = PET_BIRDS.map((bird) => ({
   id: `bird-${bird.toLowerCase()}`, bird, name: `${bird} Egg`, emoji: "🥚",
   odds: { common: 0, uncommon: 55, rare: 33, legendary: 12 },
 }));
-export const ALL_EGGS = [...EGGS, ...BIRD_EGGS];
+/**
+ * Swap eggs: trade SWAP_COPIES copies of one pet bird's picture (you keep one)
+ * for that bird's swap egg. It always hatches a picture of that bird you don't
+ * have yet (eggPool `fresh`), so it's only offered while there is one left.
+ */
+export const SWAP_COPIES = 3;
+export const SWAP_EGGS = PET_BIRDS.map((bird) => ({
+  id: `swap-${bird.toLowerCase()}`, bird, name: `${bird} Swap Egg`, emoji: "🥚", fresh: true, paint: `bird-${bird.toLowerCase()}`,
+  odds: { common: 0, uncommon: 55, rare: 33, legendary: 12 },
+}));
+export const swapEggFor = (bird) => SWAP_EGGS.find((e) => e.bird === bird) ?? null;
+/** Can this card be swapped (with enough copies)? Pet bird pictures only: no common birds, no secrets. */
+export const isSwappable = (item) => !!item && PET_BIRDS.includes(item.bird) && item.tier !== "secret" && item.tier !== "common";
+export const ALL_EGGS = [...EGGS, ...BIRD_EGGS, ...SWAP_EGGS];
 
 /**
  * The Magic Egg: the 4th egg in the Aviary. It never sits in the Incubator
@@ -83,9 +96,17 @@ export const eggById = (id) => ALL_EGGS.find((e) => e.id === id) ?? EGGS[0];
  * { supporter: true } (callers pass isSupporter()); a look that needs a secret
  * (`needsSecret`, e.g. Sad Puffin needs Lovin) only once `owned` has it.
  */
-export const eggPool = (egg, items, { supporter = false, owned = [] } = {}) => items.filter((i) => i.tier !== "secret" && (supporter || !i.supporterOnly)
-  && (!i.needsSecret || owned.includes(i.needsSecret)) // (Sad Puffin hatches only once you have Lovin)
-  && (egg.bird ? i.bird === egg.bird && i.tier !== "common" : !i.eggOnly));
+export const eggPool = (egg, items, { supporter = false, owned = [] } = {}) => {
+  const pool = items.filter((i) => i.tier !== "secret" && (supporter || !i.supporterOnly)
+    && (!i.needsSecret || owned.includes(i.needsSecret)) // (Sad Puffin hatches only once you have Lovin)
+    && (egg.bird ? i.bird === egg.bird && i.tier !== "common" : !i.eggOnly));
+  if (!egg.fresh) return pool;
+  // a swap egg: only birds you don't have (if you've since got them all, it hatches like a plain bird egg)
+  const fresh = pool.filter((i) => !owned.includes(i.id));
+  return fresh.length ? fresh : pool;
+};
+/** The pictures of a pet bird a swap egg could still give you (none: don't offer the swap). */
+export const freshFor = (bird, items, opts = {}) => eggPool({ bird }, items, opts).filter((i) => !(opts.owned ?? []).includes(i.id));
 export const GAME_BIRDS = {
   nest: "Canariana",
   bubble: "Wednesday",
@@ -100,14 +121,17 @@ export const GAME_NAMES = {
   colorflock: "Color Flock", housetour: "House Tour", birddoku: "Birddoku", preening: "Preening",
   flocking: "Flocking", roundup: "Cage Round Up", birditaire: "Birditaire", birdination: "Birdination",
 };
-/** The hardest level's tier in each starring game (what earnPoints reports). */
-export const HARD_TIER = { nest: 4, bubble: 3, seedrush: 3, retreat: 3, colorflock: 3, housetour: 3, flocking: 3, birdination: 3, birditaire: 3 };
+/**
+ * The tier a win needs to count toward a game's duo (what earnPoints reports):
+ * Cockatiel or harder (tier 3) everywhere. (Nesting used to need Macaw.)
+ */
+export const HARD_TIER = { nest: 3, bubble: 3, seedrush: 3, retreat: 3, colorflock: 3, housetour: 3, flocking: 3, birdination: 3, birditaire: 3 };
 // Each game's own bird, as the daily eggs and the watchers have them
 // (logic/Daily.js): its "Heather and <bird>" is won in that game.
 // (Birddoku and Preening are every bird's; Cage Round Up is Heather's own.)
 export const STREAK_BIRDS = { ...GAME_BIRDS, flocking: "Puffin", birdination: "Pearl", birditaire: "Butterfly" };
 export const STREAK_TO_UNLOCK = 3; // wins in a row of one game, any level → Heather and that game's bird
-export const HARD_WINS_PER_SECRET = 3; // hardest-level wins (in total) of a game → another of its bird's duos
+export const HARD_WINS_PER_SECRET = 3; // Cockatiel-or-harder wins (in total) of a game → another of its bird's duos
 export const ANGER_TO_UNLOCK = 5; // losses in a row (any games) → the SCP: H1128 battle (ui/SecretGames.js)
 
 /**
@@ -120,14 +144,14 @@ export const ANGER_TO_UNLOCK = 5; // losses in a row (any games) → the SCP: H1
  * "Wednesday Secret.png" switches that one on. `trigger: false` = no way to
  * earn it yet.
  */
-// Every bird's duo ("<Bird> and <another bird>"): won with hardest-level wins of
+// Every bird's duo ("<Bird> and <another bird>"): won with Cockatiel-or-harder wins of
 // that bird's own game (HARD_WINS_PER_SECRET each). The picture is
 // "<Bird> Secret <Other>.png". A bird with two duos gets them one after the other.
 export const DUOS = [
   { id: "secret:hard-nest", game: "nest", bird: "Canariana", with: "Canariana", art: "Canariana Secret Canariana" },
   { id: "secret:hard-bubble", game: "bubble", bird: "Wednesday", with: "Maysilee", art: "Wednesday Secret Maysilee" },
   { id: "secret:hard-seedrush", game: "seedrush", bird: "Herbie", with: "Puffin", art: "Herbie Secret Puffin" },
-  { id: "secret:herbie-duo-2", game: "seedrush", bird: "Herbie", name: "Herbie Seeing Red", art: "Herbie Secret 2" },
+  { id: "secret:herbie-duo-2", game: "seedrush", bird: "Herbie", with: "Maysilee", art: "Herbie Secret 2" },
   { id: "secret:hard-retreat", game: "retreat", bird: "Maysilee", with: "Herbie", art: "Maysilee Secret Herbie" },
   { id: "secret:hard-colorflock", game: "colorflock", bird: "TreeTrunks", with: "Puffin", art: "TreeTrunks Secret Puffin" },
   { id: "secret:hard-housetour", game: "housetour", bird: "Espresso", with: "Wednesday", art: "Espresso Secret Wednesday" },
@@ -166,7 +190,7 @@ export const SECRETS = [
   { id: "secret:hh24", name: "HH24", bird: "Heather", fixed: true, found: "Tapped a rock 10 times in a row on Nesting's Forest Floor (or typed \"rock\" in Codes), then found the right Heather in the shopping bags 10 times.", art: "HH24", description: "Let's go chirping. I'll buy a seed bag." },
   ...DUOS.map(({ with: other, ...d }) => ({
     ...d, name: d.name ?? `${d.bird} and ${other}`,
-    found: `Beat ${GAME_NAMES[d.game]} on its hardest level ${HARD_WINS_PER_SECRET} times.`,
+    found: `Beat ${GAME_NAMES[d.game]} on Cockatiel or harder ${HARD_WINS_PER_SECRET} times.`,
   })),
   // "Heather and <bird>": each one won in its own bird's game (fixed: never a random pick from a pool)
   ...Object.entries(STREAK_BIRDS).map(([game, bird]) => ({
@@ -180,8 +204,8 @@ export const secretById = (id) => SECRETS.find((s) => s.id === id);
  * Secret pools: a secret's type is the first bird in its name ("Herbie and
  * Maysilee" is a Herbie). Every secret of a type shares that type's way of
  * being earned, and earning it gives a random one of that type you don't have
- * yet. So every 3rd hardest-level win of Seed Rush gives Herbie and Puffin
- * or Herbie Seeing Red (whichever you don't have); any 3-in-a-row gives one of the "Heather and …"s.
+ * yet. So every 3rd Cockatiel-or-harder win of Seed Rush gives Herbie and Puffin
+ * or Herbie and Maysilee (whichever you don't have); any 3-in-a-row gives one of the "Heather and …"s.
  * Secrets with their own easter egg or task (`fixed`) are never in a pool.
  */
 export const secretPool = (id) => {

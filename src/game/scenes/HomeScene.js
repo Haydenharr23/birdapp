@@ -25,7 +25,7 @@ import { getWallet } from "../ui/Points.js";
 import { BIRDINATION_UNLOCK, birdinationUnlocked } from "../logic/Wallet.js";
 import { LEVELS, LEVEL_NAMES, numberedName } from "../logic/Difficulty.js";
 import { SHADES, addPastelBackdrop, currentBackdropColor, tone } from "../ui/Backdrop.js";
-import { MAPS, chooseMap, mapFor, mapLocked } from "../ui/Maps.js";
+import { MAPS, chooseMap, mapFor, mapLocked, visibleMaps } from "../ui/Maps.js";
 import { dailyPrize, dailyTried, dailyWonToday, startDaily } from "../ui/Daily.js";
 import { ANY_EXCLUDE, PIECE_EXTRAS, PIECE_GAMES, PIECE_PAGE, isWatcher, choosePiece, chosenPiece, fitPiece, isAnyGame, ownedPieces, pieceOptions } from "../ui/Pieces.js";
 
@@ -164,6 +164,7 @@ export const GAMES = [
       "When the countdown hits zero, every tile that isn't the called color falls away.",
       "Be standing on the right color, or your bird falls too.",
       "Later waves bring less time, fewer safe tiles and gusts of wind. Survive all 12 to win.",
+      "Cockatiel and Macaw: storm clouds gather over the floor. Get out from under them or lose a heart.",
     ],
   },
   {
@@ -472,9 +473,9 @@ export default class HomeScene extends Phaser.Scene {
     heading(game.chips || game.birds ? "Modes & options" : "Details");
     if (game.birds) { this.addBirdChips(game, y + 15, add); y += 40; }
     for (const row of [].concat(game.chips ?? [])) { this.addChoiceChips(row, y + 15, add); y += 40; }
-    // 🗺 maps (ui/Maps.js): the classic one, plus supporter maps
+    // 🗺 maps (ui/Maps.js): the classic one, plus supporter maps and earned secret maps
     if (MAPS[game.id]) {
-      const maps = MAPS[game.id];
+      const maps = visibleMaps(game.id); // (a secret map, like Lori's House, only once you've earned it)
       this.addChoiceChips({
         label: game.id === "birditaire" ? "Deck" : "Map", values: maps.map((m) => m.id), wide: true,
         text: (id) => maps.find((m) => m.id === id).name.replace(" deck", ""),

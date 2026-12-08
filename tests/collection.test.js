@@ -141,17 +141,17 @@ test("secrets: losing 5 games in a row sets off Hateful Heather's battle (not th
   assert.equal(S.recordLoss(scene("BirddokuScene", { secretGame: "heather" })), false); // losing a mini-game doesn't count
 });
 
-test("secrets: every 3 hardest-level wins of a game (in total) give another of its bird's duos", () => {
+test("secrets: every 3 Cockatiel-or-harder wins of a game (in total) give another of its bird's duos", () => {
   saveWallet(W.emptyWallet());
   const hard = scene("SeedRushScene", { levelNo: 3 });
   const herbies = () => ["secret:hard-seedrush", "secret:herbie-duo-2"].filter(owned).length;
   S.recordWin(hard, 3);
   S.recordLoss(hard); // a loss in between doesn't reset the count
-  S.recordWin(scene("SeedRushScene", { levelNo: 1 }), 1); // not the hardest level: doesn't count
+  S.recordWin(scene("SeedRushScene", { levelNo: 1 }), 1); // below Cockatiel: doesn't count
   S.recordWin(hard, 3);
   assert.equal(herbies(), 0);
   S.recordWin(hard, 3);
-  assert.equal(herbies(), 1); // Herbie and Puffin or Herbie Seeing Red
+  assert.equal(herbies(), 1); // Herbie and Puffin or Herbie and Maysilee
   S.recordWin(hard, 3); S.recordWin(hard, 3);
   assert.equal(herbies(), 1);
   S.recordWin(hard, 3);
@@ -317,4 +317,39 @@ test("aviary: each tier lists Heather, Canariana, Espresso, Puffin, TreeTrunks, 
   assert.deepEqual(C.aviarySort(list).map((i) => i.bird ?? "-"),
     ["Heather", "Heather", "Canariana", "Espresso", "Puffin", "TreeTrunks", "Herbie", "Maysilee", "Wednesday", "Butterfly", "Pearl", "-", "Egg", "Birdmantha"]);
   assert.deepEqual(C.aviarySort(list).filter((i) => i.bird === "Heather").map((i) => i.id), ["i3", "i6"]); // (same bird: order kept)
+});
+
+test("secrets: Herbie's second duo is Herbie and Maysilee; Nesting's duo counts Cockatiel wins", () => {
+  assert.equal(C.secretById("secret:herbie-duo-2").name, "Herbie and Maysilee");
+  assert.equal(C.HARD_TIER.nest, 3);
+  for (const s of C.SECRETS.filter((x) => x.id.startsWith("secret:hard-") || x.id === "secret:herbie-duo-2")) assert.match(s.found, /Cockatiel or harder/);
+});
+
+test("swap eggs: 3 copies of a pet picture → that bird's swap egg (one copy kept), which hatches one you don't have", () => {
+  const items = [
+    { id: "pet:herbie:a", tier: "uncommon", bird: "Herbie" },
+    { id: "pet:herbie:b", tier: "rare", bird: "Herbie" },
+    { id: "pet:herbie:c", tier: "legendary", bird: "Herbie" },
+    { id: "pet:pearl:a", tier: "rare", bird: "Pearl" },
+  ];
+  const egg = C.swapEggFor("Herbie");
+  assert.ok(egg.fresh && C.ALL_EGGS.includes(egg) && !C.BIRD_EGGS.includes(egg)); // (never from a Magic Egg or a daily puzzle)
+  assert.equal(C.eggById(egg.id), egg);
+  assert.ok(!C.isSwappable({ id: "secret:egg", tier: "secret", bird: "Egg" }));
+  assert.ok(!C.isSwappable({ id: "robin", tier: "common" }));
+  let w = { ...W.emptyWallet(), birds: ["pet:herbie:a"], counts: { "pet:herbie:a": 2 } };
+  assert.equal(W.swapForEgg(w, items[0]), null); // only 2
+  w = { ...w, counts: { "pet:herbie:a": 3 } };
+  const next = W.swapForEgg(w, items[0]);
+  assert.equal(W.countOf(next, "pet:herbie:a"), 1); // kept one
+  assert.equal(W.eggCount(next, egg.id), 1);
+  assert.deepEqual(C.freshFor("Herbie", items, { owned: next.birds }).map((i) => i.id), ["pet:herbie:b", "pet:herbie:c"]);
+  for (let k = 0; k < 30; k++) {
+    const res = W.openEgg(next, Math.random, egg.id, items);
+    assert.ok(["pet:herbie:b", "pet:herbie:c"].includes(res.id) && !res.repeat);
+  }
+  // own every Herbie: it hatches like a plain Herbie egg (a repeat) rather than nothing
+  const all = { ...next, birds: ["pet:herbie:a", "pet:herbie:b", "pet:herbie:c"] };
+  assert.equal(C.freshFor("Herbie", items, { owned: all.birds }).length, 0);
+  assert.equal(W.openEgg(all, Math.random, egg.id, items).repeat, true);
 });

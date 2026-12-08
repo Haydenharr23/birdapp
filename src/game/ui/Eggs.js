@@ -40,7 +40,7 @@ const eggPath = (ctx) => { ctx.beginPath(); ctx.ellipse(0, 0, RX, RY, 0, 0, Math
 export function eggTexture(scene, egg) {
   const key = `egg-${egg.id}`;
   if (scene.textures.exists(key)) return key;
-  const p = PAINT[egg.id] ?? PAINT.speckled;
+  const p = PAINT[egg.id] ?? PAINT[egg.paint] ?? PAINT.speckled; // (a swap egg looks like its bird's egg)
   const tex = scene.textures.createCanvas(key, W, H);
   const ctx = tex.getContext();
   ctx.save();

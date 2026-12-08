@@ -11,7 +11,7 @@
 // knocks 0.3× off, down to a floor of 0.3×. Losing pays nothing.
 
 import { BIRDS } from "./Birdination.js";
-import { BIRD_EGGS, MAGIC_EGG, MAGIC_EGG_SECRET_CHANCE, eggById, rollEgg } from "./Collection.js";
+import { BIRD_EGGS, MAGIC_EGG, MAGIC_EGG_SECRET_CHANCE, SWAP_COPIES, eggById, isSwappable, rollEgg, swapEggFor } from "./Collection.js";
 
 export const REWARD = {
   WIN_BASE: 50,
@@ -112,6 +112,18 @@ export function openEgg(wallet, random, id, items, opts) {
     refund,
     count,
   };
+}
+
+/**
+ * Swap SWAP_COPIES copies of a pet bird's picture for that bird's swap egg
+ * (into the Incubator). You keep one copy, so it costs SWAP_COPIES − 1 repeats.
+ * Returns the new wallet, or null if it can't be swapped.
+ */
+export function swapForEgg(wallet, item) {
+  const n = countOf(wallet, item?.id);
+  const egg = isSwappable(item) && swapEggFor(item.bird);
+  if (!egg || n < SWAP_COPIES) return null;
+  return giveEggs({ ...wallet, counts: { ...(wallet.counts || {}), [item.id]: n - (SWAP_COPIES - 1) } }, egg.id);
 }
 
 /** How many of a bird you have (eggs can hatch repeats). */

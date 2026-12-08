@@ -11,7 +11,7 @@
 //   • Lose 5 games in a row, any games → Hateful Heather's battle; win it for "SCP: H1128".
 //   • Win 5 games in a row playing as a witch (Witchspresso, Hexther…) → Wednesday's
 //     witch duel; win it for "La Bruja".
-//   • Beat a starring game on its hardest level 3 times (in total, not in a
+//   • Beat a starring game on Cockatiel or harder 3 times (in total, not in a
 //     row) → one of that game's bird's duos you don't have yet (Seed Rush →
 //     Herbie and Puffin, Retreat → Maysilee and Wednesday or Maysilee and
 //     Herbie…); every 3 more hardest-level wins → the next one.
@@ -59,7 +59,7 @@ export function recordWin(scene, tier) {
     setSetting("winStreaks", streaks);
     if (streaks[game] >= STREAK_TO_UNLOCK) unlockSecret(`secret:streak-${game}`);
   }
-  // every 3rd hardest-level win of a game → another of its bird's duos
+  // every 3rd Cockatiel-or-harder win of a game → another of its bird's duos
   if (secretById(`secret:hard-${game}`) && Math.round(tier) >= HARD_TIER[game]) {
     const counts = { ...(getSettings().hardWins || {}) };
     counts[game] = (counts[game] || 0) + 1;
