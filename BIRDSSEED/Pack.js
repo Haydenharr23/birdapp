@@ -4,7 +4,7 @@
 //   recordBirdano(scene, { won, mode, as })  ← every finished Grand Birdano run
 //   checkPackSecrets()                        ← after hatching (WILD BIRD TOUR)
 //
-// Saved in settings.birdsseed: { wins, losses, birdonStreak, best: { "<song>:<mode>": { score, stars } }, mode, song, as,
+// Saved in settings.birdsseed: { wins, losses, debutLosses (DEBUT! losses in a row), best: { "<song>:<mode>": { score, stars } }, mode, song, as,
 // macaw: [song ids won on Macaw: each becomes a background music track (ui/Music.js)] }.
 
 import { getSettings, setSetting } from "../src/game/ui/Settings.js";
@@ -15,9 +15,9 @@ import { rollPrize } from "./GrandBirdano.js";
 import { unlockSecret } from "../src/game/ui/Secrets.js";
 import { fullCollection } from "../src/game/ui/PetArt.js";
 import { triggerSecretGame } from "../src/game/ui/SecretHook.js";
-import { BIRDDELA_WINS, BIRDON_STREAK, BIRDSSEED_EGG, CONCUSSED_LOSSES, PACK, WILD_BIRD_TOUR, earnedWildBirdTour } from "./PackData.js";
+import { BIRDDELA_WINS, BIRDSSEED_EGG, DEBUT_LOSS_STREAK, CONCUSSED_LOSSES, PACK, WILD_BIRD_TOUR, earnedWildBirdTour } from "./PackData.js";
 
-export const record = () => ({ wins: 0, losses: 0, birdonStreak: 0, best: {}, ...(getSettings().birdsseed || {}) });
+export const record = () => ({ wins: 0, losses: 0, debutLosses: 0, best: {}, ...(getSettings().birdsseed || {}) });
 export const saveRecord = (changes) => setSetting("birdsseed", { ...record(), ...changes });
 
 /** Best score and ★ for a song on a mode. */
@@ -49,7 +49,7 @@ export function giveBirdsseedEggs(n) {
  * A finished Grand Birdano run (not Birdly's green song). Gives the eggs
  * (win), counts toward Bird'dela (5 wins) and Concussed (10 losses), and
  * returns what should happen next: { debut } when a Birdphia lost (BIRDSSEED,
- * DEBUT! starts), { birdriella } after Birdon's 3rd win in a row, and { newTrack }
+ * DEBUT! starts), and { newTrack }
  * when a Macaw win unlocked that song as background music. A win also gives
  * { prize: { eggs, magic, birdEgg, secret } }: what the mode's prize roll gave.
  */
@@ -72,12 +72,10 @@ export function recordBirdano(scene, { won, mode, as = null, song = null }) {
       if (res.secret) { unlockSecret(MAGIC_EGG_SECRET); prize.secret = true; }
     }
     next.prize = prize;
-    const birdonStreak = isBirdon(as) ? r.birdonStreak + 1 : 0;
-    saveRecord({ wins: r.wins + 1, birdonStreak: birdonStreak >= BIRDON_STREAK ? 0 : birdonStreak });
+    saveRecord({ wins: r.wins + 1 });
     if (r.wins + 1 >= BIRDDELA_WINS) unlockSecret("secret:bs-birddela");
-    if (birdonStreak >= BIRDON_STREAK) next.birdriella = true;
   } else {
-    saveRecord({ losses: r.losses + 1, birdonStreak: 0 });
+    saveRecord({ losses: r.losses + 1 });
     if (r.losses + 1 >= CONCUSSED_LOSSES) unlockSecret("secret:bs-concussed");
     if (isBirdphia(as)) next.debut = true;
   }
@@ -87,9 +85,23 @@ export function recordBirdano(scene, { won, mode, as = null, song = null }) {
 /** Start the mini-game a result set off (after the end screen has shown for a moment). */
 export function startPackSecret(scene, next) {
   if (next.debut) return triggerSecretGame("debut", scene);
-  if (next.birdriella) return triggerSecretGame("birdriella", scene);
   return false;
 }
+
+/**
+ * A finished BIRDSSEED, DEBUT! (the hiatus game). A loss counts toward
+ * Birdriella: the DEBUT_LOSS_STREAK-th loss in a row returns true (and starts
+ * the count again), and her pop-up and Hiatus Station should start. A win resets it.
+ */
+export function recordDebut(won) {
+  if (won) { saveRecord({ debutLosses: 0 }); return false; }
+  const n = (record().debutLosses || 0) + 1;
+  saveRecord({ debutLosses: n >= DEBUT_LOSS_STREAK ? 0 : n });
+  return n >= DEBUT_LOSS_STREAK;
+}
+
+/** Birdriella's pop-up, then her run to Hiatus Station. */
+export const startBirdriella = (scene) => triggerSecretGame("birdriella", scene);
 
 /** Secrets for collecting: all 5 Birdy Froot skins → WILD BIRD TOUR (and only then). */
 export function checkPackSecrets() {

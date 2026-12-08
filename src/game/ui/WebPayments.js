@@ -63,33 +63,63 @@ export async function restoreFinish(token, code) {
   return data.amount;
 }
 
-/** Call once at start-up: if Stripe just sent the player back, verify the payment and add it. */
+// A bank payment (or Klarna) can still be going through when Stripe sends the
+// player back: it's kept in settings.pendingPayments [{ id, pack, at }] and
+// checked again at every start-up until it's paid (then unlocked) or failed.
+const PENDING_DAYS = 14;
+const pendingPayments = () => getSettings().pendingPayments || [];
+const setPending = (list) => setSetting("pendingPayments", list);
+
+/** Ask the Worker about one payment and unlock what it paid for. Returns "paid" | "pending" | "failed" | "claimed". */
+async function settle(id, pack) {
+  const res = await fetch(`${PAYMENTS_API}/verify?session_id=${encodeURIComponent(id)}`);
+  const data = await res.json();
+  if (data.pending) return "pending";
+  if (!data.paid) return "failed";
+  if (data.claimed) return "claimed";
+  const s = getSettings().support || {};
+  setSetting("support", { ...s, sessions: [...(s.sessions || []), id].slice(-50) });
+  if (pack && data.amount >= PACK_WEB_PRICE) {
+    unlockPack("web");
+    notice("🎤 BIRDSSEED", "The BIRDSSEED pack is yours! Play Grand Birdano from the Shop on the title screen.", "Let's go!");
+  } else {
+    recordDonation(data.amount);
+    notice("💛 Thank you!", "Your supporter perks are unlocked. Heather says thanks (loudly).", "Yay!");
+  }
+  return "paid";
+}
+
+/** Call once at start-up: if Stripe just sent the player back, verify the payment and add it (and re-check any still going through). */
 export async function handleDonationReturn() {
   if (!webPaymentsReady()) return;
+  // payments still going through from before
+  const waiting = pendingPayments().filter((p) => Date.now() - p.at < PENDING_DAYS * 86400000);
+  if (waiting.length !== pendingPayments().length) setPending(waiting);
+  for (const p of waiting) {
+    try {
+      const r = await settle(p.id, p.pack);
+      if (r !== "pending") setPending(pendingPayments().filter((q) => q.id !== p.id));
+    } catch { /* offline: try again next time */ }
+  }
   const url = new URL(location.href);
   const id = url.searchParams.get("session_id");
-  if (!id) { if (getSettings().pendingPack) setSetting("pendingPack", null); return; } // (a cancelled pack checkout comes back without one)
+  const pack = getSettings().pendingPack;
+  if (pack) setSetting("pendingPack", null);
+  if (!id) return; // (a cancelled checkout comes back without one)
   url.searchParams.delete("session_id");
   history.replaceState(null, "", url.pathname + url.search + url.hash);
   const claimed = getSettings().support?.sessions || [];
-  if (claimed.includes(id)) return; // (already added on this device)
+  if (claimed.includes(id) || pendingPayments().some((p) => p.id === id)) return; // (already handled on this device)
+  const isPack = !!pack && Date.now() - pack.at < 86400000; // (the BIRDSSEED pack, bought in the last day: BIRDSSEED/ShopScene.js)
   try {
-    const res = await fetch(`${PAYMENTS_API}/verify?session_id=${encodeURIComponent(id)}`);
-    const data = await res.json();
-    if (!data.paid) return notice("💛 Support us", "That payment didn't go through, so nothing was charged.");
-    if (data.claimed) return notice("💛 Support us", "That payment has already been used to unlock perks.");
-    const s = getSettings().support || {};
-    setSetting("support", { ...s, sessions: [...(s.sessions || []), id].slice(-50) });
-    // the BIRDSSEED pack (BIRDSSEED/ShopScene.js), bought in the last day
-    const pack = getSettings().pendingPack;
-    if (pack && Date.now() - pack.at < 86400000 && data.amount >= PACK_WEB_PRICE) {
-      setSetting("pendingPack", null);
-      unlockPack("web");
-      return notice("🎤 BIRDSSEED", "The BIRDSSEED pack is yours! Play Grand Birdano from the Shop on the title screen.", "Let's go!");
-    }
-    recordDonation(data.amount);
-    notice("💛 Thank you!", "Your supporter perks are unlocked. Heather says thanks (loudly).", "Yay!");
+    const r = await settle(id, isPack);
+    if (r === "pending") {
+      setPending([...pendingPayments(), { id, pack: isPack, at: Date.now() }]);
+      notice(isPack ? "🎤 BIRDSSEED" : "💛 Support us", `Thank you! Your payment is still going through (bank payments can take a few days). ${isPack ? "The pack will unlock by itself" : "Your perks will unlock by themselves"} the next time you open the game after it clears.`);
+    } else if (r === "failed") notice("💛 Support us", "That payment didn't go through, so nothing was charged.");
+    else if (r === "claimed") notice("💛 Support us", "That payment has already been used to unlock perks.");
   } catch {
+    setPending([...pendingPayments(), { id, pack: isPack, at: Date.now() }]); // (check it again next time)
     notice("💛 Support us", "We couldn't check your payment just now. Reload the page to try again, and it'll unlock as soon as it can be checked.");
   }
 }

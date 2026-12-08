@@ -3,7 +3,7 @@
 // Hiatus Station at the far end. Tap to hop forward; swipe left, right or
 // down to hop that way. Bushes block the way. Getting hit costs one of 3
 // hearts and sends her back to the last strip of grass she reached.
-// Set off by winning Grand Birdano 3 times in a row as Birdon (BIRDSSEED/Pack.js).
+// Set off by losing BIRDSSEED, DEBUT! 5 times in a row (BIRDSSEED/DebutScene.js, Pack.js recordDebut).
 
 import { GAME_WIDTH as W, GAME_HEIGHT as H } from "../src/game/config.js";
 import { FONT } from "../src/game/ui/Common.js";

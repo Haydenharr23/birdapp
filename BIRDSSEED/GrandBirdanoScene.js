@@ -797,7 +797,7 @@ export default class GrandBirdanoScene extends Phaser.Scene {
     const stars = won ? earnPoints(this, { won: true, tier: modeTier(run.mode), mistakes: run.mistakes }) : 0;
     const next = recordBirdano(this, { won, mode: run.mode, as: run.as, song: run.song });
     this.showOver(won, { best, newBest, stars, newTrack: !!next.newTrack, prize: next.prize });
-    if (next.debut || next.birdriella) this.time.delayedCall(1600, () => startPackSecret(this, next));
+    if (next.debut) this.time.delayedCall(1600, () => startPackSecret(this, next));
   }
 
   showOver(won, { best, newBest, stars, newTrack = false, prize = null }) {

@@ -182,6 +182,8 @@ async function verify(request, env, headers) {
   const id = new URL(request.url).searchParams.get("session_id") || "";
   if (!/^cs_(test|live)_[A-Za-z0-9]+$/.test(id)) return json({ error: "Bad session." }, 400, headers);
   const session = await stripe(env, "GET", `/checkout/sessions/${id}?expand[]=payment_intent`);
+  // a bank payment (or Klarna) can still be going through after Checkout: the game keeps checking
+  if (session.status === "complete" && session.payment_status === "unpaid") return json({ paid: false, pending: true }, 200, headers);
   if (session.payment_status !== "paid" || !session.payment_intent) return json({ paid: false }, 200, headers);
   const amount = session.amount_total / 100;
   const pi = session.payment_intent;
