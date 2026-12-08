@@ -1,7 +1,22 @@
 // The payments Worker (worker/src/index.js), with Stripe faked.
 import test from "node:test";
 import assert from "node:assert/strict";
-import worker, { returnUrl, toCents } from "../worker/src/index.js";
+import { readFileSync } from "node:fs";
+import { registerHooks } from "node:module";
+import { fileURLToPath } from "node:url";
+
+// The Worker bundles public/*.html as text (wrangler.toml [[rules]]); do the same here
+registerHooks({
+  resolve(specifier, context, next) {
+    const r = next(specifier, context);
+    return r.url.endsWith(".html") ? { ...r, format: "html-text", shortCircuit: true } : r;
+  },
+  load(url, context, next) {
+    if (!url.endsWith(".html")) return next(url, context);
+    return { format: "module", shortCircuit: true, source: `export default ${JSON.stringify(readFileSync(fileURLToPath(url), "utf8"))};` };
+  },
+});
+const { default: worker, returnUrl, toCents, cleanEmail, makeToken, openToken } = await import("../worker/src/index.js");
 
 const env = { STRIPE_SECRET_KEY: "sk_test_x", GAME_URL: "https://game.example/birdapp/", ALLOWED_ORIGINS: "https://game.example,http://localhost:5173" };
 const call = (path, init) => worker.fetch(new Request(`https://pay.example${path}`, { headers: { Origin: "https://game.example", ...(init?.headers || {}) }, ...init }), env);
@@ -67,7 +82,6 @@ test("worker: verify says unpaid, and rejects bad ids", async () => {
 });
 
 // ---------- restoring donations by email ----------
-import { cleanEmail, makeToken, openToken } from "../worker/src/index.js";
 const renv = { ...env, RESEND_API_KEY: "re_x" };
 const rcall = (path, body) => worker.fetch(new Request(`https://pay.example${path}`, { method: "POST", headers: { Origin: "https://game.example", "Content-Type": "application/json" }, body: JSON.stringify(body) }), renv);
 
@@ -117,4 +131,16 @@ test("restore: an email that never donated gets the same answer but no email", a
   assert.equal(res.status, 200);
   assert.ok((await res.json()).token);
   assert.equal(calls.length, 1);
+});
+
+test("worker: serves the support and privacy pages and app-ads.txt", async () => {
+  for (const path of ["/support", "/support.html", "/privacy", "/privacy.html"]) {
+    const res = await call(path);
+    assert.equal(res.status, 200, path);
+    assert.match(res.headers.get("Content-Type"), /text\/html/);
+    assert.match(await res.text(), /Falling Feathers/);
+  }
+  const ads = await call("/app-ads.txt");
+  assert.equal(ads.status, 200);
+  assert.match(await ads.text(), /^google\.com, pub-\d+, DIRECT, f08c47fec0942fa0/);
 });
