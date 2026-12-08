@@ -178,9 +178,12 @@ export default class DonateScene extends Phaser.Scene {
       if (!ok || !this.scene.isActive()) return;
       chime();
       this.scene.restart({ back: this.back });
-    } catch {
+    } catch (err) {
       this.busy?.close(); this.busy = null;
-      this.notice("💛 Support us", "The purchase didn't go through. Nothing was charged. Please try again.");
+      const why = String(err?.message ?? err ?? "");
+      this.notice("💛 Support us", /cannot find product|not found/i.test(why)
+        ? `The ${money(option.amount)} option isn't available from the App Store yet. Nothing was charged.`
+        : `The purchase didn't go through. Nothing was charged. Please try again.${why ? `\n\n(${why})` : ""}`);
     }
   }
 
@@ -214,7 +217,7 @@ export default class DonateScene extends Phaser.Scene {
     Object.assign(head.style, { fontSize: "21px", fontWeight: "bold", marginBottom: "10px" });
     head.textContent = title;
     const body = document.createElement("div");
-    Object.assign(body.style, { fontSize: "15px", lineHeight: "1.4" });
+    Object.assign(body.style, { fontSize: "15px", lineHeight: "1.4", whiteSpace: "pre-line" });
     body.textContent = text;
     box.append(head, body);
     const close = () => wrap.remove();
