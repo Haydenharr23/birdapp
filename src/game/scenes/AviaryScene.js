@@ -68,6 +68,18 @@ export default class AviaryScene extends Phaser.Scene {
   }
 
   create() {
+    // Phaser reuses this scene object on every visit, so last visit's (destroyed) cards, filter row and tween
+    // are still attached here. Clear them first: the backdrop watcher paints straight away, and painting the
+    // old, destroyed filter row crashed create() and froze the Aviary on every visit after the first.
+    this.cards = [];
+    this.eggCards = [];
+    this.filterRow = null;
+    this.tabs = null;
+    this.tabStats = null;
+    this.incubatorPulse = null;
+    this.pendingTap = null;
+    this.lastTabTap = null;
+    this.lastBarTap = null;
     const cx = GAME_WIDTH / 2;
     addPastelBackdrop(this);
     addHomeButton(this, () => this.scene.start("HomeScene"));
