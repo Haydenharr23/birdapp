@@ -317,3 +317,16 @@ test("strawberry: 3 or 4 a game: 1 on the board, the rest fall from the top with
   assert.deepEqual([...totals].sort(), [3, 4]);
 });
 
+
+test("dino statues: once the Maysisourus is yours (dinoTrigger off), 3 bumps don't stop the run", () => {
+  const st = RT.createRun({ dinos: true, level: "hard" });
+  st.dinoTrigger = false;
+  for (let k = 1; k <= 4; k++) {
+    st.obstacles = [{ id: k, ...RT.OBSTACLES.dino, x: RT.TUNING.birdX - 10 }];
+    st.nextSpawn = 1e9;
+    const ev = RT.step(st, 1 / 60);
+    assert.ok(ev.dino);
+    assert.ok(!ev.dinoTrio);
+  }
+  assert.equal(st.status, "running");
+});

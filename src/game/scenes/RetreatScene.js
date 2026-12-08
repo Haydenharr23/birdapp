@@ -19,7 +19,7 @@ import { MID_H, WALL_H, buildRetreatMapTextures, buildRetreatTextures } from "..
 import { mapFor } from "../ui/Maps.js";
 import { earnPoints, payoutText } from "../ui/Points.js";
 import { fitPiece, pieceKey } from "../ui/Pieces.js";
-import { triggerSecretGame } from "../ui/SecretHook.js";
+import { secretGameWanted, triggerSecretGame } from "../ui/SecretHook.js";
 
 /** A little stone T-rex on a plinth (Retreat's dinosaur statue, 34×44). */
 function buildDinoTexture(scene) {
@@ -81,6 +81,7 @@ export default class RetreatScene extends Phaser.Scene {
     prepareRetreatArt(this);
     this.level = levelOf(getSettings().retreatLevel);
     this.run = createRun({ mode: this.mode, level: this.level, dinos: this.level === "normal" || this.level === "hard" });
+    this.run.dinoTrigger = secretGameWanted("maysilee"); // (the Maysisourus: only until you've won it; the statues stay harmless)
     this.started = false;
     this.ended = false;
     this.dialog = null;

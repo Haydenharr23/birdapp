@@ -15,7 +15,7 @@ import { rollPrize } from "./GrandBirdano.js";
 import { unlockSecret } from "../src/game/ui/Secrets.js";
 import { fullCollection } from "../src/game/ui/PetArt.js";
 import { triggerSecretGame } from "../src/game/ui/SecretHook.js";
-import { BIRDDELA_WINS, BIRDON_STREAK, BIRDSSEED_EGG, CONCUSSED_LOSSES, FROOT_IDS, PACK } from "./PackData.js";
+import { BIRDDELA_WINS, BIRDON_STREAK, BIRDSSEED_EGG, CONCUSSED_LOSSES, PACK, WILD_BIRD_TOUR, earnedWildBirdTour } from "./PackData.js";
 
 export const record = () => ({ wins: 0, losses: 0, birdonStreak: 0, best: {}, ...(getSettings().birdsseed || {}) });
 export const saveRecord = (changes) => setSetting("birdsseed", { ...record(), ...changes });
@@ -91,8 +91,24 @@ export function startPackSecret(scene, next) {
   return false;
 }
 
-/** Secrets for collecting: every Birdy Froot skin → WILD BIRD TOUR. */
+/** Secrets for collecting: all 5 Birdy Froot skins → WILD BIRD TOUR (and only then). */
 export function checkPackSecrets() {
-  const owned = getWallet().birds;
-  if (FROOT_IDS.every((id) => owned.includes(id))) unlockSecret("secret:bs-wild-bird-tour");
+  if (earnedWildBirdTour(getWallet())) unlockSecret(WILD_BIRD_TOUR);
+  else lockUnearnedPackSecrets();
+}
+
+/**
+ * WILD BIRD TOUR stays locked until all 5 Birdy Froot skins are really yours:
+ * if it's in the wallet without them (dev-mode birds counted, a gift sent away…), it's taken back.
+ * Called on start-up (BootScene), after hatching, and after gifting a bird.
+ */
+export function lockUnearnedPackSecrets() {
+  const w = getWallet();
+  if (!w.birds.includes(WILD_BIRD_TOUR) || earnedWildBirdTour(w) || (w.cheated || []).includes(WILD_BIRD_TOUR)) return false;
+  const counts = { ...(w.counts || {}) };
+  delete counts[WILD_BIRD_TOUR];
+  saveWallet({ ...w, birds: w.birds.filter((id) => id !== WILD_BIRD_TOUR), counts });
+  const account = getSettings().account;
+  if (account?.avatar === WILD_BIRD_TOUR) setSetting("account", { ...account, avatar: "heather" }); // (👥 picture: back to Heather)
+  return true;
 }
