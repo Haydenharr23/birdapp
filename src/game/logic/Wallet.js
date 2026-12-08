@@ -11,7 +11,7 @@
 // knocks 0.3× off, down to a floor of 0.3×. Losing pays nothing.
 
 import { BIRDS } from "./Birdination.js";
-import { BIRD_EGGS, MAGIC_EGG, MAGIC_EGG_SECRET_CHANCE, SWAP_COPIES, eggById, isSwappable, rollEgg, swapEggFor } from "./Collection.js";
+import { BIRD_EGGS, MAGIC_EGG, MAGIC_EGG_SECRET_CHANCE, SWAP_COPIES, eggById, isSwappable, rollEgg, swapEggOf } from "./Collection.js";
 
 export const REWARD = {
   WIN_BASE: 50,
@@ -127,7 +127,7 @@ export function openEgg(wallet, random, id, items, opts) {
  */
 export function swapForEgg(wallet, item) {
   const n = countOf(wallet, item?.id);
-  const egg = isSwappable(item) && swapEggFor(item.bird);
+  const egg = isSwappable(item) && swapEggOf(item);
   if (!egg || n < SWAP_COPIES) return null;
   return giveEggs({ ...wallet, counts: { ...(wallet.counts || {}), [item.id]: n - (SWAP_COPIES - 1) } }, egg.id);
 }
