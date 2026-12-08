@@ -31,7 +31,6 @@ import { chime, chirp, tick, tock } from "../ui/Sfx.js";
 import { drawnBird } from "../logic/Birdination.js";
 import { DIVINATION, REPEAT_EVERY, REPEAT_REFUND, buyEggs, buyMagicEgg, countOf, divinationOpen, eggCount, openEgg, startDivination, swapForEgg, totalEggs } from "../logic/Wallet.js";
 import { checkPackSecrets } from "../../../BIRDSSEED/Pack.js";
-import { MEMBERS } from "../../../BIRDSSEED/PackData.js";
 import { ownsPack } from "../../../BIRDSSEED/Owned.js";
 import { ALL_EGGS, EGGS, EGG_PACKS, MAGIC_EGG, MAGIC_EGG_SECRET, SWAP_COPIES, TIERS, aviarySort, PET_BIRDS, TIER_INFO, birdName, eggById, eggOdds, freshFor, isSwappable, swapEggFor } from "../logic/Collection.js";
 import { eggTexture } from "../ui/Eggs.js";
@@ -55,8 +54,8 @@ const FILTER_Y = 164; // the 🔍 search + Have / Missing row, under the tabs
 const VIEW = { top: 186, bottom: 672 }; // the scrolling window
 const SHOWS = [["all", "All"], ["have", "Have"], ["missing", "Missing"]];
 // 🐦 bird type: every bird, the pet birds' skins, the drawn birds, or one bird's skins only
-const KINDS = { all: "All birds", pet: "Pet birds", drawn: "Drawn birds" };
-const KIND_CHIP = { all: "🐦 Type", pet: "Pets", drawn: "Drawn" };
+const KINDS = { all: "All birds", pet: "Pet birds", drawn: "Drawn birds", birdsseed: "BIRDSSEED" };
+const KIND_CHIP = { all: "🐦 Type", pet: "Pets", drawn: "Drawn", birdsseed: "BIRDSSEED" };
 const isDrawn = (item) => !!(item.drawn || item.barn);
 const EGGS_Y = 706;
 const ORACLE_Y = 766;
@@ -259,7 +258,8 @@ export default class AviaryScene extends Phaser.Scene {
 
   /** The bird types you can filter by: all, pets, drawn, each pet bird (and the BIRDSSEED birds once you own the pack). */
   kindOptions() {
-    return [...Object.keys(KINDS), ...PET_BIRDS, ...(ownsPack() ? Object.keys(MEMBERS) : [])];
+    // (every BIRDSSEED bird under one choice, once the pack is yours)
+    return ["all", "pet", "drawn", ...(ownsPack() ? ["birdsseed"] : []), ...PET_BIRDS];
   }
 
   kindOk(kind) { return this.kindOptions().includes(kind); }
@@ -269,6 +269,7 @@ export default class AviaryScene extends Phaser.Scene {
     if (this.kind === "all") return true;
     if (this.kind === "drawn") return isDrawn(item);
     if (this.kind === "pet") return !isDrawn(item) && PET_BIRDS.includes(item.bird);
+    if (this.kind === "birdsseed") return !!item.pack;
     return item.bird === this.kind;
   }
 
@@ -282,13 +283,14 @@ export default class AviaryScene extends Phaser.Scene {
     box.add(this.add.rectangle(cx, 422, GAME_WIDTH, 844, 0x0d0b08, 0.82).setInteractive());
     box.add(this.add.text(cx, 110, "🐦 Bird type", { fontFamily: FONT, fontSize: "26px", fontStyle: "bold", color: COLORS.text }).setOrigin(0.5));
     const opts = this.kindOptions();
+    const n = opts.filter((k) => k in KINDS).length; // (All · Pets · Drawn · BIRDSSEED get a full-width row each)
     const colW = 172, rowH = 50, top = 170;
     opts.forEach((kind, i) => {
       const label = KINDS[kind] ?? (birdName(kind) || kind);
-      const col = i < 3 ? -1 : (i - 3) % 2, row = i < 3 ? i : 3 + Math.floor((i - 3) / 2);
-      // the first three (All · Pets · Drawn) sit on their own, full width; the birds go two to a row
+      const col = i < n ? -1 : (i - n) % 2, row = i < n ? i : n + Math.floor((i - n) / 2);
+      // the kinds (All · Pets · Drawn · BIRDSSEED) sit on their own, full width; the birds go two to a row
       const x = col === -1 ? cx : cx + (col === 0 ? -1 : 1) * (colW / 2 + 4);
-      const b = addButton(this, x, top + row * rowH + (i < 3 ? 0 : 8), label, () => {
+      const b = addButton(this, x, top + row * rowH + (i < n ? 0 : 8), label, () => {
         close();
         if (this.kind === kind) return;
         this.kind = kind;
@@ -297,7 +299,7 @@ export default class AviaryScene extends Phaser.Scene {
       }, { primary: kind === this.kind, fontSize: 16, padY: 9, width: col === -1 ? colW * 2 + 8 : colW, armDelay: POPUP_ARM_MS });
       box.add(b);
     });
-    const rows = 3 + Math.ceil((opts.length - 3) / 2);
+    const rows = n + Math.ceil((opts.length - n) / 2);
     box.add(addButton(this, cx, top + rows * rowH + 24, "Close", close, { fontSize: 17, armDelay: POPUP_ARM_MS }));
   }
 

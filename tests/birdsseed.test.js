@@ -52,10 +52,30 @@ test("grand birdano: every song's bars add up and every note is a real note", ()
       .reduce((n, t) => n + (t === "-" ? 1 : Math.max(1, Number(t.split(":")[1]) || 1)), 0));
     assert.ok(bars.every((n) => n === song.bar), `${song.id}: ${bars}`);
     for (const ev of G.parseSong(song.notes).events) for (const n of ev.notes) assert.ok(G.noteFreq(n) > 0, `${song.id} ${n}`);
-    assert.equal(song.bass.split(/\s+/).length, bars.length, song.id);
+    const chords = song.chords.split(/\s+/);
+    assert.equal(chords.length, bars.length, song.id);
+    for (const c of chords.flatMap((c) => c.split("-"))) assert.equal(G.chordNotes(c).length, 3, `${song.id} ${c}`);
   }
   assert.ok(G.SONGS.length >= 5);
   assert.ok(Math.abs(G.noteFreq("A4") - 440) < 1e-9);
+});
+
+test("grand birdano: every song stays in its key and ends on its home note", () => {
+  const PC = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+  const pc = (n) => (PC[n[0]] + (n[1] === "#" ? 1 : n[1] === "b" ? -1 : 0) + 12) % 12;
+  for (const song of G.SONGS) {
+    const [tonic, kind] = song.key.split(" ");
+    const t = pc(tonic);
+    // major scale, or natural minor plus its raised 7th (harmonic minor)
+    const scale = (kind === "major" ? [0, 2, 4, 5, 7, 9, 11] : [0, 2, 3, 5, 7, 8, 10, 11]).map((k) => (t + k) % 12);
+    const events = G.parseSong(song.notes).events;
+    for (const ev of events) for (const n of ev.notes) assert.ok(scale.includes(pc(n)), `${song.id}: ${n} isn't in ${song.key}`);
+    assert.ok(events.at(-1).notes.some((n) => pc(n) === t) || events.at(-2).notes.some((n) => pc(n) === t), `${song.id} ends home`);
+    assert.equal(song.chords.split(/\s+/).at(-1), kind === "major" ? tonic : `${tonic}m`, `${song.id} last chord`);
+  }
+  assert.deepEqual(G.chordNotes("Am"), ["A4", "C5", "E5"]);
+  assert.equal(G.chordAt(G.SONGS[0], 8 * 6), "F");
+  assert.equal(G.chordAt(G.SONGS[0], 8 * 6 + 4), "G");
 });
 
 test("grand birdano: 4 modes, harder ones faster with more eggs (up to 4 on Macaw)", () => {
@@ -109,4 +129,26 @@ test("grand birdano: timing grades, combos and scores", () => {
   assert.ok(G.tapScore("perfect", 50) > G.tapScore("perfect", 0));
   assert.equal(G.starsFor(5), 3);
   assert.deepEqual(G.MODES.map(G.modeTier), [1, 2, 3, 4]);
+});
+
+test("everything birdly: blocks slide, turn, stop at walls, and full rows clear", async () => {
+  const B = await import("../BIRDSSEED/BirdlyBlocks.js");
+  const board = B.emptyBoard();
+  assert.deepEqual([...B.bag(() => 0.3)].sort(), [0, 1, 2, 3, 4, 5, 6]);
+  let p = B.spawn(0); // the long one, lying flat
+  assert.ok(B.fits(board, p));
+  while (B.moved(board, p, -1, 0)) p = B.moved(board, p, -1, 0);
+  assert.equal(Math.min(...B.cellsOf(p).map(([x]) => x)), 0, "stops at the left wall");
+  const up = B.turned(board, p);
+  assert.ok(up && new Set(B.cellsOf(up).map(([x]) => x)).size === 1, "turned upright");
+  assert.equal(B.dropDistance(board, B.spawn(1)), B.ROWS - 2, "the square falls to the floor");
+  // fill the bottom row but two cells, then drop the square into the gap
+  const almost = B.emptyBoard();
+  for (let x = 2; x < B.COLS; x++) { almost[B.ROWS - 1][x] = 2; almost[B.ROWS - 2][x] = 2; }
+  let sq = { ...B.spawn(1), x: 0 };
+  sq = { ...sq, y: sq.y + B.dropDistance(almost, sq) };
+  const { board: after, cleared } = B.lock(almost, sq);
+  assert.equal(cleared, 2);
+  assert.ok(after.every((row) => row.every((c) => c === null)));
+  assert.ok(B.fallSeconds(9) < B.fallSeconds(0));
 });

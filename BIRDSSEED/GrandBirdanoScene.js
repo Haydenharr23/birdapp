@@ -22,7 +22,7 @@ import { secretLost, secretWon, startSecretGame } from "../src/game/ui/SecretGam
 import { eggCount } from "../src/game/logic/Wallet.js";
 import {
   BIRDLY_MODE, GREEN_TILE_CHANCE, HOLD_POINTS_PER_STEP, LANES, MODES, SONGS, buildChart, comboMultiplier, judge,
-  modeById, modeTier, noteFreq, placeGreenTile, songById, stepsPerSecond, tapScore,
+  chordAt, chordNotes, modeById, modeTier, noteFreq, placeGreenTile, songById, stepsPerSecond, tapScore,
 } from "./GrandBirdano.js";
 import { bestFor, playableBirds, record, recordBirdano, saveBest, saveRecord, startPackSecret } from "./Pack.js";
 import { BIRDSSEED_EGG, MEMBERS } from "./PackData.js";
@@ -56,7 +56,7 @@ class Piano {
   }
   get on() { const s = getSettings(); return !!this.ctx && (s.sfx || s.music); }
   /** A piano note. hold: keeps ringing until the returned stop() (a long tile). */
-  play(name, { hold = false, gain = 0.32 } = {}) {
+  play(name, { hold = false, gain = 0.32, secs = 1.6 } = {}) {
     const f = noteFreq(name);
     if (!this.on || !f) return { stop() {} };
     const { ctx } = this;
@@ -65,7 +65,7 @@ class Piano {
     env.gain.setValueAtTime(0.0001, t);
     env.gain.exponentialRampToValueAtTime(gain, t + 0.006);
     env.gain.exponentialRampToValueAtTime(gain * 0.45, t + 0.18);
-    if (!hold) env.gain.exponentialRampToValueAtTime(0.0001, t + 1.6);
+    if (!hold) env.gain.exponentialRampToValueAtTime(0.0001, t + secs);
     const filter = ctx.createBiquadFilter();
     filter.type = "lowpass";
     filter.frequency.setValueAtTime(Math.min(9000, f * 9), t);
@@ -77,7 +77,7 @@ class Piano {
       o.type = type; o.frequency.value = f * k; og.gain.value = g;
       o.connect(og).connect(env);
       o.start(t);
-      if (!hold) o.stop(t + 1.7);
+      if (!hold) o.stop(t + secs + 0.1);
       return o;
     });
     return {
@@ -91,20 +91,32 @@ class Piano {
       },
     };
   }
-  /** The left hand: a soft low note at the start of a bar. */
-  bass(name) {
+  /** The left hand's low note (the chord's root), lasting `secs`. */
+  bass(name, secs = 1.2) {
     const f = noteFreq(name);
     if (!this.on || !f) return;
     const { ctx } = this;
     const t = ctx.currentTime;
-    const o = ctx.createOscillator();
     const env = ctx.createGain();
-    o.type = "sine"; o.frequency.value = f;
     env.gain.setValueAtTime(0.0001, t);
-    env.gain.exponentialRampToValueAtTime(0.28, t + 0.01);
-    env.gain.exponentialRampToValueAtTime(0.0001, t + 1.4);
-    o.connect(env).connect(this.out);
-    o.start(t); o.stop(t + 1.5);
+    env.gain.exponentialRampToValueAtTime(0.26, t + 0.012);
+    env.gain.exponentialRampToValueAtTime(0.12, t + 0.25);
+    env.gain.exponentialRampToValueAtTime(0.0001, t + secs);
+    const filter = ctx.createBiquadFilter();
+    filter.type = "lowpass"; filter.frequency.value = 700;
+    env.connect(filter).connect(this.out);
+    for (const [type, k, g] of [["triangle", 1, 1], ["sine", 2, 0.3]]) {
+      const o = ctx.createOscillator();
+      const og = ctx.createGain();
+      o.type = type; o.frequency.value = f * k; og.gain.value = g;
+      o.connect(og).connect(env);
+      o.start(t); o.stop(t + secs + 0.05);
+    }
+  }
+  /** The left hand's chord: soft, under the melody. */
+  chord(names, secs = 0.9, gain = 0.07) {
+    if (!this.on) return;
+    for (const n of names) this.play(n, { gain, secs });
   }
   /** The beat under the tiles: a kick on each bar, a soft tick on the beats. */
   drum(kick) {
@@ -436,7 +448,6 @@ export default class GrandBirdanoScene extends Phaser.Scene {
     if (t.hold) {
       run.holds.set(t, { pointer: p.id, voice: this.piano.play(note, { hold: true }), from: run.S, lane });
     } else this.piano.play(note);
-    if (t.bass && t.hit.size === 1) this.piano.bass(t.bass);
     run.combo += 1;
     run.maxCombo = Math.max(run.maxCombo, run.combo);
     run.grades[grade] += 1;
@@ -522,6 +533,29 @@ export default class GrandBirdanoScene extends Phaser.Scene {
     this.time.delayedCall(500, () => startSecretGame("birdly", this));
   }
 
+  /**
+   * The left hand, in time with the tiles (step = the step crossing the line):
+   * the bar's chord as a bass note and soft chords on the beats. 4/4: bass on
+   * beats 1 and 3, chords on 2 and 4. 3/4 (a waltz): bass on 1, chords on 2 and 3.
+   */
+  leftHand(run, step) {
+    if (step < 0) return;
+    const song = run.song;
+    const pos = ((step % song.bar) + song.bar) % song.bar;
+    if (pos % 2) return; // (beats only)
+    const name = chordAt(song, step);
+    if (!name) return;
+    const secsPerStep = 1 / Math.max(0.5, run.speed);
+    const [root] = chordNotes(name, 2);
+    if (song.bar === 6) {
+      if (pos === 0) this.piano.bass(root, secsPerStep * 5.5);
+      else this.piano.chord(chordNotes(name, 4), secsPerStep * 1.8);
+    } else if (pos === 0 || pos === 4) {
+      this.piano.bass(pos === 0 ? root : chordNotes(name, 2)[2], secsPerStep * 3.8);
+      if (pos === 0) this.piano.chord(chordNotes(name, 4), secsPerStep * 3.5, 0.05);
+    } else this.piano.chord(chordNotes(name, 4), secsPerStep * 1.6);
+  }
+
   update(time, delta) {
     const dt = Math.min(delta, 50) / 1000;
     for (const n of this.notesFx ?? []) {
@@ -542,6 +576,7 @@ export default class GrandBirdanoScene extends Phaser.Scene {
         run.beat += 1;
         const inLap = run.beat % run.chart.lapLength;
         if (inLap % 2 === 0) this.piano.drum(inLap % run.song.bar === 0);
+        this.leftHand(run, run.beat);
       }
       // long tiles held all the way
       for (const [t] of run.holds) if (run.S >= t.row + t.len - 0.05) this.endHold(t, true);

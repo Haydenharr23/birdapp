@@ -67,7 +67,7 @@ export const PACK_SECRETS = [
   { id: "secret:bs-birdie-brooke", name: "Birdie Brooke", bird: "Birdie Brooke", art: "Birdie Brooke", description: "Petite! EXTRA EXTRA EXTRA SMALL!", found: "Typed \"Brooke\" in Codes, then sank the microphone 10 times." },
   { id: "secret:bs-hiatus", name: "hiatus", bird: "Birdphia", art: "Hiatus", description: "On hiatus. Not participating in group activities.", found: "Lost BIRDSSEED, DEBUT!" },
   { id: "secret:bs-wild-bird-tour", name: "WILD BIRD TOUR", bird: "WILD BIRD TOUR", art: "WILD BIRD TOUR", description: "Da Fruta. Nobirdy knows you're out of control, keep your feathers up because you tweet like an animal.", found: "Collected every Birdy Froot skin." },
-  { id: "secret:bs-birdly", name: "Birdly", bird: "Birdly", art: "Birdly", description: "Everything Birdly.", found: "Tapped the green tile in Grand Birdano, then beat the green song." },
+  { id: "secret:bs-birdly", name: "Birdly", bird: "Birdly", art: "Birdly", description: "Everything Birdly.", found: "Tapped the green tile in Grand Birdano, then cleared 10 rows of green blocks." },
   { id: "secret:bs-birdriella", name: "Birdriella", bird: "Birdon", art: "Birdriella", description: "Hands off Birdriella.", found: `Won Grand Birdano ${BIRDON_STREAK} times in a row as Birdon, then got Birdriella to Hiatus Station.` },
   { id: "secret:bs-concussed", name: "Concussed", bird: "Concussed", art: "Concussed", description: "Ow.", found: `Lost Grand Birdano ${CONCUSSED_LOSSES} times.` },
 ].map((s) => ({ ...s, pack: PACK, fixed: true }));
@@ -96,17 +96,17 @@ export const PACK_SECRET_GAMES = {
     secret: null, // (each win gives the next DEBUT skin: nextDebutSecret)
     words: ["debut", "birdsseed debut", "birdphia"], pack: PACK,
     scene: "DebutScene",
-    intro: { secretPic: "secret:bs-birdphia", storm: true, line: "BIRDSSEED, DEBUT!", sub: "Birdphia is trying to go on hiatus! Drag to move and shoot. Switch members to hit every health bar, and dodge her purple lightning." },
+    intro: { secretPic: "secret:bs-birdphia", storm: true, line: "BIRDSSEED, DEBUT!", sub: "Birdphia is trying to go on hiatus! Drag to move and shoot. Switch members to hit every health bar. Each member has 3 hearts, and she only hurts the one you're playing. Knocked-out members are back in 12 seconds." },
   },
   brooke: {
     secret: "secret:bs-birdie-brooke", words: ["brooke", "birdie brooke", "hoops"], pack: PACK,
     scene: "BrookeHoopsScene",
-    intro: { secretPic: "secret:bs-birdie-brooke", line: "Petite! EXTRA EXTRA EXTRA SMALL!", sub: "Swipe up to throw the microphone into the hoop. Sink it 10 times before the clock runs out!" },
+    intro: { secretPic: "secret:bs-birdie-brooke", line: "Petite! EXTRA EXTRA EXTRA SMALL!", sub: "Grab the microphone, drag it, and flick it up into the hoop. Sink it 10 times before the clock runs out!" },
   },
   birdly: {
     secret: "secret:bs-birdly", words: ["birdly", "everything birdly"], pack: PACK,
-    scene: "GrandBirdanoScene", data: { birdly: true },
-    intro: { secretPic: "secret:bs-birdly", line: "Everything Birdly", sub: "That tile was green… now everything is. It's fast, it's Macaw, and you've got 3 lives. Finish the song!" },
+    scene: "BirdlyBlocksScene",
+    intro: { secretPic: "secret:bs-birdly", line: "Everything Birdly", sub: "That tile was green… now everything is. Slide and turn the falling blocks to fill whole rows. Clear 10 rows to win!" },
   },
   birdriella: {
     secret: "secret:bs-birdriella", words: ["birdriella", "hiatus station", "station"], pack: PACK,
