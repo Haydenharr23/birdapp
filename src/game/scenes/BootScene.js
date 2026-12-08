@@ -35,7 +35,7 @@ export default class BootScene extends Phaser.Scene {
     this.load.image("icon-birddoku", "assets/images/icons/birddoku.png");
     this.load.image("icon-preening", "assets/images/icons/preening.png");
     this.load.image("icon-cage-round-up", "assets/images/icons/cage-round-up.png");
-    for (const name of ["seed-rush", "bubble-bird-pop", "retreat", "flocking", "color-flock", "house-tour", "birdination", "birditaire"]) {
+    for (const name of ["seed-rush", "bubble-bird-pop", "retreat", "flocking", "color-flock", "house-tour", "birdination", "birditaire", "grand-birdano", "mini-games"]) {
       this.load.image(`icon-${name}`, `assets/images/icons/${name}.png`);
     }
     // Birditaire's photo cards: one folder per colour (suit), one file per rank

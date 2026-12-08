@@ -8,7 +8,11 @@
 //     orange Birdgan, blue Birdyella, pink Birdchae. Magic only hurts its own
 //     bar, so switch members (the buttons along the bottom) to empty them all.
 //   • She fights back with purple lightning (a warning stripe, then the
-//     strike) and fans of purple orbs, faster as her bars run down. 5 hearts.
+//     strike) and fans of purple orbs, faster as her bars run down.
+//   • Each member has their own 3 hearts, and her attacks only hurt the member
+//     you're playing (the hearts at the top are theirs). A member with no
+//     hearts left sits out for 12 seconds, then comes back with 1 heart.
+//     All four out at once, and it's over.
 // Each win gives one of the DEBUT skins (Secret Birda, Birdgan, Birdyella,
 // Birdchae, in any order), and Secret Birdphia last. Losing gives "hiatus".
 
@@ -22,7 +26,8 @@ import SecretScene from "../src/game/scenes/secret/SecretScene.js";
 import { DEBUT_HEROES, MEMBERS, debutSecretId, nextDebutSecret } from "./PackData.js";
 
 export const BAR_HP = 14; // hits to empty each member's bar
-const HEARTS = 5;
+const HEARTS = 3; // each member's own
+const OUT_MS = 12000; // how long a knocked-out member sits out
 const AREA = { top: 470, bottom: 750 }; // where the members can move
 const BUTTONS_Y = 800;
 const FIRE_MS = 190;
@@ -35,9 +40,11 @@ export default class DebutScene extends SecretScene {
 
   create() {
     this.frame("BIRDSSEED, DEBUT!", { bg: 0x120a24, color: "#f0e0ff", sub: "Drag to move and shoot · switch members to hit every bar" });
-    this.addHearts(HEARTS, 112);
+    this.addHearts(HEARTS, 112); // (the member you're playing)
     this.paused = false;
     this.hp = Object.fromEntries(DEBUT_HEROES.map((m) => [m, BAR_HP]));
+    this.lives = Object.fromEntries(DEBUT_HEROES.map((m) => [m, HEARTS]));
+    this.backAt = {}; // member → when they're back in (knocked out)
     this.active = DEBUT_HEROES[0];
     this.bolts = []; this.orbs = []; this.strikes = []; this.sparks = [];
     this.invulnUntil = 0;
@@ -106,14 +113,18 @@ export default class DebutScene extends SecretScene {
       const img = this.add.image(x, BUTTONS_Y - 2, this.heroKey(m)).setDepth(21);
       img.setScale(Math.min(52 / img.width, 52 / img.height));
       const check = this.add.text(x + 22, BUTTONS_Y - 26, "✓", { fontFamily: FONT, fontSize: "18px", fontStyle: "bold", color: "#ffffff", stroke: "#000", strokeThickness: 4 }).setDepth(22).setVisible(false);
+      // their hearts, under the button
+      const life = this.add.text(x, BUTTONS_Y + 32, "", { fontFamily: FONT, fontSize: "11px", fontStyle: "bold", color: "#ff6b8a", stroke: "#000", strokeThickness: 3 }).setOrigin(0.5).setDepth(22);
       disc.setInteractive({ useHandCursor: true }).on("pointerdown", () => this.switchTo(m));
-      return { m, disc, img, check };
+      return { m, disc, img, check, life };
     });
   }
 
   switchTo(m) {
-    if (this.ended || this.paused || m === this.active) return;
+    if (this.ended || this.paused || m === this.active || this.lives[m] <= 0) return;
     this.active = m;
+    this.heartsLeft = this.lives[m];
+    this.hearts?.set(this.lives[m]);
     this.hero.setTexture(this.heroKey(m));
     this.fitHero();
     this.ring.setStrokeStyle(3, MEMBERS[m].color);
@@ -126,8 +137,10 @@ export default class DebutScene extends SecretScene {
     for (const b of this.buttons) {
       const on = b.m === this.active;
       b.disc.setFillStyle(on ? MEMBERS[b.m].color : 0x000000, on ? 0.9 : 0.55).setScale(on ? 1.12 : 1);
-      b.check.setVisible(this.hp[b.m] <= 0);
-      b.img.setAlpha(this.hp[b.m] <= 0 && !on ? 0.5 : 1);
+      const out = this.lives[b.m] <= 0;
+      b.check.setVisible(this.hp[b.m] <= 0 || out).setText(out ? "✖" : "✓");
+      b.img.setAlpha(out ? 0.25 : this.hp[b.m] <= 0 && !on ? 0.5 : 1);
+      b.life.setText(out ? `out ${Math.max(1, Math.ceil(((this.backAt[b.m] ?? 0) - this.time.now) / 1000))}s` : "♥".repeat(this.lives[b.m]));
     }
   }
 
@@ -141,6 +154,16 @@ export default class DebutScene extends SecretScene {
     const dt = Math.min(delta, 50) / 1000;
     if (this.ended || this.paused || this.dialog) { this.draw(); return; }
     this.clock += dt;
+    if (Object.keys(this.backAt).length && Math.floor(time / 1000) !== this.lastSecond) { this.lastSecond = Math.floor(time / 1000); this.paintButtons(); }
+    // knocked-out members get back up with 1 heart
+    for (const m of DEBUT_HEROES) {
+      if (this.backAt[m] && time >= this.backAt[m]) {
+        delete this.backAt[m];
+        this.lives[m] = 1;
+        this.paintButtons();
+        this.banner(`${m} is back!`, { color: MEMBERS[m].css, size: 18, y: 440, ms: 600 });
+      }
+    }
     // move
     this.px += (this.tx - this.px) * Math.min(1, dt * 14);
     this.py += (this.ty - this.py) * Math.min(1, dt * 14);
@@ -225,14 +248,23 @@ export default class DebutScene extends SecretScene {
     }
   }
 
+  /** Birdphia hit the member you're playing: only their hearts go down. */
   hurt() {
     if (this.time.now < this.invulnUntil || this.ended) return;
     this.invulnUntil = this.time.now + 1100;
     this.cameras.main.flash(160, 166, 77, 255);
-    if (this.loseHeart()) {
-      this.hero.setTint(0xa64dff);
-      this.lost("Birdphia zapped the whole group. She's on hiatus now… and so is everyone else.");
-    }
+    const m = this.active;
+    this.lives[m] = Math.max(0, this.lives[m] - 1);
+    this.heartsLeft = this.lives[m] + 1;
+    this.loseHeart();
+    this.paintButtons();
+    if (this.lives[m] > 0) return;
+    // out of hearts: they sit out for a while
+    this.backAt[m] = this.time.now + OUT_MS;
+    const next = DEBUT_HEROES.find((x) => this.lives[x] > 0 && this.hp[x] > 0) ?? DEBUT_HEROES.find((x) => this.lives[x] > 0);
+    if (!next) { this.hero.setTint(0xa64dff); return this.lost("Birdphia knocked out the whole group. She's on hiatus now… and so is everyone else."); }
+    this.banner(`${m} is out for a bit! ${next}, you're up`, { color: MEMBERS[next].css, size: 20, y: 400 });
+    this.switchTo(next);
   }
 
   victory() {

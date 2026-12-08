@@ -222,7 +222,7 @@ export const GAMES = [
   },
   {
     // 🎹 the BIRDSSEED pack's game (BIRDSSEED/GrandBirdanoScene.js): its tile only shows once the pack is yours
-    id: "birdano", tab: "Birdano", icon: "home-logo-birdano", scene: "GrandBirdanoScene", title: "Grand Birdano", pack: true, noQuick: true,
+    id: "birdano", tab: "Birdano", icon: "icon-grand-birdano", scene: "GrandBirdanoScene", title: "Grand Birdano", pack: true, noQuick: true,
     story: "Play the piano with BIRDSSEED.",
     blurb: "Seven songs by the members of BIRDSSEED. Tap the black tiles in time, hold the long ones, and win BIRDSSEED Eggs to hatch the members.",
     chips: {
@@ -243,7 +243,7 @@ export const GAMES = [
     ],
   },
   {
-    id: "minigames", tab: "Mini-games", icon: "home-logo-minigames", title: "Mini-games", minigames: true,
+    id: "minigames", tab: "Mini-games", icon: "icon-mini-games", title: "Mini-games", minigames: true,
     story: "Play your secret mini-games again.",
     blurb: "Every secret mini-game you've beaten lives here, ready for a rematch. Find more secrets to fill it up.",
     rules: [
@@ -275,12 +275,8 @@ export default class HomeScene extends Phaser.Scene {
       fontFamily: FONT, fontSize: "24px", fontStyle: "bold", color: COLORS.text,
       backgroundColor: "#3a3226", padding: { x: 0, top: 6, bottom: 0 }, fixedWidth: 46, fixedHeight: 39, align: "center", // (same height as ‹ Title and 💛; fixed sizes include padding)
     }).setOrigin(1, 0).setDepth(10).setInteractive({ useHandCursor: true }).onTap(() => openSettingsPanel(this));
-    // 💛 support the game
-    this.add.text(GAME_WIDTH - 66, 14, "💛", {
-      fontFamily: FONT, fontSize: "22px", color: COLORS.text,
-      backgroundColor: "#3a3226", padding: { x: 0, top: 7, bottom: 0 }, fixedWidth: 46, fixedHeight: 39, align: "center",
-    }).setOrigin(1, 0).setDepth(10).setInteractive({ useHandCursor: true }).onTap(() => this.scene.start("DonateScene", { back: "HomeScene" }));
-    const titleX = cx - 12;
+    // (💛 Supporter lives in the 🛒 Shop now: title screen → Shop → 💛 Supporter)
+    const titleX = cx;
     fitText(this.add.text(titleX, 26, "Falling Feathers", {
       fontFamily: FONT, fontSize: "20px", fontStyle: "bold", color: COLORS.ink,
     }).setOrigin(0.5), 150, 26, 14);
@@ -379,33 +375,6 @@ export default class HomeScene extends Phaser.Scene {
   /** Big logos need crisp art: icons are loaded at 256 px. If Birditaire's
    *  icon ever fails to load, one is composed from the photo Aces instead. */
   buildLogos() {
-    // ✨ Mini-games: a purple tile with a sparkle and a controller
-    if (!this.textures.exists("home-logo-minigames")) {
-      const t = this.textures.createCanvas("home-logo-minigames", 256, 256);
-      const c = t.getContext();
-      const grad = c.createLinearGradient(0, 0, 256, 256);
-      grad.addColorStop(0, "#c88ae8"); grad.addColorStop(1, "#5a2a8a");
-      c.fillStyle = grad; c.beginPath(); c.roundRect(0, 0, 256, 256, 40); c.fill();
-      c.font = "120px sans-serif"; c.textAlign = "center"; c.textBaseline = "middle";
-      c.fillText("🎮", 128, 150);
-      c.font = "70px sans-serif"; c.fillText("✨", 190, 62);
-      t.refresh();
-    }
-    // 🎹 Grand Birdano: piano keys on a purple stage
-    if (!this.textures.exists("home-logo-birdano")) {
-      const t = this.textures.createCanvas("home-logo-birdano", 256, 256);
-      const c = t.getContext();
-      const grad = c.createLinearGradient(0, 0, 0, 256);
-      grad.addColorStop(0, "#5a1a6c"); grad.addColorStop(1, "#140f33");
-      c.fillStyle = grad; c.beginPath(); c.roundRect(0, 0, 256, 256, 40); c.fill();
-      const kx = 28, kw = 200 / 7, ky = 120;
-      for (let i = 0; i < 7; i++) { c.fillStyle = "#ffffff"; c.fillRect(kx + i * kw + 1, ky, kw - 3, 110); }
-      c.fillStyle = "#111111";
-      for (const i of [0, 1, 3, 4, 5]) c.fillRect(kx + (i + 1) * kw - kw * 0.32, ky, kw * 0.6, 66);
-      c.font = "64px sans-serif"; c.textAlign = "center"; c.textBaseline = "middle";
-      c.fillText("🎵", 80, 64); c.fillText("🎤", 180, 60);
-      t.refresh();
-    }
     const key = "home-logo-birditaire";
     if (this.textures.exists("icon-birditaire") || this.textures.exists(key)) return;
     const tex = this.textures.createCanvas(key, 256, 256);

@@ -32,50 +32,54 @@ export const BIRDLY_MODE = { ...MODES[3], id: "birdly", name: "Birdly", color: 0
 /** How often a run has Birdly's green tile in it. */
 export const GREEN_TILE_CHANCE = 1 / 8;
 
-// The songs (all written for this game). bass: one root note per bar (bar = `bar` steps).
+// The songs (all written for this game). Each is in one key, with a chord for
+// every bar (chords: "Am", "F", "Bb"…, or "F-G" for two chords split across the
+// bar); the left hand plays those chords on the beat by itself
+// (GrandBirdanoScene.js), and the melody is built from phrases that repeat and
+// answer each other: bars 1–2 a tune, 3–4 its answer (ending away from home),
+// 5–6 the tune again, 7–8 the answer that lands home on the key's note.
 export const SONGS = [
   {
-    id: "morning-chirp", title: "Morning Chirp", by: "Birda", bpm: 84, bar: 8, level: 1,
-    notes: `C5 E5 G5 E5 C6:2 G5 E5 | F5 A5 G5 F5 E5:2 D5 C5 | D5 F5 A5 F5 G5:2 F5 D5 | E5 G5 E5 D5 C5:3 - |
-            C5 E5 G5 C6 B5 A5 G5 E5 | F5 A5 C6 A5 G5:2 E5 G5 | A5 G5 F5 E5 D5 E5 F5 D5 | C5+E5 G5 E5 G5 C5:3 -`,
-    bass: "C3 F2 D3 C3 C3 F2 G2 C3",
+    id: "morning-chirp", title: "Morning Chirp", by: "Birda", key: "C major", bpm: 84, bar: 8, level: 1,
+    notes: `E5 - E5 F5 G5:2 E5 C5 | D5:2 D5 E5 F5 E5 D5:2 | C5 E5 A5:2 G5 E5 C5 E5 | D5:2 E5 F5 D5:4 |
+            E5 - E5 F5 G5:2 E5 C5 | D5:2 D5 E5 F5 E5 D5:2 | A5 G5 F5 A5 G5 F5 E5 D5 | C5+E5:4 - - - -`,
+    chords: "C G Am G C G F-G C",
   },
   {
-    id: "seed-waltz", title: "Seed Waltz", by: "Birdyella", bpm: 96, bar: 6, level: 1,
-    notes: `G5:2 B5 D6 B5 G5 | A5:2 C6 E6 C6 A5 | D5:2 F#5 A5 D6 C6 | B5:2 A5 G5:2 - |
-            E5:2 G5 B5 G5 E5 | C5:2 E5 A5 G5 F#5 | D5 E5 F#5 G5 A5 B5 | G5:4 - - |
-            B5 C6 D6:2 B5 G5 | C6 B5 A5:2 F#5 D5 | G5 A5 B5 D6 C6 A5 | G5+B5:4 - -`,
-    bass: "G2 A2 D3 G2 E2 C3 D3 G2 G2 D3 C3 G2",
+    id: "seed-waltz", title: "Seed Waltz", by: "Birdyella", key: "G major", bpm: 96, bar: 6, level: 1,
+    notes: `B5:2 D6 B5 A5 G5 | A5:4 F#5 A5 | G5:2 B5 G5 F#5 E5 | E5:4 - - |
+            B5:2 D6 B5 A5 G5 | C6:2 E6 C6 B5 A5 | A5:2 C6 A5 F#5 A5 | G5+B5:4 - -`,
+    chords: "G D Em C G C D G",
   },
   {
-    id: "feather-fall", title: "Feather Fall", by: "Birdgan", bpm: 100, bar: 8, level: 2,
-    notes: `A5 E5 A5 C6 B5 A5 E5 C5 | D5 F5 A5 D6 C6 B5 A5:2 | G5 E5 G5 B5 A5 G5 E5 D5 | E5 A5 C6 E6 D6:3 - |
-            F5+A5 C6 F6 E6 C6 A5 F5 C6 | G5+B5 D6 G6 F6 D6 B5 G5 D6 | E6 D6 C6 B5 A5 G#5 A5 B5 | A5+C6:4 E5 C5 A4 -`,
-    bass: "A2 D3 G2 A2 F2 G2 E2 A2",
+    id: "feather-fall", title: "Feather Fall", by: "Birdgan", key: "A minor", bpm: 100, bar: 8, level: 2,
+    notes: `A5:2 C6 B5 A5:2 E5:2 | F5:2 A5 G5 F5:2 C5:2 | E5:2 G5 F5 E5 D5 C5 E5 | D5:4 G5:2 B5:2 |
+            A5:2 C6 B5 A5:2 E6:2 | F6:2 E6 D6 C6:2 A5:2 | B5 C6 B5 A5 G#5:2 B5:2 | A5+C6:4 E5 C5 A4:2`,
+    chords: "Am F C G Am F E Am",
   },
   {
-    id: "hiatus-lullaby", title: "Hiatus Lullaby", by: "Birdphia", bpm: 76, bar: 8, level: 2,
-    notes: `D5:2 F5 A5 D6:3 A5 | C6:2 Bb5 A5 G5:3 F5 | E5:2 G5 Bb5 E6:3 D6 | C#6 D6 E6 A5 - A5:3 |
-            F5+A5:2 A5 D6 F6:3 E6 | D6:2 C6 Bb5 A5:3 G5 | F5 E5 D5 E5 F5 G5 A5 C#5 | D5+F5:6 - -`,
-    bass: "D3 F2 G2 A2 D3 Bb2 G2 D3",
+    id: "hiatus-lullaby", title: "Hiatus Lullaby", by: "Birdphia", key: "D minor", bpm: 76, bar: 8, level: 2,
+    notes: `F5:3 E5 D5:2 A5:2 | Bb5:3 A5 G5:2 F5:2 | A5:3 G5 F5:2 C6:2 | C#6:2 E6:2 A5:4 |
+            F5:3 E5 D5:2 A5:2 | Bb5:3 A5 G5:2 D6:2 | C#6 D6 E6 C#6 A5:4 | D5+F5:6 - -`,
+    chords: "Dm Bb F A Dm Gm A Dm",
   },
   {
-    id: "perch-party", title: "Perch Party", by: "Birdchae", bpm: 112, bar: 8, level: 3,
-    notes: `F5 - A5 C6 - A5 C6 D6 | C6 - A5 F5 G5:2 A5 G5 | F5 - A5 C6 - D6 C6 A5 | G5 A5 Bb5 A5 G5:3 - |
-            Bb5+D6 - D6 F6 - D6 C6 Bb5 | A5+C6 - C6 F6 - C6 A5 F5 | G5 A5 Bb5 C6 D6 C6 Bb5 G5 | F5+A5 - C6 - F6:3 -`,
-    bass: "F2 F2 F2 C3 Bb2 F2 C3 F2",
+    id: "perch-party", title: "Perch Party", by: "Birdchae", key: "F major", bpm: 112, bar: 8, level: 3,
+    notes: `F5 - A5 - C6:2 A5 C6 | E5 - G5 - C6:2 G5 E5 | F5 - A5 - D6:2 C6 A5 | Bb5:2 A5 G5 F5:2 - - |
+            F5 - A5 - C6:2 A5 C6 | E5 - G5 - C6:2 D6 E6 | D6 C6 Bb5 D6 C6 Bb5 A5 G5 | F5+A5:2 - C6 F6:4`,
+    chords: "F C Dm Bb F C Bb-C F",
   },
   {
-    id: "birdy-froot", title: "Birdy Froot", by: "BIRDSSEED", bpm: 120, bar: 8, level: 3,
-    notes: `E5 E5 G5 E5 B5 - A5 G5 | F#5 F#5 A5 F#5 D6 - C6 B5 | E5 G5 B5 E6 D6 B5 G5 B5 | A5 B5 C6 B5 A5:2 F#5 D5 |
-            G5+B5 - D6 - G6 F#6 E6 D6 | C6+E6 - C6 - A5 B5 C6 A5 | B5 D6 B5 G5 A5 F#5 D5 F#5 | E5+B5 - G5 B5 E6:3 -`,
-    bass: "E3 D3 E3 A2 G2 C3 D3 E3",
+    id: "birdy-froot", title: "Birdy Froot", by: "BIRDSSEED", key: "E minor", bpm: 120, bar: 8, level: 3,
+    notes: `E5 G5 B5 G5 E5 G5 B5:2 | C6 B5 A5 G5 E5:2 G5:2 | D5 G5 B5 D6 B5 G5 D5:2 | F#5:2 A5 F#5 D5:4 |
+            E5 G5 B5 G5 E5 G5 B5:2 | C6 B5 A5 G5 E6:2 C6:2 | A5 C6 B5 A5 F#5 A5 D#5 F#5 | E5+G5:4 B5 G5 E5:2`,
+    chords: "Em C G D Em C Am-B Em",
   },
   {
-    id: "macaw-mambo", title: "Macaw Mambo", by: "Birdon", bpm: 132, bar: 8, level: 4,
-    notes: `C5 Eb5 G5 C6 - Bb5 G5 Ab5 | G5 - F5 Eb5 F5 G5 - Eb5 | Ab5 C6 Eb6 C6 Bb5 G5 Eb5 G5 | F5 Ab5 G5 F5 Eb5 D5 C5 D5 |
-            Eb5+G5 - C6 - Eb6 D6 C6 Bb5 | Ab5 C6 Ab5 F5 G5 Bb5 G5 Eb5 | F5 G5 Ab5 Bb5 C6 D6 Eb6 D6 | C6+Eb6 - G5 - C5:3 -`,
-    bass: "C3 G2 Ab2 F2 Eb2 Ab2 F2 C3",
+    id: "macaw-mambo", title: "Macaw Mambo", by: "Birdon", key: "C minor", bpm: 132, bar: 8, level: 4,
+    notes: `C5 - Eb5 G5 - C6 - G5 | F5 - Ab5 C6 - F6 - C6 | B5 - D6 G5 - B5 D6 G5 | C6:2 G5 Eb5 C5:4 |
+            Ab5 - C6 Eb6 - C6 Ab5 C6 | F5 Ab5 C6 F6 Eb6 C6 Ab5 F5 | G5 B5 D6 F6 D6 B5 G5 B5 | C6+Eb6:2 - G5 C5:4`,
+    chords: "Cm Fm G Cm Ab Fm G Cm",
   },
 ];
 export const songById = (id) => SONGS.find((s) => s.id === id) ?? SONGS[0];
@@ -89,6 +93,24 @@ export function noteFreq(name) {
   if (!m) return null;
   const semis = SEMI[m[1]] + (m[2] === "#" ? 1 : m[2] === "b" ? -1 : 0) + (Number(m[3]) + 1) * 12;
   return 440 * 2 ** ((semis - 69) / 12);
+}
+
+/** A chord's notes ("Am", "Bb", "F#m"…) as names in an octave: [root, third, fifth]. */
+export function chordNotes(name, octave = 4) {
+  const m = /^([A-G][#b]?)(m?)$/.exec(String(name).trim());
+  if (!m) return [];
+  const NAMES = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
+  const root = (SEMI[m[1][0]] + (m[1][1] === "#" ? 1 : m[1][1] === "b" ? -1 : 0) + 12) % 12;
+  return [0, m[2] ? 3 : 4, 7].map((k) => { const n = root + k; return `${NAMES[n % 12]}${octave + Math.floor(n / 12)}`; });
+}
+
+/** The chord under a step of the song (a bar's "F-G": F for its first half, G for the second). */
+export function chordAt(song, step) {
+  const bars = String(song.chords ?? "").split(/\s+/).filter(Boolean);
+  if (!bars.length) return null;
+  const inLap = ((step % (bars.length * song.bar)) + bars.length * song.bar) % (bars.length * song.bar);
+  const parts = bars[Math.floor(inLap / song.bar)].split("-");
+  return parts[Math.min(parts.length - 1, Math.floor(((inLap % song.bar) / song.bar) * parts.length))];
 }
 
 /** A song's notes as [{ step, len, notes: ["C5", "E5"] }] (rests skipped). */
@@ -127,7 +149,6 @@ export function seeded(seed) {
  */
 export function buildChart(song, mode, { laps = mode.laps ?? LAPS } = {}) {
   const { events, length } = parseSong(song.notes);
-  const bass = String(song.bass ?? "").split(/\s+/).filter(Boolean);
   const random = seeded(`${song.id}:${mode.id}`);
   const tiles = [];
   let last = -1;
@@ -152,7 +173,6 @@ export function buildChart(song, mode, { laps = mode.laps ?? LAPS } = {}) {
       last = lanes.at(-1);
       tiles.push({
         id: tiles.length, row: lap * length + ev.step, len, lanes, notes, hold: len > 1, lap,
-        bass: barStart ? bass[Math.floor(ev.step / song.bar) % Math.max(1, bass.length)] ?? null : null,
       });
     }
   }

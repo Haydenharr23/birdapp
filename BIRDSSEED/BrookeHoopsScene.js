@@ -1,5 +1,6 @@
-// Birdie Brooke's hoops (the BIRDSSEED pack): type "Brooke" in Codes. Swipe up
-// from the microphone to throw it at the hoop; sink it 10 times before the
+// Birdie Brooke's hoops (the BIRDSSEED pack): type "Brooke" in Codes. Grab the
+// microphone, drag it, and let go with a flick up to throw it at the hoop (the
+// flick's speed and direction are the throw's); sink it 10 times before the
 // clock runs out. It can bank off the backboard and bounce on the rim. After
 // 4 baskets the hoop starts sliding, and after 7 it slides faster.
 
@@ -17,12 +18,13 @@ const RIM_HALF = 50;
 const BOARD = { top: 196, bottom: 286, half: 78 };
 const MIC_R = 12;
 const START = { x: W / 2, y: 720 };
+const DRAG_TOP = 470; // the mic can be dragged up to here (not into the hoop)
 
 export default class BrookeHoopsScene extends SecretScene {
   constructor() { super("BrookeHoopsScene"); this.defaultSecret = "brooke"; }
 
   create() {
-    this.frame("Birdie Brooke's Hoops", { bg: 0x3a2414, color: "#ffe8c8", sub: "Swipe up to throw the mic" });
+    this.frame("Birdie Brooke's Hoops", { bg: 0x3a2414, color: "#ffe8c8", sub: "Grab the mic, drag it, and flick it up to throw" });
     this.paused = false;
     this.baskets = 0;
     this.timeLeft = TIME_LIMIT;
@@ -42,18 +44,30 @@ export default class BrookeHoopsScene extends SecretScene {
     this.brooke.setScale(Math.min(52 / this.brooke.width, 52 / this.brooke.height));
     this.tweens.add({ targets: this.brooke, y: 772, duration: 500, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
     this.hud();
-    // swipe
+    // grab the mic and throw it
+    this.hint = this.add.text(START.x, START.y + 62, "👆 grab the mic", { fontFamily: FONT, fontSize: "15px", fontStyle: "bold", color: "#ffe8c8", stroke: "#000", strokeThickness: 4 }).setOrigin(0.5).setDepth(8);
+    this.tweens.add({ targets: this.hint, alpha: 0.4, duration: 600, yoyo: true, repeat: -1 });
     this.swipe = null;
     this.input.on("pointerdown", (p) => {
-      if (this.flight || this.ended || this.paused || this.dialog || p.y < 450) return;
-      this.swipe = { id: p.id, points: [{ x: p.x, y: p.y, t: this.time.now }] };
+      if (this.flight || this.ended || this.paused || this.dialog) return;
+      if (Math.hypot(p.x - this.mic.x, p.y - this.mic.y) > 70) return; // (only by grabbing the mic)
+      this.swipe = { id: p.id, grab: { x: this.mic.x - p.x, y: this.mic.y - p.y }, points: [{ x: this.mic.x, y: this.mic.y, t: this.time.now }] };
+      this.hint.setVisible(false);
+      this.mic.setScale(1.12);
     });
     this.input.on("pointermove", (p) => {
-      if (this.swipe?.id !== p.id) return;
-      this.swipe.points.push({ x: p.x, y: p.y, t: this.time.now });
-      if (this.swipe.points.length > 12) this.swipe.points.shift();
+      const sw = this.swipe;
+      if (sw?.id !== p.id || !p.isDown) return;
+      // the mic follows the finger (kept on the court, below the hoop)
+      const x = Math.max(30, Math.min(W - 30, p.x + sw.grab.x));
+      const y = Math.max(DRAG_TOP, Math.min(H - 60, p.y + sw.grab.y));
+      this.mic.setPosition(x, y);
+      sw.points.push({ x, y, t: this.time.now });
+      if (sw.points.length > 12) sw.points.shift();
     });
-    this.input.on("pointerup", (p) => { if (this.swipe?.id === p.id) this.release(p); });
+    const up = (p) => { if (this.swipe?.id === p.id) this.release(); };
+    this.input.on("pointerup", up);
+    this.input.on("pointerupoutside", up);
   }
 
   makeMic() {
@@ -100,18 +114,24 @@ export default class BrookeHoopsScene extends SecretScene {
     this.timeText.setText(`${Math.ceil(this.timeLeft)}s`);
   }
 
-  /** Let go of a swipe: throw, if it was a flick upward. */
-  release(p) {
+  /**
+   * Let go of the mic: a flick up throws it (how fast and which way the mic was
+   * moving as you let go); anything else drops it back in your hand.
+   */
+  release() {
     const pts = this.swipe.points;
     this.swipe = null;
-    pts.push({ x: p.x, y: p.y, t: this.time.now });
-    const recent = pts.filter((q) => this.time.now - q.t < 140);
-    const a = recent[0] ?? pts[0], b = pts.at(-1);
+    const now = this.time.now;
+    const recent = pts.filter((q) => now - q.t < 120);
+    const a = recent.length > 1 ? recent[0] : pts.at(-2) ?? pts[0], b = pts.at(-1);
     const dt = Math.max(0.016, (b.t - a.t) / 1000);
     const sx = (b.x - a.x) / dt, sy = (b.y - a.y) / dt;
-    if (sy > -350 || b.y - pts[0].y > -40) return; // (not a flick up)
-    const speed = Math.min(1, Math.max(0, (-sy - 700) / 2600));
-    this.flight = { x: this.mic.x, y: this.mic.y, vx: Math.max(-380, Math.min(380, sx * 0.32)), vy: -(950 + speed * 800), spin: sx * 0.002, scored: false, rimHits: 0, t: 0 };
+    if (sy > -250 || now - b.t > 150) return this.resetMic(); // (not thrown: back to the start)
+    // a gentle flick only just reaches the rim; a strong one sails high and banks in
+    const power = Math.min(1, Math.max(0, (-sy - 250) / 1800));
+    const rise = b.y - RIM_Y; // how far below the rim it's thrown from
+    const vy = -Math.sqrt(2 * GRAVITY * (rise + 20 + power * 260));
+    this.flight = { x: b.x, y: b.y, vx: Math.max(-300, Math.min(300, sx * 0.2)), vy, spin: sx * 0.002, scored: false, rimHits: 0, t: 0, from: b.y };
     whoosh();
   }
 
@@ -152,7 +172,7 @@ export default class BrookeHoopsScene extends SecretScene {
         }
       }
       // depth: the mic shrinks as it flies toward the hoop, and goes behind the rim's front once it's up there
-      const up = Math.max(0, Math.min(1, (START.y - f.y) / (START.y - RIM_Y)));
+      const up = Math.max(0, Math.min(1, (f.from - f.y) / Math.max(1, f.from - RIM_Y)));
       const far = Math.max(up, f.t > 0.45 ? 1 : 0);
       this.mic.setPosition(f.x, f.y).setScale(1 - 0.45 * far).setAngle(this.mic.angle + f.spin * 60);
       this.mic.setDepth(f.vy > 0 && f.y > RIM_Y - 20 && Math.abs(f.x - this.hoopX) < RIM_HALF + 10 ? 4 : 7);
@@ -182,6 +202,7 @@ export default class BrookeHoopsScene extends SecretScene {
 
   resetMic() {
     this.flight = null;
+    this.hint?.setVisible(this.baskets === 0);
     this.mic.setPosition(START.x, START.y).setScale(0.6).setAngle(0).setDepth(4);
     this.tweens.add({ targets: this.mic, scale: 1, duration: 160, ease: "Back.easeOut" });
     pop();
