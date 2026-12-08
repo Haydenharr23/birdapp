@@ -9,13 +9,14 @@
 import { getSettings, rawSave, setSetting } from "./Settings.js";
 import { isSupporter } from "./Supporter.js";
 import { importSave } from "./SaveBackup.js";
-import { getWallet, saveWallet } from "./Points.js";
+import { getWallet, isDevMode, saveWallet } from "./Points.js";
 import { PAYMENTS_API } from "./WebPayments.js";
 import { fullCollection, itemKey } from "./PetArt.js";
 import { ownsPack } from "../../../BIRDSSEED/Owned.js";
 import { lockUnearnedPackSecrets } from "../../../BIRDSSEED/Pack.js";
 import { ALL_EGGS, MAGIC_EGG, grant } from "../logic/Collection.js";
-import { eggCount, giveEggs } from "../logic/Wallet.js";
+import { DEV_PASSWORD, eggCount, giveEggs } from "../logic/Wallet.js";
+import { APP_STORE } from "../Release.js";
 import { GAME_BOARDS, isPackGift, parseKey } from "../logic/Friends.js";
 
 // (the same Worker as payments; a dev server can point somewhere else: localStorage "friends-api")
@@ -172,11 +173,15 @@ export function giftableEggs(friend) {
     .map((id) => ({ egg: eggInfo(id), count: eggCount(w, id), locked: isPackGift("egg", id) && !friend.stats?.pack }));
 }
 
-/** Your birds you could send: everything you own except secret birds (earned), supporter-only birds and dev-mode cheats. */
+/** In dev mode (website only), gifts can be secret birds too. */
+export const devGifts = () => isDevMode() && !APP_STORE;
+
+/** Your birds you could send: everything you own except secret birds (earned; dev mode: them too), supporter-only birds and dev-mode cheats. */
 export function giftableBirds(friend) {
   const w = getWallet();
   const owned = new Set(w.birds), cheated = new Set(w.cheated || []);
-  return fullCollection().filter((i) => owned.has(i.id) && !cheated.has(i.id) && i.tier !== "secret" && !i.supporterOnly)
+  const dev = devGifts();
+  return fullCollection().filter((i) => owned.has(i.id) && (dev || (!cheated.has(i.id) && i.tier !== "secret")) && !i.supporterOnly)
     .map((item) => ({ item, count: Math.max(1, w.counts?.[item.id] || 1), locked: isPackGift("bird", item.id) && !friend.stats?.pack }));
 }
 
@@ -203,7 +208,7 @@ export async function sendGift(friend, gift) {
   if (!out) throw new Error("You don't have that any more.");
   saveWallet(out);
   try {
-    const sent = await api("gift", { code: friend.code, ...gift });
+    const sent = await api("gift", { code: friend.code, ...gift, ...(devGifts() && { devKey: DEV_PASSWORD }) });
     lockUnearnedPackSecrets(); // (a Birdy Froot skin sent away: WILD BIRD TOUR locks again)
     return sent;
   } catch (err) {

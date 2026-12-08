@@ -99,6 +99,7 @@ test("friends: gifts are a bird or 1–10 eggs, never a secret; pack gifts are s
   assert.deepEqual(F.cleanGift({ kind: "egg", item: "golden", n: 3 }), { kind: "egg", item: "golden", n: 3 });
   assert.ok(F.cleanGift({ kind: "egg", item: "golden", n: 11 }).error);
   assert.ok(F.cleanGift({ kind: "bird", item: "secret:bs-birddela" }).error);
+  assert.deepEqual(F.cleanGift({ kind: "bird", item: "secret:heather" }, { dev: true }), { kind: "bird", item: "secret:heather", n: 1 });
   assert.deepEqual(F.cleanGift({ kind: "bird", item: "pet:heather:heather:rare", n: 5 }).n, 1);
   assert.ok(F.cleanGift({ kind: "points", item: "x" }).error);
   assert.ok(F.isPackGift("egg", "birdsseed"));
@@ -170,6 +171,15 @@ test("friends server: remove, decline, block and report", async () => {
   await call("report", { code: c.code }, b.key);
   assert.deepEqual(env.DB.db.prepare("SELECT name FROM reports").all().map((r) => r.name), ["Cal"]);
   assert.equal((await call("list", {}, b.key)).incoming.length, 0);
+});
+
+test("friends server: only dev mode can gift a secret bird", async () => {
+  const { call } = server();
+  const a = await player(call, "Ana", { pack: true }), b = await player(call, "Ben", { pack: false });
+  await befriend(call, a, b);
+  assert.match((await call("gift", { code: b.code, kind: "bird", item: "secret:heather", devKey: "nope" }, a.key)).error, /Secret/);
+  assert.equal((await call("gift", { code: b.code, kind: "bird", item: "secret:heather", devKey: "canegress" }, a.key)).status, 200);
+  assert.deepEqual((await call("list", {}, b.key)).gifts.map((g) => g.item), ["secret:heather"]);
 });
 
 test("friends server: gifts go to friends, open once, and respect the pack and the daily limit", async () => {
