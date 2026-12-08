@@ -48,6 +48,7 @@ export function recordWin(scene, tier) {
   if (!game || scene.divination || scene.secretGame) return; // (secret mini-games played in a main game's scene don't count)
   dailyWon(scene, game); // today's daily puzzle → a bird egg
   setSetting("lossStreak", 0);
+  setSetting("gameWins", { ...(getSettings().gameWins || {}), [game]: (getSettings().gameWins?.[game] || 0) + 1 }); // (the 👥 friends leaderboard)
   // a witch's 5th win in a row: Wednesday comes to duel (ui/SecretGames.js)
   const witchWins = playedAsWitch(scene) ? (getSettings().witchStreak || 0) + 1 : 0;
   setSetting("witchStreak", witchWins >= WITCH_WINS ? 0 : witchWins);

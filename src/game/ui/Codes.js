@@ -12,7 +12,7 @@
 //   the supporter code (website only) → every supporter perk (ui/Supporter.js)
 //   the dev password (website only) → dev mode (ui/DevMode.js); the box then
 //     also shows the dev buttons (+★, reset ★, unlock all birds)
-// In dev mode: "secret", "rip" and "bean" (ui/DevMode.js devCode), and a bird's name
+// In dev mode: WILD → 5 BIRDSSEED Eggs (pack or not, for testing). Also "secret", "rip" and "bean" (ui/DevMode.js devCode), and a bird's name
 // sets off that bird's secret mini-game as if its hidden task had just been
 // done (e.g. "herbie" → Big Mama), for testing. The BIRDSSEED pack's work in dev
 // mode even without the pack: "debut" / "birdphia" → BIRDSSEED, DEBUT!, "brooke" /
@@ -83,6 +83,11 @@ export function runCode(text) {
   if (isSupportCode(code)) { redeemSupportCode(); onChange?.(); return "💛 Every supporter perk is unlocked. Thank you!"; }
   if (tryDevPassword(code)) { onChange?.(); return "🛠 Dev mode is on. +100,000 ★ added!"; }
   if (isDevMode() && !APP_STORE) {
+    if (code.replace(/[^a-z]/g, "") === "wild") { // 5 BIRDSSEED Eggs, for testing the pack
+      saveWallet(giveEggs(getWallet(), BIRDSSEED_EGG.id, 5));
+      onChange?.();
+      return `🥚 5 BIRDSSEED Eggs are in the Aviary's Incubator!${ownsPack() ? "" : " (They hatch once you have the BIRDSSEED pack.)"}`;
+    }
     const dev = devCode(code);
     if (dev != null) return dev; // ("" = it opened something)
     const name = secretGameFor(code);

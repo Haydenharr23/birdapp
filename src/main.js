@@ -37,6 +37,7 @@ import SimonScene from "./game/scenes/secret/SimonScene.js";
 import ShopScene from "../BIRDSSEED/ShopScene.js";
 import GrandBirdanoScene from "../BIRDSSEED/GrandBirdanoScene.js";
 import BirdlyBlocksScene from "../BIRDSSEED/BirdlyBlocksScene.js";
+import FriendsScene from "./game/scenes/FriendsScene.js";
 import DebutScene from "../BIRDSSEED/DebutScene.js";
 import BrookeHoopsScene from "../BIRDSSEED/BrookeHoopsScene.js";
 import HiatusStationScene from "../BIRDSSEED/HiatusStationScene.js";
@@ -74,7 +75,7 @@ const game = new Phaser.Game({
     autoCenter: Phaser.Scale.CENTER_BOTH,
   },
   // The first scene listed starts first. TitleScene is the start-up screen; HomeScene is the game menu.
-  scene: [BootScene, TitleScene, HomeScene, AviaryScene, NestBuildingMenuScene, NestBuildingScene, BirddokuScene, PreeningScene, CageRoundUpScene, SeedRushScene, BubbleBirdPopScene, RetreatScene, FlockingScene, ColorFlockScene, HouseTourScene, BirdinationScene, BirditaireScene, DonateScene, BattleScene, WitchDuelScene, BerryScene, HideSeekScene, PinballScene, SimonScene, MallScene, ShopScene, GrandBirdanoScene, DebutScene, BrookeHoopsScene, HiatusStationScene, BirdlyBlocksScene],
+  scene: [BootScene, TitleScene, HomeScene, AviaryScene, NestBuildingMenuScene, NestBuildingScene, BirddokuScene, PreeningScene, CageRoundUpScene, SeedRushScene, BubbleBirdPopScene, RetreatScene, FlockingScene, ColorFlockScene, HouseTourScene, BirdinationScene, BirditaireScene, DonateScene, BattleScene, WitchDuelScene, BerryScene, HideSeekScene, PinballScene, SimonScene, MallScene, ShopScene, GrandBirdanoScene, DebutScene, BrookeHoopsScene, HiatusStationScene, BirdlyBlocksScene, FriendsScene],
 });
 
 installHiDpiInput(game);

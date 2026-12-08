@@ -30,6 +30,8 @@ const DEFAULTS = {
   houseTourLevel: "normal",
   birdinationLevel: "normal",
   winStreaks: {}, // wins in a row per bird's game (ui/Secrets.js)
+  gameWins: {}, // wins in total per game (ui/Secrets.js), for the 👥 friends leaderboard
+  account: null, // 👥 Friends: { key, code, name, avatar, waiting } (ui/Friends.js)
   hardWins: {}, // hardest-level wins in total per game (ui/Secrets.js)
   lossStreak: 0, // games lost in a row
   witchStreak: 0, // games won in a row playing as a witch (La Bruja, ui/Secrets.js)
