@@ -65,6 +65,7 @@ export default class DebutScene extends SecretScene {
     this.fx = this.add.graphics().setDepth(8);
     this.buttons = this.buildButtons();
     this.paintButtons();
+    this.showWhoseHearts();
     this.firing = null;
     this.input.on("pointerdown", (p) => {
       if (this.ended || this.paused || this.dialog || p.y < 130 || p.y > BUTTONS_Y - 34) return;
@@ -76,6 +77,11 @@ export default class DebutScene extends SecretScene {
     this.input.on("pointerup", stop);
     this.input.on("pointerupoutside", stop);
     this.banner("Stop her hiatus!", { color: "#e0b8ff", y: 420 });
+  }
+
+  /** The line under the title: whose hearts the top ones are (the member you're shooting with). */
+  showWhoseHearts() {
+    this.subText?.setText(`${this.active}'s hearts · Birdphia can only hit ${this.active}`).setColor(MEMBERS[this.active].css);
   }
 
   heroKey(member) {
@@ -125,6 +131,7 @@ export default class DebutScene extends SecretScene {
     this.active = m;
     this.heartsLeft = this.lives[m];
     this.hearts?.set(this.lives[m]);
+    this.showWhoseHearts();
     this.hero.setTexture(this.heroKey(m));
     this.fitHero();
     this.ring.setStrokeStyle(3, MEMBERS[m].color);
@@ -253,8 +260,10 @@ export default class DebutScene extends SecretScene {
     if (this.time.now < this.invulnUntil || this.ended) return;
     this.invulnUntil = this.time.now + 1100;
     this.cameras.main.flash(160, 166, 77, 255);
-    const m = this.active;
+    const m = this.active; // (only the member you're shooting with gets hurt)
     this.lives[m] = Math.max(0, this.lives[m] - 1);
+    const hit = this.add.text(this.px, this.py - 50, `-♥ ${m}`, { fontFamily: FONT, fontSize: "16px", fontStyle: "bold", color: MEMBERS[m].css, stroke: "#000", strokeThickness: 4 }).setOrigin(0.5).setDepth(30);
+    this.tweens.add({ targets: hit, y: hit.y - 40, alpha: 0, duration: 800, onComplete: () => hit.destroy() });
     this.heartsLeft = this.lives[m] + 1;
     this.loseHeart();
     this.paintButtons();

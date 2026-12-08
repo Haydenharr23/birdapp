@@ -66,8 +66,13 @@ export function giveEggs(wallet, id, n = 1) {
  */
 export function buyMagicEgg(wallet, random = Math.random) {
   if (wallet.points < MAGIC_EGG.cost) return null;
+  return magicEgg({ ...wallet, points: wallet.points - MAGIC_EGG.cost }, random);
+}
+
+/** A Magic Egg, free (a prize): a random bird egg into the Incubator, and the 1 in 5 "Egg" secret chance. Returns { wallet, egg, secret }. */
+export function magicEgg(wallet, random = Math.random) {
   const egg = BIRD_EGGS[Math.floor(random() * BIRD_EGGS.length) % BIRD_EGGS.length];
-  return { wallet: giveEggs({ ...wallet, points: wallet.points - MAGIC_EGG.cost }, egg.id), egg, secret: random() < MAGIC_EGG_SECRET_CHANCE };
+  return { wallet: giveEggs(wallet, egg.id), egg, secret: random() < MAGIC_EGG_SECRET_CHANCE };
 }
 
 /** Buy a pack of n standard eggs. Returns the new wallet, or null if you can't afford it. */

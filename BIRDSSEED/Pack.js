@@ -4,11 +4,14 @@
 //   recordBirdano(scene, { won, mode, as })  ← every finished Grand Birdano run
 //   checkPackSecrets()                        ← after hatching (WILD BIRD TOUR)
 //
-// Saved in settings.birdsseed: { wins, losses, birdonStreak, best: { "<song>:<mode>": { score, stars } }, mode, song, as }.
+// Saved in settings.birdsseed: { wins, losses, birdonStreak, best: { "<song>:<mode>": { score, stars } }, mode, song, as,
+// macaw: [song ids won on Macaw: each becomes a background music track (ui/Music.js)] }.
 
 import { getSettings, setSetting } from "../src/game/ui/Settings.js";
 import { getWallet, saveWallet } from "../src/game/ui/Points.js";
-import { giveEggs } from "../src/game/logic/Wallet.js";
+import { giveEggs, magicEgg } from "../src/game/logic/Wallet.js";
+import { MAGIC_EGG_SECRET } from "../src/game/logic/Collection.js";
+import { rollPrize } from "./GrandBirdano.js";
 import { unlockSecret } from "../src/game/ui/Secrets.js";
 import { fullCollection } from "../src/game/ui/PetArt.js";
 import { triggerSecretGame } from "../src/game/ui/SecretHook.js";
@@ -46,13 +49,29 @@ export function giveBirdsseedEggs(n) {
  * A finished Grand Birdano run (not Birdly's green song). Gives the eggs
  * (win), counts toward Bird'dela (5 wins) and Concussed (10 losses), and
  * returns what should happen next: { debut } when a Birdphia lost (BIRDSSEED,
- * DEBUT! starts), { birdriella } after Birdon's 3rd win in a row.
+ * DEBUT! starts), { birdriella } after Birdon's 3rd win in a row, and { newTrack }
+ * when a Macaw win unlocked that song as background music. A win also gives
+ * { prize: { eggs, magic, birdEgg, secret } }: what the mode's prize roll gave.
  */
-export function recordBirdano(scene, { won, mode, as = null }) {
+export function recordBirdano(scene, { won, mode, as = null, song = null }) {
   const r = record();
   const next = {};
+  // a Macaw win: that song becomes a background music track (once)
+  if (won && mode.id === "macaw" && song && !(r.macaw ?? []).includes(song.id)) {
+    saveRecord({ macaw: [...(r.macaw ?? []), song.id] });
+    next.newTrack = song.id;
+  }
   if (won) {
-    giveBirdsseedEggs(mode.eggs);
+    // the mode's prize: BIRDSSEED Eggs and/or a Magic Egg (a random bird egg, and the "Egg" secret 1 in 5)
+    const prize = rollPrize(mode);
+    if (prize.eggs) giveBirdsseedEggs(prize.eggs);
+    if (prize.magic) {
+      const res = magicEgg(getWallet());
+      saveWallet(res.wallet);
+      prize.birdEgg = res.egg;
+      if (res.secret) { unlockSecret(MAGIC_EGG_SECRET); prize.secret = true; }
+    }
+    next.prize = prize;
     const birdonStreak = isBirdon(as) ? r.birdonStreak + 1 : 0;
     saveRecord({ wins: r.wins + 1, birdonStreak: birdonStreak >= BIRDON_STREAK ? 0 : birdonStreak });
     if (r.wins + 1 >= BIRDDELA_WINS) unlockSecret("secret:bs-birddela");

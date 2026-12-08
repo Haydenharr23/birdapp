@@ -17,7 +17,7 @@ import { SOUND_WRONG } from "./Feedback.js";
 import { getSettings } from "./Settings.js";
 import { scaryMusic } from "./Music.js";
 import { resetTouch } from "./Tap.js";
-import { lostAsBirdphia, recordLoss } from "./Secrets.js";
+import { recordLoss } from "./Secrets.js";
 import { triggerSecretGame } from "./SecretHook.js";
 
 // Phones get the tall version made for a phone screen ("phone HH version.mp4",
@@ -151,8 +151,6 @@ export function playJumpscare(scene, {
   // loss streaks and first tries (ui/Secrets.js). The 5th loss in a row: either
   // button hands over to Hateful Heather's battle instead (SCP: H1128).
   if (recordLoss(scene)) { onRetry = onHome = () => triggerSecretGame("heather", scene); }
-  // lost as a Birdphia (the BIRDSSEED pack): either button starts BIRDSSEED, DEBUT!
-  else if (lostAsBirdphia(scene)) { onRetry = onHome = () => triggerSecretGame("debut", scene); }
   hideHatefulHeatherEgg(); // just in case
   video.loop = false;
   video.style.filter = "";

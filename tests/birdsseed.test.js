@@ -78,9 +78,16 @@ test("grand birdano: every song stays in its key and ends on its home note", () 
   assert.equal(G.chordAt(G.SONGS[0], 8 * 6 + 4), "G");
 });
 
-test("grand birdano: 4 modes, harder ones faster with more eggs (up to 4 on Macaw)", () => {
+test("grand birdano: 4 modes, harder ones faster with better prizes", () => {
   assert.deepEqual(G.MODES.map((m) => m.name), ["Parakeet", "Conure", "Cockatiel", "Macaw"]);
-  assert.deepEqual(G.MODES.map((m) => m.eggs), [1, 2, 3, 4]);
+  assert.deepEqual(G.MODES.map((m) => [m.prize.eggChance, m.prize.magicChance]), [[0.5, 0], [1, 0], [1, 0.5], [1, 1]]);
+  assert.deepEqual(G.rollPrize(G.MODES[0], () => 0.2), { eggs: 1, magic: false });
+  assert.deepEqual(G.rollPrize(G.MODES[0], () => 0.8), { eggs: 0, magic: false });
+  assert.deepEqual(G.rollPrize(G.MODES[1], () => 0.99), { eggs: 1, magic: false });
+  assert.deepEqual(G.rollPrize(G.MODES[2], () => 0.8), { eggs: 1, magic: false });
+  assert.deepEqual(G.rollPrize(G.MODES[2], () => 0.2), { eggs: 1, magic: true });
+  assert.deepEqual(G.rollPrize(G.MODES[3], () => 0.99), { eggs: 1, magic: true });
+  assert.match(G.prizeText(G.MODES[0]), /50%/);
   const song = G.SONGS[0];
   const speeds = G.MODES.map((m) => G.stepsPerSecond(song, m));
   assert.ok(speeds.every((s, k) => k === 0 || s > speeds[k - 1]));
@@ -110,12 +117,16 @@ test("grand birdano: charts follow the mode (taps only on Parakeet, pairs from C
   assert.equal(G.buildChart(song, G.BIRDLY_MODE).laps, 2);
 });
 
-test("grand birdano: the green tile sits beside a tap tile, in a free lane", () => {
-  const chart = G.buildChart(G.SONGS[2], G.MODES[1]);
-  for (let k = 0; k < 20; k++) {
-    const g = G.placeGreenTile(chart, seeded(k + 1));
-    const t = chart.tiles.find((x) => x.row === g.row);
-    assert.ok(t && !t.lanes.includes(g.lane) && g.lane >= 0 && g.lane < 4);
+test("grand birdano: the green tile is never in the song's path (no tile in its lane 2 rows either side)", () => {
+  for (const song of G.SONGS) for (const mode of G.MODES) {
+    const chart = G.buildChart(song, mode);
+    for (let k = 0; k < 10; k++) {
+      const g = G.placeGreenTile(chart, seeded(k + 1));
+      assert.ok(g, `${song.id} ${mode.id} has a spot`);
+      assert.ok(chart.tiles.some((x) => x.row === g.row && !x.lanes.includes(g.lane)), "beside a tile");
+      const near = chart.tiles.filter((x) => x.lanes.includes(g.lane) && x.row - 2 < g.row + 1 && x.row + x.len + 2 > g.row);
+      assert.deepEqual(near, [], `${song.id} ${mode.id}: lane ${g.lane} row ${g.row} is clear`);
+    }
   }
 });
 
@@ -151,4 +162,21 @@ test("everything birdly: blocks slide, turn, stop at walls, and full rows clear"
   assert.equal(cleared, 2);
   assert.ok(after.every((row) => row.every((c) => c === null)));
   assert.ok(B.fallSeconds(9) < B.fallSeconds(0));
+});
+
+test("grand birdano: a Macaw win unlocks that song as a music track (once, and only on Macaw)", async () => {
+  const had = globalThis.localStorage;
+  const mem = new Map();
+  globalThis.localStorage = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, String(v)), removeItem: (k) => mem.delete(k) };
+  try {
+    const Pack = await import("../BIRDSSEED/Pack.js");
+    const song = G.SONGS[2];
+    assert.equal(Pack.recordBirdano(null, { won: true, mode: G.MODES[2], song }).newTrack, undefined, "Cockatiel doesn't count");
+    assert.equal(Pack.recordBirdano(null, { won: false, mode: G.MODES[3], song }).newTrack, undefined, "a loss doesn't count");
+    assert.equal(Pack.recordBirdano(null, { won: true, mode: G.MODES[3], song }).newTrack, song.id);
+    assert.equal(Pack.recordBirdano(null, { won: true, mode: G.MODES[3], song }).newTrack, undefined, "only the first time");
+    assert.deepEqual(Pack.record().macaw, [song.id]);
+  } finally {
+    if (had) globalThis.localStorage = had; else delete globalThis.localStorage;
+  }
 });

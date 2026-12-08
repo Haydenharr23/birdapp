@@ -12,7 +12,7 @@ import { PACK } from "./PackData.js";
 
 export const PACK_CODE = "hiatus";
 export const PACK_PRODUCT_ID = "com.fallingfeathers.game.birdsseed"; // (App Store Connect: a non-consumable)
-export const PACK_WEB_PRICE = 3; // US$ on the website (Stripe)
+export const PACK_WEB_PRICE = 6; // US$ on the website (Stripe)
 
 const listeners = new Set();
 /** Run fn when the pack is unlocked (returns an unsubscribe). */

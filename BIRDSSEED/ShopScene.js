@@ -58,7 +58,7 @@ export default class ShopScene extends Phaser.Scene {
     const skins = PACK_SKINS.length;
     const bullets = [
       ["🎹", `New game: Grand Birdano. Piano tiles to ${SONGS.length} bird songs, with 4 modes, combos and speed-ups.`],
-      ["🥚", "The BIRDSSEED Egg: win Grand Birdano for up to 4 eggs at a time. It's the only egg that hatches the pack's birds."],
+      ["🥚", "The BIRDSSEED Egg: win Grand Birdano to earn them (Cockatiel and Macaw add Magic Eggs). It's the only egg that hatches the pack's birds."],
       ["🎤", `${skins} new birds: Birda, Birdyella, Birdgan, Birdchae, Birdphia and Birdon, plus 5 Birdy Froot legendaries.`],
       ["✨", `${PACK_SECRETS.length} secret birds and 4 secret mini-games to find, including BIRDSSEED, DEBUT!`],
     ];

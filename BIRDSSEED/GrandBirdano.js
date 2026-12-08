@@ -18,15 +18,34 @@ export const LANES = 4;
 /**
  * The four modes. speed: how much faster than the song's own tempo the tiles
  * fall; lapBoost: how much faster each lap gets; lives: misses allowed;
- * holds / doubles: long tiles and two-at-once tiles; eggs: BIRDSSEED Eggs a win gives.
+ * holds / doubles: long tiles and two-at-once tiles; prize: what a win gives
+ * (eggChance: the chance of eggs BIRDSSEED Eggs; magicChance: the chance of a
+ * Magic Egg, i.e. a random pet bird's egg and a shot at the "Egg" secret).
  */
 export const MODES = [
-  { id: "parakeet", name: "Parakeet", color: 0x8cc66d, speed: 0.7, lapBoost: 0.1, lives: 3, holds: false, doubles: false, eggs: 1 },
-  { id: "conure", name: "Conure", color: 0xf2a93b, speed: 0.85, lapBoost: 0.12, lives: 3, holds: true, doubles: false, eggs: 2 },
-  { id: "cockatiel", name: "Cockatiel", color: 0xf2d16b, speed: 1.0, lapBoost: 0.13, lives: 2, holds: true, doubles: true, eggs: 3 },
-  { id: "macaw", name: "Macaw", color: 0xe0735a, speed: 1.15, lapBoost: 0.15, lives: 1, holds: true, doubles: true, extraDoubles: true, eggs: 4 },
+  { id: "parakeet", name: "Parakeet", color: 0x8cc66d, speed: 0.7, lapBoost: 0.1, lives: 3, holds: false, doubles: false, prize: { eggs: 1, eggChance: 0.5, magicChance: 0 } },
+  { id: "conure", name: "Conure", color: 0xf2a93b, speed: 0.85, lapBoost: 0.12, lives: 3, holds: true, doubles: false, prize: { eggs: 1, eggChance: 1, magicChance: 0 } },
+  { id: "cockatiel", name: "Cockatiel", color: 0xf2d16b, speed: 1.0, lapBoost: 0.13, lives: 2, holds: true, doubles: true, prize: { eggs: 1, eggChance: 1, magicChance: 0.5 } },
+  { id: "macaw", name: "Macaw", color: 0xe0735a, speed: 1.15, lapBoost: 0.15, lives: 1, holds: true, doubles: true, extraDoubles: true, prize: { eggs: 1, eggChance: 1, magicChance: 1 } },
 ];
 export const modeById = (id) => MODES.find((m) => m.id === id) ?? MODES[1];
+
+/** A win's prize on a mode, rolled: { eggs (BIRDSSEED Eggs), magic (a Magic Egg?) }. */
+export function rollPrize(mode, random = Math.random) {
+  const p = mode.prize ?? { eggs: 0, eggChance: 0, magicChance: 0 };
+  return { eggs: random() < p.eggChance ? p.eggs : 0, magic: random() < p.magicChance };
+}
+
+/** What a mode's win gives, in words ("1 BIRDSSEED Egg + 50% chance of a Magic Egg"). */
+export function prizeText(mode, { short = false } = {}) {
+  const p = mode.prize;
+  const pct = (x) => `${Math.round(x * 100)}%`;
+  const egg = short ? "🥚" : "BIRDSSEED Egg";
+  const magic = short ? "🔮" : "Magic Egg";
+  const eggs = p.eggChance >= 1 ? `${p.eggs} ${egg}` : `${pct(p.eggChance)} ${short ? egg : `chance of a ${egg}`}`;
+  if (!p.magicChance) return eggs;
+  return `${eggs} + ${p.magicChance >= 1 ? (short ? magic : `a ${magic}`) : `${pct(p.magicChance)} ${short ? magic : `chance of a ${magic}`}`}`;
+}
 /** Birdly's green song: Macaw, sped up, but 3 lives and 2 laps so it can be won. */
 export const BIRDLY_MODE = { ...MODES[3], id: "birdly", name: "Birdly", color: 0x3cdc5a, speed: 1.3, lapBoost: 0.1, lives: 3, laps: 2, extraDoubles: false };
 /** How often a run has Birdly's green tile in it. */
@@ -38,45 +57,47 @@ export const GREEN_TILE_CHANCE = 1 / 8;
 // (GrandBirdanoScene.js), and the melody is built from phrases that repeat and
 // answer each other: bars 1–2 a tune, 3–4 its answer (ending away from home),
 // 5–6 the tune again, 7–8 the answer that lands home on the key's note.
+// Every song is by BIRDSSEED. (The ids are the songs' old names, kept so saved
+// scores and unlocked music tracks still find them.)
 export const SONGS = [
   {
-    id: "morning-chirp", title: "Morning Chirp", by: "Birda", key: "C major", bpm: 84, bar: 8, level: 1,
+    id: "morning-chirp", title: "Birdly", by: "BIRDSSEED", color: 0x3cdc5a, key: "C major", bpm: 84, bar: 8, level: 1,
     notes: `E5 - E5 F5 G5:2 E5 C5 | D5:2 D5 E5 F5 E5 D5:2 | C5 E5 A5:2 G5 E5 C5 E5 | D5:2 E5 F5 D5:4 |
             E5 - E5 F5 G5:2 E5 C5 | D5:2 D5 E5 F5 E5 D5:2 | A5 G5 F5 A5 G5 F5 E5 D5 | C5+E5:4 - - - -`,
     chords: "C G Am G C G F-G C",
   },
   {
-    id: "seed-waltz", title: "Seed Waltz", by: "Birdyella", key: "G major", bpm: 96, bar: 6, level: 1,
+    id: "seed-waltz", title: "TweeterNet Seed", by: "BIRDSSEED", color: 0x4aa8ff, key: "G major", bpm: 96, bar: 6, level: 1,
     notes: `B5:2 D6 B5 A5 G5 | A5:4 F#5 A5 | G5:2 B5 G5 F#5 E5 | E5:4 - - |
             B5:2 D6 B5 A5 G5 | C6:2 E6 C6 B5 A5 | A5:2 C6 A5 F#5 A5 | G5+B5:4 - -`,
     chords: "G D Em C G C D G",
   },
   {
-    id: "feather-fall", title: "Feather Fall", by: "Birdgan", key: "A minor", bpm: 100, bar: 8, level: 2,
+    id: "feather-fall", title: "Birdriella", by: "BIRDSSEED", color: 0xff7ac8, key: "A minor", bpm: 100, bar: 8, level: 2,
     notes: `A5:2 C6 B5 A5:2 E5:2 | F5:2 A5 G5 F5:2 C5:2 | E5:2 G5 F5 E5 D5 C5 E5 | D5:4 G5:2 B5:2 |
             A5:2 C6 B5 A5:2 E6:2 | F6:2 E6 D6 C6:2 A5:2 | B5 C6 B5 A5 G#5:2 B5:2 | A5+C6:4 E5 C5 A4:2`,
     chords: "Am F C G Am F E Am",
   },
   {
-    id: "hiatus-lullaby", title: "Hiatus Lullaby", by: "Birdphia", key: "D minor", bpm: 76, bar: 8, level: 2,
+    id: "hiatus-lullaby", title: "Feathers Up", by: "BIRDSSEED", color: 0xf2a93b, key: "D minor", bpm: 76, bar: 8, level: 2,
     notes: `F5:3 E5 D5:2 A5:2 | Bb5:3 A5 G5:2 F5:2 | A5:3 G5 F5:2 C6:2 | C#6:2 E6:2 A5:4 |
             F5:3 E5 D5:2 A5:2 | Bb5:3 A5 G5:2 D6:2 | C#6 D6 E6 C#6 A5:4 | D5+F5:6 - -`,
     chords: "Dm Bb F A Dm Gm A Dm",
   },
   {
-    id: "perch-party", title: "Perch Party", by: "Birdchae", key: "F major", bpm: 112, bar: 8, level: 3,
+    id: "perch-party", title: "B.I.A", by: "BIRDSSEED", color: 0x8a5cff, key: "F major", bpm: 112, bar: 8, level: 3,
     notes: `F5 - A5 - C6:2 A5 C6 | E5 - G5 - C6:2 G5 E5 | F5 - A5 - D6:2 C6 A5 | Bb5:2 A5 G5 F5:2 - - |
             F5 - A5 - C6:2 A5 C6 | E5 - G5 - C6:2 D6 E6 | D6 C6 Bb5 D6 C6 Bb5 A5 G5 | F5+A5:2 - C6 F6:4`,
     chords: "F C Dm Bb F C Bb-C F",
   },
   {
-    id: "birdy-froot", title: "Birdy Froot", by: "BIRDSSEED", key: "E minor", bpm: 120, bar: 8, level: 3,
+    id: "birdy-froot", title: "Birdy Froot", by: "BIRDSSEED", color: 0xff5a7a, key: "E minor", bpm: 120, bar: 8, level: 3,
     notes: `E5 G5 B5 G5 E5 G5 B5:2 | C6 B5 A5 G5 E5:2 G5:2 | D5 G5 B5 D6 B5 G5 D5:2 | F#5:2 A5 F#5 D5:4 |
             E5 G5 B5 G5 E5 G5 B5:2 | C6 B5 A5 G5 E6:2 C6:2 | A5 C6 B5 A5 F#5 A5 D#5 F#5 | E5+G5:4 B5 G5 E5:2`,
     chords: "Em C G D Em C Am-B Em",
   },
   {
-    id: "macaw-mambo", title: "Macaw Mambo", by: "Birdon", key: "C minor", bpm: 132, bar: 8, level: 4,
+    id: "macaw-mambo", title: "Mean Birds", by: "BIRDSSEED", color: 0xe0442f, key: "C minor", bpm: 132, bar: 8, level: 4,
     notes: `C5 - Eb5 G5 - C6 - G5 | F5 - Ab5 C6 - F6 - C6 | B5 - D6 G5 - B5 D6 G5 | C6:2 G5 Eb5 C5:4 |
             Ab5 - C6 Eb6 - C6 Ab5 C6 | F5 Ab5 C6 F6 Eb6 C6 Ab5 F5 | G5 B5 D6 F6 D6 B5 G5 B5 | C6+Eb6:2 - G5 C5:4`,
     chords: "Cm Fm G Cm Ab Fm G Cm",
@@ -179,13 +200,23 @@ export function buildChart(song, mode, { laps = mode.laps ?? LAPS } = {}) {
   return { tiles, lapLength: length, laps, totalRows: laps * length };
 }
 
-/** Where Birdly's green tile goes (or null): beside a single tile in lap 2, in a lane it isn't in. */
+/**
+ * Where Birdly's green tile goes (or null): in lap 2, beside a single tile, in
+ * a lane that's off the song's path: no tile in that lane from two rows before
+ * to two rows after (long tiles included). So it's never a tile you'd press
+ * by playing the song; only a deliberate "wrong" tap finds it.
+ */
+export const GREEN_CLEAR_ROWS = 2;
 export function placeGreenTile(chart, random = Math.random) {
-  const options = chart.tiles.filter((t) => t.lap === Math.min(1, chart.laps - 1) && t.lanes.length === 1 && !t.hold);
-  if (!options.length) return null;
-  const t = options[Math.floor(random() * options.length) % options.length];
-  const free = [0, 1, 2, 3].filter((l) => !t.lanes.includes(l));
-  return { row: t.row, lane: free[Math.floor(random() * free.length) % free.length] };
+  const busy = (lane, row) => chart.tiles.some((t) => t.lanes.includes(lane)
+    && t.row - GREEN_CLEAR_ROWS < row + 1 && t.row + t.len + GREEN_CLEAR_ROWS > row);
+  const spots = [];
+  for (const t of chart.tiles) {
+    if (t.lap !== Math.min(1, chart.laps - 1) || t.lanes.length !== 1 || t.hold) continue;
+    for (let lane = 0; lane < LANES; lane++) if (!busy(lane, t.row)) spots.push({ row: t.row, lane });
+  }
+  if (!spots.length) return null;
+  return spots[Math.floor(random() * spots.length) % spots.length];
 }
 
 /** How fast the tiles fall, in steps a second, on a lap (0-based). */

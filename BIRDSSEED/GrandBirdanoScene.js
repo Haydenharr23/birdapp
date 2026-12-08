@@ -8,7 +8,7 @@
 //            the song is faster; finish all 3 laps to win.
 //   over   → the score, ★, and on a win the BIRDSSEED Eggs it gave (1 to 4 by mode)
 // A missed tile or a tap on an empty lane costs a life (3, 3, 2 or 1 by mode).
-// Now and then a run hides Birdly's green tile: tap it for her green song
+// Now and then a run hides Birdly's green tile, off to the side of the song's path (a wrong tile on purpose): tap it for Everything Birdly
 // (data.birdly: that song, straight away).
 // The rules for songs, modes and scoring are in BIRDSSEED/GrandBirdano.js.
 
@@ -17,12 +17,12 @@ import { GAME_WIDTH as W, GAME_HEIGHT as H } from "../src/game/config.js";
 import { FONT, addButton, confirmLeave } from "../src/game/ui/Common.js";
 import { getSettings } from "../src/game/ui/Settings.js";
 import { earnPoints, getWallet } from "../src/game/ui/Points.js";
-import { duckMusic } from "../src/game/ui/Music.js";
+import { currentTrack, duckMusic, setMusicTrack, unlockedTracks } from "../src/game/ui/Music.js";
 import { secretLost, secretWon, startSecretGame } from "../src/game/ui/SecretGames.js";
 import { eggCount } from "../src/game/logic/Wallet.js";
 import {
   BIRDLY_MODE, GREEN_TILE_CHANCE, HOLD_POINTS_PER_STEP, LANES, MODES, SONGS, buildChart, comboMultiplier, judge,
-  chordAt, chordNotes, modeById, modeTier, noteFreq, placeGreenTile, songById, stepsPerSecond, tapScore,
+  chordAt, chordNotes, modeById, prizeText, modeTier, noteFreq, placeGreenTile, songById, stepsPerSecond, tapScore,
 } from "./GrandBirdano.js";
 import { bestFor, playableBirds, record, recordBirdano, saveBest, saveRecord, startPackSecret } from "./Pack.js";
 import { BIRDSSEED_EGG, MEMBERS } from "./PackData.js";
@@ -38,6 +38,9 @@ const LAP_SKY = [[0x140f33, 0x3a1a5c], [0x2e0f33, 0x7a1f5c], [0x33140a, 0x8a4a14
 const BIRDLY_SKY = [0x062010, 0x1f6a2a];
 const GRADE_TEXT = { perfect: ["PERFECT!", "#ffe14a"], great: ["GREAT", "#8affc0"], good: ["GOOD", "#c8d4ff"] };
 
+/** A held note's key: the tile and the lane (a double long tile is two held notes). */
+const holdKey = (t, lane) => `${t.id}:${lane}`;
+
 const mix = (a, b, t) => {
   const c = (s) => [(s >> 16) & 255, (s >> 8) & 255, s & 255];
   const [x, y] = [c(a), c(b)];
@@ -45,6 +48,7 @@ const mix = (a, b, t) => {
 };
 
 // ---------- the piano (Web Audio, nothing to download) ----------
+const HOLD_MAX = 10; // seconds: the longest a held note can ring
 class Piano {
   constructor(ctx) {
     this.ctx = ctx;
@@ -80,9 +84,17 @@ class Piano {
       if (!hold) o.stop(t + secs + 0.1);
       return o;
     });
+    // (a safety net: a held note never rings for more than HOLD_MAX seconds, whatever happens)
+    let stopped = false;
+    if (hold) {
+      env.gain.setValueAtTime(gain * 0.45, t + HOLD_MAX - 0.5);
+      env.gain.exponentialRampToValueAtTime(0.0001, t + HOLD_MAX);
+      oscs.forEach((o) => o.stop(t + HOLD_MAX + 0.05));
+    }
     return {
       stop: () => {
-        if (!hold) return;
+        if (!hold || stopped) return;
+        stopped = true;
         const now = ctx.currentTime;
         env.gain.cancelScheduledValues(now);
         env.gain.setValueAtTime(Math.max(0.0001, env.gain.value), now);
@@ -303,7 +315,7 @@ export default class GrandBirdanoScene extends Phaser.Scene {
     });
     const m = this.mode;
     c.add(this.text(W / 2, 554, `${"♥".repeat(m.lives)} ${m.lives === 1 ? "life" : "lives"} · ${m.holds ? "long tiles" : "taps only"}${m.doubles ? " · double tiles" : ""}`, { fontSize: "13px", color: "#f3e8ff" }));
-    c.add(this.text(W / 2, 576, `Win: ${m.eggs} BIRDSSEED Egg${m.eggs === 1 ? "" : "s"} 🥚`, { fontSize: "14px", fontStyle: "bold", color: "#ffe14a" }));
+    c.add(this.text(W / 2, 576, `Win: ${prizeText(m)}`, { fontSize: "14px", fontStyle: "bold", color: "#ffe14a", align: "center", wordWrap: { width: 340 } }));
 
     c.add(addButton(this, W / 2, 648, "▶  Play", () => this.showSongs(), { primary: true, fontSize: 28, padY: 14, width: 260 }));
     const r = record();
@@ -337,7 +349,7 @@ export default class GrandBirdanoScene extends Phaser.Scene {
     c.add(this.fromHome ? this.backButton("‹ Home", () => this.scene.start("HomeScene")) : this.backButton("‹ Menu", () => this.showMenu()));
     c.add(this.text(W / 2, 74, "Choose a song", { fontSize: "26px", fontStyle: "bold" }));
     const m = this.mode;
-    c.add(this.text(W / 2, 104, `${m.name} mode · ${m.eggs} egg${m.eggs === 1 ? "" : "s"} a win`, {
+    c.add(this.text(W / 2, 104, `${m.name} mode · win ${prizeText(m, { short: true })}`, {
       fontSize: "14px", fontStyle: "bold", color: "#1d1a14", backgroundColor: `#${m.color.toString(16).padStart(6, "0")}`, padding: { x: 10, y: 4 },
     }));
     const top = 134, rowH = 92;
@@ -345,7 +357,7 @@ export default class GrandBirdanoScene extends Phaser.Scene {
       const y = top + k * rowH;
       const best = bestFor(song.id, m.id);
       const g = this.add.graphics();
-      const color = MEMBERS[song.by]?.color ?? 0xa64dff;
+      const color = song.color ?? MEMBERS[song.by]?.color ?? 0xa64dff;
       g.fillStyle(0x000000, 0.45); g.fillRoundedRect(16, y, W - 32, rowH - 10, 16);
       g.fillStyle(color, 1); g.fillRoundedRect(16, y, 10, rowH - 10, { tl: 16, bl: 16, tr: 0, br: 0 });
       g.lineStyle(2, song.id === this.song.id ? 0xffe14a : 0x000000, 1); g.strokeRoundedRect(16, y, W - 32, rowH - 10, 16);
@@ -365,6 +377,7 @@ export default class GrandBirdanoScene extends Phaser.Scene {
   // ---------- play ----------
 
   startRun(song, mode) {
+    this.releaseHolds(); // (Play again mid-note: nothing left ringing)
     this.state = "play";
     this.__pointsPaid = false;
     this.ended = false;
@@ -381,6 +394,7 @@ export default class GrandBirdanoScene extends Phaser.Scene {
     };
     duckMusic(true);
     this.tileG = this.add.graphics().setDepth(5);
+    this.tileBirds = []; // the bird you play as, on the tiles (reused every frame)
     this.fxG = this.add.graphics().setDepth(7);
     c.add([this.tileG, this.fxG]);
     // HUD
@@ -388,7 +402,7 @@ export default class GrandBirdanoScene extends Phaser.Scene {
     hud.fillStyle(0x000000, 0.35); hud.fillRect(0, 0, W, HUD_Y - 6);
     c.add(hud);
     c.add(this.backButton("‹", () => this.askQuit()).setPadding(14, 8));
-    c.add(this.text(W / 2, 20, `${song.title} · ${mode.name}`, { fontSize: "13px", color: "#e8d8ff" }).setDepth(21));
+    c.add(this.text(W / 2, 20, `${song.title} by ${song.by} · ${mode.name}`, { fontSize: "13px", color: "#e8d8ff" }).setDepth(21));
     this.scoreText = this.text(W / 2, 54, "0", { fontSize: "36px", fontStyle: "bold", stroke: "#000", strokeThickness: 6 }).setDepth(21);
     this.comboText = this.text(W / 2, 92, "", { fontSize: "16px", fontStyle: "bold", color: "#ffe14a", stroke: "#000", strokeThickness: 4 }).setDepth(21);
     this.starText = this.add.text(14, 74, "", { fontFamily: FONT, fontSize: "22px", color: "#ffe14a", stroke: "#000", strokeThickness: 4 }).setDepth(21);
@@ -436,7 +450,7 @@ export default class GrandBirdanoScene extends Phaser.Scene {
   pointerUp(p) {
     const run = this.run;
     if (!run) return;
-    for (const [t, h] of run.holds) if (h.pointer === p.id) this.endHold(t, false);
+    for (const [k, h] of [...run.holds]) if (h.pointer === p.id) this.endHold(k, false);
   }
 
   hitTile(t, lane, p) {
@@ -446,7 +460,9 @@ export default class GrandBirdanoScene extends Phaser.Scene {
     t.hit.add(lane);
     const note = t.notes[t.lanes.indexOf(lane)] ?? t.notes.at(-1);
     if (t.hold) {
-      run.holds.set(t, { pointer: p.id, voice: this.piano.play(note, { hold: true }), from: run.S, lane });
+      // one held note per finger: a double long tile holds two (keyed by tile and lane, so neither is lost)
+      run.holds.get(holdKey(t, lane))?.voice.stop();
+      run.holds.set(holdKey(t, lane), { t, pointer: p.id, voice: this.piano.play(note, { hold: true }), from: run.S, lane });
     } else this.piano.play(note);
     run.combo += 1;
     run.maxCombo = Math.max(run.maxCombo, run.combo);
@@ -483,12 +499,13 @@ export default class GrandBirdanoScene extends Phaser.Scene {
     }
   }
 
-  endHold(t, full) {
+  endHold(key, full) {
     const run = this.run;
-    const h = run.holds.get(t);
+    const h = run.holds.get(key);
     if (!h) return;
-    run.holds.delete(t);
+    run.holds.delete(key);
     h.voice.stop();
+    const { t } = h;
     const held = Math.max(0, Math.min(t.len - 1, run.S - t.row));
     const bonus = Math.round((full ? t.len - 1 : held) * HOLD_POINTS_PER_STEP * comboMultiplier(run.combo));
     if (bonus > 0) {
@@ -579,7 +596,7 @@ export default class GrandBirdanoScene extends Phaser.Scene {
         this.leftHand(run, run.beat);
       }
       // long tiles held all the way
-      for (const [t] of run.holds) if (run.S >= t.row + t.len - 0.05) this.endHold(t, true);
+      for (const [k, h] of [...run.holds]) if (run.S >= h.t.row + h.t.len - 0.05) this.endHold(k, true);
       // a tile that slipped past the bottom
       const t = run.tiles[run.next];
       if (t && !t.done && this.bottomY(t) > H + 6) {
@@ -623,6 +640,7 @@ export default class GrandBirdanoScene extends Phaser.Scene {
       if (by < HUD_Y - 10) break;
       for (const lane of t.lanes) this.drawTile(g, t, lane, ty, by);
     }
+    this.drawTileBirds();
     // Birdly's green tile
     const gt = run.green;
     if (gt && !gt.tapped) {
@@ -647,6 +665,42 @@ export default class GrandBirdanoScene extends Phaser.Scene {
       if (s.star) fx.fillTriangle(s.x, s.y - s.r, s.x - s.r, s.y + s.r * 0.7, s.x + s.r, s.y + s.r * 0.7);
       else fx.fillCircle(s.x, s.y, s.r);
     }
+  }
+
+  /**
+   * The bird you play as, on every tile to press (faint once it's been played):
+   * in the middle of a tap tile, just above the dot of a long one.
+   */
+  drawTileBirds() {
+    const run = this.run;
+    const key = run.as && this.textures.exists(run.as.key) ? run.as.key : null;
+    let used = 0;
+    if (key) {
+      for (let i = Math.max(0, run.next - 6); i < run.tiles.length; i++) {
+        const t = run.tiles[i];
+        const by = this.bottomY(t);
+        const ty = by - t.len * TILE_H;
+        if (ty > H) continue;
+        if (by < HUD_Y - 10) break;
+        if (run.flashes.some((f) => f.missed === t)) continue;
+        for (const lane of t.lanes) {
+          const played = t.hit.has(lane);
+          const y = t.hold ? by - 78 : (ty + by) / 2;
+          if (y < HUD_Y + 20 || y > H + 40) continue;
+          let img = this.tileBirds[used];
+          if (!img) {
+            img = this.add.image(0, 0, key);
+            this.screen.addAt(img, this.screen.getIndex(this.fxG)); // (over the tiles, under the sparks and the score)
+            this.tileBirds.push(img);
+          }
+          if (img.texture.key !== key) img.setTexture(key);
+          const size = t.hold ? 56 : 70;
+          img.setScale(Math.min(size / img.width, size / img.height)).setPosition((lane + 0.5) * LANE_W, y).setAlpha(played ? 0.3 : 1).setVisible(true);
+          used += 1;
+        }
+      }
+    }
+    for (let k = used; k < this.tileBirds.length; k++) this.tileBirds[k].setVisible(false);
   }
 
   drawTile(g, t, lane, ty, by) {
@@ -674,7 +728,7 @@ export default class GrandBirdanoScene extends Phaser.Scene {
       g.fillStyle(c, 0.5); g.fillRect(x + LANE_W / 2 - 3, ty + 16, 6, by - ty - 40);
       g.fillStyle(c, 1); g.fillCircle(x + LANE_W / 2, by - 26, played ? 12 : 9);
       if (played) {
-        const h = run.holds.get(t);
+        const h = run.holds.get(holdKey(t, lane));
         const top = h ? Math.max(ty + 4, HIT_Y - 4) : ty + 4;
         g.fillStyle(c, h ? 0.75 : 0.35); g.fillRoundedRect(x + 6, top, LANE_W - 12, Math.max(0, by - 6 - top), 8);
       }
@@ -741,18 +795,18 @@ export default class GrandBirdanoScene extends Phaser.Scene {
     }
     const { best, newBest } = saveBest(run.song.id, run.mode.id, run.score, run.stars);
     const stars = won ? earnPoints(this, { won: true, tier: modeTier(run.mode), mistakes: run.mistakes }) : 0;
-    const next = recordBirdano(this, { won, mode: run.mode, as: run.as });
-    this.showOver(won, { best, newBest, stars });
+    const next = recordBirdano(this, { won, mode: run.mode, as: run.as, song: run.song });
+    this.showOver(won, { best, newBest, stars, newTrack: !!next.newTrack, prize: next.prize });
     if (next.debut || next.birdriella) this.time.delayedCall(1600, () => startPackSecret(this, next));
   }
 
-  showOver(won, { best, newBest, stars }) {
+  showOver(won, { best, newBest, stars, newTrack = false, prize = null }) {
     this.state = "over";
     const run = this.run;
     const c = this.newScreen();
     this.paintSky(won ? 0x1a0f3a : 0x2a0a14, won ? 0x7a1f5c : 0x5a1424);
     c.add(this.text(W / 2, 120, won ? "Song complete!" : "Game over", { fontSize: "38px", fontStyle: "bold", stroke: "#000", strokeThickness: 7, color: won ? "#ffe14a" : "#ff8a8a" }));
-    c.add(this.text(W / 2, 166, `${run.song.title} · ${run.mode.name}`, { fontSize: "16px", color: "#e8d8ff" }));
+    c.add(this.text(W / 2, 166, `${run.song.title} by ${run.song.by} · ${run.mode.name}`, { fontSize: "16px", color: "#e8d8ff" }));
     const starLine = this.text(W / 2, 226, "★".repeat(run.stars) + "☆".repeat(Math.max(0, run.chart.laps - run.stars)), { fontSize: "52px", color: "#ffe14a", stroke: "#000", strokeThickness: 6 });
     starLine.setScale(0.2);
     this.tweens.add({ targets: starLine, scale: 1, duration: 500, ease: "Back.easeOut" });
@@ -762,17 +816,34 @@ export default class GrandBirdanoScene extends Phaser.Scene {
     const g = run.grades;
     c.add(this.text(W / 2, 384, `Best combo ${run.maxCombo} · Perfect ${g.perfect} · Great ${g.great} · Good ${g.good}`, { fontSize: "13px", color: "#f3e8ff" }));
     if (won) {
-      c.add(this.text(W / 2, 436, `+${run.mode.eggs} BIRDSSEED Egg${run.mode.eggs === 1 ? "" : "s"} 🥚`, {
-        fontSize: "20px", fontStyle: "bold", color: "#1d1a14", backgroundColor: "#ffe14a", padding: { x: 14, y: 8 },
+      // what this win's prize roll actually gave
+      const got = [prize?.eggs ? `+${prize.eggs} BIRDSSEED Egg 🥚` : null, prize?.magic ? `+ Magic Egg 🔮` : null].filter(Boolean);
+      c.add(this.text(W / 2, 436, got.length ? got.join("  ") : "No egg this time 🥚", {
+        fontSize: got.length > 1 ? "16px" : "20px", fontStyle: "bold", color: "#1d1a14", backgroundColor: got.length ? "#ffe14a" : "#e8d8ff", padding: { x: 14, y: 8 },
       }));
-      c.add(this.text(W / 2, 474, `in the Aviary's 🥚 Incubator${stars ? ` · +${stars} ★` : ""}`, { fontSize: "13px", color: "#f3e8ff" }));
+      const where = got.length ? `in the Aviary's 🥚 Incubator${prize?.birdEgg ? ` (${prize.birdEgg.name ?? "bird egg"})` : ""}` : `${run.mode.name}: ${prizeText(run.mode)}`;
+      c.add(this.text(W / 2, 474, `${where}${prize?.secret ? " · ✨ secret found!" : ""}${stars ? ` · +${stars} ★` : ""}`, { fontSize: "13px", color: "#f3e8ff", align: "center", wordWrap: { width: 360 } }));
+      // a song won on Macaw can be the game's background music
+      if (unlockedTracks().includes(run.song.id)) {
+        if (newTrack) c.add(this.text(W / 2, 500, `🎵 Macaw win! "${run.song.title}" is now a music track`, { fontSize: "13px", fontStyle: "bold", color: "#ffe14a" }));
+        const on = currentTrack() === run.song.id;
+        const b = this.text(W / 2, 524, on ? "🎵 This is your game music" : "🎵 Make it the game music", {
+          fontSize: "14px", fontStyle: "bold", color: on ? "#e8d8ff" : "#1d1a14", backgroundColor: on ? "#00000055" : "#8affc0", padding: { x: 12, y: 6 },
+        });
+        if (!on) b.setInteractive({ useHandCursor: true }).onTap(() => {
+          setMusicTrack(run.song.id);
+          b.setText("🎵 This is your game music").setColor("#e8d8ff").setBackgroundColor("#00000055").disableInteractive();
+        });
+        c.add(b);
+      }
     } else {
       c.add(this.text(W / 2, 440, run.stars ? `You made it through ${run.stars} lap${run.stars === 1 ? "" : "s"}. So close!` : "The tiles got away this time.", { fontSize: "15px", color: "#f3e8ff" }));
     }
-    c.add(addButton(this, W / 2, 560, "↻ Play again", () => this.startRun(run.song, run.mode), { primary: true, fontSize: 22, width: 240 }));
-    c.add(addButton(this, W / 2, 626, "🎵 Songs", () => this.showSongs(), { fontSize: 18, width: 240 }));
+    const by = won && unlockedTracks().includes(run.song.id) ? 44 : 0; // (room for the 🎵 music line)
+    c.add(addButton(this, W / 2, 560 + by, "↻ Play again", () => this.startRun(run.song, run.mode), { primary: true, fontSize: 22, width: 240 }));
+    c.add(addButton(this, W / 2, 626 + by, "🎵 Songs", () => this.showSongs(), { fontSize: 18, width: 240 }));
     c.add(this.fromHome
-      ? addButton(this, W / 2, 686, "‹ Home", () => this.scene.start("HomeScene"), { fontSize: 18, width: 240 })
-      : addButton(this, W / 2, 686, "🎹 Menu", () => this.showMenu(), { fontSize: 18, width: 240 }));
+      ? addButton(this, W / 2, 686 + by, "‹ Home", () => this.scene.start("HomeScene"), { fontSize: 18, width: 240 })
+      : addButton(this, W / 2, 686 + by, "🎹 Menu", () => this.showMenu(), { fontSize: 18, width: 240 }));
   }
 }
