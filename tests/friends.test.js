@@ -251,6 +251,27 @@ test("friends server: ☁️ cloud save needs a PIN, then loads anywhere with fr
   assert.ok(!JSON.stringify(await call("list", {}, b.key)).includes("retreatBest"));
 });
 
+test("friends server: ☁️ syncing pulls newer copies and refuses a save built on an old one", async () => {
+  const { call } = server();
+  const a = await player(call, "Ana");
+  const first = await call("save", { save: '{"n":1}', pin: "0427" }, a.key);
+  const phone2 = (await call("load", { code: a.code, pin: "0427" })).key;
+  // nothing newer than what you have
+  const none = await call("pull", { since: first.savedAt }, phone2);
+  assert.equal(none.save, undefined);
+  assert.equal(none.savedAt, first.savedAt);
+  // phone 2 saves on top of the latest copy
+  const second = await call("save", { save: '{"n":2}', base: first.savedAt }, phone2);
+  assert.ok(second.savedAt > first.savedAt && !second.conflict);
+  // phone 1 still had the first copy: refused, and handed the newer one to merge
+  const stale = await call("save", { save: '{"n":3}', base: first.savedAt }, a.key);
+  assert.equal(stale.conflict, true);
+  assert.equal(stale.save, '{"n":2}');
+  assert.equal(stale.savedAt, second.savedAt);
+  // and a pull from the old time brings it too
+  assert.equal((await call("pull", { since: first.savedAt }, a.key)).save, '{"n":2}');
+});
+
 test("friends server: 5 wrong PINs lock loading for an hour", async () => {
   const { env, call } = server();
   const a = await player(call, "Ana");

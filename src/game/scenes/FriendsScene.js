@@ -291,14 +291,14 @@ export default class FriendsScene extends Phaser.Scene {
     card(y, 196);
     label(y + 22, "☁️ CLOUD SAVE");
     add(this.text(W / 2, y + 52, cloud.savedAt
-      ? `Saved ${new Date(cloud.savedAt).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}. Load it on any device with your friend code + PIN.`
-      : "Save your birds, eggs and stars to your account, then load them on any device with your friend code + a PIN.", {
+      ? `Synced ${new Date(cloud.savedAt).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}. Load it on another device with your friend code + PIN, and they stay in sync.`
+      : "Save your birds, eggs and stars to your account. Load them on another device with your friend code + a PIN, and every device stays in sync.", {
       fontSize: "13px", color: SOFT, align: "center", wordWrap: { width: W - 70 },
     }));
-    add(this.smallButton(W / 2, y + 100, 240, 38, cloud.pin ? "☁️ Save now" : "☁️ Turn on cloud save", () => this.saveToCloud()));
+    add(this.smallButton(W / 2, y + 100, 240, 38, cloud.pin ? "☁️ Sync now" : "☁️ Turn on cloud save", () => this.saveToCloud()));
     if (cloud.pin) add(this.smallButton(W / 2 - 64, y + 148, 116, 34, "🔢 New PIN", () => this.saveToCloud(true), { fill: 0xefe2c4, size: 13 }));
     add(this.smallButton(cloud.pin ? W / 2 + 64 : W / 2, y + 148, cloud.pin ? 116 : 200, 34, "📥 Load a save", () => this.askLoad(), { fill: 0xefe2c4, size: 13 }));
-    add(this.text(W / 2, y + 180, cloud.pin ? "It saves again each time you open Friends." : "", { fontSize: "11px", color: SOFT }));
+    add(this.text(W / 2, y + 180, cloud.pin ? "New birds, eggs and stars sync by themselves." : "", { fontSize: "11px", color: SOFT }));
     y += 196 + 16;
 
     // backup code, switching, deleting
@@ -351,12 +351,12 @@ export default class FriendsScene extends Phaser.Scene {
       });
       if (pin === null) return;
     }
-    await this.busy(() => cloudSave(pin), { done: newPin ? "New PIN saved, and your game too. ☁️" : "Saved to the cloud! ☁️" });
+    await this.busy(() => cloudSave(pin), { done: newPin ? "New PIN saved, and your game too. ☁️" : cloud.pin ? "Synced! ☁️" : "Cloud save is on! Your devices will stay in sync. ☁️" });
   }
 
   async askLoad() {
     const code = await askText({
-      title: "📥 Load a save", message: "Type the friend code of the account that saved to the cloud.",
+      title: "📥 Load a save", message: "Type the friend code of the account. (On the other device, turn on cloud save in 👥 Friends → Me first.)",
       placeholder: "K7Q2MX", maxLength: 10, ok: "Next", upper: true,
       check: (t) => (parseCode(t) ? null : "Friend codes are 6 letters and numbers."),
     });

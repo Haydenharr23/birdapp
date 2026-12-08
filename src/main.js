@@ -46,6 +46,8 @@ import { checkPurchasesOnLaunch } from "./game/ui/Store.js";
 import { afterGame, startAds } from "./game/ui/Ads.js";
 import { setGameEndHook } from "./game/ui/Common.js";
 import { handleDonationReturn } from "./game/ui/WebPayments.js";
+import { installViewportGuard } from "./game/ui/Viewport.js";
+import { installCloudSync } from "./game/ui/CloudSync.js";
 import { currentBackdropColor } from "./game/ui/Backdrop.js";
 import { installReplay } from "./game/ui/Replay.js";
 
@@ -81,6 +83,8 @@ const game = new Phaser.Game({
 });
 
 installHiDpiInput(game);
+installViewportGuard(game); // phones' browsers: no stray zoom or scroll, and re-fit when the visible area changes (ui/Viewport.js)
+installCloudSync(game); // ☁️ signed-in devices share one game: changes go up and come down by themselves (ui/CloudSync.js)
 checkPurchasesOnLaunch(); // the iPhone app: re-check App Store purchases (ui/Store.js)
 startAds(); // the iPhone app: an ad between games now and then, never for supporters (ui/Ads.js)
 setGameEndHook(afterGame);
