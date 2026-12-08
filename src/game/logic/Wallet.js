@@ -153,7 +153,7 @@ export function isUnlocked(wallet, id) {
 // is reloaded, lets you double-tap any bird in the Aviary to unlock it
 // (secrets too). Those cheated birds vanish again on reload (ui/Points.js).
 export const DEV_GRANT = 100000;
-const DEV_PASSWORD = "canegress";
+export const DEV_PASSWORD = "canegress"; // (also lets a dev-mode gift be a secret bird: worker/src/friends.js)
 export const isDevPassword = (text) => String(text ?? "").trim().toLowerCase() === DEV_PASSWORD;
 
 // ---------- the two ways to get a bird ----------

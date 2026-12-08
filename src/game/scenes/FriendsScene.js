@@ -13,7 +13,7 @@ import { addPastelBackdrop } from "../ui/Backdrop.js";
 import { askText } from "../ui/TextPrompt.js";
 import { tick, chime } from "../ui/Sfx.js";
 import {
-  account, addFriend, answerFriend, avatarKey, avatarOptions, birdInfo, claimGift, cloudSave, deleteAccount, eggInfo,
+  account, addFriend, answerFriend, avatarKey, devGifts, avatarOptions, birdInfo, claimGift, cloudSave, deleteAccount, eggInfo,
   giftableBirds, giftableEggs, joinFriends, loadCloudSave, loadFriends, myStats, removeFriend, reportFriend, restoreAccount, sendGift, updateProfile,
 } from "../ui/Friends.js";
 import { GAME_BOARDS, GIFTS_PER_DAY, VBP, cleanName, formatKey, isPin, parseCode, parseKey, rankPlayers } from "../logic/Friends.js";
@@ -504,9 +504,9 @@ export default class FriendsScene extends Phaser.Scene {
       : birds.map((b) => ({ id: b.item.id, name: b.item.name, key: itemKey(this, b.item), badge: b.count > 1 ? `×${b.count}` : "", locked: b.locked }));
     this.openGrid({
       title: `🎁 A gift for ${friend.name}`,
-      subtitle: kind === "egg" ? "Pick an egg: it leaves your Incubator" : "Pick a bird: it leaves your Aviary (repeats first)",
+      subtitle: kind === "egg" ? "Pick an egg: it leaves your Incubator" : devGifts() ? "🛠 Dev mode: secret birds can be gifted too" : "Pick a bird: it leaves your Aviary (repeats first)",
       options: list,
-      empty: kind === "egg" ? "No eggs in your Incubator to send." : "No birds you can send yet. (Secret birds can't be gifted.)",
+      empty: kind === "egg" ? "No eggs in your Incubator to send." : (devGifts() ? "No birds you can send yet." : "No birds you can send yet. (Secret birds can't be gifted.)"),
       toggle: { kind, eggs: eggs.length, birds: birds.length, switch: (k) => this.openGift(friend, k) },
       pick: (o) => {
         if (o.locked) return this.toast(`${friend.name} doesn't have the BIRDSSEED pack, so BIRDSSEED gifts can't go to them.`);

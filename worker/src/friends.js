@@ -31,6 +31,7 @@ import {
   CODE_CHARS, CODE_LENGTH, GIFTS_PER_DAY, KEY_LENGTH, MAX_FRIENDS, PIN_LOCK_MS, PIN_TRIES, SAVE_MAX,
   cleanColor, cleanGift, cleanName, cleanStats, isAvatarId, isPackGift, isPin, parseCode,
 } from "../../src/game/logic/Friends.js";
+import { isDevPassword } from "../../src/game/logic/Wallet.js";
 
 const DAY = 86400000;
 
@@ -189,7 +190,7 @@ async function gift(env, row, body) {
   const other = await playerByCode(env, body.code);
   const friendship = await link(env, row.id, other.id);
   if (!friendship?.accepted) throw new Oops("You can only send gifts to friends.");
-  const g = cleanGift(body);
+  const g = cleanGift(body, { dev: isDevPassword(body.devKey) }); // (dev mode on the website can gift secret birds)
   if (g.error) throw new Oops(g.error);
   if (isPackGift(g.kind, g.item) && !stats(other).pack) throw new Oops(`${other.name} doesn't have the BIRDSSEED pack, so BIRDSSEED birds and eggs can't go to them.`);
   const sent = await env.DB.prepare("SELECT COUNT(*) AS n FROM gifts WHERE from_id = ? AND created > ?").bind(row.id, Date.now() - DAY).first();
