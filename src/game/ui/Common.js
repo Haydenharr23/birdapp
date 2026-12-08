@@ -69,11 +69,24 @@ const REPLAY_LABEL = /again|replay|start over/i;
  * Then it gets a "↻ Play again" button, unless it already has one.
  */
 function endReplay(scene, opts) {
-  if (opts.replay === false || /start over|leave/i.test(opts.title ?? "")) return null;
+  if (opts.replay === false || !isEndDialog(scene, opts)) return null;
   if ([opts.primary, opts.secondary].some((b) => REPLAY_LABEL.test(b?.label ?? ""))) return null;
-  const ended = opts.replay || "payout" in opts || scene.ended || scene.state?.status === "won" || scene.state?.status === "lost";
-  return ended ? replayFor(scene) : null;
+  return replayFor(scene);
 }
+
+/** Is this the dialog at the end of a game (won or lost)? */
+function isEndDialog(scene, opts) {
+  if (/start over|leave/i.test(opts.title ?? "")) return false;
+  return Boolean(opts.replay || "payout" in opts || scene.ended || scene.state?.status === "won" || scene.state?.status === "lost");
+}
+
+/**
+ * Something to run (and wait for) when a button on an end-of-game dialog is
+ * pressed, before the button does its thing: the App Store build's ad between
+ * games (ui/Ads.js, set up in main.js).
+ */
+let endHook = null;
+export const setGameEndHook = (fn) => { endHook = fn; };
 
 export function showDialog(scene, opts) {
   const { title, message, primary, secondary, payout, depth = 30, titleStyle } = opts;
@@ -97,10 +110,17 @@ export function showDialog(scene, opts) {
     align: "center", wordWrap: { width: GAME_WIDTH - 40 },
   }).setOrigin(0.5), GAME_WIDTH - 40, 54, 11));
   // Pop-up buttons ignore touches for a moment, so a tap already in progress can't press them
-  if (primary) box.add(addButton(scene, cx, cy + 44, primary.label, primary.onPress, { primary: true, armDelay: POPUP_ARM_MS }));
-  if (secondary) box.add(addButton(scene, cx, cy + 108, secondary.label, secondary.onPress, { fontSize: 17, armDelay: POPUP_ARM_MS }));
+  // end of a game: let the end hook (an ad) run first, once
+  let waiting = false;
+  const after = (fn) => (endHook && isEndDialog(scene, opts) ? (...args) => {
+    if (waiting) return;
+    waiting = true;
+    Promise.resolve(endHook()).catch(() => {}).then(() => fn(...args));
+  } : fn);
+  if (primary) box.add(addButton(scene, cx, cy + 44, primary.label, after(primary.onPress), { primary: true, armDelay: POPUP_ARM_MS }));
+  if (secondary) box.add(addButton(scene, cx, cy + 108, secondary.label, after(secondary.onPress), { fontSize: 17, armDelay: POPUP_ARM_MS }));
   const again = endReplay(scene, opts);
-  if (again) box.add(addButton(scene, cx, cy + (secondary ? 172 : primary ? 108 : 44), "↻ Play again", () => { box.destroy(); again(); }, { fontSize: 16, armDelay: POPUP_ARM_MS }));
+  if (again) box.add(addButton(scene, cx, cy + (secondary ? 172 : primary ? 108 : 44), "↻ Play again", after(() => { box.destroy(); again(); }), { fontSize: 16, armDelay: POPUP_ARM_MS }));
   return box;
 }
 

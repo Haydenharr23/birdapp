@@ -56,8 +56,8 @@ Every win earns stars. Spend them on eggs and hatch new birds: drawn birds, plus
 EVERY DAY
 Each game has a daily puzzle, one try a day. Finish it (mistakes are fine) for a bird egg.
 
-NO ADS
-No ads, no accounts, no tracking. Your birds and stars stay on your phone, and you can back them up with a save code in Settings.
+NO ACCOUNTS
+No accounts and never an ad in the middle of a game. Now and then a short ad plays between games, and Supporters never see ads at all. Your birds and stars stay on your phone, and you can back them up with a save code in Settings.
 
 SUPPORT US
 If you'd like to chip in, pick any amount from $2.99 to become a Supporter. It unlocks extra maps, background colors, a new card deck, more stars per win, and more.
@@ -91,18 +91,41 @@ Supporter is **pay what you want**: the player picks $2.99, $4.99, $9.99 or $19.
 
 ## App Privacy (the privacy questionnaire)
 
-- Do you or your third-party partners collect data from this app? **No**
-- Result: **Data Not Collected**
+The ads come from Google AdMob, so the answer is no longer "Data Not Collected". Answer for Google's SDK (Google's guide: developers.google.com/admob/ios/privacy/data-disclosure):
+
+- Do you or your third-party partners collect data from this app? **Yes**
+- Data types to tick:
+  - **Identifiers → Device ID** (the advertising identifier)
+  - **Location → Coarse Location** (from the IP address)
+  - **Usage Data → Product Interaction** and **Advertising Data**
+  - **Diagnostics → Crash Data**, **Performance Data**, **Other Diagnostic Data**
+- For each one:
+  - Purposes: **Third-Party Advertising** and **Analytics** (Device ID and Advertising Data: Third-Party Advertising)
+  - Linked to the user's identity? **No**
+  - Used for tracking? **Yes** for Device ID, Advertising Data and Product Interaction; **No** for the rest.
+- The app asks Apple's "Allow tracking?" question at launch (the text is NSUserTrackingUsageDescription in Info.plist).
 
 ## Age rating questionnaire
 
 - **Horror/Fear Themes: Infrequent/Mild.** Losing a game plays Hateful Heather's jumpscare (a scary face and a scream), and a few secrets use a spooky font and pop-ups. Answering honestly here avoids a rejection.
 - **Cartoon or Fantasy Violence: Infrequent/Mild** (the turn-based battle against Hateful Heather and Wednesday's witch duel).
-- **None** / **No** to everything else (realistic violence, mature themes, gambling, contests, unrestricted web access, user-generated content, messaging, advertising).
+- **None** / **No** to everything else (realistic violence, mature themes, gambling, contests, unrestricted web access, user-generated content, messaging).
+- **Advertising: Yes** (ads between games, from Google AdMob).
 
 This should come out at **9+**.
 
 - In-app purchases: **Yes**, and App Store Connect fills this in from the purchases above.
+
+## Ads (Google AdMob)
+
+The app shows a full-screen ad between games now and then: never in the first 3 games, then at most every 3 finished games and 3 minutes apart (`src/game/logic/Ads.js`). Supporters never see ads.
+
+Before release, swap Google's **test** ids for your real ones:
+1. Make an account at **admob.google.com**. Add an app: iOS, "Falling Feathers" (link it to the App Store listing once it's live).
+2. Copy the **App ID** (`ca-app-pub-…~…`) into `GADApplicationIdentifier` in `ios/App/App/Info.plist`.
+3. Make an **Interstitial** ad unit, and put its id (`ca-app-pub-…/…`) in `INTERSTITIAL_ID` in `src/game/ui/Ads.js`.
+4. In AdMob, set up the **GDPR consent message** (Privacy & messaging → European regulations) so EU/UK players get Google's consent form.
+5. In AdMob → App settings, add an **app-ads.txt** at your developer website once you have one.
 
 ## Export compliance
 
