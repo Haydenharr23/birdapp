@@ -25,7 +25,7 @@ import { cheatBird, getWallet, keepForReal, saveWallet } from "./Points.js";
 import { fullCollection, secretHasArt } from "./PetArt.js";
 import { dailyWon } from "./Daily.js";
 import { titleHeatherKey } from "./HomeBirds.js";
-import { triggerSecretGame } from "./SecretHook.js";
+import { secretGameWanted, triggerSecretGame } from "./SecretHook.js";
 
 export const SCENE_GAMES = {
   NestBuildingScene: "nest", BubbleBirdPopScene: "bubble", SeedRushScene: "seedrush", RetreatScene: "retreat",
@@ -35,11 +35,16 @@ export const SCENE_GAMES = {
 
 // ---------- La Bruja: 5 wins in a row as a witch ----------
 export const WITCH_WINS = 5;
-/** Was this game played as a witch? (the bird you play as, or your default Heather playing along) */
+/**
+ * Was this game played as a witch? (the bird you play as, or your default Heather playing along)
+ * Only the game's own single bird counts: not the watcher, and not a shuffled
+ * board of every bird you own (Birddoku, Preening, Flocking).
+ */
 function playedAsWitch(scene) {
   let heather = null;
   try { heather = titleHeatherKey(scene); } catch { /* (no textures: tests) */ }
-  const keys = new Set([...Object.values(scene.__pieceKeys || {}).flat(), heather]);
+  const own = scene.__pieceKeys?.[SCENE_GAMES[scene.scene.key]];
+  const keys = new Set([...(own?.length === 1 ? own : []), heather]);
   return fullCollection().some((i) => keys.has(i.key) && isWitchLook(i)); // (any bird's witch look: logic/Collection.js)
 }
 
@@ -52,7 +57,7 @@ export function recordWin(scene, tier) {
   // a witch's 5th win in a row: Wednesday comes to duel (ui/SecretGames.js)
   const witchWins = playedAsWitch(scene) ? (getSettings().witchStreak || 0) + 1 : 0;
   setSetting("witchStreak", witchWins >= WITCH_WINS ? 0 : witchWins);
-  if (witchWins >= WITCH_WINS) scene.time?.delayedCall(1800, () => triggerSecretGame("wednesday", scene));
+  if (witchWins >= WITCH_WINS && secretGameWanted("wednesday")) scene.time?.delayedCall(1800, () => triggerSecretGame("wednesday", scene));
   // 3 in a row of a bird's own game, any level → Heather and that bird
   if (STREAK_BIRDS[game]) {
     const streaks = { ...(getSettings().winStreaks || {}) };
@@ -80,7 +85,7 @@ export function recordLoss(scene) {
   const lost = (getSettings().lossStreak || 0) + 1;
   setSetting("lossStreak", lost >= ANGER_TO_UNLOCK ? 0 : lost);
   setSetting("witchStreak", 0);
-  const angered = lost >= ANGER_TO_UNLOCK && secretHasArt("secret:heather-1");
+  const angered = lost >= ANGER_TO_UNLOCK && secretHasArt("secret:heather-1") && secretGameWanted("heather");
   if (STREAK_BIRDS[game]) setSetting("winStreaks", { ...(getSettings().winStreaks || {}), [game]: 0 });
   return angered;
 }

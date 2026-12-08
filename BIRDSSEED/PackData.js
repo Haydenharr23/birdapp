@@ -31,6 +31,15 @@ export const PACK_SKINS = [
   ...FROOT.map((bird) => ({ id: `pet:${slug(bird)}:birdy-froot-${slug(bird)}:legendary`, bird, skin: `Birdy Froot ${bird}`, name: `Birdy Froot ${bird}`, tier: "legendary", art: `Birdy Froot ${bird}`, froot: true })),
 ].map((s) => ({ ...s, pack: PACK, eggOnly: true, key: `pet-${s.id}` }));
 export const FROOT_IDS = PACK_SKINS.filter((s) => s.froot).map((s) => s.id);
+export const WILD_BIRD_TOUR = "secret:bs-wild-bird-tour";
+/**
+ * Has this wallet earned WILD BIRD TOUR: all 5 Birdy Froot skins, really owned?
+ * (Dev-mode birds, wallet.cheated, don't count: they vanish on reload.)
+ */
+export const earnedWildBirdTour = (wallet) => {
+  const cheated = new Set(wallet?.cheated || []);
+  return FROOT_IDS.every((id) => (wallet?.birds || []).includes(id) && !cheated.has(id));
+};
 
 /** The BIRDSSEED Egg: won in Grand Birdano (1 to 4, by mode). Hatches only the pack's skins above. */
 export const BIRDSSEED_EGG = {

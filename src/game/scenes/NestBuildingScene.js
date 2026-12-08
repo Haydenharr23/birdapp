@@ -23,7 +23,7 @@ import { earnPoints, payoutText } from "../ui/Points.js";
 import { addPlayers, swoopStarBird } from "../ui/Players.js";
 import { mapFor } from "../ui/Maps.js";
 import { setPieceSet } from "../ui/PieceArt.js";
-import { triggerSecretGame } from "../ui/SecretHook.js";
+import { secretGameWanted, triggerSecretGame } from "../ui/SecretHook.js";
 
 const DEFAULT_HINT = "Drag a piece to move it (or tap it, then an arrow). Drag a combo onto matching pieces.";
 const LIFT = 50; // dragged combos float above the finger so you can see them
@@ -58,6 +58,7 @@ export default class NestBuildingScene extends Phaser.Scene {
     const boardSize = getDifficulty(this.difficultyId).boardSize;
     const board = createRandomBoard(boardSize);
     this.state = createGameState(board, generateCombos(board), Math.random, this.difficultyId);
+    this.state.berryTrigger = secretGameWanted("canariana"); // (Baldnary: only until you've won her)
     // Test toggles survive "Play again"
     this.state.moveMode = this.registry.get("moveMode") ?? this.state.moveMode;
     // Birds without the wind toggle (Macaw) always play with wind on

@@ -213,7 +213,7 @@ export function step(state, dt) {
       state.dinoStreak = 0;
     }
   }
-  if (state.dinoStreak >= DINOS_IN_A_ROW) {
+  if (state.dinoTrigger !== false && state.dinoStreak >= DINOS_IN_A_ROW) {
     state.status = "dino";
     ev.dinoTrio = true;
     return ev;

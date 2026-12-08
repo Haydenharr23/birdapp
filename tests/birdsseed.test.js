@@ -180,3 +180,13 @@ test("grand birdano: a Macaw win unlocks that song as a music track (once, and o
     if (had) globalThis.localStorage = had; else delete globalThis.localStorage;
   }
 });
+
+test("WILD BIRD TOUR: only with all 5 Birdy Froot skins, really owned (dev-mode birds don't count)", async () => {
+  const D = await import("../BIRDSSEED/PackData.js");
+  assert.equal(D.FROOT_IDS.length, 5);
+  assert.equal(D.earnedWildBirdTour({ birds: D.FROOT_IDS.slice(0, 1) }), false); // (one isn't enough)
+  assert.equal(D.earnedWildBirdTour({ birds: D.FROOT_IDS.slice(0, 4) }), false);
+  assert.equal(D.earnedWildBirdTour({ birds: [...D.FROOT_IDS] }), true);
+  assert.equal(D.earnedWildBirdTour({ birds: [...D.FROOT_IDS], cheated: [D.FROOT_IDS[2]] }), false);
+  assert.equal(D.earnedWildBirdTour({}), false);
+});

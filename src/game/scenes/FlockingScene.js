@@ -19,7 +19,7 @@ import { earnPoints, payoutText } from "../ui/Points.js";
 import { fitPiece, pieceKey } from "../ui/Pieces.js";
 import { mapFor } from "../ui/Maps.js";
 import { addPlayers, swoopStarBird } from "../ui/Players.js";
-import { triggerSecretGame } from "../ui/SecretHook.js";
+import { secretGameWanted, triggerSecretGame } from "../ui/SecretHook.js";
 import { sadPuffinKey } from "../ui/PetArt.js";
 
 const BOARD = 330;
@@ -377,7 +377,7 @@ export default class FlockingScene extends Phaser.Scene {
     feedbackWrong(this, { subtle: true });
     this.updateHud();
     this.prompt.setText("Too slow — the flock is waiting!");
-    if (res.lonely) return this.flockLeaves();
+    if (res.lonely && secretGameWanted("puffin")) return this.flockLeaves(); // (Lovin: only until you've won it)
     if (res.lost) this.lose();
   }
 

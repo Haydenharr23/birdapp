@@ -18,7 +18,8 @@ import { unlockSecret } from "./Secrets.js";
 import { showDialog } from "./Common.js";
 import { showHatefulHeatherEgg, hideHatefulHeatherEgg } from "./Jumpscare.js";
 import { birdPicture } from "./Players.js";
-import { setSecretStarter } from "./SecretHook.js";
+import { setSecretStarter, setSecretWanted } from "./SecretHook.js";
+import { getWallet } from "./Points.js";
 import { DEBUT_HEROES, PACK_SECRET_GAMES, debutSecretId } from "../../../BIRDSSEED/PackData.js";
 import { ownsPack } from "../../../BIRDSSEED/Owned.js";
 
@@ -182,6 +183,13 @@ export function startSecretGame(name, scene, { dev = false } = {}) {
 }
 
 setSecretStarter(startSecretGame); // (so ui/Secrets.js and the jumpscare can set one off)
+// a main game's hidden task only interrupts it until you own that mini-game's secret (ui/SecretHook.js)
+setSecretWanted((name) => {
+  const game = SECRET_GAMES[name];
+  if (!game?.secret || game.pack) return true; // (the BIRDSSEED pack's triggers: always, as designed)
+  const w = getWallet();
+  return !w.birds.includes(game.secret) || (w.cheated || []).includes(game.secret);
+});
 
 let popupOpen = false;
 /**

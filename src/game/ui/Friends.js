@@ -13,6 +13,7 @@ import { getWallet, saveWallet } from "./Points.js";
 import { PAYMENTS_API } from "./WebPayments.js";
 import { fullCollection, itemKey } from "./PetArt.js";
 import { ownsPack } from "../../../BIRDSSEED/Owned.js";
+import { lockUnearnedPackSecrets } from "../../../BIRDSSEED/Pack.js";
 import { ALL_EGGS, MAGIC_EGG, grant } from "../logic/Collection.js";
 import { eggCount, giveEggs } from "../logic/Wallet.js";
 import { GAME_BOARDS, isPackGift, parseKey } from "../logic/Friends.js";
@@ -96,7 +97,11 @@ export async function loadFriends() {
   await api("me", { stats: myStats() });
   const a = account();
   if (a?.cloud && Date.now() - (a.savedAt || 0) > CLOUD_EVERY) await cloudSave().catch(() => {}); // (☁️ keep the cloud copy fresh)
-  const data = await api("list");
+  let data = await api("list");
+  if (!avatarOptions().some((o) => o.id === data.me.avatar)) { // (a picture you no longer have, or no longer may use)
+    await api("me", { avatar: "heather", stats: myStats() });
+    data = await api("list");
+  }
   remember(data.me);
   saveAccount({ waiting: data.incoming.length + data.gifts.length });
   return data;
@@ -198,7 +203,9 @@ export async function sendGift(friend, gift) {
   if (!out) throw new Error("You don't have that any more.");
   saveWallet(out);
   try {
-    return await api("gift", { code: friend.code, ...gift });
+    const sent = await api("gift", { code: friend.code, ...gift });
+    lockUnearnedPackSecrets(); // (a Birdy Froot skin sent away: WILD BIRD TOUR locks again)
+    return sent;
   } catch (err) {
     saveWallet(putIn(getWallet(), gift));
     throw err;

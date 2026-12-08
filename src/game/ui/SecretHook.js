@@ -5,3 +5,12 @@ let starter = null;
 export const setSecretStarter = (fn) => { starter = fn; };
 /** Set off a secret mini-game by name (ui/SecretGames.js SECRET_GAMES). */
 export const triggerSecretGame = (name, scene) => starter?.(name, scene) ?? false;
+
+// Hidden tasks that can happen in ordinary play (3 strawberry combos, a whole
+// Flocking game without a tap, 5 losses in a row…) only set off their mini-game
+// until you've won its secret. After that it's replayed from 🏠 → Mini-games, so
+// a game never gets interrupted "for no reason". (ui/SecretGames.js registers the check.)
+let wanted = () => true;
+export const setSecretWanted = (fn) => { wanted = fn; };
+/** Should this hidden task still set off its mini-game? (false once its secret is really yours) */
+export const secretGameWanted = (name) => wanted(name);
