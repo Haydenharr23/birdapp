@@ -3,6 +3,12 @@ name = "birdapp"
 main = "src/index.js"
 compatibility_date = "2026-12-01"
 
+# public/support.html and privacy.html are bundled in as text
+[[rules]]
+type = "Text"
+globs = ["**/*.html"]
+fallthrough = true
+
 [vars]
 GAME_URL = "https://haydenharr23.github.io/birdapp/"
 ALLOWED_ORIGINS = "https://haydenharr23.github.io,http://localhost:5173"
