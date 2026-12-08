@@ -38,14 +38,22 @@ export const BIRDSSEED_EGG = {
   odds: { common: 0, uncommon: 0, rare: 75, legendary: 25 },
 };
 
-// Secret Birda, Birdgan, Birdyella and Birdchae: one for each win of BIRDSSEED, DEBUT!
-// (in any order); Secret Birdphia, the villain, always last.
+// Super Birda, Birdgan, Birdyella and Birdchae: one for each win of BIRDSSEED, DEBUT!
+// (in any order); Super Birdphia, the villain, always last.
 export const DEBUT_HEROES = ["Birda", "Birdgan", "Birdyella", "Birdchae"];
+// the Super skins' lines (in their Aviary cards)
+const SUPER_LINES = {
+  Birda: "Earthly and Divine",
+  Birdgan: "That evil eye can see your soul.",
+  Birdyella: "Some say she's from Atlantis",
+  Birdchae: "Birdly Torch",
+  Birdphia: "She just wanted a little time off.",
+};
 export const debutSecretId = (bird) => `secret:bs-${slug(bird)}`;
 const DEBUT_SKINS = [...DEBUT_HEROES, "Birdphia"].map((bird) => ({
-  id: debutSecretId(bird), name: `Secret ${bird}`, bird, art: `Secret ${bird}`,
+  id: debutSecretId(bird), name: `Super ${bird}`, bird, art: `Secret ${bird}`, // (art: the picture's file name)
   found: bird === "Birdphia" ? "Beat BIRDSSEED, DEBUT! with all four members." : "Beat Birdphia in BIRDSSEED, DEBUT!",
-  description: bird === "Birdphia" ? "She just wanted a little time off." : `${MEMBERS[bird].magic[0].toUpperCase()}${MEMBERS[bird].magic.slice(1)} magic, full power.`,
+  description: SUPER_LINES[bird],
 }));
 
 /** Which DEBUT skin a win gives: a hero you don't have yet (random), then Birdphia (null: you have all five). */

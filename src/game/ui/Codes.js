@@ -6,6 +6,8 @@
 //   ginger    → Birdrielle's pop-up, then her Cage Round Up
 //   rock      → HH24's pop-up, then the mall game
 //   HIATUS    → the BIRDSSEED pack (website only: BIRDSSEED/Owned.js)
+//   EGG       → one of every egg into the Incubator: Speckled, Golden, Rainbow,
+//               each pet bird's, and the BIRDSSEED Egg once the pack is owned (website only)
 //   brooke    → Birdie Brooke's pop-up, then the microphone hoops (BIRDSSEED pack owners only)
 //   the supporter code (website only) → every supporter perk (ui/Supporter.js)
 //   the dev password (website only) → dev mode (ui/DevMode.js); the box then
@@ -19,7 +21,10 @@
 // On a computer keyboard, typing "twin", "lorikeet" or "ginger" anywhere works too.
 
 import { SECRET_GAMES, secretGameFor, startSecretGame } from "./SecretGames.js";
-import { isDevMode } from "./Points.js";
+import { getWallet, isDevMode, saveWallet } from "./Points.js";
+import { BIRD_EGGS, EGGS } from "../logic/Collection.js";
+import { giveEggs } from "../logic/Wallet.js";
+import { BIRDSSEED_EGG } from "../../../BIRDSSEED/PackData.js";
 import { devCode, devCommandRows, tryDevPassword } from "./DevMode.js";
 import { isSupportCode, redeemSupportCode } from "./Supporter.js";
 import { APP_STORE } from "../Release.js";
@@ -63,6 +68,13 @@ export function runCode(text) {
   if (egg) return startSecretGame(egg, scene) ? "" : "Try again in a moment.";
   const packEgg = PACK_CODES[code.replace(/[^a-z ]/g, "").trim()];
   if (packEgg && ownsPack()) return startSecretGame(packEgg, scene) ? "" : "Try again in a moment.";
+  // EGG (website only): one of every egg into the Incubator (the BIRDSSEED Egg too, once the pack is yours)
+  if (code.replace(/[^a-z]/g, "") === "egg" && !APP_STORE) {
+    const eggs = [...EGGS, ...BIRD_EGGS, ...(ownsPack() ? [BIRDSSEED_EGG] : [])];
+    saveWallet(eggs.reduce((w, e) => giveEggs(w, e.id), getWallet()));
+    onChange?.();
+    return `🥚 ${eggs.length} eggs are in the Aviary's Incubator: one of every kind!${ownsPack() ? "" : " (Get the BIRDSSEED pack for its egg too.)"}`;
+  }
   if (isPackCode(code)) {
     if (ownsPack()) return "🎤 You already have the BIRDSSEED pack!";
     unlockPack("code"); onChange?.();

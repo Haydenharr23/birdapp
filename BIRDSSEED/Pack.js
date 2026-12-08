@@ -33,7 +33,7 @@ export function playableBirds() {
   const owned = getWallet().birds;
   return fullCollection().filter((i) => i.pack === PACK && i.url && owned.includes(i.id));
 }
-/** Is this item one of Birdphia's looks (Birdphia, Birdy Froot Birdphia, Secret Birdphia, hiatus)? */
+/** Is this item one of Birdphia's looks (Birdphia, Birdy Froot Birdphia, Super Birdphia, hiatus)? */
 export const isBirdphia = (item) => item?.bird === "Birdphia";
 export const isBirdon = (item) => item?.bird === "Birdon";
 
