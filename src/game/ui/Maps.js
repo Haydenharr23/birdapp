@@ -4,7 +4,7 @@
 // remembered in settings.maps; a supporter map without support plays the classic one.
 // Maps marked `secret` (a secret bird's id) only show up once you own that
 // secret: no hint before then. Lori's House is House Tour in Lori the
-// Lorikeet's house (her cat mini-game's house), with Espresso hiding as usual.
+// Lorikeet's house, where her six cats hide (one a round) instead of Espresso, at your level.
 //
 // Each game reads mapFor("<game>") when it starts and draws itself to match.
 

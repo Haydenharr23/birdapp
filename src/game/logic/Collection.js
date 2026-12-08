@@ -14,6 +14,7 @@
 // and its share spread over the others.
 
 import { BARN_BIRDS, BIRDS, VARIANTS } from "./Birdination.js";
+import { BIRDSSEED_EGG, PACK_SECRETS } from "../../../BIRDSSEED/PackData.js";
 
 export const TIERS = ["common", "uncommon", "rare", "legendary"];
 export const TIER_INFO = {
@@ -80,7 +81,8 @@ export const SWAP_EGGS = PET_BIRDS.map((bird) => ({
 export const swapEggFor = (bird) => SWAP_EGGS.find((e) => e.bird === bird) ?? null;
 /** Can this card be swapped (with enough copies)? Pet bird pictures only: no common birds, no secrets. */
 export const isSwappable = (item) => !!item && PET_BIRDS.includes(item.bird) && item.tier !== "secret" && item.tier !== "common";
-export const ALL_EGGS = [...EGGS, ...BIRD_EGGS, ...SWAP_EGGS];
+// The BIRDSSEED Egg (BIRDSSEED/PackData.js): won in Grand Birdano, hatches only the pack's skins.
+export const ALL_EGGS = [...EGGS, ...BIRD_EGGS, ...SWAP_EGGS, BIRDSSEED_EGG];
 
 /**
  * The Magic Egg: the 4th egg in the Aviary. It never sits in the Incubator
@@ -101,7 +103,8 @@ export const eggById = (id) => ALL_EGGS.find((e) => e.id === id) ?? EGGS[0];
 export const eggPool = (egg, items, { supporter = false, owned = [] } = {}) => {
   const pool = items.filter((i) => i.tier !== "secret" && (supporter || !i.supporterOnly)
     && (!i.needsSecret || owned.includes(i.needsSecret)) // (Sad Puffin hatches only once you have Lovin)
-    && (egg.bird ? i.bird === egg.bird && i.tier !== "common" : !i.eggOnly));
+    && (egg.pack ? i.pack === egg.pack // (a pack's egg: only that pack's skins, and no other egg hatches them)
+      : !i.pack && (egg.bird ? i.bird === egg.bird && i.tier !== "common" : !i.eggOnly)));
   if (!egg.fresh) return pool;
   // a swap egg: only birds you don't have (if you've since got them all, it hatches like a plain bird egg)
   const fresh = pool.filter((i) => !owned.includes(i.id));
@@ -199,6 +202,8 @@ export const SECRETS = [
     id: `secret:streak-${game}`, name: `Heather and ${bird}`, bird: "Heather", art: `Heather Secret ${bird}`, game, fixed: true,
     found: `Won ${GAME_NAMES[game]} ${STREAK_TO_UNLOCK} times in a row.`,
   })),
+  // the BIRDSSEED pack's secrets (BIRDSSEED/PackData.js): only shown once the pack is owned
+  ...PACK_SECRETS,
 ];
 export const secretById = (id) => SECRETS.find((s) => s.id === id);
 

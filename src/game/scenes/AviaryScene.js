@@ -30,7 +30,10 @@ import { feedbackCorrect } from "../ui/Feedback.js";
 import { chime, chirp, tick, tock } from "../ui/Sfx.js";
 import { drawnBird } from "../logic/Birdination.js";
 import { DIVINATION, REPEAT_EVERY, REPEAT_REFUND, buyEggs, buyMagicEgg, countOf, divinationOpen, eggCount, openEgg, startDivination, swapForEgg, totalEggs } from "../logic/Wallet.js";
-import { ALL_EGGS, EGGS, EGG_PACKS, MAGIC_EGG, MAGIC_EGG_SECRET, SWAP_COPIES, TIERS, aviarySort, TIER_INFO, birdName, eggById, eggOdds, freshFor, isSwappable, swapEggFor } from "../logic/Collection.js";
+import { checkPackSecrets } from "../../../BIRDSSEED/Pack.js";
+import { MEMBERS } from "../../../BIRDSSEED/PackData.js";
+import { ownsPack } from "../../../BIRDSSEED/Owned.js";
+import { ALL_EGGS, EGGS, EGG_PACKS, MAGIC_EGG, MAGIC_EGG_SECRET, SWAP_COPIES, TIERS, aviarySort, PET_BIRDS, TIER_INFO, birdName, eggById, eggOdds, freshFor, isSwappable, swapEggFor } from "../logic/Collection.js";
 import { eggTexture } from "../ui/Eggs.js";
 import { cheatBird, getWallet, isDevMode, keepForReal, saveWallet } from "../ui/Points.js";
 import { getSettings, setSetting } from "../ui/Settings.js";
@@ -51,6 +54,10 @@ const TABS_Y = 120;
 const FILTER_Y = 164; // the 🔍 search + Have / Missing row, under the tabs
 const VIEW = { top: 186, bottom: 672 }; // the scrolling window
 const SHOWS = [["all", "All"], ["have", "Have"], ["missing", "Missing"]];
+// 🐦 bird type: every bird, the pet birds' skins, the drawn birds, or one bird's skins only
+const KINDS = { all: "All birds", pet: "Pet birds", drawn: "Drawn birds" };
+const KIND_CHIP = { all: "🐦 Type", pet: "Pets", drawn: "Drawn" };
+const isDrawn = (item) => !!(item.drawn || item.barn);
 const EGGS_Y = 706;
 const ORACLE_Y = 766;
 const TABS = ["all", ...TIERS, "secret", "incubator"];
@@ -107,6 +114,8 @@ export default class AviaryScene extends Phaser.Scene {
     this.buildTabs();
     this.query = ""; // 🔍 what's typed in the search (not saved)
     this.show = SHOWS.some(([v]) => v === getSettings().aviaryShow) ? getSettings().aviaryShow : "all";
+    this.kind = getSettings().aviaryKind ?? "all";
+    if (!this.kindOk(this.kind)) this.kind = "all";
     this.buildFilterRow();
     this.events.once("shutdown", () => this.closeSearch());
     // the Incubator tab bobs while eggs are waiting there (and you're not looking at it), so nobody loses their eggs
@@ -185,8 +194,8 @@ export default class AviaryScene extends Phaser.Scene {
   // ---------- 🔍 search and filter ----------
 
   buildFilterRow() {
-    const left = 10, right = GAME_WIDTH - 10, chipW = 62, gap = 4;
-    const searchW = right - left - SHOWS.length * (chipW + gap);
+    const left = 10, right = GAME_WIDTH - 10, chipW = 54, kindW = 66, gap = 4;
+    const searchW = right - left - SHOWS.length * (chipW + gap) - (kindW + gap);
     this.filterRow = this.add.container(0, 0);
     // the search pill: tap to type; ✕ clears it
     this.searchBg = this.add.graphics();
@@ -209,7 +218,11 @@ export default class AviaryScene extends Phaser.Scene {
       });
       return { v, x, g, t, zone };
     });
-    this.filterRow.add([this.searchBg, searchZone, this.searchText, this.clearSearch, ...this.showChips.flatMap((c) => [c.g, c.t, c.zone])]);
+    // 🐦 Type ▾: pick a kind of bird
+    const kx = right - kindW / 2;
+    this.kindChip = { x: kx, w: kindW, g: this.add.graphics(), t: this.add.text(kx, FILTER_Y, "", { fontFamily: FONT, fontSize: "13px", fontStyle: "bold", color: "#1d1a14" }).setOrigin(0.5) };
+    const kindZone = this.add.zone(kx, FILTER_Y, kindW, 34).setInteractive({ useHandCursor: true }).onTap(() => { if (!this.dialog) this.askKind(); });
+    this.filterRow.add([this.searchBg, searchZone, this.searchText, this.clearSearch, ...this.showChips.flatMap((c) => [c.g, c.t, c.zone]), this.kindChip.g, this.kindChip.t, kindZone]);
     this.paintFilterRow();
   }
 
@@ -233,10 +246,59 @@ export default class AviaryScene extends Phaser.Scene {
       .lineStyle(1.5, 0x000000, 0.6).strokeRoundedRect(10, FILTER_Y - 16, this.searchW, 32, 16);
     for (const c of this.showChips) {
       const on = c.v === this.show;
-      c.g.clear().fillStyle(on ? 0xf2d16b : strip, 1).fillRoundedRect(c.x - 31, FILTER_Y - 16, 62, 32, 10)
-        .lineStyle(on ? 2 : 1.5, 0x000000, on ? 0.9 : 0.45).strokeRoundedRect(c.x - 31, FILTER_Y - 16, 62, 32, 10);
+      c.g.clear().fillStyle(on ? 0xf2d16b : strip, 1).fillRoundedRect(c.x - 27, FILTER_Y - 16, 54, 32, 10)
+        .lineStyle(on ? 2 : 1.5, 0x000000, on ? 0.9 : 0.45).strokeRoundedRect(c.x - 27, FILTER_Y - 16, 54, 32, 10);
       c.t.setColor(on ? "#1d1a14" : "#ffffff");
     }
+    const k = this.kindChip, on = this.kind !== "all";
+    k.g.clear().fillStyle(on ? 0xf2d16b : strip, 1).fillRoundedRect(k.x - k.w / 2, FILTER_Y - 16, k.w, 32, 10)
+      .lineStyle(on ? 2 : 1.5, 0x000000, on ? 0.9 : 0.45).strokeRoundedRect(k.x - k.w / 2, FILTER_Y - 16, k.w, 32, 10);
+    k.t.setFontSize(13).setText(KIND_CHIP[this.kind] ?? (birdName(this.kind) || this.kind)).setColor(on ? "#1d1a14" : "#ffffff");
+    fitText(k.t, k.w - 8, 13, 8);
+  }
+
+  /** The bird types you can filter by: all, pets, drawn, each pet bird (and the BIRDSSEED birds once you own the pack). */
+  kindOptions() {
+    return [...Object.keys(KINDS), ...PET_BIRDS, ...(ownsPack() ? Object.keys(MEMBERS) : [])];
+  }
+
+  kindOk(kind) { return this.kindOptions().includes(kind); }
+
+  /** Does a bird belong to the chosen type? */
+  kindMatches(item) {
+    if (this.kind === "all") return true;
+    if (this.kind === "drawn") return isDrawn(item);
+    if (this.kind === "pet") return !isDrawn(item) && PET_BIRDS.includes(item.bird);
+    return item.bird === this.kind;
+  }
+
+  /** The 🐦 Type picker: a grid of bird types. */
+  askKind() {
+    tick();
+    const cx = GAME_WIDTH / 2;
+    const box = this.add.container(0, 0).setDepth(30);
+    this.dialog = box;
+    const close = () => { box.destroy(); this.dialog = null; };
+    box.add(this.add.rectangle(cx, 422, GAME_WIDTH, 844, 0x0d0b08, 0.82).setInteractive());
+    box.add(this.add.text(cx, 110, "🐦 Bird type", { fontFamily: FONT, fontSize: "26px", fontStyle: "bold", color: COLORS.text }).setOrigin(0.5));
+    const opts = this.kindOptions();
+    const colW = 172, rowH = 50, top = 170;
+    opts.forEach((kind, i) => {
+      const label = KINDS[kind] ?? (birdName(kind) || kind);
+      const col = i < 3 ? -1 : (i - 3) % 2, row = i < 3 ? i : 3 + Math.floor((i - 3) / 2);
+      // the first three (All · Pets · Drawn) sit on their own, full width; the birds go two to a row
+      const x = col === -1 ? cx : cx + (col === 0 ? -1 : 1) * (colW / 2 + 4);
+      const b = addButton(this, x, top + row * rowH + (i < 3 ? 0 : 8), label, () => {
+        close();
+        if (this.kind === kind) return;
+        this.kind = kind;
+        setSetting("aviaryKind", kind);
+        this.buildGrid(); this.refresh();
+      }, { primary: kind === this.kind, fontSize: 16, padY: 9, width: col === -1 ? colW * 2 + 8 : colW, armDelay: POPUP_ARM_MS });
+      box.add(b);
+    });
+    const rows = 3 + Math.ceil((opts.length - 3) / 2);
+    box.add(addButton(this, cx, top + rows * rowH + 24, "Close", close, { fontSize: 17, armDelay: POPUP_ARM_MS }));
   }
 
   setQuery(q) {
@@ -249,6 +311,7 @@ export default class AviaryScene extends Phaser.Scene {
   /** Does a bird pass the search and the Have / Missing filter? (unfound secrets never match a search) */
   matches(item, owned) {
     const have = owned.includes(item.id);
+    if (!this.kindMatches(item)) return false;
     if (this.show === "have" && !have) return false;
     if (this.show === "missing" && have) return false;
     const q = this.query.trim().toLowerCase();
@@ -465,6 +528,7 @@ export default class AviaryScene extends Phaser.Scene {
       if (item.needsSecret && !wallet.birds.includes(item.needsSecret)) return this.toast("✨ This one only hatches once you've found a certain secret bird…");
       if (item.variantOf) return this.toast("A colour morph! It only hatches from eggs.");
       if (item.drawn) return this.toast("Hatch an egg or ask the 🔮 Feather Oracle to get this bird!");
+      if (item.pack) return this.toast(`A BIRDSSEED bird! Only the BIRDSSEED Egg hatches it: win Grand Birdano for up to 4 at a time.`);
       return this.toast(`A ${TIER_INFO[item.tier].name.toLowerCase()} bird!${item.eggOnly ? ` Only hatches from the ${item.bird} Egg.` : ` Rainbow Eggs and ${item.bird ? `the ${item.bird} Egg` : "bird eggs"} have the best odds.`}`);
     }
     chirp(2);
@@ -777,6 +841,7 @@ export default class AviaryScene extends Phaser.Scene {
     const res = openEgg(getWallet(), Math.random, id, this.items, { supporter: isSupporter() });
     if (!res) return this.toast(egg.bird ? `No ${birdName(egg.bird)} birds to hatch yet!` : "That egg won't hatch right now.");
     saveWallet(keepForReal(res.wallet, res.id)); // (hatching a dev-cheated bird makes it yours for real)
+    if (egg.pack) checkPackSecrets(); // (every Birdy Froot skin → WILD BIRD TOUR)
     const item = this.items.find((i) => i.id === res.id);
     const info = TIER_INFO[item.tier];
     const cx = GAME_WIDTH / 2;

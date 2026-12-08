@@ -21,7 +21,7 @@ test("bubble: levels start with the right rows and fruit kinds", () => {
     for (let r = 0; r < lv.rows; r++) cells += B.rowLength(r);
     assert.equal(st.grid.size, cells);
     assert.ok([...st.grid.values()].every((o) => o.fruit >= 0 && o.fruit < lv.fruits));
-    assert.equal(st.shotsLeft, 35);
+    assert.equal(st.shotsLeft, 35 + lv.level - 1); // Parakeet 35, Conure 36, Cockatiel 37, Macaw 38
   }
 });
 

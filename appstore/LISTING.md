@@ -79,11 +79,12 @@ Create two **Non-Consumable** in-app purchases. The product IDs have to match `s
 |---|---|---|---|---|
 | Supporter | com.fallingfeathers.game.supporter | $2.99 | Supporter | Extra maps, colors, a card deck and more stars |
 | Any Bird | com.fallingfeathers.game.anybird | $9.99 | Any Bird | Play any of your birds in any game |
+| BIRDSSEED | com.fallingfeathers.game.birdsseed | $3.00 | BIRDSSEED Pack | Grand Birdano, 11 new birds and 12 secrets |
 
 - Any Bird includes everything in Supporter, so buying it unlocks both.
 - The game shows Apple's real price on each card, so you can pick any price in App Store Connect.
 - Review screenshot for each purchase: `appstore/screenshots/iap-review-support-screen.png`.
-- Restore Purchases is the ↺ Restore button on the Support screen.
+- Restore Purchases is the ↺ Restore button on the Support screen (and "Restore purchases" in the 🛒 Shop for BIRDSSEED).
 
 
 ---

@@ -5,12 +5,17 @@
 //   lorikeet  → Lori the Lorikeet's pop-up, then the cat House Tour
 //   ginger    → Birdrielle's pop-up, then her Cage Round Up
 //   rock      → HH24's pop-up, then the mall game
+//   HIATUS    → the BIRDSSEED pack (website only: BIRDSSEED/Owned.js)
+//   brooke    → Birdie Brooke's pop-up, then the microphone hoops (BIRDSSEED pack owners only)
 //   the supporter code (website only) → every supporter perk (ui/Supporter.js)
 //   the dev password (website only) → dev mode (ui/DevMode.js); the box then
 //     also shows the dev buttons (+★, reset ★, unlock all birds)
 // In dev mode: "secret", "rip" and "bean" (ui/DevMode.js devCode), and a bird's name
 // sets off that bird's secret mini-game as if its hidden task had just been
-// done (e.g. "herbie" → Big Mama), for testing.
+// done (e.g. "herbie" → Big Mama), for testing. The BIRDSSEED pack's work in dev
+// mode even without the pack: "debut" / "birdphia" → BIRDSSEED, DEBUT!, "brooke" /
+// "hoops" → Birdie Brooke's Hoops, "birdly" → Everything Birdly, "birdriella" /
+// "station" → Hiatus Station, and "birdano" / "birdsseed" → Grand Birdano.
 // On a computer keyboard, typing "twin", "lorikeet" or "ginger" anywhere works too.
 
 import { SECRET_GAMES, secretGameFor, startSecretGame } from "./SecretGames.js";
@@ -18,7 +23,9 @@ import { isDevMode } from "./Points.js";
 import { devCode, devCommandRows, tryDevPassword } from "./DevMode.js";
 import { isSupportCode, redeemSupportCode } from "./Supporter.js";
 import { APP_STORE } from "../Release.js";
+import { isPackCode, ownsPack, unlockPack } from "../../../BIRDSSEED/Owned.js";
 
+const DEV_BIRDANO = ["grand birdano", "grandbirdano", "birdano", "birdsseed"];
 let game = null; // the Phaser game (for a scene to switch screens with)
 let onChange = null; // the screen to refresh after ★ or birds change (from Settings)
 // The easter-egg codes: for everyone, no dev mode needed (each one also answers to its bird's name)
@@ -28,6 +35,8 @@ const CODES = {
   ginger: "birdrielle", birdrielle: "birdrielle",
   rock: "hh24", hh24: "hh24",
 };
+// The BIRDSSEED pack's codes: they only do something once the pack is owned
+const PACK_CODES = { brooke: "brooke", "birdie brooke": "brooke" };
 
 /** Call once at start-up (with the Phaser game). */
 export function installCodes(phaserGame) {
@@ -52,13 +61,22 @@ export function runCode(text) {
   // (the phone keyboard can add a full stop, quotes or a capital: ignore everything but letters and spaces)
   const egg = CODES[code] ?? CODES[code.replace(/[^a-z ]/g, "").trim()];
   if (egg) return startSecretGame(egg, scene) ? "" : "Try again in a moment.";
+  const packEgg = PACK_CODES[code.replace(/[^a-z ]/g, "").trim()];
+  if (packEgg && ownsPack()) return startSecretGame(packEgg, scene) ? "" : "Try again in a moment.";
+  if (isPackCode(code)) {
+    if (ownsPack()) return "🎤 You already have the BIRDSSEED pack!";
+    unlockPack("code"); onChange?.();
+    return "🎤 The BIRDSSEED pack is unlocked! Find Grand Birdano in the Shop on the title screen.";
+  }
   if (isSupportCode(code)) { redeemSupportCode(); onChange?.(); return "💛 Every supporter perk is unlocked. Thank you!"; }
   if (tryDevPassword(code)) { onChange?.(); return "🛠 Dev mode is on. +100,000 ★ added!"; }
   if (isDevMode() && !APP_STORE) {
     const dev = devCode(code);
     if (dev != null) return dev; // ("" = it opened something)
     const name = secretGameFor(code);
-    if (name) return startSecretGame(name, scene) ? "" : "Try again in a moment.";
+    if (name) return startSecretGame(name, scene, { dev: true }) ? "" : "Try again in a moment.";
+    // the BIRDSSEED pack's Grand Birdano itself (its mini-games answer to the words above, owned or not)
+    if (DEV_BIRDANO.includes(code.replace(/[^a-z ]/g, "").trim())) { if (!scene?.scene) return "Try again in a moment."; scene.scene.start("GrandBirdanoScene", { dev: true, back: scene.scene.key }); return ""; }
   }
   return "Nothing happened… 🤔";
 }

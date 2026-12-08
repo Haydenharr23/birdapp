@@ -1,5 +1,6 @@
 // The start-up title screen: "Falling Feathers", Heather, and three buttons —
-// Play (the game menu), Quick shuffle (all games) and Settings.
+// Play (the game menu), Quick shuffle (all games) and Settings — plus 🛒 Shop
+// in the corner (the BIRDSSEED pack: BIRDSSEED/ShopScene.js).
 // Easter egg: press and hold an empty part of the screen (or hold Space) for 5 seconds.
 // Every so often, Heather flashes into a red-filtered angry Heather for a moment.
 // Supporters also see "Happy" turn into a pretty pink "Grateful" now and then.
@@ -100,6 +101,10 @@ export default class TitleScene extends Phaser.Scene {
       fontFamily: FONT, fontSize: "14px", color: COLORS.inkSoft,
     }).setOrigin(0.5);
     addButton(this, cx, 756, "⚙ Settings", () => openSettingsPanel(this), { fontSize: 20, padY: 13, width: 220, bold: true });
+    // 🛒 Shop: the BIRDSSEED pack (once it's yours, it's where Grand Birdano lives)
+    this.add.text(GAME_WIDTH - 14, 14, "🛒 Shop", {
+      fontFamily: FONT, fontSize: "17px", fontStyle: "bold", color: COLORS.text, backgroundColor: "#3a3226", padding: { x: 14, y: 10 },
+    }).setOrigin(1, 0).setDepth(10).setInteractive({ useHandCursor: true }).onTap(() => this.scene.start("ShopScene", { back: "TitleScene" }));
     this.setUpEasterEgg();
     // Leaving mid-flash: let go of the scary music
     this.events.once("shutdown", () => scaryMusic(false, "flash"));

@@ -1,5 +1,6 @@
 // The home screen (game menu). A tab for every game sits along the top in two
-// rows of six; the selected game gets a page underneath with:
+// rows of seven (the last tab, ✨ Mini-games, lists the secret mini-games
+// you've unlocked, to play again any time); the selected game gets a page underneath with:
 //   - a big logo and the game's name
 //   - "Birdscription": what the game is about
 //   - Modes & options: that game's settings (board size, level, bird, draw…)
@@ -27,6 +28,8 @@ import { LEVELS, LEVEL_NAMES, numberedName } from "../logic/Difficulty.js";
 import { SHADES, addPastelBackdrop, currentBackdropColor, tone } from "../ui/Backdrop.js";
 import { MAPS, chooseMap, mapFor, mapLocked, visibleMaps } from "../ui/Maps.js";
 import { dailyPrize, dailyTried, dailyWonToday, startDaily } from "../ui/Daily.js";
+import { ownsPack } from "../../../BIRDSSEED/Owned.js";
+import { MINIGAME_TITLES, startSecretGame, unlockedMiniGames } from "../ui/SecretGames.js";
 import { ANY_EXCLUDE, PIECE_EXTRAS, PIECE_GAMES, PIECE_PAGE, isWatcher, choosePiece, chosenPiece, fitPiece, isAnyGame, ownedPieces, pieceOptions } from "../ui/Pieces.js";
 
 const PAGE_SHADE = SHADES.card;
@@ -36,10 +39,12 @@ const ON_CARD = "#ffffff";
 const ON_CARD_SOFT = "#f1ece2";
 const YELLOW = 0xf2d16b;
 
-const TAB_W = 58;
+const TAB_COLS = 7;
+const TAB_W = 50;
 const TAB_H = 70; // tall enough for a big, easy-to-see icon
-const TAB_GAP = 4;
-const TABS_LEFT = (GAME_WIDTH - (6 * TAB_W + 5 * TAB_GAP)) / 2;
+const TAB_GAP = 3;
+const TAB_ICON = 42;
+const TABS_LEFT = (GAME_WIDTH - (TAB_COLS * TAB_W + (TAB_COLS - 1) * TAB_GAP)) / 2;
 const TABS_TOP = 62;
 const PAGE = { x: 12, y: TABS_TOP + 2 * TAB_H + TAB_GAP + 10, w: GAME_WIDTH - 24 };
 PAGE.h = 780 - PAGE.y;
@@ -213,6 +218,16 @@ export const GAMES = [
       "Tap the stock to draw. Tap a card to auto-move it, or drag it.",
     ],
   },
+  {
+    id: "minigames", tab: "Mini-games", icon: "home-logo-minigames", title: "Mini-games", minigames: true,
+    story: "Play your secret mini-games again.",
+    blurb: "Every secret mini-game you've beaten lives here, ready for a rematch. Find more secrets to fill it up.",
+    rules: [
+      "A mini-game shows up here once you've won its secret bird.",
+      "Beat one again any time, just for fun: its secret bird is already yours.",
+      "Locked ones stay hidden. You'll have to find them yourself!",
+    ],
+  },
 ];
 
 /** A black outline that hugs an icon's rounded corners (icons are cut with a
@@ -241,11 +256,20 @@ export default class HomeScene extends Phaser.Scene {
       fontFamily: FONT, fontSize: "22px", color: COLORS.text,
       backgroundColor: "#3a3226", padding: { x: 0, top: 7, bottom: 0 }, fixedWidth: 46, fixedHeight: 39, align: "center",
     }).setOrigin(1, 0).setDepth(10).setInteractive({ useHandCursor: true }).onTap(() => this.scene.start("DonateScene", { back: "HomeScene" }));
-    fitText(this.add.text(cx - 12, 26, "Falling Feathers", {
+    // 🎹 Grand Birdano, once the BIRDSSEED pack is yours (BIRDSSEED/GrandBirdanoScene.js)
+    const pack = ownsPack();
+    if (pack) {
+      this.add.text(GAME_WIDTH - 118, 14, "🎹", {
+        fontFamily: FONT, fontSize: "22px", color: COLORS.text,
+        backgroundColor: "#3a3226", padding: { x: 0, top: 7, bottom: 0 }, fixedWidth: 46, fixedHeight: 39, align: "center",
+      }).setOrigin(1, 0).setDepth(10).setInteractive({ useHandCursor: true }).onTap(() => this.scene.start("GrandBirdanoScene", { back: "HomeScene" }));
+    }
+    const titleX = pack ? cx - 38 : cx - 12; // (moved left, clear of 🎹)
+    fitText(this.add.text(titleX, 26, "Falling Feathers", {
       fontFamily: FONT, fontSize: "20px", fontStyle: "bold", color: COLORS.ink,
-    }).setOrigin(0.5), 150, 26, 14);
+    }).setOrigin(0.5), pack ? 124 : 150, 26, 14);
     // your ★, under the title (the Aviary button just says Aviary)
-    this.starsText = this.add.text(cx - 12, 47, "", {
+    this.starsText = this.add.text(titleX, 47, "", {
       fontFamily: FONT, fontSize: "14px", fontStyle: "bold", color: COLORS.ink,
     }).setOrigin(0.5);
 
@@ -337,6 +361,18 @@ export default class HomeScene extends Phaser.Scene {
   /** Big logos need crisp art: icons are loaded at 256 px. If Birditaire's
    *  icon ever fails to load, one is composed from the photo Aces instead. */
   buildLogos() {
+    // ✨ Mini-games: a purple tile with a sparkle and a controller
+    if (!this.textures.exists("home-logo-minigames")) {
+      const t = this.textures.createCanvas("home-logo-minigames", 256, 256);
+      const c = t.getContext();
+      const grad = c.createLinearGradient(0, 0, 256, 256);
+      grad.addColorStop(0, "#c88ae8"); grad.addColorStop(1, "#5a2a8a");
+      c.fillStyle = grad; c.beginPath(); c.roundRect(0, 0, 256, 256, 40); c.fill();
+      c.font = "120px sans-serif"; c.textAlign = "center"; c.textBaseline = "middle";
+      c.fillText("🎮", 128, 150);
+      c.font = "70px sans-serif"; c.fillText("✨", 190, 62);
+      t.refresh();
+    }
     const key = "home-logo-birditaire";
     if (this.textures.exists("icon-birditaire") || this.textures.exists(key)) return;
     const tex = this.textures.createCanvas(key, 256, 256);
@@ -366,15 +402,14 @@ export default class HomeScene extends Phaser.Scene {
   // ---------- tabs ----------
 
   addTab(game, i) {
-    const x = TABS_LEFT + (i % 6) * (TAB_W + TAB_GAP);
-    const y = TABS_TOP + Math.floor(i / 6) * (TAB_H + TAB_GAP);
+    const x = TABS_LEFT + (i % TAB_COLS) * (TAB_W + TAB_GAP);
+    const y = TABS_TOP + Math.floor(i / TAB_COLS) * (TAB_H + TAB_GAP);
     const g = this.add.graphics();
-    this.add.image(x + TAB_W / 2, y + 27, this.logoKey(game)).setDisplaySize(46, 46);
-    iconBorder(this.add.graphics(), x + TAB_W / 2, y + 27, 46, 1.5);
-    const label = this.add.text(x + TAB_W / 2, y + 60, game.tab, {
+    this.add.image(x + TAB_W / 2, y + 27, this.logoKey(game)).setDisplaySize(TAB_ICON, TAB_ICON);
+    iconBorder(this.add.graphics(), x + TAB_W / 2, y + 27, TAB_ICON, 1.5);
+    const label = fitText(this.add.text(x + TAB_W / 2, y + 60, game.tab, {
       fontFamily: FONT, fontSize: "10px", fontStyle: "bold", color: ON_CARD,
-    }).setOrigin(0.5);
-    if (label.width > TAB_W - 4) label.setFontSize(9);
+    }).setOrigin(0.5), TAB_W - 3, 14, 7);
     if (game.locked) {
       const badge = this.add.text(x + TAB_W - 4, y + 4, "🔒", { fontFamily: FONT, fontSize: "13px" }).setOrigin(1, 0);
       this.lockBadges.push(() => badge.setVisible(game.locked()));
@@ -468,6 +503,22 @@ export default class HomeScene extends Phaser.Scene {
     }));
     y += blurb.height + 14;
 
+    // ✨ Mini-games: a button for each one you've unlocked (instead of options and ▶ Play)
+    if (game.minigames) {
+      const list = unlockedMiniGames(getWallet().birds);
+      heading(`Unlocked · ${list.length}`);
+      if (!list.length) {
+        const none = add(this.add.text(left, y, "None yet. Secret birds are hiding in every game…", { fontFamily: FONT, fontSize: "14px", fontStyle: "bold", color: ON_CARD_SOFT, wordWrap: { width: INNER_W } }));
+        y += none.height + 16;
+      }
+      const half = (INNER_W - 10) / 2;
+      list.forEach((name, k) => {
+        this.pageButton(add, left + (k % 2) * (half + 10), y, half, 44, MINIGAME_TITLES[name] ?? name, k % 2 ? 0x3a3226 : YELLOW, k % 2 ? ON_CARD : "#1d1a14",
+          () => startSecretGame(name, this), { fontSize: 13 });
+        if (k % 2 || k === list.length - 1) y += 52;
+      });
+      y += 10;
+    } else {
     // Modes & options
     // Modes & options: one or more rows of chips (mode, difficulty…) and/or a details line
     heading(game.chips || game.birds ? "Modes & options" : "Details");
@@ -511,6 +562,7 @@ export default class HomeScene extends Phaser.Scene {
       y += 40 - btnH;
     }
     y += btnH + 16;
+    } // (end of a regular game's options and ▶ Play)
 
     // Rules
     heading("Rules");
