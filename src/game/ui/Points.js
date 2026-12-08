@@ -45,6 +45,7 @@ export const keepForReal = (wallet, id) =>
 // Applied once per device (settings.skinIds), all at the same time, so
 // owned birds keep their picture. Add a new step when renaming again.
 const SKIN_RENAMES = [
+  // (version 4, at the end: the pheasant moved from the common birds to Pearl's barn)
   { version: 1, ids: {
     "pet:heather:sunny-heather:uncommon": "pet:heather:heather:uncommon",
     "pet:maysilee:meadowsilee:uncommon": "pet:maysilee:maysilee:uncommon",
@@ -165,6 +166,8 @@ const SKIN_RENAMES = [
     "pet:maysilee:queen-maysilee:legendary": "pet:maysilee:king-maysilee:legendary", // (he's a boy)
     "secret:maysilee-2": "secret:hard-retreat",
   } },
+  // the Ring-necked Pheasant moved from the common birds to Pearl's barn birds
+  { version: 4, ids: { pheasant: "barn:pheasant" } },
 ];
 
 /** On startup: move owned birds and choices over to renamed skins' new ids. */

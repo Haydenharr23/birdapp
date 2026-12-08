@@ -1,7 +1,9 @@
 // The bird collection: tiers, eggs and secrets. Pure logic, no Phaser.
 //
 // Tiers:
-//   common     — every drawn Birdination bird (logic/Birdination.js)
+//   common     — the drawn Birdination birds (logic/Birdination.js), and
+//                their colour morphs (VARIANTS: Lutino Cockatiel…)
+//   uncommon   — drawn birds marked `tier: "uncommon"` (Kiwi, Shoebill…), plus…
 //   uncommon / rare / legendary — the pet birds, one entry per picture in
 //                "Unlockable Skins/<Tier>/" (see ui/PetArt.js)
 //   secret     — special versions only earned by doing something (SECRETS
@@ -11,7 +13,7 @@
 // hatch rare and legendary birds. A tier with no birds in it yet is skipped
 // and its share spread over the others.
 
-import { BARN_BIRDS, BIRDS } from "./Birdination.js";
+import { BARN_BIRDS, BIRDS, VARIANTS } from "./Birdination.js";
 
 export const TIERS = ["common", "uncommon", "rare", "legendary"];
 export const TIER_INFO = {
@@ -226,10 +228,11 @@ export function pickSecret(id, owned = [], hasArt = () => true, random = Math.ra
  * hasArt(secretId): only secrets it says yes to are included.
  */
 export function collection(pets = [], hasArt = () => true) {
-  const commons = BIRDS.map((b) => ({ id: b.id, name: b.name, tier: "common", key: `bn-${b.id}` }));
+  const drawn = BIRDS.map((b) => ({ id: b.id, name: b.name, tier: b.tier ?? "common", key: `bn-${b.id}`, drawn: true }));
+  const morphs = VARIANTS.map((v) => ({ id: v.id, name: v.name, tier: "common", key: `bn-${v.id}`, drawn: true, variantOf: v.base }));
   const known = pets.filter((p) => TIERS.includes(p.tier) && p.tier !== "common");
   const secrets = SECRETS.filter((s) => hasArt(s.id)).map((s) => ({ ...s, tier: "secret" }));
-  return [...commons, ...known, ...BARN_ITEMS, ...secrets];
+  return [...drawn, ...morphs, ...known, ...BARN_ITEMS, ...secrets];
 }
 
 /**

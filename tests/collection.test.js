@@ -8,7 +8,8 @@ globalThis.localStorage = { getItem: (k) => store[k] ?? null, setItem: (k, v) =>
 
 const C = await import("../src/game/logic/Collection.js");
 const W = await import("../src/game/logic/Wallet.js");
-const { BIRDS } = await import("../src/game/logic/Birdination.js");
+const await_birdination = await import("../src/game/logic/Birdination.js");
+const { BIRDS } = await_birdination;
 
 const pets = [
   { id: "pet:herbie:default:uncommon", tier: "uncommon", bird: "Herbie", name: "Herbie" },
@@ -17,9 +18,14 @@ const pets = [
 ];
 function seeded(seed) { let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
 
-test("collection: every drawn bird is common, pets keep their tier, secrets are their own tier", () => {
+test("collection: drawn birds keep their tier (common unless marked uncommon), morphs are common, pets keep theirs, secrets are their own tier", () => {
   const items = C.collection(pets);
-  assert.equal(items.filter((i) => i.tier === "common").length, BIRDS.length);
+  const { VARIANTS } = await_birdination;
+  const drawnCommon = BIRDS.filter((b) => !b.tier).length;
+  assert.equal(items.filter((i) => i.tier === "common").length, drawnCommon + VARIANTS.length);
+  for (const id of ["kiwi", "lyrebird", "nightjar", "shoebill", "heron", "potoo", "hoatzin", "gibber", "cassowary"]) assert.equal(items.find((i) => i.id === id).tier, "uncommon", id);
+  assert.ok(!items.some((i) => i.id === "pheasant") && items.find((i) => i.id === "barn:pheasant").tier === "rare");
+  assert.ok(items.find((i) => i.id === "barn:buttonquail").eggOnly);
   assert.equal(items.find((i) => i.bird === "Maysilee").tier, "rare");
   assert.equal(items.filter((i) => i.tier === "secret").length, C.SECRETS.length);
   assert.equal(new Set(items.map((i) => i.id)).size, items.length);
@@ -34,9 +40,9 @@ test("collection: pricier eggs cost more and favour rare and legendary birds", (
 });
 
 test("collection: tiers with no birds are skipped and their share spread out", () => {
-  const onlyCommon = C.eggOdds(C.EGGS[1], C.collection([]));
-  assert.deepEqual(Object.keys(onlyCommon), ["common"]);
-  assert.equal(onlyCommon.common, 1);
+  const onlyDrawn = C.eggOdds(C.EGGS[1], C.collection([])); // (no pets: just drawn commons and uncommons; barn birds are egg-only)
+  assert.deepEqual(Object.keys(onlyDrawn), ["common", "uncommon"]);
+  assert.ok(Math.abs(onlyDrawn.common - 45 / 80) < 1e-9);
   const all = C.eggOdds(C.EGGS[1], C.collection(pets));
   assert.ok(Math.abs(Object.values(all).reduce((s, p) => s + p, 0) - 1) < 1e-9);
 });

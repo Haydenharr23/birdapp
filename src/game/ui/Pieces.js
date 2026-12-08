@@ -107,7 +107,7 @@ export function ownedPieces(game) {
 // ---------- the any-games' shuffle (Settings: common birds, my picks) ----------
 export const MAX_BOARD_PICKS = 10;
 /** Can this bird be on the any-games' boards? (pets always; common birds when that setting is on) */
-export const boardEligible = (item) => allowed("birddoku", item) || (item.tier === "common" && !!getSettings().shuffleCommons);
+export const boardEligible = (item) => allowed("birddoku", item) || (!!item.drawn && !!getSettings().shuffleCommons); // (drawn birds: common, uncommon and colour morphs)
 export const boardPicks = () => (getSettings().boardPicks || []).slice(0, MAX_BOARD_PICKS);
 export const isBoardPick = (item) => boardPicks().includes(item.id);
 /** Pick / unpick a bird for the boards. Returns false if the 10 are full. */

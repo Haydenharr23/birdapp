@@ -96,10 +96,13 @@ export const MORE_DRAW = {
       afterBody: (c, g) => { blob(c, g.cx + 8, g.cy + 26, 20, 7, g.rot, "#f2ece0"); strokeLines(c, [[g.wx - 24, g.wy + 8, g.wx + 18, g.wy - 6]], "#1a3a90", 2); },
     });
   },
-  canary(ctx) {
+  // p: colour overrides for the colour morphs (ui/BirdArtVariants.js); p.marks(c, g) draws patches
+  canary(ctx, p = {}) {
     songbird(ctx, {
-      body: "#f8dc30", head: "#f8dc30", wing: "#efc818", tail: { color: "#e8c010" }, beak: { type: "cone", color: "#f0c0a0", len: 16 },
-      afterBody: (c, g) => strokeLines(c, [[g.wx - 20, g.wy + 6, g.wx + 16, g.wy - 6], [g.wx - 16, g.wy + 14, g.wx + 18, g.wy + 2]], "#d8a810", 2),
+      body: p.body ?? "#f8dc30", head: p.head ?? p.body ?? "#f8dc30", wing: p.wing ?? "#efc818", tail: { color: p.tail ?? "#e8c010" }, beak: { type: "cone", color: "#f0c0a0", len: 16 },
+      eyeColor: p.eye,
+      afterBody: (c, g) => { p.marks?.(c, g); strokeLines(c, [[g.wx - 20, g.wy + 6, g.wx + 16, g.wy - 6], [g.wx - 16, g.wy + 14, g.wx + 18, g.wy + 2]], p.streak ?? "#d8a810", 2); },
+      onHead: p.headMarks,
     });
   },
   zebrafinch(ctx) {
@@ -242,14 +245,14 @@ Object.assign(MORE_DRAW, {
       onHead: (c, g) => inCircle(c, g.hx, g.hy, g.hr, () => blob(c, g.hx + 6, g.hy + 6, 18, 16, 0, "#f2602a")),
     });
   },
-  ringneck(ctx) {
+  ringneck(ctx, p = {}) {
     songbird(ctx, {
-      body: "#7ac84a", head: "#7ac84a", wing: "#5aa83a", tail: { color: "#4aa0a8", len: 100, shape: "pointed" },
-      beak: { type: "hook", color: "#d8202a", len: 20 },
+      body: p.body ?? "#7ac84a", head: p.head ?? p.body ?? "#7ac84a", wing: p.wing ?? "#5aa83a", tail: { color: p.tail ?? "#4aa0a8", len: 100, shape: "pointed" },
+      beak: { type: "hook", color: "#d8202a", len: 20 }, eyeColor: p.eye,
       onHead: (c, g) => {
         c.lineCap = "round";
-        c.strokeStyle = "#f08aa8"; c.lineWidth = 4; c.beginPath(); c.arc(g.hx, g.hy, g.hr + 4, 0.3, 2.4); c.stroke();
-        c.strokeStyle = "#1a1a1a"; c.lineWidth = 4; c.beginPath(); c.arc(g.hx, g.hy, g.hr - 1, 0.5, 2.0); c.stroke();
+        if (p.ring !== null) { c.strokeStyle = p.ring ?? "#f08aa8"; c.lineWidth = 4; c.beginPath(); c.arc(g.hx, g.hy, g.hr + 4, 0.3, 2.4); c.stroke(); }
+        c.strokeStyle = p.collar ?? "#1a1a1a"; c.lineWidth = 4; c.beginPath(); c.arc(g.hx, g.hy, g.hr - 1, 0.5, 2.0); c.stroke();
       },
     });
   },
