@@ -138,20 +138,29 @@ export default class AviaryScene extends Phaser.Scene {
       });
       return { t, x, w, g, label, count };
     });
-    followBackdrop(this, (bg) => { this.bg = bg; this.paintTabs(); if (this.filterRow) this.paintFilterRow(); });
+    // ONE watcher repaints the tabs, the filter row and every card as the background fades. (Each card used to
+    // have its own, never removed while you stayed here, and each re-read the whole save: with ~265 birds and a
+    // grid rebuilt on every tab tap and search, that piled up into thousands a frame and froze the Aviary.)
+    followBackdrop(this, (bg) => {
+      this.bg = bg;
+      this.paintTabs();
+      if (this.filterRow) this.paintFilterColors();
+      for (const c of this.cards ?? []) if (c.shown) c.paint(bg); // (hidden cards catch up when they scroll into view: cull())
+      for (const c of this.eggCards ?? []) if (c.shown) c.paint(bg);
+    });
   }
 
+  /** Tab colours. Counts and the egg total come from refresh() (tabStats), so a repaint never reads the save. */
   paintTabs() {
-    const wallet = getWallet();
+    const stats = this.tabStats ?? { counts: {}, eggs: 0 };
     for (const tab of this.tabs ?? []) {
       const on = tab.t === this.tab;
-      const waiting = tab.t === "incubator" && !on && totalEggs(wallet) > 0; // (eggs to hatch: lit up gold and bobbing)
+      const waiting = tab.t === "incubator" && !on && stats.eggs > 0; // (eggs to hatch: lit up gold and bobbing)
       const color = tab.t === "all" ? 0xf2d16b : tab.t === "incubator" ? 0xf6ecd2 : TIER_INFO[tab.t].color;
       tab.g.clear().fillStyle(on ? color : waiting ? 0xf2d16b : tone(this.bg ?? 0xb8d8c8, SHADES.strip), 1)
         .fillRoundedRect(tab.x - tab.w / 2, TABS_Y - 19, tab.w, 38, 9)
         .lineStyle(on ? 2.5 : 1.5, 0x000000, on ? 1 : 0.5).strokeRoundedRect(tab.x - tab.w / 2, TABS_Y - 19, tab.w, 38, 9);
-      const list = tab.t === "all" ? this.items : this.items.filter((i) => i.tier === tab.t);
-      tab.count.setText(tab.t === "incubator" ? `🥚${totalEggs(wallet)}` : `${list.filter((i) => wallet.birds.includes(i.id)).length}/${list.length}`);
+      tab.count.setText(tab.t === "incubator" ? `🥚${stats.eggs}` : stats.counts[tab.t] ?? "");
       const ink = on || waiting ? "#1d1a14" : "#ffffff";
       tab.label.setColor(ink); tab.count.setColor(ink);
       if (tab.t === "incubator" && this.incubatorPulse) {
@@ -196,13 +205,20 @@ export default class AviaryScene extends Phaser.Scene {
     const incubator = this.tab === "incubator";
     this.filterRow.setVisible(!incubator); // (the Incubator holds eggs, not birds)
     if (incubator) return;
+    const searching = !!this.query;
+    this.searchText.setFontSize(14).setText(searching ? `🔍 "${this.query}"` : "🔍 Search birds…").setAlpha(searching ? 1 : 0.6);
+    fitText(this.searchText, this.searchW - (searching ? 46 : 20), 26, 10);
+    this.clearSearch.setVisible(searching);
+    this.paintFilterColors();
+  }
+
+  /** The filter row's colours only (cheap: the backdrop watcher calls this as the colour fades). */
+  paintFilterColors() {
+    if (this.tab === "incubator") return;
     const strip = tone(this.bg ?? 0xb8d8c8, SHADES.strip);
     const searching = !!this.query;
     this.searchBg.clear().fillStyle(searching ? 0xf2d16b : 0xfbf8f2, 1).fillRoundedRect(10, FILTER_Y - 16, this.searchW, 32, 16)
       .lineStyle(1.5, 0x000000, 0.6).strokeRoundedRect(10, FILTER_Y - 16, this.searchW, 32, 16);
-    this.searchText.setText(searching ? `🔍 "${this.query}"` : "🔍 Search birds…").setAlpha(searching ? 1 : 0.6);
-    fitText(this.searchText, this.searchW - (searching ? 46 : 20), 26, 10);
-    this.clearSearch.setVisible(searching);
     for (const c of this.showChips) {
       const on = c.v === this.show;
       c.g.clear().fillStyle(on ? 0xf2d16b : strip, 1).fillRoundedRect(c.x - 31, FILTER_Y - 16, 62, 32, 10)
@@ -333,18 +349,19 @@ export default class AviaryScene extends Phaser.Scene {
     const name = this.add.text(x + CARD_W / 2, y + ART + 8, item.name, {
       fontFamily: FONT, fontSize: "11px", fontStyle: "bold", color: "#ffffff", align: "center", wordWrap: { width: CARD_W - 8 },
     }).setOrigin(0.5, 0);
-    const card = { item, x, y, g, img, name, bg: 0 };
+    const card = { item, x, y, g, img, name, bg: this.bg ?? currentBackdropColor(), owned: false };
+    // (owned is set by refresh(); the scene's one backdrop watcher calls paint as the colour fades)
     card.paint = (bg = card.bg) => {
       card.bg = bg;
-      const owned = getWallet().birds.includes(item.id);
       g.clear();
-      g.fillStyle(tone(bg, owned ? SHADES.card : SHADES.strip), 1).fillRoundedRect(x, y, CARD_W, CARD_H, 12);
+      g.fillStyle(tone(bg, card.owned ? SHADES.card : SHADES.strip), 1).fillRoundedRect(x, y, CARD_W, CARD_H, 12);
       g.lineStyle(item.tier === "common" ? 2 : 3.5, item.tier === "common" ? 0x000000 : info.color, 1).strokeRoundedRect(x, y, CARD_W, CARD_H, 12);
     };
-    followBackdrop(this, (bg) => { if (g.scene) card.paint(bg); });
     const zone = this.add.zone(x + CARD_W / 2, y + CARD_H / 2, CARD_W, CARD_H).setInteractive({ useHandCursor: true })
       .onTap((p) => { if (p.y >= VIEW.top && p.y <= VIEW.bottom) this.cardTapped(card); }); // ignore cards scrolled out of view
-    this.grid.add([g, img, name, zone]);
+    card.parts = [g, img, name, zone];
+    card.shown = true;
+    this.grid.add(card.parts);
     return card;
   }
 
@@ -368,13 +385,22 @@ export default class AviaryScene extends Phaser.Scene {
       ? `🔮 Feather Oracle · 🔒 at ${DIVINATION.MIN_BIRDS} birds (${wallet.birds.length}/${DIVINATION.MIN_BIRDS})`
       : open ? `🔮 Feather Oracle · ${DIVINATION.COST} ★ a try` : "🔮 Feather Oracle · every bird found!");
     this.oracleButton.setAlpha(open && wallet.points >= DIVINATION.COST ? 1 : 0.6);
+    const have = new Set(wallet.birds);
+    const counts = { all: `${this.items.filter((i) => have.has(i.id)).length}/${this.items.length}` };
+    for (const t of TIER_ORDER) { const list = this.items.filter((i) => i.tier === t); counts[t] = `${list.filter((i) => have.has(i.id)).length}/${list.length}`; }
+    this.tabStats = { counts, eggs: totalEggs(wallet) };
     for (const c of this.cards) {
-      const owned = wallet.birds.includes(c.item.id);
+      const owned = have.has(c.item.id);
+      c.owned = owned;
       if (owned) c.img.clearTint().setAlpha(1);
       else c.img.setTintFill(0x1d1a14).setAlpha(0.55);
       const n = countOf(wallet, c.item.id);
-      c.name.setFontSize(11).setText(owned ? `${c.item.name}${n > 1 ? ` ×${n}` : ""}` : c.item.tier === "secret" ? "✨ Secret" : "🔒 Locked");
-      fitText(c.name, CARD_W - 8, 26, 8); // (long names shrink to fit the card)
+      const label = owned ? `${c.item.name}${n > 1 ? ` ×${n}` : ""}` : c.item.tier === "secret" ? "✨ Secret" : "🔒 Locked";
+      if (label !== c.label) { // (re-fitting ~265 names on every refresh was slow: only when a label changes)
+        c.label = label;
+        c.name.setFontSize(11).setText(label);
+        fitText(c.name, CARD_W - 8, 26, 8); // (long names shrink to fit the card)
+      }
       c.paint();
     }
     for (const c of this.eggCards ?? []) c.paint();
@@ -538,6 +564,23 @@ export default class AviaryScene extends Phaser.Scene {
     const y = VIEW.top + (this.maxScroll ? (this.scroll / this.maxScroll) * (h - bar) : 0);
     this.scrollBar.clear();
     if (this.maxScroll) this.scrollBar.fillStyle(0x000000, 0.35).fillRoundedRect(GAME_WIDTH - 6, y, 4, bar, 2);
+    this.cull();
+  }
+
+  /**
+   * Only cards in (or near) the scrolling window are drawn. The mask hides the rest, but Phaser still drew
+   * them every frame, and on the first visit the iPhone had to upload every bird's picture and name to the
+   * graphics chip at once: with ~265 birds that could freeze the Aviary for a while.
+   */
+  cull() {
+    const top = this.scroll + VIEW.top - CARD_H * 2, bottom = this.scroll + VIEW.bottom + CARD_H * 2;
+    for (const c of [...(this.cards ?? []), ...(this.eggCards ?? [])]) {
+      const on = c.y + CARD_H >= top && c.y <= bottom;
+      if (on === c.shown) continue;
+      c.shown = on;
+      for (const o of c.parts) o.setVisible(on);
+      if (on && this.bg !== undefined && c.bg !== this.bg) c.paint(this.bg); // (the background moved on while it was hidden)
+    }
   }
 
   /** Bring a card into the middle of the view. */
@@ -680,16 +723,18 @@ export default class AviaryScene extends Phaser.Scene {
     const name = fitText(this.add.text(x + CARD_W / 2, y + ART + 8, `${egg.name.replace(" Egg", "")} ×${eggCount(getWallet(), egg.id)}`, {
       fontFamily: FONT, fontSize: "11px", fontStyle: "bold", color: "#ffffff", align: "center", wordWrap: { width: CARD_W - 8 },
     }).setOrigin(0.5, 0), CARD_W - 8, 26, 8);
-    const card = { egg, g, bg: 0 };
+    const card = { egg, x, y, g, bg: this.bg ?? currentBackdropColor() };
     card.paint = (bg = card.bg) => {
       card.bg = bg;
       g.clear().fillStyle(tone(bg, SHADES.card), 1).fillRoundedRect(x, y, CARD_W, CARD_H, 12);
       g.lineStyle(3, egg.bird ? 0xf2b81a : 0x000000, 1).strokeRoundedRect(x, y, CARD_W, CARD_H, 12);
     };
-    followBackdrop(this, (bg) => { if (g.scene) card.paint(bg); });
+    card.paint();
     const zone = this.add.zone(x + CARD_W / 2, y + CARD_H / 2, CARD_W, CARD_H).setInteractive({ useHandCursor: true })
       .onTap((p) => { if (p.y >= VIEW.top && p.y <= VIEW.bottom) this.askOpen(egg); });
-    this.grid.add([g, img, name, zone]);
+    card.parts = [g, img, name, zone];
+    card.shown = true;
+    this.grid.add(card.parts);
     return card;
   }
 
