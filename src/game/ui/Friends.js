@@ -6,9 +6,9 @@
 // settings.account = { key, code, name, avatar, color, vip, cloud, savedAt, waiting }
 //   (waiting: requests + gifts seen last time, for the 👥 badge; cloud: ☁️ cloud save is on)
 
-import { getSettings, rawSave, setSetting } from "./Settings.js";
+import { getSettings, setSetting } from "./Settings.js";
 import { isSupporter } from "./Supporter.js";
-import { importSave } from "./SaveBackup.js";
+import { syncNow } from "./CloudSync.js";
 import { getWallet, isDevMode, saveWallet } from "./Points.js";
 import { PAYMENTS_API } from "./WebPayments.js";
 import { fullCollection, itemKey } from "./PetArt.js";
@@ -22,12 +22,13 @@ import { GAME_BOARDS, isPackGift, parseKey } from "../logic/Friends.js";
 // (the same Worker as payments; a dev server can point somewhere else: localStorage "friends-api")
 const devApi = () => { try { return import.meta.env?.DEV ? localStorage.getItem("friends-api") : null; } catch { return null; } };
 export const FRIENDS_API = devApi() || PAYMENTS_API;
+export const friendsApi = (...args) => api(...args);
 
 export const account = () => getSettings().account ?? null;
 const saveAccount = (patch) => setSetting("account", patch ? { ...(account() || {}), ...patch } : null);
 
 /** Ask the Worker. Throws an Error with a message fit to show. */
-async function api(route, body = {}, key = account()?.key) {
+async function api(route, body = {}, key = account()?.key) { // (also used by ui/CloudSync.js as friendsApi)
   let res;
   try {
     res = await fetch(`${FRIENDS_API}/friends/${route}`, {
@@ -97,7 +98,7 @@ export async function updateProfile(fields) {
 export async function loadFriends() {
   await api("me", { stats: myStats() });
   const a = account();
-  if (a?.cloud && Date.now() - (a.savedAt || 0) > CLOUD_EVERY) await cloudSave().catch(() => {}); // (☁️ keep the cloud copy fresh)
+  if (a?.cloud) syncNow(); // (☁️ in step with your other devices: ui/CloudSync.js)
   let data = await api("list");
   if (!avatarOptions().some((o) => o.id === data.me.avatar)) { // (a picture you no longer have, or no longer may use)
     await api("me", { avatar: "heather", stats: myStats() });
@@ -130,27 +131,9 @@ export function avatarOptions() {
 
 // ---------- ☁️ cloud save ----------
 
-const CLOUD_EVERY = 10 * 60 * 1000; // (opening 👥 Friends saves again after this long)
 
-/** Save this device's game to your account (pin: a 4-digit PIN, needed the first time). */
-export async function cloudSave(pin = undefined) {
-  let save = {};
-  try { save = JSON.parse(rawSave() || "{}"); } catch { /* a damaged save: send what's there */ }
-  delete save.account; // (the login stays on this device; a loaded save gets its own)
-  const { savedAt } = await api("save", { save: JSON.stringify(save), ...(pin !== undefined && { pin: String(pin).trim() }) });
-  saveAccount({ cloud: true, savedAt });
-  return savedAt;
-}
-
-/** Load a cloud save with a friend code + PIN, in place of this device's game (the game restarts). */
-export async function loadCloudSave(code, pin) {
-  const data = await api("load", { code, pin: String(pin).trim() }, null);
-  let save;
-  try { save = JSON.parse(data.save); } catch { throw new Error("That cloud save is damaged."); }
-  const me = data.me;
-  save.account = { key: data.key, code: me.code, name: me.name, avatar: me.avatar, color: me.color ?? null, vip: !!me.vip, cloud: true, savedAt: me.cloud?.savedAt ?? Date.now() };
-  importSave(save); // (reloads the game)
-}
+// (☁️ saving, loading and keeping devices in step: ui/CloudSync.js)
+export { cloudSave, loadCloudSave } from "./CloudSync.js";
 
 /** The texture for a player's picture (default Heather if it can't be shown here). */
 export function avatarKey(scene, id) {

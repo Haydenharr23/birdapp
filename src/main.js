@@ -44,6 +44,8 @@ import HiatusStationScene from "../BIRDSSEED/HiatusStationScene.js";
 import { restoreNativeCopy } from "./game/ui/SaveBackup.js";
 import { checkPurchasesOnLaunch } from "./game/ui/Store.js";
 import { handleDonationReturn } from "./game/ui/WebPayments.js";
+import { installViewportGuard } from "./game/ui/Viewport.js";
+import { installCloudSync } from "./game/ui/CloudSync.js";
 import { currentBackdropColor } from "./game/ui/Backdrop.js";
 import { installReplay } from "./game/ui/Replay.js";
 
@@ -79,6 +81,8 @@ const game = new Phaser.Game({
 });
 
 installHiDpiInput(game);
+installViewportGuard(game); // phones' browsers: no stray zoom or scroll, and re-fit when the visible area changes (ui/Viewport.js)
+installCloudSync(game); // ☁️ signed-in devices share one game: changes go up and come down by themselves (ui/CloudSync.js)
 checkPurchasesOnLaunch(); // the iPhone app: re-check App Store purchases (ui/Store.js)
 handleDonationReturn(); // the website: back from Stripe Checkout with ?session_id= (ui/WebPayments.js)
 

@@ -230,8 +230,21 @@ async function cloudSave(env, row, body) {
     pin = await pinHash(row.code, body.pin);
   }
   if (!pin) throw new Oops("Pick a 4-digit PIN first.");
-  const now = Date.now();
-  await env.DB.prepare("UPDATE players SET save = ?, save_at = ?, pin_hash = ?, pin_fails = 0, pin_locked = 0, seen = ? WHERE id = ?").bind(save, now, pin, now, row.id).run();
+  // syncing (ui/CloudSync.js): base = the cloud copy this device last had. If another device
+  // has saved since, nothing is written: it gets the newer copy back to merge, then tries again.
+  if (body.base !== undefined && row.save_at && Number(body.base) !== row.save_at) {
+    const cur = await env.DB.prepare("SELECT save, save_at FROM players WHERE id = ?").bind(row.id).first();
+    return { conflict: true, save: cur.save, savedAt: cur.save_at };
+  }
+  const now = Math.max(Date.now(), (row.save_at || 0) + 1);
+  // (with a base, only if nobody saved in between: two phones syncing at the same moment can't both win)
+  const guard = body.base !== undefined && row.save_at ? " AND save_at = ?" : "";
+  const res = await env.DB.prepare(`UPDATE players SET save = ?, save_at = ?, pin_hash = ?, pin_fails = 0, pin_locked = 0, seen = ? WHERE id = ?${guard}`)
+    .bind(save, now, pin, now, row.id, ...(guard ? [row.save_at] : [])).run();
+  if (guard && !res.meta?.changes) {
+    const cur = await env.DB.prepare("SELECT save, save_at FROM players WHERE id = ?").bind(row.id).first();
+    return { conflict: true, save: cur.save, savedAt: cur.save_at };
+  }
   return { savedAt: now };
 }
 
@@ -241,7 +254,7 @@ async function cloudLoad(env, body) {
   if (!isPin(body.pin)) throw new Oops("Your PIN is 4 numbers.");
   const row = await env.DB.prepare(`SELECT ${COLS}, save, pin_fails, pin_locked FROM players WHERE code = ?`).bind(code).first();
   if (!row) throw new Oops("No one has that friend code.", 404);
-  if (!row.save || !row.pin_hash) throw new Oops("That account hasn't saved to the cloud yet.", 404);
+  if (!row.save || !row.pin_hash) throw new Oops("That account hasn't turned on cloud save yet. On that device: 👥 Friends → Me → ☁️ Turn on cloud save.", 404);
   const now = Date.now();
   if (row.pin_locked > now) throw new Oops(`Too many wrong PINs. Try again in ${Math.ceil((row.pin_locked - now) / 60000)} minutes.`, 429);
   if ((await pinHash(code, body.pin)) !== row.pin_hash) {
@@ -259,7 +272,15 @@ async function cloudLoad(env, body) {
   return { save: row.save, key, me: self(row) };
 }
 
-const ROUTES = { me: updateMe, list, add, answer, remove, report, gift, claim, delete: deleteAccount, save: cloudSave };
+/** Syncing: the cloud copy if it's newer than `since` (else just its time). */
+async function cloudPull(env, row, body) {
+  const since = Number(body.since) || 0;
+  if (!row.save_at || row.save_at <= since) return { savedAt: row.save_at ?? null };
+  const cur = await env.DB.prepare("SELECT save, save_at FROM players WHERE id = ?").bind(row.id).first();
+  return { save: cur.save, savedAt: cur.save_at };
+}
+
+const ROUTES = { pull: cloudPull, me: updateMe, list, add, answer, remove, report, gift, claim, delete: deleteAccount, save: cloudSave };
 
 /** Handle a /friends/… request (null: not one of ours). */
 export async function handleFriends(request, env, headers, pathname) {
