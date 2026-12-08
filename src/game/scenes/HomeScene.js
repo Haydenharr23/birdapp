@@ -276,6 +276,12 @@ export default class HomeScene extends Phaser.Scene {
       backgroundColor: "#3a3226", padding: { x: 0, top: 6, bottom: 0 }, fixedWidth: 46, fixedHeight: 39, align: "center", // (same height as ‹ Title and 💛; fixed sizes include padding)
     }).setOrigin(1, 0).setDepth(10).setInteractive({ useHandCursor: true }).onTap(() => openSettingsPanel(this));
     // (💛 Supporter lives in the 🛒 Shop now: title screen → Shop → 💛 Supporter)
+    // 👥 Friends (scenes/FriendsScene.js), with a red dot when requests or gifts were waiting last time
+    this.add.text(GAME_WIDTH - 68, 14, "👥", {
+      fontFamily: FONT, fontSize: "21px", color: COLORS.text,
+      backgroundColor: "#3a3226", padding: { x: 0, top: 7, bottom: 0 }, fixedWidth: 46, fixedHeight: 39, align: "center",
+    }).setOrigin(1, 0).setDepth(10).setInteractive({ useHandCursor: true }).onTap(() => this.scene.start("FriendsScene", { back: "HomeScene" }));
+    if (getSettings().account?.waiting > 0) this.add.circle(GAME_WIDTH - 72, 16, 7, 0xe0442f).setStrokeStyle(2, 0xffffff).setDepth(11);
     const titleX = cx;
     fitText(this.add.text(titleX, 26, "Falling Feathers", {
       fontFamily: FONT, fontSize: "20px", fontStyle: "bold", color: COLORS.ink,

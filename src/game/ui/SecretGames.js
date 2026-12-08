@@ -11,7 +11,8 @@
 // Nothing here gives a secret until the mini-game is beaten. Every mini-game
 // can be tried again straight away after a loss.
 
-import { secretById } from "../logic/Collection.js";
+import { GAME_NAMES, secretById } from "../logic/Collection.js";
+import { SCENE_GAMES } from "./Secrets.js";
 import { PETS, fullCollection } from "./PetArt.js";
 import { unlockSecret } from "./Secrets.js";
 import { showDialog } from "./Common.js";
@@ -145,9 +146,27 @@ function petUrl(scene, bird) {
  * Set off a mini-game: its pop-up, then its scene. scene = any running scene
  * (used to switch screens). Returns false if there's no such mini-game.
  */
+// ↩ The main game a mini-game was set off from (so its end screens can go back to it):
+// { key, data, title }, or null when it started from the home screen, the Codes box…
+let cameFrom = null;
+const MAIN_GAMES = { ...Object.fromEntries(Object.entries(SCENE_GAMES).map(([key, id]) => [key, GAME_NAMES[id]])), GrandBirdanoScene: "Grand Birdano" };
+/** Where "↩ Back to …" goes after the mini-game now running: { key, data, title } or null. */
+export const secretCameFrom = () => cameFrom;
+/** Back to the game the mini-game interrupted (or home). */
+export function backToGame(scene) {
+  const from = cameFrom;
+  cameFrom = null;
+  if (from) scene.scene.start(from.key, from.data); else scene.scene.start("HomeScene");
+}
+
 export function startSecretGame(name, scene, { dev = false } = {}) {
   const game = SECRET_GAMES[name];
   if (!game || !scene?.scene || (game.pack && !ownsPack() && !dev)) return false; // (dev mode: the pack's games without owning it)
+  const key = scene.scene.key;
+  if (MAIN_GAMES[key] && !scene.sys.settings.data?.secretGame) {
+    const { secretGame, ...data } = scene.sys.settings.data ?? {};
+    cameFrom = { key, data, title: MAIN_GAMES[key] };
+  } else if (!Object.values(SECRET_GAMES).some((g) => g.scene === key)) cameFrom = null; // (a mini-game's own "play again" keeps it)
   const go = () => scene.scene.start(game.scene, { ...(game.data ?? {}), secretGame: name });
   const { intro } = game;
   // the pop-up shows the secret you're playing for (Big Mama, La Bruja, Baldnary…); the bird's own picture only as a fallback
@@ -245,7 +264,10 @@ export function secretWon(scene, name, closing = "", then = null, secretId = nul
     <div style="color:#e8c8ff;font-weight:700;font-size:17px">${isNew ? "✨ Secret bird unlocked! ✨" : "✨ You beat it again! ✨"}</div>
     <div style="${style};margin-top:-4px">${secret?.name ?? ""}</div>
     ${isNew ? `<div style="color:#d8d0c4;font-size:14px">find ${secret?.descriptionOnly ? "it" : "them"} in the Aviary</div>` : ""}
-    <button data-again style="margin-top:8px;font:700 16px system-ui,sans-serif;padding:11px 22px;border-radius:12px;border:2px solid #000;background:#3a3226;color:#f3ead8">↻ Play again</button>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:8px">
+      <button data-again style="font:700 16px system-ui,sans-serif;padding:11px 22px;border-radius:12px;border:2px solid #000;background:#3a3226;color:#f3ead8">↻ Play again</button>
+      ${cameFrom ? `<button data-back style="font:700 16px system-ui,sans-serif;padding:11px 22px;border-radius:12px;border:2px solid #000;background:#f2d16b;color:#1d1a14">↩ Back to ${cameFrom.title}</button>` : ""}
+    </div>
     <div style="color:#a8a094;font-size:13px;margin-top:6px">tap anywhere else to keep going</div>`;
   document.body.appendChild(wrap);
   // ↻ Play again: the same mini-game from the start
@@ -261,6 +283,13 @@ export function secretWon(scene, name, closing = "", then = null, secretId = nul
     if (pic) pic.style.transform = "scale(1)";
   }));
   const opened = Date.now();
+  // ↩ Back to the game it interrupted
+  wrap.querySelector("[data-back]")?.addEventListener("pointerup", (e) => {
+    e.stopPropagation();
+    if (Date.now() - opened < 900) return;
+    wrap.style.opacity = "0";
+    setTimeout(() => { wrap.remove(); backToGame(scene); }, 250);
+  });
   wrap.addEventListener("pointerup", () => {
     if (Date.now() - opened < 900) return;
     wrap.style.opacity = "0";
@@ -276,7 +305,7 @@ export function secretLost(scene, name, message = "") {
     title: "So close!",
     message: message || "The secret slipped away… this time.",
     primary: { label: "Try again", onPress: () => scene.scene.start(game.scene, { ...(game.data ?? {}), secretGame: name }) },
-    secondary: { label: "Home", onPress: () => scene.scene.start("HomeScene") },
+    secondary: cameFrom ? { label: `↩ Back to ${cameFrom.title}`, onPress: () => backToGame(scene) } : { label: "Home", onPress: () => scene.scene.start("HomeScene") },
     depth: 9000,
   });
 }

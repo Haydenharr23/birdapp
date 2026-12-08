@@ -1,6 +1,7 @@
 // The start-up title screen: "Falling Feathers", Heather, and three buttons —
 // Play (the game menu), Quick shuffle (all games) and Settings — plus 🛒 Shop
-// in the corner (the BIRDSSEED pack: BIRDSSEED/ShopScene.js).
+// in the corner (the BIRDSSEED pack: BIRDSSEED/ShopScene.js), and 👤 Account /
+// 👥 Friends in the other (scenes/FriendsScene.js).
 // Easter egg: press and hold an empty part of the screen (or hold Space) for 5 seconds.
 // Every so often, Heather flashes into a red-filtered angry Heather for a moment.
 // Supporters also see "Happy" turn into a pretty pink "Grateful" now and then.
@@ -105,6 +106,12 @@ export default class TitleScene extends Phaser.Scene {
     this.add.text(GAME_WIDTH - 14, 14, "🛒 Shop", {
       fontFamily: FONT, fontSize: "17px", fontStyle: "bold", color: COLORS.text, backgroundColor: "#3a3226", padding: { x: 14, y: 10 },
     }).setOrigin(1, 0).setDepth(10).setInteractive({ useHandCursor: true }).onTap(() => this.scene.start("ShopScene", { back: "TitleScene" }));
+    // 👤 Account and 👥 Friends (scenes/FriendsScene.js: Me tab / Friends tab), top-left
+    const corner = { fontFamily: FONT, fontSize: "16px", fontStyle: "bold", color: COLORS.text, backgroundColor: "#3a3226", padding: { x: 11, y: 10 } };
+    const account = this.add.text(14, 14, "👤 Account", corner).setDepth(10).setInteractive({ useHandCursor: true })
+      .onTap(() => this.scene.start("FriendsScene", { back: "TitleScene", tab: "me" }));
+    this.add.text(account.x + account.width + 8, 14, "👥 Friends", corner).setDepth(10).setInteractive({ useHandCursor: true })
+      .onTap(() => this.scene.start("FriendsScene", { back: "TitleScene", tab: "friends" }));
     this.setUpEasterEgg();
     // Leaving mid-flash: let go of the scary music
     this.events.once("shutdown", () => scaryMusic(false, "flash"));
