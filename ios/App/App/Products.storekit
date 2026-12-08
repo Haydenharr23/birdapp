@@ -1,9 +1,24 @@
 {
   "identifier" : "80942B5E",
-  "nonRenewingSubscriptions" : [ ],
+  "nonRenewingSubscriptions" : [],
   "products" : [
     {
-      "displayPrice" : "4.99",
+      "displayPrice" : "3.00",
+      "familyShareable" : false,
+      "internalID" : "10258CC3",
+      "localizations" : [
+        {
+          "description" : "Extra maps, colors, a card deck and more stars",
+          "displayName" : "Supporter",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "com.fallingfeathers.game.supporter3",
+      "referenceName" : "Supporter $3",
+      "type" : "NonConsumable"
+    },
+    {
+      "displayPrice" : "5.00",
       "familyShareable" : false,
       "internalID" : "10258CCC",
       "localizations" : [
@@ -14,7 +29,37 @@
         }
       ],
       "productID" : "com.fallingfeathers.game.supporter",
-      "referenceName" : "Supporter",
+      "referenceName" : "Supporter $5",
+      "type" : "NonConsumable"
+    },
+    {
+      "displayPrice" : "10.00",
+      "familyShareable" : false,
+      "internalID" : "10258C10",
+      "localizations" : [
+        {
+          "description" : "Extra maps, colors, a card deck and more stars",
+          "displayName" : "Supporter",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "com.fallingfeathers.game.supporter10",
+      "referenceName" : "Supporter $10",
+      "type" : "NonConsumable"
+    },
+    {
+      "displayPrice" : "20.00",
+      "familyShareable" : false,
+      "internalID" : "10258C20",
+      "localizations" : [
+        {
+          "description" : "Extra maps, colors, a card deck and more stars",
+          "displayName" : "Supporter",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "com.fallingfeathers.game.supporter20",
+      "referenceName" : "Supporter $20",
       "type" : "NonConsumable"
     }
   ],
@@ -22,9 +67,9 @@
     "_failTransactionsEnabled" : false,
     "_locale" : "en_US",
     "_storefront" : "USA",
-    "_storeKitErrors" : [ ]
+    "_storeKitErrors" : []
   },
-  "subscriptionGroups" : [ ],
+  "subscriptionGroups" : [],
   "version" : {
     "major" : 4,
     "minor" : 0

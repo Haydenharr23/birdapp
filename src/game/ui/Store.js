@@ -1,7 +1,8 @@
 // Apple in-app purchases for the support tiers (App Store build only).
 //
-// Each tier is a one-time (non-consumable) purchase in App Store Connect, with
-// the product ids below. Buying a tier unlocks it and every tier under it.
+// Supporter is "pay what you want": the player picks an amount (SUPPORT_OPTIONS),
+// each a one-time (non-consumable) purchase in App Store Connect. Apple only
+// allows fixed prices, so each amount is its own product; any one unlocks Supporter.
 // Purchases come back on a new phone (or after reinstalling) with Restore.
 
 import { Capacitor } from "@capacitor/core";
@@ -9,35 +10,39 @@ import { NativePurchases } from "@capgo/native-purchases";
 import { TIERS } from "../logic/Supporter.js";
 import { setStorePurchases } from "./Supporter.js";
 
-export const PRODUCT_IDS = {
-  supporter: "com.fallingfeathers.game.supporter",
-};
-const tierOf = (productId) => Object.keys(PRODUCT_IDS).find((t) => PRODUCT_IDS[t] === productId) ?? null;
+/** The amounts a player can choose (dollars), each with its App Store product. Keep in step with App Store Connect. */
+export const SUPPORT_OPTIONS = [
+  { amount: 3, productId: "com.fallingfeathers.game.supporter3" },
+  { amount: 5, productId: "com.fallingfeathers.game.supporter" },
+  { amount: 10, productId: "com.fallingfeathers.game.supporter10" },
+  { amount: 20, productId: "com.fallingfeathers.game.supporter20" },
+];
+export const PRODUCT_IDS = SUPPORT_OPTIONS.map((o) => o.productId);
+/** The tier a product unlocks (every amount unlocks Supporter). */
+export const tierOf = (productId) => (PRODUCT_IDS.includes(productId) ? "supporter" : null);
 
 /** Can this device buy things here (the iPhone app, with purchases allowed)? */
 export const storeAvailable = () => Capacitor.isNativePlatform();
 
-let prices = null; // tier id → the App Store's price text ("$4.99"), once loaded
-/** What a card shows if the App Store's price can't be loaded (keep in step with App Store Connect). */
-export const FALLBACK_PRICES = { supporter: "$4.99" };
+let prices = null; // product id → the App Store's price text ("$5.00"), once loaded
 
-/** The App Store prices of the tiers (tier id → "$4.99"), or {} if they can't be loaded. */
+/** The App Store prices (product id → "$5.00", in the player's currency), or {} if they can't be loaded. */
 export async function loadPrices() {
   if (prices) return prices;
   if (!storeAvailable()) return {};
   try {
-    const { products } = await NativePurchases.getProducts({ productIdentifiers: Object.values(PRODUCT_IDS) });
+    const { products } = await NativePurchases.getProducts({ productIdentifiers: PRODUCT_IDS });
     prices = {};
-    for (const p of products) { const t = tierOf(p.identifier); if (t) prices[t] = p.priceString; }
+    for (const p of products) if (PRODUCT_IDS.includes(p.identifier)) prices[p.identifier] = p.priceString;
     return prices;
   } catch {
     return {};
   }
 }
 
-/** Buy a tier. Resolves true if it went through, false if they cancelled; throws on a real error. */
-export async function buyTier(tierId) {
-  const productIdentifier = PRODUCT_IDS[tierId];
+/** Buy one of the SUPPORT_OPTIONS. Resolves true if it went through, false if they cancelled; throws on a real error. */
+export async function buySupport(productIdentifier) {
+  if (!PRODUCT_IDS.includes(productIdentifier)) throw new Error("Unknown product");
   try {
     const t = await NativePurchases.purchaseProduct({ productIdentifier, quantity: 1 });
     if (!t?.transactionId) return false;

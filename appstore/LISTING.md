@@ -73,13 +73,17 @@ Heather's first flight. Have fun!
 
 ## In-app purchase
 
-Create one **Non-Consumable** in-app purchase. The product ID has to match `src/game/ui/Store.js` exactly.
+Supporter is **pay what you want**: the player picks $3, $5, $10 or $20 on the Supporter card. Apple only allows fixed prices, so create **four Non-Consumable** in-app purchases, one per amount. Any one of them unlocks Supporter. The product IDs have to match `src/game/ui/Store.js` exactly.
 
-| Reference name | Product ID | Suggested price | Display name | Description (55 max) |
+| Reference name | Product ID | Price | Display name | Description (55 max) |
 |---|---|---|---|---|
-| Supporter | com.fallingfeathers.game.supporter | $4.99 | Supporter | Extra maps, colors, a card deck and more stars |
+| Supporter $3 | com.fallingfeathers.game.supporter3 | $3.00 | Supporter | Extra maps, colors, a card deck and more stars |
+| Supporter $5 | com.fallingfeathers.game.supporter | $5.00 | Supporter | Extra maps, colors, a card deck and more stars |
+| Supporter $10 | com.fallingfeathers.game.supporter10 | $10.00 | Supporter | Extra maps, colors, a card deck and more stars |
+| Supporter $20 | com.fallingfeathers.game.supporter20 | $20.00 | Supporter | Extra maps, colors, a card deck and more stars |
 
-- The game shows Apple's real price on the card, so you can pick any price in App Store Connect.
+- The amount buttons show Apple's real price (in the player's currency).
+- Review notes: "Supporter is pay-what-you-want: all four products unlock the same perks; the player chooses how much to give."
 - Review screenshot: `appstore/screenshots/iap-review-support-screen.png`.
 - Restore Purchases is the ↺ Restore button on the Support screen.
 

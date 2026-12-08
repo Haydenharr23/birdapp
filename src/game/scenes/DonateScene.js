@@ -1,7 +1,8 @@
 // 💛 Support Falling Feathers: the support tiers as cards (logic/Supporter.js).
 //
 // App Store build (Release.js): each tier is an Apple in-app purchase
-// (ui/Store.js). Tap a card (or Support us) to buy it; ↺ Restore brings
+// (ui/Store.js). The Supporter card is pay-what-you-want: the player picks
+// an amount ($3, $5, $10, $20; each its own product) and buys it; ↺ Restore brings
 // purchases back on a new device. No supporter code here.
 //
 // Website: the Donate box takes any amount from $3 and pays through Stripe
@@ -18,7 +19,7 @@ import { isDevMode } from "../ui/Points.js";
 import { getSettings } from "../ui/Settings.js";
 import { chime, tick } from "../ui/Sfx.js";
 import { APP_STORE } from "../Release.js";
-import { FALLBACK_PRICES, buyTier, loadPrices, restorePurchases, storeAvailable } from "../ui/Store.js";
+import { SUPPORT_OPTIONS, buySupport, loadPrices, restorePurchases, storeAvailable } from "../ui/Store.js";
 import { payOnWeb, restoreFinish, restoreStart, webPaymentsReady } from "../ui/WebPayments.js";
 
 const VIEW = { top: 98, bottom: 756 }; // the cards always fit here (no scrolling)
@@ -44,7 +45,7 @@ export default class DonateScene extends Phaser.Scene {
     const code = !APP_STORE && getSettings().support?.code;
     const status = this.add.text(cx, 74, code ? "🎟 Code active: everything's unlocked. Thank you! 💛"
       : total ? (APP_STORE ? "Thank you for supporting us! 💛" : `You've given ${money(total)}. Thank you! 💛`)
-      : APP_STORE ? "Tap a tier to unlock it. Each is a one-time purchase." : `We suggest ${money(SUGGESTED_DONATION)} or more. It all adds up.`, {
+      : APP_STORE ? `You choose how much to give: any amount from ${money(SUPPORT_OPTIONS[0].amount)} unlocks Supporter.` : `We suggest ${money(SUGGESTED_DONATION)} or more. It all adds up.`, {
       fontFamily: FONT, fontSize: "14px", fontStyle: "bold", color: COLORS.ink, align: "center",
     }).setOrigin(0.5);
     fitText(status, 360, 20, 10);
@@ -56,16 +57,16 @@ export default class DonateScene extends Phaser.Scene {
 
     if (APP_STORE) {
       const next = TIERS.find((t) => !tiersReached(total).some((r) => r.id === t.id));
-      const main = this.add.text(CARD_X + 116, 790, next ? "💛 Support us" : "💛 Thank you!", {
+      // not yet a supporter: the amount buttons on the card do the buying, so Restore sits alone
+      if (!next) this.add.text(CARD_X + 116, 790, "💛 Thank you!", {
         fontFamily: FONT, fontSize: "21px", fontStyle: "bold", color: "#1d1a14", backgroundColor: "#f2d16b",
         padding: { x: 10, y: 12 }, fixedWidth: 232, align: "center",
       }).setOrigin(0.5);
-      if (next) main.setInteractive({ useHandCursor: true }).onTap(() => this.buy(next));
-      this.add.text(CARD_X + CARD_W - 59, 790, "↺ Restore", {
+      this.add.text(next ? cx : CARD_X + CARD_W - 59, 790, "↺ Restore", {
         fontFamily: FONT, fontSize: "17px", fontStyle: "bold", color: COLORS.text, backgroundColor: "#3a3226",
         padding: { x: 6, y: 13 }, fixedWidth: 118, align: "center",
       }).setOrigin(0.5).setInteractive({ useHandCursor: true }).onTap(() => this.restore());
-      fitText(this.add.text(cx, 830, "One-time purchases with your Apple ID. Restore brings them back on a new device.", {
+      fitText(this.add.text(cx, 830, "One-time purchase. Every amount unlocks the same perks.", {
         fontFamily: FONT, fontSize: "12px", color: COLORS.inkSoft,
       }).setOrigin(0.5), 360, 16, 9);
       return;
@@ -165,14 +166,14 @@ export default class DonateScene extends Phaser.Scene {
     }
   }
 
-  /** App Store build: buy a tier with Apple in-app purchase. */
-  async buy(tier) {
+  /** App Store build: buy the chosen amount (one of SUPPORT_OPTIONS) with Apple in-app purchase. */
+  async buy(option) {
     if (this.busy) return;
     tick();
     if (!storeAvailable()) return this.notice("💛 Support us", "Purchases work in the Falling Feathers iPhone app.");
     this.busy = this.notice("💛 Support us", "Opening the App Store…", false);
     try {
-      const ok = await buyTier(tier.id);
+      const ok = await buySupport(option.productId);
       this.busy?.close(); this.busy = null;
       if (!ok || !this.scene.isActive()) return;
       chime();
@@ -236,8 +237,8 @@ export default class DonateScene extends Phaser.Scene {
     const px = (n) => `${n}px`;
     const headH = Math.round(size * 3); // the coloured header strip
     const parts = [];
-    const price = APP_STORE ? (this.prices[tier.id] ?? FALLBACK_PRICES[tier.id] ?? money(tier.min)) : `${money(tier.min)}+`; // (the card shows the real minimum, $3+; the amount box still suggests $5)
-    const head = this.add.text(CARD_X + pad, top + headH / 2, `${tier.emoji} ${price}  ${tier.title}`, {
+    const price = APP_STORE ? `${money(SUPPORT_OPTIONS[0].amount)}+` : `${money(tier.min)}+`; // (the card shows the real minimum, $3+; the amount box still suggests $5)
+    const head = this.add.text(CARD_X + pad, top + headH / 2, `${tier.emoji} ${price}  ${tier.title}${APP_STORE && !got ? " · you choose" : ""}`, {
       fontFamily: FONT, fontSize: px(Math.round(size * 1.4)), fontStyle: "bold", color: "#1d1a14",
     }).setOrigin(0, 0.5);
     parts.push(head);
@@ -251,6 +252,27 @@ export default class DonateScene extends Phaser.Scene {
       parts.push(t);
       y += t.height + Math.round(size * 0.15);
     }
+    // App Store: pay what you want — one button per amount
+    const buttons = [];
+    if (APP_STORE && !got) {
+      y += Math.round(size * 0.5);
+      const label = this.add.text(GAME_WIDTH / 2, y, `Choose how much to give (${money(SUPPORT_OPTIONS[0].amount)} or more):`, {
+        fontFamily: FONT, fontSize: px(size), fontStyle: "bold", color: "#ffffff",
+      }).setOrigin(0.5, 0);
+      fitText(label, CARD_W - pad * 2, size * 1.6, 8);
+      parts.push(label);
+      y += label.height + Math.round(size * 0.5);
+      const n = SUPPORT_OPTIONS.length, gap = 8;
+      const bw = (CARD_W - pad * 2 - gap * (n - 1)) / n, bh = Math.round(size * 2.8);
+      SUPPORT_OPTIONS.forEach((o, i) => {
+        const b = this.add.text(CARD_X + pad + bw / 2 + i * (bw + gap), y + bh / 2, this.prices[o.productId] ?? money(o.amount), {
+          fontFamily: FONT, fontSize: px(Math.round(size * 1.35)), fontStyle: "bold", color: "#1d1a14", backgroundColor: "#f2d16b",
+          fixedWidth: bw, fixedHeight: bh, align: "center", padding: { y: Math.round(size * 0.55) },
+        }).setOrigin(0.5).setInteractive({ useHandCursor: true }).onTap(() => this.buy(o));
+        buttons.push(b);
+      });
+      y += bh;
+    }
     const bottom = y + Math.round(size * 0.6);
     const g = this.add.graphics();
     const paint = (bg) => {
@@ -259,8 +281,9 @@ export default class DonateScene extends Phaser.Scene {
       g.lineStyle(got ? 4 : 2.5, got ? tier.color : 0x000000, 1).strokeRoundedRect(CARD_X, top, CARD_W, bottom - top, 16);
     };
     followBackdrop(this, (bg) => { if (g.scene) paint(bg); });
+    if (APP_STORE) { this.list.add([g, ...parts, ...buttons]); return bottom; } // (only the amount buttons buy)
     const zone = this.add.zone(GAME_WIDTH / 2, (top + bottom) / 2, CARD_W, bottom - top).setInteractive({ useHandCursor: true })
-      .onTap(() => (APP_STORE ? (got ? null : this.buy(tier)) : this.openAmountBox(Math.max(tier.min, SUGGESTED_DONATION))));
+      .onTap(() => this.openAmountBox(Math.max(tier.min, SUGGESTED_DONATION)));
     this.list.add([g, ...parts, zone]);
     return bottom;
   }
