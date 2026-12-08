@@ -60,7 +60,7 @@ NO ADS
 No ads, no accounts, no tracking. Your birds and stars stay on your phone, and you can back them up with a save code in Settings.
 
 SUPPORT US
-If you'd like to chip in, pick any amount from $3 to become a Supporter. It unlocks extra maps, background colors, a new card deck, more stars per win, and more.
+If you'd like to chip in, pick any amount from $2.99 to become a Supporter. It unlocks extra maps, background colors, a new card deck, more stars per win, and more.
 ```
 
 ## What's New (first version)
@@ -73,14 +73,14 @@ Heather's first flight. Have fun!
 
 ## In-app purchase
 
-Supporter is **pay what you want**: the player picks $3, $5, $10 or $20 on the Supporter card. Apple only allows fixed prices, so create **four Non-Consumable** in-app purchases, one per amount. Any one of them unlocks Supporter. The product IDs have to match `src/game/ui/Store.js` exactly.
+Supporter is **pay what you want**: the player picks $2.99, $4.99, $9.99 or $19.99 on the Supporter card. Apple only allows fixed prices, so create **four Non-Consumable** in-app purchases, one per amount. Any one of them unlocks Supporter. The product IDs have to match `src/game/ui/Store.js` exactly.
 
 | Reference name | Product ID | Price | Display name | Description (55 max) |
 |---|---|---|---|---|
-| Supporter $3 | com.fallingfeathers.game.supporter3 | $3.00 | Supporter | Extra maps, colors, a card deck and more stars |
-| Supporter $5 | com.fallingfeathers.game.supporter | $5.00 | Supporter | Extra maps, colors, a card deck and more stars |
-| Supporter $10 | com.fallingfeathers.game.supporter10 | $10.00 | Supporter | Extra maps, colors, a card deck and more stars |
-| Supporter $20 | com.fallingfeathers.game.supporter20 | $20.00 | Supporter | Extra maps, colors, a card deck and more stars |
+| Supporter $2.99 | com.fallingfeathers.game.supporter3 | $2.99 | Supporter | Extra maps, colors, a card deck and more stars |
+| Supporter $4.99 | com.fallingfeathers.game.supporter | $4.99 | Supporter | Extra maps, colors, a card deck and more stars |
+| Supporter $9.99 | com.fallingfeathers.game.supporter10 | $9.99 | Supporter | Extra maps, colors, a card deck and more stars |
+| Supporter $19.99 | com.fallingfeathers.game.supporter20 | $19.99 | Supporter | Extra maps, colors, a card deck and more stars |
 
 - The amount buttons show Apple's real price (in the player's currency).
 - Review notes: "Supporter is pay-what-you-want: all four products unlock the same perks; the player chooses how much to give."

@@ -2,7 +2,7 @@
 //
 // App Store build (Release.js): each tier is an Apple in-app purchase
 // (ui/Store.js). The Supporter card is pay-what-you-want: the player picks
-// an amount ($3, $5, $10, $20; each its own product) and buys it; ↺ Restore brings
+// an amount ($2.99, $4.99, $9.99, $19.99; each its own product) and buys it; ↺ Restore brings
 // purchases back on a new device. No supporter code here.
 //
 // Website: the Donate box takes any amount from $3 and pays through Stripe

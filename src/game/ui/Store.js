@@ -12,10 +12,10 @@ import { setStorePurchases } from "./Supporter.js";
 
 /** The amounts a player can choose (dollars), each with its App Store product. Keep in step with App Store Connect. */
 export const SUPPORT_OPTIONS = [
-  { amount: 3, productId: "com.fallingfeathers.game.supporter3" },
-  { amount: 5, productId: "com.fallingfeathers.game.supporter" },
-  { amount: 10, productId: "com.fallingfeathers.game.supporter10" },
-  { amount: 20, productId: "com.fallingfeathers.game.supporter20" },
+  { amount: 2.99, productId: "com.fallingfeathers.game.supporter3" },
+  { amount: 4.99, productId: "com.fallingfeathers.game.supporter" },
+  { amount: 9.99, productId: "com.fallingfeathers.game.supporter10" },
+  { amount: 19.99, productId: "com.fallingfeathers.game.supporter20" },
 ];
 export const PRODUCT_IDS = SUPPORT_OPTIONS.map((o) => o.productId);
 /** The tier a product unlocks (every amount unlocks Supporter). */
@@ -24,9 +24,9 @@ export const tierOf = (productId) => (PRODUCT_IDS.includes(productId) ? "support
 /** Can this device buy things here (the iPhone app, with purchases allowed)? */
 export const storeAvailable = () => Capacitor.isNativePlatform();
 
-let prices = null; // product id → the App Store's price text ("$5.00"), once loaded
+let prices = null; // product id → the App Store's price text ("$4.99"), once loaded
 
-/** The App Store prices (product id → "$5.00", in the player's currency), or {} if they can't be loaded. */
+/** The App Store prices (product id → "$4.99", in the player's currency), or {} if they can't be loaded. */
 export async function loadPrices() {
   if (prices) return prices;
   if (!storeAvailable()) return {};

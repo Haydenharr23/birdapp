@@ -3,7 +3,7 @@
   "nonRenewingSubscriptions" : [],
   "products" : [
     {
-      "displayPrice" : "3.00",
+      "displayPrice" : "2.99",
       "familyShareable" : false,
       "internalID" : "10258CC3",
       "localizations" : [
@@ -14,11 +14,11 @@
         }
       ],
       "productID" : "com.fallingfeathers.game.supporter3",
-      "referenceName" : "Supporter $3",
+      "referenceName" : "Supporter $2.99",
       "type" : "NonConsumable"
     },
     {
-      "displayPrice" : "5.00",
+      "displayPrice" : "4.99",
       "familyShareable" : false,
       "internalID" : "10258CCC",
       "localizations" : [
@@ -29,11 +29,11 @@
         }
       ],
       "productID" : "com.fallingfeathers.game.supporter",
-      "referenceName" : "Supporter $5",
+      "referenceName" : "Supporter $4.99",
       "type" : "NonConsumable"
     },
     {
-      "displayPrice" : "10.00",
+      "displayPrice" : "9.99",
       "familyShareable" : false,
       "internalID" : "10258C10",
       "localizations" : [
@@ -44,11 +44,11 @@
         }
       ],
       "productID" : "com.fallingfeathers.game.supporter10",
-      "referenceName" : "Supporter $10",
+      "referenceName" : "Supporter $9.99",
       "type" : "NonConsumable"
     },
     {
-      "displayPrice" : "20.00",
+      "displayPrice" : "19.99",
       "familyShareable" : false,
       "internalID" : "10258C20",
       "localizations" : [
@@ -59,7 +59,7 @@
         }
       ],
       "productID" : "com.fallingfeathers.game.supporter20",
-      "referenceName" : "Supporter $20",
+      "referenceName" : "Supporter $19.99",
       "type" : "NonConsumable"
     }
   ],
