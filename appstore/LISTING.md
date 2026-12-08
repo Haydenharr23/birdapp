@@ -14,10 +14,11 @@ Everything to paste into App Store Connect, plus the checklist for submitting.
 | Primary category | Games → Puzzle |
 | Secondary category | Games → Casual |
 | Price | Free (with in-app purchases) |
-| Privacy policy URL | https://haydenharr23.github.io/birdapp/privacy.html |
-| Support URL | https://haydenharr23.github.io/birdapp/support.html |
+| Privacy policy URL | https://birdapp.haydenharr.workers.dev/privacy |
+| Support URL | https://birdapp.haydenharr.workers.dev/support |
+| Marketing URL | https://birdapp.haydenharr.workers.dev *(AdMob reads app-ads.txt from here)* |
 
-The privacy and support pages are in `public/`, so they go live when this branch is merged into main.
+The privacy and support pages are in `public/`. The Cloudflare Worker (`worker/`) serves them, plus AdMob's `app-ads.txt` at its root, so they stay up even if the GitHub repo goes private.
 
 ## Promotional text (170 max)
 
@@ -125,7 +126,7 @@ Before release, swap Google's **test** ids for your real ones:
 2. Copy the **App ID** (`ca-app-pub-…~…`) into `GADApplicationIdentifier` in `ios/App/App/Info.plist`.
 3. Make an **Interstitial** ad unit, and put its id (`ca-app-pub-…/…`) in `INTERSTITIAL_ID` in `src/game/ui/Ads.js`.
 4. In AdMob, set up the **GDPR consent message** (Privacy & messaging → European regulations) so EU/UK players get Google's consent form.
-5. In AdMob → App settings, add an **app-ads.txt** at your developer website once you have one.
+5. **app-ads.txt** is served by the Worker at https://birdapp.haydenharr.workers.dev/app-ads.txt (publisher pub-2772785582546830). AdMob finds it through the App Store listing's Marketing URL, so that URL must be exactly `https://birdapp.haydenharr.workers.dev`. AdMob checks within about 24 hours.
 
 ## Export compliance
 
