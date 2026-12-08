@@ -46,6 +46,12 @@ export const BIRDSSEED_EGG = {
   id: "birdsseed", name: "BIRDSSEED Egg", emoji: "🥚", pack: PACK,
   odds: { common: 0, uncommon: 0, rare: 75, legendary: 25 },
 };
+// The BIRDSSEED Swap Egg: 3 copies of one BIRDSSEED bird (you keep one) swap for it, like
+// a pet bird's Swap Egg (logic/Collection.js): it always hatches a pack skin you don't have.
+export const BIRDSSEED_SWAP_EGG = {
+  id: "swap-birdsseed", name: "BIRDSSEED Swap Egg", emoji: "🥚", pack: PACK, fresh: true, paint: "birdsseed",
+  odds: { common: 0, uncommon: 0, rare: 75, legendary: 25 },
+};
 
 // Super Birda, Birdgan, Birdyella and Birdchae: one for each win of BIRDSSEED, DEBUT!
 // (in any order); Super Birdphia, the villain, always last.

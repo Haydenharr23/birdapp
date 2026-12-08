@@ -17,7 +17,7 @@
 // Secret birds can't be gifted (you earn those; dev mode on the website can), and the BIRDSSEED pack's
 // birds and eggs only go to friends who own the pack.
 
-import { BIRDSSEED_EGG, PACK_SECRETS, PACK_SKINS } from "../../../BIRDSSEED/PackData.js";
+import { BIRDSSEED_EGG, BIRDSSEED_SWAP_EGG, PACK_SECRETS, PACK_SKINS } from "../../../BIRDSSEED/PackData.js";
 
 export const NAME_MAX = 16;
 export const CODE_LENGTH = 6;
@@ -137,7 +137,7 @@ export function rankPlayers(players, board) {
 
 const PACK_BIRDS = new Set([...PACK_SKINS, ...PACK_SECRETS].map((s) => s.id));
 /** Is this gift BIRDSSEED pack content (only for friends who own the pack)? */
-export const isPackGift = (kind, item) => (kind === "egg" ? item === BIRDSSEED_EGG.id : PACK_BIRDS.has(item));
+export const isPackGift = (kind, item) => (kind === "egg" ? item === BIRDSSEED_EGG.id || item === BIRDSSEED_SWAP_EGG.id : PACK_BIRDS.has(item));
 
 /** A gift the server will take: { kind, item, n }, or { error }. dev: dev mode (secret birds allowed). */
 export function cleanGift({ kind, item, n = 1 } = {}, { dev = false } = {}) {

@@ -14,7 +14,7 @@
 // and its share spread over the others.
 
 import { BARN_BIRDS, BIRDS, VARIANTS } from "./Birdination.js";
-import { BIRDSSEED_EGG, PACK_SECRETS } from "../../../BIRDSSEED/PackData.js";
+import { BIRDSSEED_EGG, BIRDSSEED_SWAP_EGG, PACK_SECRETS } from "../../../BIRDSSEED/PackData.js";
 
 export const TIERS = ["common", "uncommon", "rare", "legendary"];
 export const TIER_INFO = {
@@ -79,10 +79,12 @@ export const SWAP_EGGS = PET_BIRDS.map((bird) => ({
   odds: { common: 0, uncommon: 55, rare: 33, legendary: 12 },
 }));
 export const swapEggFor = (bird) => SWAP_EGGS.find((e) => e.bird === bird) ?? null;
-/** Can this card be swapped (with enough copies)? Pet bird pictures only: no common birds, no secrets. */
-export const isSwappable = (item) => !!item && PET_BIRDS.includes(item.bird) && item.tier !== "secret" && item.tier !== "common";
+/** The swap egg a card trades for: its pet bird's Swap Egg, or for a BIRDSSEED bird the BIRDSSEED Swap Egg. */
+export const swapEggOf = (item) => (item?.pack ? BIRDSSEED_SWAP_EGG : swapEggFor(item?.bird));
+/** Can this card be swapped (with enough copies)? Pet bird pictures and BIRDSSEED birds: no common birds, no secrets. */
+export const isSwappable = (item) => !!item && (PET_BIRDS.includes(item.bird) || !!item.pack) && item.tier !== "secret" && item.tier !== "common";
 // The BIRDSSEED Egg (BIRDSSEED/PackData.js): won in Grand Birdano, hatches only the pack's skins.
-export const ALL_EGGS = [...EGGS, ...BIRD_EGGS, ...SWAP_EGGS, BIRDSSEED_EGG];
+export const ALL_EGGS = [...EGGS, ...BIRD_EGGS, ...SWAP_EGGS, BIRDSSEED_EGG, BIRDSSEED_SWAP_EGG];
 
 /**
  * The Magic Egg: the 4th egg in the Aviary. It never sits in the Incubator
@@ -112,6 +114,8 @@ export const eggPool = (egg, items, { supporter = false, owned = [] } = {}) => {
 };
 /** The pictures of a pet bird a swap egg could still give you (none: don't offer the swap). */
 export const freshFor = (bird, items, opts = {}) => eggPool({ bird }, items, opts).filter((i) => !(opts.owned ?? []).includes(i.id));
+/** The birds a card's swap egg could still hatch (ones you don't have). */
+export const freshForItem = (item, items, opts = {}) => (item?.pack ? eggPool({ pack: item.pack }, items, opts).filter((i) => !(opts.owned ?? []).includes(i.id)) : freshFor(item?.bird, items, opts));
 export const GAME_BIRDS = {
   nest: "Canariana",
   bubble: "Wednesday",

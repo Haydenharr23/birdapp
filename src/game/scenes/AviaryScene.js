@@ -32,7 +32,7 @@ import { drawnBird } from "../logic/Birdination.js";
 import { DIVINATION, REPEAT_EVERY, REPEAT_REFUND, buyEggs, buyMagicEgg, countOf, divinationOpen, eggCount, openEgg, startDivination, swapForEgg, totalEggs } from "../logic/Wallet.js";
 import { checkPackSecrets } from "../../../BIRDSSEED/Pack.js";
 import { ownsPack } from "../../../BIRDSSEED/Owned.js";
-import { ALL_EGGS, EGGS, EGG_PACKS, MAGIC_EGG, MAGIC_EGG_SECRET, SWAP_COPIES, TIERS, aviarySort, PET_BIRDS, TIER_INFO, birdName, eggById, eggOdds, freshFor, isSwappable, swapEggFor } from "../logic/Collection.js";
+import { ALL_EGGS, EGGS, EGG_PACKS, MAGIC_EGG, MAGIC_EGG_SECRET, SWAP_COPIES, TIERS, aviarySort, PET_BIRDS, TIER_INFO, birdName, eggById, eggOdds, freshForItem, isSwappable, swapEggOf } from "../logic/Collection.js";
 import { eggTexture } from "../ui/Eggs.js";
 import { cheatBird, getWallet, isDevMode, keepForReal, saveWallet } from "../ui/Points.js";
 import { getSettings, setSetting } from "../ui/Settings.js";
@@ -586,19 +586,21 @@ export default class AviaryScene extends Phaser.Scene {
       }).setOrigin(1, 0).setInteractive({ useHandCursor: true }).onTap(() => { chime(); close(); startSecretGame(replay, this); }));
     }
     // 🥚 Swap: 3 copies of a pet bird's picture → its bird's Swap Egg, always a picture of that bird you don't have
+    // (a BIRDSSEED bird → the BIRDSSEED Swap Egg, always a pack skin you don't have)
     if (isSwappable(item)) {
       const n = countOf(wallet, item.id);
-      const left = freshFor(item.bird, this.items, { supporter: isSupporter(), owned: wallet.birds }).length;
+      const egg = swapEggOf(item), who = item.pack ? "BIRDSSEED" : birdName(item.bird);
+      const left = freshForItem(item, this.items, { supporter: isSupporter(), owned: wallet.birds }).length;
       const ready = n >= SWAP_COPIES && left > 0;
-      const swap = addButton(this, GAME_WIDTH / 2, 422 + 172, `🥚 Swap ${SWAP_COPIES} for a ${item.bird} Egg (${Math.min(n, SWAP_COPIES)}/${SWAP_COPIES})`, () => {
-        if (!left) { tick(); return this.toast(`You already have every ${birdName(item.bird)} bird an egg can hatch!`); }
-        if (n < SWAP_COPIES) { tick(); return this.toast(`Get ${SWAP_COPIES} of ${item.name} to swap them for a ${item.bird} Egg that always hatches a ${birdName(item.bird)} you don't have.`); }
+      const swap = addButton(this, GAME_WIDTH / 2, 422 + 172, `🥚 Swap ${SWAP_COPIES} for a ${item.pack ? "BIRDSSEED" : item.bird} Egg (${Math.min(n, SWAP_COPIES)}/${SWAP_COPIES})`, () => {
+        if (!left) { tick(); return this.toast(`You already have every ${who} bird an egg can hatch!`); }
+        if (n < SWAP_COPIES) { tick(); return this.toast(`Get ${SWAP_COPIES} of ${item.name} to swap them for a ${egg.name} that always hatches a ${who} bird you don't have.`); }
         const next = swapForEgg(getWallet(), item);
         if (!next) return tick();
         saveWallet(next);
         chime(); close();
-        this.toast(`You kept one ${item.name}. The ${swapEggFor(item.bird).name} hatches a ${birdName(item.bird)} you don't have yet!`);
-        this.flyToIncubator(swapEggFor(item.bird), () => this.showTab("incubator"));
+        this.toast(`You kept one ${item.name}. The ${egg.name} hatches a ${who} bird you don't have yet!`);
+        this.flyToIncubator(egg, () => this.showTab("incubator"));
       }, { fontSize: 16, armDelay: POPUP_ARM_MS });
       if (!ready) swap.setAlpha(0.55);
       this.dialog.add(swap);

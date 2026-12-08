@@ -359,3 +359,24 @@ test("swap eggs: 3 copies of a pet picture → that bird's swap egg (one copy ke
   assert.equal(C.freshFor("Herbie", items, { owned: all.birds }).length, 0);
   assert.equal(W.openEgg(all, Math.random, egg.id, items).repeat, true);
 });
+
+test("swap eggs: 3 copies of a BIRDSSEED bird → the BIRDSSEED Swap Egg, which hatches a pack skin you don't have", async () => {
+  const { PACK_SKINS, BIRDSSEED_SWAP_EGG } = await import("../BIRDSSEED/PackData.js");
+  const F = await import("../src/game/logic/Friends.js");
+  const [first, ...rest] = PACK_SKINS;
+  assert.ok(C.isSwappable(first));
+  assert.equal(C.swapEggOf(first), BIRDSSEED_SWAP_EGG);
+  assert.equal(C.eggById(BIRDSSEED_SWAP_EGG.id), BIRDSSEED_SWAP_EGG);
+  assert.ok(F.isPackGift("egg", BIRDSSEED_SWAP_EGG.id)); // (only to friends with the pack)
+  let w = { ...W.emptyWallet(), birds: [first.id], counts: { [first.id]: 2 } };
+  assert.equal(W.swapForEgg(w, first), null); // only 2
+  const next = W.swapForEgg({ ...w, counts: { [first.id]: 3 } }, first);
+  assert.equal(W.countOf(next, first.id), 1);
+  assert.equal(W.eggCount(next, BIRDSSEED_SWAP_EGG.id), 1);
+  const items = [...PACK_SKINS, { id: "pet:herbie:a", tier: "rare", bird: "Herbie" }];
+  assert.equal(C.freshForItem(first, items, { owned: next.birds }).length, rest.length);
+  for (let k = 0; k < 30; k++) {
+    const res = W.openEgg(next, Math.random, BIRDSSEED_SWAP_EGG.id, items);
+    assert.ok(rest.some((s) => s.id === res.id) && !res.repeat);
+  }
+});
