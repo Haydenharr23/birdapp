@@ -1,4 +1,5 @@
-// 🛒 Shop (from the title screen): the BIRDSSEED pack. Before buying: what's
+// 🛒 Shop (from the title screen): the BIRDSSEED pack (its 💛 Supporter tab is
+// scenes/DonateScene.js; the tabs are ui/ShopTabs.js). Before buying: what's
 // in it and a Buy button (an Apple in-app purchase in the iPhone app, Stripe
 // Checkout on the website; the website also takes the code in Settings →
 // 🔑 Codes). Once owned: ▶ Play Grand Birdano.
@@ -7,6 +8,7 @@ import Phaser from "phaser";
 import { COLORS, GAME_WIDTH as W } from "../src/game/config.js";
 import { FONT, addButton, addHomeButton } from "../src/game/ui/Common.js";
 import { addPastelBackdrop } from "../src/game/ui/Backdrop.js";
+import { addShopTabs } from "../src/game/ui/ShopTabs.js";
 import { buyTier, loadPrices, restorePurchases, storeAvailable } from "../src/game/ui/Store.js";
 import { buyPackOnWeb, webPaymentsReady } from "../src/game/ui/WebPayments.js";
 import { APP_STORE } from "../src/game/Release.js";
@@ -29,7 +31,8 @@ export default class ShopScene extends Phaser.Scene {
   create() {
     addPastelBackdrop(this);
     addHomeButton(this, () => this.scene.start(this.back), "‹ Back", { big: true });
-    this.add.text(W / 2, 68, "🛒 Shop", { fontFamily: FONT, fontSize: "28px", fontStyle: "bold", color: COLORS.ink }).setOrigin(0.5);
+    addShopTabs(this, "ShopScene", this.back);
+    this.add.text(W / 2, 80, "🛒 Shop", { fontFamily: FONT, fontSize: "20px", fontStyle: "bold", color: COLORS.ink }).setOrigin(0.5);
     const off = onPackChange(() => this.scene.isActive() && this.scene.restart({ back: this.back }));
     this.events.once("shutdown", off);
 

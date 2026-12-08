@@ -29,6 +29,8 @@ import { SHADES, addPastelBackdrop, currentBackdropColor, tone } from "../ui/Bac
 import { MAPS, chooseMap, mapFor, mapLocked, visibleMaps } from "../ui/Maps.js";
 import { dailyPrize, dailyTried, dailyWonToday, startDaily } from "../ui/Daily.js";
 import { ownsPack } from "../../../BIRDSSEED/Owned.js";
+import { MODES, modeById } from "../../../BIRDSSEED/GrandBirdano.js";
+import { playableBirds, record, saveRecord } from "../../../BIRDSSEED/Pack.js";
 import { MINIGAME_TITLES, startSecretGame, unlockedMiniGames } from "../ui/SecretGames.js";
 import { ANY_EXCLUDE, PIECE_EXTRAS, PIECE_GAMES, PIECE_PAGE, isWatcher, choosePiece, chosenPiece, fitPiece, isAnyGame, ownedPieces, pieceOptions } from "../ui/Pieces.js";
 
@@ -219,6 +221,28 @@ export const GAMES = [
     ],
   },
   {
+    // 🎹 the BIRDSSEED pack's game (BIRDSSEED/GrandBirdanoScene.js): its tile only shows once the pack is yours
+    id: "birdano", tab: "Birdano", icon: "home-logo-birdano", scene: "GrandBirdanoScene", title: "Grand Birdano", pack: true, noQuick: true,
+    story: "Play the piano with BIRDSSEED.",
+    blurb: "Seven songs by the members of BIRDSSEED. Tap the black tiles in time, hold the long ones, and win BIRDSSEED Eggs to hatch the members.",
+    chips: {
+      label: "Mode", values: MODES.map((m) => m.id), text: (id) => modeById(id).name,
+      get: () => modeById(record().mode).id, set: (id) => saveRecord({ mode: id }),
+    },
+    playData: () => ({ back: "HomeScene", screen: "songs" }),
+    info: () => {
+      const m = modeById(record().mode), r = record();
+      return `${"♥".repeat(m.lives)} · ${m.holds ? "long tiles" : "taps only"}${m.doubles ? " · doubles" : ""} · win ${m.eggs} 🥚 · ${r.wins ?? 0}W ${r.losses ?? 0}L`;
+    },
+    rules: [
+      "Pick a mode, then a song. Tiles fall down four lanes: tap each black tile as it reaches the line.",
+      "Hold the long tiles until they end, and tap both tiles of a double together (Cockatiel and Macaw).",
+      "Tapping an empty lane or missing a tile costs a life. Get through all 3 laps of the song to win.",
+      "Parakeet wins 1 BIRDSSEED Egg, Conure 2, Cockatiel 3 and Macaw 4. Hatch them in the Aviary's Incubator.",
+      "Play as any BIRDSSEED member you've hatched: pick them on the Bird row.",
+    ],
+  },
+  {
     id: "minigames", tab: "Mini-games", icon: "home-logo-minigames", title: "Mini-games", minigames: true,
     story: "Play your secret mini-games again.",
     blurb: "Every secret mini-game you've beaten lives here, ready for a rematch. Find more secrets to fill it up.",
@@ -256,18 +280,10 @@ export default class HomeScene extends Phaser.Scene {
       fontFamily: FONT, fontSize: "22px", color: COLORS.text,
       backgroundColor: "#3a3226", padding: { x: 0, top: 7, bottom: 0 }, fixedWidth: 46, fixedHeight: 39, align: "center",
     }).setOrigin(1, 0).setDepth(10).setInteractive({ useHandCursor: true }).onTap(() => this.scene.start("DonateScene", { back: "HomeScene" }));
-    // 🎹 Grand Birdano, once the BIRDSSEED pack is yours (BIRDSSEED/GrandBirdanoScene.js)
-    const pack = ownsPack();
-    if (pack) {
-      this.add.text(GAME_WIDTH - 118, 14, "🎹", {
-        fontFamily: FONT, fontSize: "22px", color: COLORS.text,
-        backgroundColor: "#3a3226", padding: { x: 0, top: 7, bottom: 0 }, fixedWidth: 46, fixedHeight: 39, align: "center",
-      }).setOrigin(1, 0).setDepth(10).setInteractive({ useHandCursor: true }).onTap(() => this.scene.start("GrandBirdanoScene", { back: "HomeScene" }));
-    }
-    const titleX = pack ? cx - 38 : cx - 12; // (moved left, clear of 🎹)
+    const titleX = cx - 12;
     fitText(this.add.text(titleX, 26, "Falling Feathers", {
       fontFamily: FONT, fontSize: "20px", fontStyle: "bold", color: COLORS.ink,
-    }).setOrigin(0.5), pack ? 124 : 150, 26, 14);
+    }).setOrigin(0.5), 150, 26, 14);
     // your ★, under the title (the Aviary button just says Aviary)
     this.starsText = this.add.text(titleX, 47, "", {
       fontFamily: FONT, fontSize: "14px", fontStyle: "bold", color: COLORS.ink,
@@ -279,9 +295,10 @@ export default class HomeScene extends Phaser.Scene {
     this.buildLogos();
 
     const saved = getSettings().homeTab;
-    this.selected = GAMES.some((g) => g.id === saved) ? saved : GAMES[0].id;
+    this.games = GAMES.filter((g) => !g.pack || ownsPack()); // (🎹 Grand Birdano only once the BIRDSSEED pack is yours)
+    this.selected = this.games.some((g) => g.id === saved) ? saved : this.games[0].id;
     this.lockBadges = []; // updaters for locked tabs (fresh each visit)
-    this.tabs = GAMES.map((g, i) => this.addTab(g, i));
+    this.tabs = this.games.map((g, i) => this.addTab(g, i));
 
     // Bottom: Quick game across everything, and the Aviary
     const qy = 812;
@@ -336,8 +353,9 @@ export default class HomeScene extends Phaser.Scene {
 
   /** Next (+1) or previous (−1) game, wrapping around. */
   flip(step) {
-    const i = GAMES.findIndex((g) => g.id === this.selected);
-    const next = GAMES[(i + step + GAMES.length) % GAMES.length];
+    const games = this.games;
+    const i = games.findIndex((g) => g.id === this.selected);
+    const next = games[(i + step + games.length) % games.length];
     this.selected = next.id;
     setSetting("homeTab", next.id);
     this.tabs.forEach((p) => p());
@@ -371,6 +389,21 @@ export default class HomeScene extends Phaser.Scene {
       c.font = "120px sans-serif"; c.textAlign = "center"; c.textBaseline = "middle";
       c.fillText("🎮", 128, 150);
       c.font = "70px sans-serif"; c.fillText("✨", 190, 62);
+      t.refresh();
+    }
+    // 🎹 Grand Birdano: piano keys on a purple stage
+    if (!this.textures.exists("home-logo-birdano")) {
+      const t = this.textures.createCanvas("home-logo-birdano", 256, 256);
+      const c = t.getContext();
+      const grad = c.createLinearGradient(0, 0, 0, 256);
+      grad.addColorStop(0, "#5a1a6c"); grad.addColorStop(1, "#140f33");
+      c.fillStyle = grad; c.beginPath(); c.roundRect(0, 0, 256, 256, 40); c.fill();
+      const kx = 28, kw = 200 / 7, ky = 120;
+      for (let i = 0; i < 7; i++) { c.fillStyle = "#ffffff"; c.fillRect(kx + i * kw + 1, ky, kw - 3, 110); }
+      c.fillStyle = "#111111";
+      for (const i of [0, 1, 3, 4, 5]) c.fillRect(kx + (i + 1) * kw - kw * 0.32, ky, kw * 0.6, 66);
+      c.font = "64px sans-serif"; c.textAlign = "center"; c.textBaseline = "middle";
+      c.fillText("🎵", 80, 64); c.fillText("🎤", 180, 60);
       t.refresh();
     }
     const key = "home-logo-birditaire";
@@ -538,6 +571,7 @@ export default class HomeScene extends Phaser.Scene {
     for (const id of Object.keys(PIECE_GAMES).filter((p) => p === game.id || PIECE_PAGE[p] === game.id)) {
       this.addPieceRow(game, y + 15, add, id); y += 40;
     }
+    if (game.id === "birdano") { this.addBirdanoBirdRow(y + 15, add); y += 40; }
     if (game.info) {
       add(fitText(this.add.text(left, y + 10, game.info(), { fontFamily: FONT, fontSize: "13px", fontStyle: "bold", color: ON_CARD_SOFT }).setOrigin(0, 0.5), INNER_W, 30));
       y += 22;
@@ -549,6 +583,9 @@ export default class HomeScene extends Phaser.Scene {
     const playW = INNER_W - 110;
     if (game.locked?.()) {
       this.pageButton(add, left, y, INNER_W, btnH, "🔒 Collect birds in the Aviary", 0x3a3226, ON_CARD, () => this.scene.start("AviaryScene"));
+    } else if (game.noQuick) {
+      // (Grand Birdano: no Quick game or daily puzzle, just ▶ Play)
+      this.pageButton(add, left, y, INNER_W, btnH, "▶ Play", YELLOW, "#1d1a14", () => this.scene.start(game.scene, game.playData?.() ?? {}));
     } else {
       this.pageButton(add, left, y, playW, btnH, "▶ Play", YELLOW, "#1d1a14", () => this.scene.start(game.scene, game.playData?.() ?? {}));
       this.pageButton(add, left + playW + 10, y, 100, btnH, "⚡ Quick", 0x3a3226, ON_CARD, () => startQuickGame(this, game.id));
@@ -649,6 +686,44 @@ export default class HomeScene extends Phaser.Scene {
       set(c.v); paint();
     }));
     this.pageRepaints.push(paint);
+  }
+
+  /**
+   * Grand Birdano's "Bird: [picture] Birda ›" row: which BIRDSSEED member you
+   * play as (tap to go to the next one you've hatched). Before you've hatched
+   * any, it says how to get them.
+   */
+  addBirdanoBirdRow(y, add) {
+    const left = PAGE.x + PAD;
+    add(this.add.text(left, y, "Bird", { fontFamily: FONT, fontSize: "13px", fontStyle: "bold", color: ON_CARD_SOFT }).setOrigin(0, 0.5));
+    const birds = playableBirds();
+    const startX = left + 48, w = PAGE.x + PAGE.w - PAD - startX;
+    const g = add(this.add.graphics());
+    const thumb = add(this.add.image(startX + 22, y, "heather").setVisible(false));
+    const label = add(this.add.text(startX + 44, y, "", { fontFamily: FONT, fontSize: "13px", fontStyle: "bold", color: ON_CARD }).setOrigin(0, 0.5));
+    const show = () => {
+      const r = record();
+      const as = birds.find((b) => b.id === r.as) ?? birds[0];
+      if (as && this.textures.exists(as.key)) { thumb.setTexture(as.key).setVisible(true); fitPiece(thumb, 28, 28); } else thumb.setVisible(false);
+      label.setX(as ? startX + 44 : startX + 12).setFontSize(13).setText(as ? `${as.name}${birds.length > 1 ? "  ›" : ""}` : "Hatch BIRDSSEED Eggs to play as the members");
+      fitText(label, w - (as ? 52 : 20), 30, 10);
+    };
+    let bg = currentBackdropColor();
+    const paint = (newBg = bg) => {
+      bg = newBg;
+      g.clear().fillStyle(tone(bg, CHIP_SHADE), 1).fillRoundedRect(startX, y - 17, w, 34, 10)
+        .lineStyle(1.5, 0x000000, 0.4).strokeRoundedRect(startX, y - 17, w, 34, 10);
+    };
+    this.pageRepaints.push(paint);
+    show();
+    if (birds.length > 1) {
+      add(this.add.zone(startX + w / 2, y, w, 42).setInteractive({ useHandCursor: true }).onTap(() => {
+        const r = record();
+        const i = Math.max(0, birds.findIndex((b) => b.id === r.as));
+        saveRecord({ as: birds[(i + 1) % birds.length].id });
+        show();
+      }));
+    }
   }
 
   /** A small picture of a piece (🔀 for Shuffle, Heather's picture when it has none). */

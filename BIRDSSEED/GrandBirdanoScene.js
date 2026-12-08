@@ -162,6 +162,8 @@ export default class GrandBirdanoScene extends Phaser.Scene {
     this.secretGame = this.birdly ? data.secretGame ?? "birdly" : null;
     this.back = data?.back ?? this.back ?? "TitleScene";
     this.startScreen = data?.screen ?? "menu";
+    // opened from its home-screen tile (mode and bird are chosen there): the song list is its first screen, and ‹ goes home
+    this.fromHome = this.startScreen === "songs" && this.back === "HomeScene";
   }
 
   create() {
@@ -320,7 +322,7 @@ export default class GrandBirdanoScene extends Phaser.Scene {
     duckMusic(false);
     const c = this.newScreen();
     this.paintSky(0x1a0f3a, 0x3a1a5c);
-    c.add(this.backButton("‹ Menu", () => this.showMenu()));
+    c.add(this.fromHome ? this.backButton("‹ Home", () => this.scene.start("HomeScene")) : this.backButton("‹ Menu", () => this.showMenu()));
     c.add(this.text(W / 2, 74, "Choose a song", { fontSize: "26px", fontStyle: "bold" }));
     const m = this.mode;
     c.add(this.text(W / 2, 104, `${m.name} mode · ${m.eggs} egg${m.eggs === 1 ? "" : "s"} a win`, {
@@ -734,6 +736,8 @@ export default class GrandBirdanoScene extends Phaser.Scene {
     }
     c.add(addButton(this, W / 2, 560, "↻ Play again", () => this.startRun(run.song, run.mode), { primary: true, fontSize: 22, width: 240 }));
     c.add(addButton(this, W / 2, 626, "🎵 Songs", () => this.showSongs(), { fontSize: 18, width: 240 }));
-    c.add(addButton(this, W / 2, 686, "🎹 Menu", () => this.showMenu(), { fontSize: 18, width: 240 }));
+    c.add(this.fromHome
+      ? addButton(this, W / 2, 686, "‹ Home", () => this.scene.start("HomeScene"), { fontSize: 18, width: 240 })
+      : addButton(this, W / 2, 686, "🎹 Menu", () => this.showMenu(), { fontSize: 18, width: 240 }));
   }
 }

@@ -1,4 +1,5 @@
 // 💛 Support Falling Feathers: the support tiers as cards (logic/Supporter.js).
+// It is the 🛒 Shop's 💛 Supporter tab (ui/ShopTabs.js; the other tab is BIRDSSEED).
 //
 // App Store build (Release.js): each tier is an Apple in-app purchase
 // (ui/Store.js). Tap a card (or Support us) to buy it; ↺ Restore brings
@@ -11,6 +12,7 @@
 import Phaser from "phaser";
 import { COLORS, GAME_WIDTH } from "../config.js";
 import { FONT, addButton, addHomeButton, fitText } from "../ui/Common.js";
+import { addShopTabs } from "../ui/ShopTabs.js";
 import { SHADES, addPastelBackdrop, followBackdrop, tone } from "../ui/Backdrop.js";
 import { MIN_DONATION, QUICK_AMOUNTS, SUGGESTED_DONATION, TIERS, parseAmount, tiersReached, validAmount } from "../logic/Supporter.js";
 import { recordDonation, restoreDonationTotal, supportTotal } from "../ui/Supporter.js";
@@ -39,7 +41,7 @@ export default class DonateScene extends Phaser.Scene {
     const cx = GAME_WIDTH / 2;
     addPastelBackdrop(this);
     addHomeButton(this, () => this.scene.start(this.back), "‹ Back");
-    fitText(this.add.text(cx + 30, 32, "💛 Support us", { fontFamily: FONT, fontSize: "26px", fontStyle: "bold", color: COLORS.ink }).setOrigin(0.5), 220, 34, 16);
+    addShopTabs(this, "DonateScene", this.back);
     const total = supportTotal();
     const code = !APP_STORE && getSettings().support?.code;
     const status = this.add.text(cx, 74, code ? "🎟 Code active: everything's unlocked. Thank you! 💛"
