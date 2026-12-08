@@ -121,7 +121,7 @@ This should come out at **9+**.
 
 The app shows a full-screen ad between games now and then: never in the first 3 games, then at most every 3 finished games and 3 minutes apart (`src/game/logic/Ads.js`). Supporters never see ads.
 
-Before release, swap Google's **test** ids for your real ones:
+The real AdMob ids are in (`src/game/ui/Ads.js`, Info.plist). TestFlight builds still get Google's test ads, so never tap a real ad of your own. How it was set up:
 1. Make an account at **admob.google.com**. Add an app: iOS, "Falling Feathers" (link it to the App Store listing once it's live).
 2. Copy the **App ID** (`ca-app-pub-…~…`) into `GADApplicationIdentifier` in `ios/App/App/Info.plist`.
 3. Make an **Interstitial** ad unit, and put its id (`ca-app-pub-…/…`) in `INTERSTITIAL_ID` in `src/game/ui/Ads.js`.
