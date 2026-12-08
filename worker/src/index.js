@@ -21,6 +21,12 @@
 // Settings (wrangler.toml [vars]): GAME_URL, ALLOWED_ORIGINS (comma separated), RESTORE_FROM.
 // Secrets (wrangler secret put …): STRIPE_SECRET_KEY (sk_test_… or sk_live_…), RESEND_API_KEY.
 
+// The App Store's support and privacy pages (public/), served from here too so they
+// stay up whatever happens to the GitHub Pages site.
+import SUPPORT_PAGE from "../../public/support.html";
+import PRIVACY_PAGE from "../../public/privacy.html";
+const PAGES = { "/support": SUPPORT_PAGE, "/support.html": SUPPORT_PAGE, "/privacy": PRIVACY_PAGE, "/privacy.html": PRIVACY_PAGE };
+
 export const MIN_AMOUNT = 3;
 export const MAX_AMOUNT = 10000;
 const STRIPE = "https://api.stripe.com/v1";
@@ -183,6 +189,9 @@ export default {
     const headers = cors(request, env);
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers });
     const { pathname } = new URL(request.url);
+    if (request.method === "GET" && PAGES[pathname]) {
+      return new Response(PAGES[pathname], { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=300" } });
+    }
     try {
       if (request.method === "POST" && pathname === "/checkout") return await checkout(request, env, headers);
       if (request.method === "GET" && pathname === "/verify") return await verify(request, env, headers);
