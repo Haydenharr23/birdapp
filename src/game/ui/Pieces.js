@@ -28,6 +28,10 @@
 //   • Secrets you've unlocked (with their own picture) are choices too, in
 //     their bird's games ("Heather and Puffin" is a Heather; Big Mama a Herbie).
 //     Never on the any-games' boards.
+//   • BIRDSSEED birds (the pack, once owned): any of them can be the bird you
+//     play as in every game (and Heather's spot at the bottom), and some can
+//     also watch for a pet bird (BIRDSSEED/PackData.js packCompanionOf:
+//     Birdyella → Canariana, Birda → Herbie, Birdchae → Wednesday…).
 //   In those games you pick on the game's home page: one exact picture, or
 //   🔀 Shuffle (a random one of the allowed birds you own, every game).
 //   Pick nothing and it's 🔀 Shuffle as soon as there are 2 to shuffle (a
@@ -39,6 +43,7 @@ import { defaultFirst, fullCollection, secretArtBorrowed } from "./PetArt.js";
 import { isWitchLook } from "../logic/Collection.js";
 import { BIRDS } from "../logic/Birdination.js";
 import { getSettings, setSetting } from "./Settings.js";
+import { packCompanionOf } from "../../../BIRDSSEED/PackData.js";
 import { getWallet } from "./Points.js";
 import { defaultHeather, titleHeatherKey } from "./HomeBirds.js";
 
@@ -90,6 +95,11 @@ const allowed = (game, item) => {
   const rule = PIECE_GAMES[game];
   // common birds are never playable (not even for supporters); secrets only with their own picture, and not on the any-games' boards
   if (!rule || item.tier === "common" || !item.url || !item.bird) return false;
+  if (item.pack) {
+    // BIRDSSEED birds: the bird you play as anywhere; a watcher/buddy only for the pet bird it's paired with
+    if (isCompanion(game)) return rule.includes(packCompanionOf(item));
+    return rule !== "any" || item.tier !== "secret";
+  }
   if (item.tier === "secret" && (rule === "any" || secretArtBorrowed(item.id))) return false;
   if (rule === "any" && ANY_EXCLUDE[game]?.includes(item.bird)) return false;
   return rule === "any" || rule.includes(item.bird) || !!PIECE_EXTRAS[game]?.(item);
@@ -107,7 +117,7 @@ export function ownedPieces(game) {
 // ---------- the any-games' shuffle (Settings: common birds, my picks) ----------
 export const MAX_BOARD_PICKS = 10;
 /** Can this bird be on the any-games' boards? (pets always; common birds when that setting is on) */
-export const boardEligible = (item) => allowed("birddoku", item) || (item.tier === "common" && !!getSettings().shuffleCommons);
+export const boardEligible = (item) => allowed("birddoku", item) || (!!item.drawn && !!getSettings().shuffleCommons); // (drawn birds: common, uncommon and colour morphs)
 export const boardPicks = () => (getSettings().boardPicks || []).slice(0, MAX_BOARD_PICKS);
 export const isBoardPick = (item) => boardPicks().includes(item.id);
 /** Pick / unpick a bird for the boards. Returns false if the 10 are full. */
@@ -157,7 +167,7 @@ export function buildOptions(game, owned, def, heather = null) {
   }
   const base = isCompanion(game)
     ? (owned.some((o) => o.key === def.key) ? [] : [def]) // (a watcher's plain picture you own is already in the list)
-    : ownBird(game) && owned.length ? [] : [def];
+    : ownBird(game) && owned.some((o) => o.bird === ownBird(game)) ? [] : [def]; // (the plain picture stays until you own one of that bird itself)
   return [...base, ...(owned.length >= 2 ? [shuffle] : []), ...owned];
 }
 

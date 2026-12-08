@@ -18,6 +18,8 @@ import { showDialog } from "./Common.js";
 import { showHatefulHeatherEgg, hideHatefulHeatherEgg } from "./Jumpscare.js";
 import { birdPicture } from "./Players.js";
 import { setSecretStarter } from "./SecretHook.js";
+import { DEBUT_HEROES, PACK_SECRET_GAMES, debutSecretId } from "../../../BIRDSSEED/PackData.js";
+import { ownsPack } from "../../../BIRDSSEED/Owned.js";
 
 const SCARY = "'Creepster','Chiller',fantasy";
 
@@ -97,7 +99,31 @@ export const SECRET_GAMES = {
     scene: "HouseTourScene", data: { secret: "cats" },
     intro: { secretPic: "secret:lorikeet", line: "Sounds like great quality programming", sub: "Lori's cats are loose in the house. Find all six, one at a time." },
   },
+  // the BIRDSSEED pack's mini-games (BIRDSSEED/PackData.js): only while the pack is owned
+  ...PACK_SECRET_GAMES,
 };
+
+/** What the home screen's ✨ Mini-games tab calls each one. */
+export const MINIGAME_TITLES = {
+  espresso: "MiEspresso's House", heather: "SCP: H1128 Battle", birdmantha: "Birdmantha's Storm", wednesday: "La Bruja's Duel",
+  herbie: "Big Mama", treetrunks: "ElectTrunks' Storm", canariana: "Baldnary's Berries", maysilee: "Maysisourus Hide & Seek",
+  butterfly: "JokerFly Pinball", puffin: "Lovin's Lights", pearl: "Pearl's Barn", birdrielle: "Birdrielle's Flight",
+  hh24: "HH24's Mall", lorikeet: "Lori's Cats", debut: "BIRDSSEED, DEBUT!", brooke: "Birdie Brooke's Hoops",
+  birdly: "Everything Birdly", birdriella: "Hiatus Station",
+};
+
+/**
+ * The mini-games you've unlocked (won its secret bird; BIRDSSEED, DEBUT!: any
+ * of its skins), in SECRET_GAMES order. The pack's only while you own it.
+ */
+export function unlockedMiniGames(owned = []) {
+  const debut = [...DEBUT_HEROES, "Birdphia"].map(debutSecretId);
+  return Object.keys(SECRET_GAMES).filter((name) => {
+    const g = SECRET_GAMES[name];
+    if (g.pack && !ownsPack()) return false;
+    return name === "debut" ? debut.some((id) => owned.includes(id)) : owned.includes(g.secret);
+  });
+}
 
 /** The mini-game a word sets off in dev mode (a bird's name), or null. */
 export const secretGameFor = (word) => {
@@ -119,9 +145,9 @@ function petUrl(scene, bird) {
  * Set off a mini-game: its pop-up, then its scene. scene = any running scene
  * (used to switch screens). Returns false if there's no such mini-game.
  */
-export function startSecretGame(name, scene) {
+export function startSecretGame(name, scene, { dev = false } = {}) {
   const game = SECRET_GAMES[name];
-  if (!game || !scene?.scene) return false;
+  if (!game || !scene?.scene || (game.pack && !ownsPack() && !dev)) return false; // (dev mode: the pack's games without owning it)
   const go = () => scene.scene.start(game.scene, { ...(game.data ?? {}), secretGame: name });
   const { intro } = game;
   // the pop-up shows the secret you're playing for (Big Mama, La Bruja, Baldnary…); the bird's own picture only as a fallback
@@ -196,13 +222,15 @@ export function showSecretPopup({ line, sub = "", url = null, scary = false, wit
 
 /**
  * A mini-game was beaten: give its secret and show the reveal, with an
- * optional closing line from the bird. Then home (or `then`).
+ * optional closing line from the bird. Then home (or `then`). secretId: a
+ * different secret than the game's own (BIRDSSEED, DEBUT! gives a new one each win).
  */
-export function secretWon(scene, name, closing = "", then = null) {
+export function secretWon(scene, name, closing = "", then = null, secretId = null) {
   const game = SECRET_GAMES[name];
-  const secret = secretById(game?.secret);
-  const isNew = !!unlockSecret(game?.secret, { banner: false });
-  const url = secretUrl(game?.secret);
+  const id = secretId ?? game?.secret;
+  const secret = secretById(id);
+  const isNew = !!unlockSecret(id, { banner: false });
+  const url = secretUrl(id);
   const style = secret?.nameFont === "pearl" ? "font-family:Pacifico,cursive;font-style:italic;font-size:44px;color:#e8342a;text-shadow:2px 2px 0 #3a0a06" : "font-weight:700;font-size:28px;color:#fff";
   const wrap = document.createElement("div");
   wrap.style.cssText = "position:fixed;inset:0;z-index:100001;background:rgba(0,0,0,.84);display:flex;flex-direction:column;"

@@ -8,7 +8,8 @@ globalThis.localStorage = { getItem: (k) => store[k] ?? null, setItem: (k, v) =>
 
 const C = await import("../src/game/logic/Collection.js");
 const W = await import("../src/game/logic/Wallet.js");
-const { BIRDS } = await import("../src/game/logic/Birdination.js");
+const await_birdination = await import("../src/game/logic/Birdination.js");
+const { BIRDS } = await_birdination;
 
 const pets = [
   { id: "pet:herbie:default:uncommon", tier: "uncommon", bird: "Herbie", name: "Herbie" },
@@ -17,9 +18,14 @@ const pets = [
 ];
 function seeded(seed) { let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
 
-test("collection: every drawn bird is common, pets keep their tier, secrets are their own tier", () => {
+test("collection: drawn birds keep their tier (common unless marked uncommon), morphs are common, pets keep theirs, secrets are their own tier", () => {
   const items = C.collection(pets);
-  assert.equal(items.filter((i) => i.tier === "common").length, BIRDS.length);
+  const { VARIANTS } = await_birdination;
+  const drawnCommon = BIRDS.filter((b) => !b.tier).length;
+  assert.equal(items.filter((i) => i.tier === "common").length, drawnCommon + VARIANTS.length);
+  for (const id of ["kiwi", "lyrebird", "nightjar", "shoebill", "heron", "potoo", "hoatzin", "gibber", "cassowary"]) assert.equal(items.find((i) => i.id === id).tier, "uncommon", id);
+  assert.ok(!items.some((i) => i.id === "pheasant") && items.find((i) => i.id === "barn:pheasant").tier === "rare");
+  assert.ok(items.find((i) => i.id === "barn:buttonquail").eggOnly);
   assert.equal(items.find((i) => i.bird === "Maysilee").tier, "rare");
   assert.equal(items.filter((i) => i.tier === "secret").length, C.SECRETS.length);
   assert.equal(new Set(items.map((i) => i.id)).size, items.length);
@@ -34,9 +40,9 @@ test("collection: pricier eggs cost more and favour rare and legendary birds", (
 });
 
 test("collection: tiers with no birds are skipped and their share spread out", () => {
-  const onlyCommon = C.eggOdds(C.EGGS[1], C.collection([]));
-  assert.deepEqual(Object.keys(onlyCommon), ["common"]);
-  assert.equal(onlyCommon.common, 1);
+  const onlyDrawn = C.eggOdds(C.EGGS[1], C.collection([])); // (no pets: just drawn commons and uncommons; barn birds are egg-only)
+  assert.deepEqual(Object.keys(onlyDrawn), ["common", "uncommon"]);
+  assert.ok(Math.abs(onlyDrawn.common - 45 / 80) < 1e-9);
   const all = C.eggOdds(C.EGGS[1], C.collection(pets));
   assert.ok(Math.abs(Object.values(all).reduce((s, p) => s + p, 0) - 1) < 1e-9);
 });
@@ -141,17 +147,17 @@ test("secrets: losing 5 games in a row sets off Hateful Heather's battle (not th
   assert.equal(S.recordLoss(scene("BirddokuScene", { secretGame: "heather" })), false); // losing a mini-game doesn't count
 });
 
-test("secrets: every 3 hardest-level wins of a game (in total) give another of its bird's duos", () => {
+test("secrets: every 3 Cockatiel-or-harder wins of a game (in total) give another of its bird's duos", () => {
   saveWallet(W.emptyWallet());
   const hard = scene("SeedRushScene", { levelNo: 3 });
   const herbies = () => ["secret:hard-seedrush", "secret:herbie-duo-2"].filter(owned).length;
   S.recordWin(hard, 3);
   S.recordLoss(hard); // a loss in between doesn't reset the count
-  S.recordWin(scene("SeedRushScene", { levelNo: 1 }), 1); // not the hardest level: doesn't count
+  S.recordWin(scene("SeedRushScene", { levelNo: 1 }), 1); // below Cockatiel: doesn't count
   S.recordWin(hard, 3);
   assert.equal(herbies(), 0);
   S.recordWin(hard, 3);
-  assert.equal(herbies(), 1); // Herbie and Puffin or Herbie Seeing Red
+  assert.equal(herbies(), 1); // Herbie and Puffin or Herbie and Maysilee
   S.recordWin(hard, 3); S.recordWin(hard, 3);
   assert.equal(herbies(), 1);
   S.recordWin(hard, 3);
@@ -317,4 +323,39 @@ test("aviary: each tier lists Heather, Canariana, Espresso, Puffin, TreeTrunks, 
   assert.deepEqual(C.aviarySort(list).map((i) => i.bird ?? "-"),
     ["Heather", "Heather", "Canariana", "Espresso", "Puffin", "TreeTrunks", "Herbie", "Maysilee", "Wednesday", "Butterfly", "Pearl", "-", "Egg", "Birdmantha"]);
   assert.deepEqual(C.aviarySort(list).filter((i) => i.bird === "Heather").map((i) => i.id), ["i3", "i6"]); // (same bird: order kept)
+});
+
+test("secrets: Herbie's second duo is Herbie and Maysilee; Nesting's duo counts Cockatiel wins", () => {
+  assert.equal(C.secretById("secret:herbie-duo-2").name, "Herbie and Maysilee");
+  assert.equal(C.HARD_TIER.nest, 3);
+  for (const s of C.SECRETS.filter((x) => x.id.startsWith("secret:hard-") || x.id === "secret:herbie-duo-2")) assert.match(s.found, /Cockatiel or harder/);
+});
+
+test("swap eggs: 3 copies of a pet picture → that bird's swap egg (one copy kept), which hatches one you don't have", () => {
+  const items = [
+    { id: "pet:herbie:a", tier: "uncommon", bird: "Herbie" },
+    { id: "pet:herbie:b", tier: "rare", bird: "Herbie" },
+    { id: "pet:herbie:c", tier: "legendary", bird: "Herbie" },
+    { id: "pet:pearl:a", tier: "rare", bird: "Pearl" },
+  ];
+  const egg = C.swapEggFor("Herbie");
+  assert.ok(egg.fresh && C.ALL_EGGS.includes(egg) && !C.BIRD_EGGS.includes(egg)); // (never from a Magic Egg or a daily puzzle)
+  assert.equal(C.eggById(egg.id), egg);
+  assert.ok(!C.isSwappable({ id: "secret:egg", tier: "secret", bird: "Egg" }));
+  assert.ok(!C.isSwappable({ id: "robin", tier: "common" }));
+  let w = { ...W.emptyWallet(), birds: ["pet:herbie:a"], counts: { "pet:herbie:a": 2 } };
+  assert.equal(W.swapForEgg(w, items[0]), null); // only 2
+  w = { ...w, counts: { "pet:herbie:a": 3 } };
+  const next = W.swapForEgg(w, items[0]);
+  assert.equal(W.countOf(next, "pet:herbie:a"), 1); // kept one
+  assert.equal(W.eggCount(next, egg.id), 1);
+  assert.deepEqual(C.freshFor("Herbie", items, { owned: next.birds }).map((i) => i.id), ["pet:herbie:b", "pet:herbie:c"]);
+  for (let k = 0; k < 30; k++) {
+    const res = W.openEgg(next, Math.random, egg.id, items);
+    assert.ok(["pet:herbie:b", "pet:herbie:c"].includes(res.id) && !res.repeat);
+  }
+  // own every Herbie: it hatches like a plain Herbie egg (a repeat) rather than nothing
+  const all = { ...next, birds: ["pet:herbie:a", "pet:herbie:b", "pet:herbie:c"] };
+  assert.equal(C.freshFor("Herbie", items, { owned: all.birds }).length, 0);
+  assert.equal(W.openEgg(all, Math.random, egg.id, items).repeat, true);
 });

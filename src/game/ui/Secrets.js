@@ -11,7 +11,7 @@
 //   • Lose 5 games in a row, any games → Hateful Heather's battle; win it for "SCP: H1128".
 //   • Win 5 games in a row playing as a witch (Witchspresso, Hexther…) → Wednesday's
 //     witch duel; win it for "La Bruja".
-//   • Beat a starring game on its hardest level 3 times (in total, not in a
+//   • Beat a starring game on Cockatiel or harder 3 times (in total, not in a
 //     row) → one of that game's bird's duos you don't have yet (Seed Rush →
 //     Herbie and Puffin, Retreat → Maysilee and Wednesday or Maysilee and
 //     Herbie…); every 3 more hardest-level wins → the next one.
@@ -59,13 +59,26 @@ export function recordWin(scene, tier) {
     setSetting("winStreaks", streaks);
     if (streaks[game] >= STREAK_TO_UNLOCK) unlockSecret(`secret:streak-${game}`);
   }
-  // every 3rd hardest-level win of a game → another of its bird's duos
+  // every 3rd Cockatiel-or-harder win of a game → another of its bird's duos
   if (secretById(`secret:hard-${game}`) && Math.round(tier) >= HARD_TIER[game]) {
     const counts = { ...(getSettings().hardWins || {}) };
     counts[game] = (counts[game] || 0) + 1;
     setSetting("hardWins", counts);
     if (counts[game] % HARD_WINS_PER_SECRET === 0) unlockFromPool(`secret:hard-${game}`);
   }
+}
+
+/**
+ * Was this lost game played as a Birdphia (any of her BIRDSSEED looks)? Then
+ * BIRDSSEED, DEBUT! starts (ui/Jumpscare.js). Only the bird you play as counts:
+ * not the watchers, and not the any-games' boards.
+ */
+export function lostAsBirdphia(scene) {
+  if (!SCENE_GAMES[scene.scene.key] || scene.secretGame) return false;
+  const keys = new Set(Object.entries(scene.__pieceKeys || {})
+    .filter(([slot]) => !/-watcher$|-buddy$/.test(slot) && !["birddoku", "preening", "flocking"].includes(slot))
+    .flatMap(([, k]) => k));
+  return fullCollection().some((i) => i.pack && i.bird === "Birdphia" && keys.has(i.key));
 }
 
 /**

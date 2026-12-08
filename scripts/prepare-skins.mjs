@@ -1,5 +1,7 @@
 // Makes game-sized copies (512×512 max) of the pictures in "Unlockable Skins/"
-// into src/assets/skins/<tier>/, which the game loads (src/game/ui/PetArt.js).
+// into src/assets/skins/<tier>/, which the game loads (src/game/ui/PetArt.js),
+// and of the BIRDSSEED pack's pictures ("BIRDSSEED/<Tier>/") into
+// BIRDSSEED/skins/<tier>/ (BIRDSSEED/PackArt.js).
 // The originals stay untouched. Run after adding or changing pictures:
 //   npm run skins
 // Uses macOS's built-in `sips`. Each copy gets its original's timestamp, and is
@@ -8,12 +10,15 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, rmSync, statSync, utimesSync } from "node:fs";
 import { join } from "node:path";
 
-const SRC = "Unlockable Skins";
-const OUT = "src/assets/skins";
 const SIZE = 512;
+// [originals, copies, which tier folders] (null: every folder)
+const SETS = [
+  ["Unlockable Skins", "src/assets/skins", null],
+  ["BIRDSSEED", "BIRDSSEED/skins", ["Rare", "Legendary", "Secret"]],
+];
 const wanted = new Set();
 let made = 0;
-for (const tierDir of readdirSync(SRC, { withFileTypes: true }).filter((d) => d.isDirectory())) {
+for (const [SRC, OUT, only] of SETS) for (const tierDir of readdirSync(SRC, { withFileTypes: true }).filter((d) => d.isDirectory() && (!only || only.includes(d.name)))) {
   const tier = tierDir.name.toLowerCase();
   const walk = (dir, rel = "") => {
     for (const e of readdirSync(join(dir, rel), { withFileTypes: true })) {
@@ -43,5 +48,5 @@ const sweep = (dir) => {
     else if (!wanted.has(p)) { rmSync(p); removed++; }
   }
 };
-sweep(OUT);
-console.log(`skins: ${wanted.size} pictures (${made} resized, ${removed} removed) → ${OUT}`);
+for (const [, OUT] of SETS) sweep(OUT);
+console.log(`skins: ${wanted.size} pictures (${made} resized, ${removed} removed) → ${SETS.map((s) => s[1]).join(", ")}`);

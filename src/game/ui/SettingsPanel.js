@@ -131,7 +131,7 @@ export function openSettingsPanel(scene) {
     ring.clear();
     ring.lineStyle(3, 0x3d3529, 1);
     ring.strokeCircle(x, y, r + 5);
-    label.setText(current === "rotate" ? "Rotating through all 20 colors" : isCustomColor(current) ? `Your own color: ${current.toUpperCase()}` : allColors[current]?.name ?? "");
+    label.setText(current === "rotate" ? "Rotating through all colors" : isCustomColor(current) ? `Your own color: ${current.toUpperCase()}` : allColors[current]?.name ?? "");
   };
   paint();
 

@@ -135,3 +135,18 @@ test("wallet: dev mode password", () => {
 test("wallet: the Feather Oracle costs more than an egg", () => {
   assert.ok(W.DIVINATION.COST > W.EGG_COST);
 });
+
+test("oracle: drawn uncommon birds (Kiwi, Shoebill…) come up as uncommon, with other drawn birds as wrong answers", () => {
+  const commons = W.AVIARY.filter((b) => b.tier === "common").map((b) => b.id);
+  assert.ok(W.AVIARY.some((b) => b.id === "kiwi" && b.tier === "uncommon"));
+  assert.deepEqual(W.lockedBirds({ ...W.emptyWallet(), birds: commons }, "common"), []);
+  const wallet = { ...W.emptyWallet(), points: 1e5, birds: commons }; // every common found: only drawn uncommons left
+  for (let k = 0; k < 20; k++) {
+    const res = W.startDivination(wallet, Math.random, []);
+    const uncommon = W.AVIARY.find((b) => b.id === res.id);
+    assert.equal(res.tier, "uncommon");
+    assert.equal(uncommon?.tier, "uncommon");
+    assert.equal(res.unlock, res.id);
+    for (const c of res.choices) assert.ok(W.AVIARY.some((b) => b.id === c));
+  }
+});

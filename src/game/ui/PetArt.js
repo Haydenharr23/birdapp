@@ -12,8 +12,12 @@
 //   Legendary/Heather - Cat Nap [supporter].png → a supporter bird: given to
 //                                  everyone who donates (logic/Supporter.js), never hatched
 //   secret/<file>.png             → the picture for that secret (logic/Collection.js SECRETS `art`)
+// The BIRDSSEED pack's pictures come from BIRDSSEED/PackArt.js, and only show
+// once the pack is owned (BIRDSSEED/Owned.js).
 
 import { PET_BIRDS, SECRETS, collection } from "../logic/Collection.js";
+import { PACK_PETS, PACK_SECRET_ART } from "../../../BIRDSSEED/PackArt.js";
+import { ownsPack } from "../../../BIRDSSEED/Owned.js";
 
 // (import.meta.env only exists under Vite; the Node tests get no pictures)
 const files = import.meta.env
@@ -46,6 +50,8 @@ for (const [path, url] of Object.entries(files).sort(([a], [b]) => a.localeCompa
   const shown = skin && !/^\d+$/.test(skin) ? skin.replace(/(?<!\?)!$/, "?!") : skin ? `${bird} ${skin}` : bird;
   PETS.push({ id, tier, bird, skin, name: shown, url, key: `pet-${id}`, ...(eggOnly && { eggOnly }), ...(supporterOnly && { supporterOnly }) });
 }
+PETS.push(...PACK_PETS); // the BIRDSSEED skins (egg-only: only the BIRDSSEED Egg hatches them)
+Object.assign(secretArt, PACK_SECRET_ART);
 // Looks that only hatch once you own a secret (logic/Collection.js eggPool)
 const NEEDS_SECRET = [{ bird: "Puffin", skin: /^sad puffin$/i, secret: "secret:puffin-1" }]; // Sad Puffin: after Lovin
 for (const p of PETS) {
@@ -81,14 +87,20 @@ export const defaultFirst = (a, b) =>
 /** Does this secret have a picture? (Always yes in the Node tests, which have no pictures.) */
 export const secretHasArt = (id) => !import.meta.env || !!secretArt[id] || !!SECRETS.find((s) => s.id === id)?.placeholder;
 
-/** The whole collection (secrets only if they have a picture), with picture keys filled in. */
-export function fullCollection() {
-  return collection(PETS, secretHasArt).map((item) => (item.tier === "secret" && secretArt[item.id] ? { ...item, key: `pet-${item.id}`, url: secretArt[item.id] } : item));
+/**
+ * The whole collection (secrets only if they have a picture), with picture keys filled in.
+ * The BIRDSSEED pack's birds only while the pack is owned (all: true = them too, regardless).
+ */
+export function fullCollection({ all = false } = {}) {
+  const pack = all || ownsPack();
+  return collection(PETS, secretHasArt)
+    .filter((item) => pack || !item.pack)
+    .map((item) => (item.tier === "secret" && secretArt[item.id] ? { ...item, key: `pet-${item.id}`, url: secretArt[item.id] } : item));
 }
 
-/** Load every pet/secret picture (call from BootScene.preload). */
+/** Load every pet/secret picture (call from BootScene.preload), the pack's too (so buying it needs no reload). */
 export function preloadPetArt(scene) {
-  for (const item of fullCollection()) if (item.url) scene.load.image(item.key, item.url);
+  for (const item of fullCollection({ all: true })) if (item.url) scene.load.image(item.key, item.url);
 }
 
 /** A ✨ placeholder for secrets that don't have a picture yet ("secret-placeholder"). */

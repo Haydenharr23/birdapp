@@ -14,6 +14,7 @@
 import { APP_STORE } from "../Release.js";
 import { getSettings, setSetting } from "./Settings.js";
 import { recordDonation } from "./Supporter.js";
+import { PACK_WEB_PRICE, unlockPack } from "../../../BIRDSSEED/Owned.js";
 
 export const PAYMENTS_API = "https://birdapp.haydenharr.workers.dev"; // the Cloudflare Worker (worker/)
 
@@ -30,6 +31,16 @@ export async function payOnWeb(amount) {
   const data = await res.json().catch(() => ({}));
   if (!res.ok || !data.url) throw new Error(data.error || "Couldn't reach the payment page.");
   location.href = data.url;
+}
+
+/**
+ * Buy the BIRDSSEED pack on the website: the same Stripe Checkout, for
+ * PACK_WEB_PRICE. A note is left so the payment unlocks the pack on the way
+ * back instead of counting as a donation.
+ */
+export async function buyPackOnWeb() {
+  setSetting("pendingPack", { at: Date.now() });
+  try { await payOnWeb(PACK_WEB_PRICE); } catch (err) { setSetting("pendingPack", null); throw err; }
 }
 
 /** Restore, step 1: email a code to whoever paid with this email. Returns the token for step 2. */
@@ -57,7 +68,7 @@ export async function handleDonationReturn() {
   if (!webPaymentsReady()) return;
   const url = new URL(location.href);
   const id = url.searchParams.get("session_id");
-  if (!id) return;
+  if (!id) { if (getSettings().pendingPack) setSetting("pendingPack", null); return; } // (a cancelled pack checkout comes back without one)
   url.searchParams.delete("session_id");
   history.replaceState(null, "", url.pathname + url.search + url.hash);
   const claimed = getSettings().support?.sessions || [];
@@ -67,9 +78,16 @@ export async function handleDonationReturn() {
     const data = await res.json();
     if (!data.paid) return notice("💛 Support us", "That payment didn't go through, so nothing was charged.");
     if (data.claimed) return notice("💛 Support us", "That payment has already been used to unlock perks.");
-    recordDonation(data.amount);
     const s = getSettings().support || {};
     setSetting("support", { ...s, sessions: [...(s.sessions || []), id].slice(-50) });
+    // the BIRDSSEED pack (BIRDSSEED/ShopScene.js), bought in the last day
+    const pack = getSettings().pendingPack;
+    if (pack && Date.now() - pack.at < 86400000 && data.amount >= PACK_WEB_PRICE) {
+      setSetting("pendingPack", null);
+      unlockPack("web");
+      return notice("🎤 BIRDSSEED", "The BIRDSSEED pack is yours! Play Grand Birdano from the Shop on the title screen.", "Let's go!");
+    }
+    recordDonation(data.amount);
     notice("💛 Thank you!", "Your supporter perks are unlocked. Heather says thanks (loudly).", "Yay!");
   } catch {
     notice("💛 Support us", "We couldn't check your payment just now. Reload the page to try again, and it'll unlock as soon as it can be checked.");

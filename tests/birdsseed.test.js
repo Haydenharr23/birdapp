@@ -1,0 +1,112 @@
+// The BIRDSSEED pack: its egg, skins, secrets and Grand Birdano's rules.
+import test from "node:test";
+import assert from "node:assert/strict";
+
+const C = await import("../src/game/logic/Collection.js");
+const P = await import("../BIRDSSEED/PackData.js");
+const G = await import("../BIRDSSEED/GrandBirdano.js");
+
+const plainPets = [
+  { id: "pet:herbie:default:uncommon", tier: "uncommon", bird: "Herbie", name: "Herbie" },
+  { id: "pet:maysilee:default:rare", tier: "rare", bird: "Maysilee", name: "Maysilee" },
+  { id: "pet:canariana:golden:legendary", tier: "legendary", bird: "Canariana", name: "Golden" },
+];
+const items = C.collection([...plainPets, ...P.PACK_SKINS]);
+function seeded(seed) { let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
+
+test("birdsseed: no names say Reg; 6 rare and 5 Birdy Froot legendary skins, 12 secrets", () => {
+  for (const s of [...P.PACK_SKINS, ...P.PACK_SECRETS]) assert.ok(!/\breg\b/i.test(s.name), s.name);
+  assert.equal(P.PACK_SKINS.filter((s) => s.tier === "rare").length, 6);
+  assert.deepEqual(P.PACK_SKINS.filter((s) => s.tier === "legendary").map((s) => s.name), ["Birdy Froot Birda", "Birdy Froot Birdyella", "Birdy Froot Birdgan", "Birdy Froot Birdchae", "Birdy Froot Birdphia"]);
+  assert.equal(P.PACK_SECRETS.length, 12);
+  for (const s of P.PACK_SECRETS) assert.ok(C.secretById(s.id) && s.fixed && s.pack === P.PACK, s.id);
+});
+
+test("birdsseed: only the BIRDSSEED Egg hatches the pack's skins, never its secrets", () => {
+  const pack = new Set(P.PACK_SKINS.map((s) => s.id));
+  const egg = C.eggById("birdsseed");
+  assert.equal(egg.id, "birdsseed");
+  const pool = C.eggPool(egg, items);
+  assert.deepEqual(new Set(pool.map((i) => i.id)), pack);
+  for (const other of [...C.EGGS, ...C.BIRD_EGGS, ...C.SWAP_EGGS]) assert.ok(!C.eggPool(other, items).some((i) => pack.has(i.id)), other.id);
+  const r = seeded(7);
+  for (let k = 0; k < 200; k++) assert.ok(pack.has(C.rollEgg(egg, items, r).id));
+  assert.deepEqual(Object.keys(C.eggOdds(egg, items)).sort(), ["legendary", "rare"]);
+});
+
+test("birdsseed: DEBUT gives the four heroes first (any order), Secret Birdphia last, then nothing", () => {
+  const owned = [];
+  for (let k = 0; k < 4; k++) {
+    const id = P.nextDebutSecret(owned, seeded(k + 3));
+    assert.ok(P.DEBUT_HEROES.map(P.debutSecretId).includes(id) && !owned.includes(id));
+    owned.push(id);
+  }
+  assert.equal(P.nextDebutSecret(owned), "secret:bs-birdphia");
+  owned.push("secret:bs-birdphia");
+  assert.equal(P.nextDebutSecret(owned), null);
+});
+
+test("grand birdano: every song's bars add up and every note is a real note", () => {
+  for (const song of G.SONGS) {
+    const bars = song.notes.split("|").map((b) => b.trim().split(/\s+/).filter(Boolean)
+      .reduce((n, t) => n + (t === "-" ? 1 : Math.max(1, Number(t.split(":")[1]) || 1)), 0));
+    assert.ok(bars.every((n) => n === song.bar), `${song.id}: ${bars}`);
+    for (const ev of G.parseSong(song.notes).events) for (const n of ev.notes) assert.ok(G.noteFreq(n) > 0, `${song.id} ${n}`);
+    assert.equal(song.bass.split(/\s+/).length, bars.length, song.id);
+  }
+  assert.ok(G.SONGS.length >= 5);
+  assert.ok(Math.abs(G.noteFreq("A4") - 440) < 1e-9);
+});
+
+test("grand birdano: 4 modes, harder ones faster with more eggs (up to 4 on Macaw)", () => {
+  assert.deepEqual(G.MODES.map((m) => m.name), ["Parakeet", "Conure", "Cockatiel", "Macaw"]);
+  assert.deepEqual(G.MODES.map((m) => m.eggs), [1, 2, 3, 4]);
+  const song = G.SONGS[0];
+  const speeds = G.MODES.map((m) => G.stepsPerSecond(song, m));
+  assert.ok(speeds.every((s, k) => k === 0 || s > speeds[k - 1]));
+  for (const m of G.MODES) assert.ok(G.stepsPerSecond(song, m, 2) > G.stepsPerSecond(song, m, 0), m.id);
+});
+
+test("grand birdano: charts follow the mode (taps only on Parakeet, pairs from Cockatiel) and never repeat a lane", () => {
+  const song = G.songById("birdy-froot");
+  const easy = G.buildChart(song, G.MODES[0]);
+  assert.equal(easy.laps, G.LAPS);
+  assert.ok(easy.tiles.every((t) => t.len === 1 && t.lanes.length === 1));
+  const hard = G.buildChart(song, G.MODES[2]);
+  assert.ok(hard.tiles.some((t) => t.lanes.length === 2) && hard.tiles.some((t) => t.hold));
+  const macaw = G.buildChart(song, G.MODES[3]);
+  assert.ok(macaw.tiles.filter((t) => t.lanes.length === 2).length > hard.tiles.filter((t) => t.lanes.length === 2).length);
+  for (const chart of [easy, hard, macaw]) {
+    for (let i = 1; i < chart.tiles.length; i++) {
+      const [a, b] = [chart.tiles[i - 1], chart.tiles[i]];
+      assert.ok(b.row >= a.row + a.len, "tiles don't overlap");
+      if (a.lanes.length === 1 && b.lanes.length === 1) assert.notEqual(a.lanes[0], b.lanes[0]);
+      assert.equal(new Set(b.lanes).size, b.lanes.length);
+    }
+  }
+  // the same song lays out the same way every time
+  assert.deepEqual(G.buildChart(song, G.MODES[1]).tiles.map((t) => t.lanes), G.buildChart(song, G.MODES[1]).tiles.map((t) => t.lanes));
+  // Birdly's green song: 2 laps
+  assert.equal(G.buildChart(song, G.BIRDLY_MODE).laps, 2);
+});
+
+test("grand birdano: the green tile sits beside a tap tile, in a free lane", () => {
+  const chart = G.buildChart(G.SONGS[2], G.MODES[1]);
+  for (let k = 0; k < 20; k++) {
+    const g = G.placeGreenTile(chart, seeded(k + 1));
+    const t = chart.tiles.find((x) => x.row === g.row);
+    assert.ok(t && !t.lanes.includes(g.lane) && g.lane >= 0 && g.lane < 4);
+  }
+});
+
+test("grand birdano: timing grades, combos and scores", () => {
+  assert.equal(G.judge(0.1), "perfect");
+  assert.equal(G.judge(-0.5), "great");
+  assert.equal(G.judge(1.2), "good");
+  assert.equal(G.comboMultiplier(0), 1);
+  assert.equal(G.comboMultiplier(25), 1.2);
+  assert.equal(G.comboMultiplier(1000), 3);
+  assert.ok(G.tapScore("perfect", 50) > G.tapScore("perfect", 0));
+  assert.equal(G.starsFor(5), 3);
+  assert.deepEqual(G.MODES.map(G.modeTier), [1, 2, 3, 4]);
+});

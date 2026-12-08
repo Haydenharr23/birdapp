@@ -41,9 +41,9 @@ export const BIRDMANTHA_COLORS = [
 const darken = (hex, f) => ((((hex >> 16) & 255) * f) << 16) | ((((hex >> 8) & 255) * f) << 8) | ((hex & 255) * f);
 export const NIGHT_COLORS = COLORS.map((c) => ({ ...c, hex: darken(c.hex, 0.62) }));
 
-// ---------- storms (Macaw / hardcore, and the secret mini-games) ----------
+// ---------- storms (Cockatiel, Macaw, and the secret mini-games) ----------
 // A storm cloud gathers over a 3×3 patch of floor; when it strikes, a bird
-// standing under it is zapped (Macaw: a heart; 3 zaps in a row set off
+// standing under it is zapped (Cockatiel / Macaw: a heart; 3 zaps in a row set off
 // ElectTrunks). Lightning bolts (the secret mini-games) knock single tiles out
 // of the floor while you're still running around.
 export const STORM_SIZE = 3;

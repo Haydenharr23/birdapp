@@ -1,0 +1,199 @@
+// Grand Birdano: a piano-tiles rhythm game (the BIRDSSEED pack). Pure logic:
+// the songs, the four modes, building a song's tiles, judging taps, scoring.
+// The screen is BIRDSSEED/GrandBirdanoScene.js.
+//
+// A song is written as steps (eighth notes). Every note is one black tile;
+// tapping it plays that note, so tapping the tiles in time plays the song.
+//   "E5"     one step: a tap tile
+//   "E5:3"   three steps: a long tile (press and hold) from Conure up
+//   "C5+E5"  two notes at once: two tiles side by side (Cockatiel and Macaw)
+//   "-"      a rest step (no tile)
+//   "|"      a bar line (just for reading)
+// Each song is played LAPS times, faster every lap; a ★ for each lap
+// finished, and finishing the last one wins.
+
+export const LAPS = 3;
+export const LANES = 4;
+
+/**
+ * The four modes. speed: how much faster than the song's own tempo the tiles
+ * fall; lapBoost: how much faster each lap gets; lives: misses allowed;
+ * holds / doubles: long tiles and two-at-once tiles; eggs: BIRDSSEED Eggs a win gives.
+ */
+export const MODES = [
+  { id: "parakeet", name: "Parakeet", color: 0x8cc66d, speed: 0.7, lapBoost: 0.1, lives: 3, holds: false, doubles: false, eggs: 1 },
+  { id: "conure", name: "Conure", color: 0xf2a93b, speed: 0.85, lapBoost: 0.12, lives: 3, holds: true, doubles: false, eggs: 2 },
+  { id: "cockatiel", name: "Cockatiel", color: 0xf2d16b, speed: 1.0, lapBoost: 0.13, lives: 2, holds: true, doubles: true, eggs: 3 },
+  { id: "macaw", name: "Macaw", color: 0xe0735a, speed: 1.15, lapBoost: 0.15, lives: 1, holds: true, doubles: true, extraDoubles: true, eggs: 4 },
+];
+export const modeById = (id) => MODES.find((m) => m.id === id) ?? MODES[1];
+/** Birdly's green song: Macaw, sped up, but 3 lives and 2 laps so it can be won. */
+export const BIRDLY_MODE = { ...MODES[3], id: "birdly", name: "Birdly", color: 0x3cdc5a, speed: 1.3, lapBoost: 0.1, lives: 3, laps: 2, extraDoubles: false };
+/** How often a run has Birdly's green tile in it. */
+export const GREEN_TILE_CHANCE = 1 / 8;
+
+// The songs (all written for this game). bass: one root note per bar (bar = `bar` steps).
+export const SONGS = [
+  {
+    id: "morning-chirp", title: "Morning Chirp", by: "Birda", bpm: 84, bar: 8, level: 1,
+    notes: `C5 E5 G5 E5 C6:2 G5 E5 | F5 A5 G5 F5 E5:2 D5 C5 | D5 F5 A5 F5 G5:2 F5 D5 | E5 G5 E5 D5 C5:3 - |
+            C5 E5 G5 C6 B5 A5 G5 E5 | F5 A5 C6 A5 G5:2 E5 G5 | A5 G5 F5 E5 D5 E5 F5 D5 | C5+E5 G5 E5 G5 C5:3 -`,
+    bass: "C3 F2 D3 C3 C3 F2 G2 C3",
+  },
+  {
+    id: "seed-waltz", title: "Seed Waltz", by: "Birdyella", bpm: 96, bar: 6, level: 1,
+    notes: `G5:2 B5 D6 B5 G5 | A5:2 C6 E6 C6 A5 | D5:2 F#5 A5 D6 C6 | B5:2 A5 G5:2 - |
+            E5:2 G5 B5 G5 E5 | C5:2 E5 A5 G5 F#5 | D5 E5 F#5 G5 A5 B5 | G5:4 - - |
+            B5 C6 D6:2 B5 G5 | C6 B5 A5:2 F#5 D5 | G5 A5 B5 D6 C6 A5 | G5+B5:4 - -`,
+    bass: "G2 A2 D3 G2 E2 C3 D3 G2 G2 D3 C3 G2",
+  },
+  {
+    id: "feather-fall", title: "Feather Fall", by: "Birdgan", bpm: 100, bar: 8, level: 2,
+    notes: `A5 E5 A5 C6 B5 A5 E5 C5 | D5 F5 A5 D6 C6 B5 A5:2 | G5 E5 G5 B5 A5 G5 E5 D5 | E5 A5 C6 E6 D6:3 - |
+            F5+A5 C6 F6 E6 C6 A5 F5 C6 | G5+B5 D6 G6 F6 D6 B5 G5 D6 | E6 D6 C6 B5 A5 G#5 A5 B5 | A5+C6:4 E5 C5 A4 -`,
+    bass: "A2 D3 G2 A2 F2 G2 E2 A2",
+  },
+  {
+    id: "hiatus-lullaby", title: "Hiatus Lullaby", by: "Birdphia", bpm: 76, bar: 8, level: 2,
+    notes: `D5:2 F5 A5 D6:3 A5 | C6:2 Bb5 A5 G5:3 F5 | E5:2 G5 Bb5 E6:3 D6 | C#6 D6 E6 A5 - A5:3 |
+            F5+A5:2 A5 D6 F6:3 E6 | D6:2 C6 Bb5 A5:3 G5 | F5 E5 D5 E5 F5 G5 A5 C#5 | D5+F5:6 - -`,
+    bass: "D3 F2 G2 A2 D3 Bb2 G2 D3",
+  },
+  {
+    id: "perch-party", title: "Perch Party", by: "Birdchae", bpm: 112, bar: 8, level: 3,
+    notes: `F5 - A5 C6 - A5 C6 D6 | C6 - A5 F5 G5:2 A5 G5 | F5 - A5 C6 - D6 C6 A5 | G5 A5 Bb5 A5 G5:3 - |
+            Bb5+D6 - D6 F6 - D6 C6 Bb5 | A5+C6 - C6 F6 - C6 A5 F5 | G5 A5 Bb5 C6 D6 C6 Bb5 G5 | F5+A5 - C6 - F6:3 -`,
+    bass: "F2 F2 F2 C3 Bb2 F2 C3 F2",
+  },
+  {
+    id: "birdy-froot", title: "Birdy Froot", by: "BIRDSSEED", bpm: 120, bar: 8, level: 3,
+    notes: `E5 E5 G5 E5 B5 - A5 G5 | F#5 F#5 A5 F#5 D6 - C6 B5 | E5 G5 B5 E6 D6 B5 G5 B5 | A5 B5 C6 B5 A5:2 F#5 D5 |
+            G5+B5 - D6 - G6 F#6 E6 D6 | C6+E6 - C6 - A5 B5 C6 A5 | B5 D6 B5 G5 A5 F#5 D5 F#5 | E5+B5 - G5 B5 E6:3 -`,
+    bass: "E3 D3 E3 A2 G2 C3 D3 E3",
+  },
+  {
+    id: "macaw-mambo", title: "Macaw Mambo", by: "Birdon", bpm: 132, bar: 8, level: 4,
+    notes: `C5 Eb5 G5 C6 - Bb5 G5 Ab5 | G5 - F5 Eb5 F5 G5 - Eb5 | Ab5 C6 Eb6 C6 Bb5 G5 Eb5 G5 | F5 Ab5 G5 F5 Eb5 D5 C5 D5 |
+            Eb5+G5 - C6 - Eb6 D6 C6 Bb5 | Ab5 C6 Ab5 F5 G5 Bb5 G5 Eb5 | F5 G5 Ab5 Bb5 C6 D6 Eb6 D6 | C6+Eb6 - G5 - C5:3 -`,
+    bass: "C3 G2 Ab2 F2 Eb2 Ab2 F2 C3",
+  },
+];
+export const songById = (id) => SONGS.find((s) => s.id === id) ?? SONGS[0];
+
+// ---------- notes ----------
+
+const SEMI = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+/** "A4" → 440, "C#5", "Bb3"… → its frequency in Hz (null if it isn't a note). */
+export function noteFreq(name) {
+  const m = /^([A-G])([#b]?)(\d)$/.exec(String(name).trim());
+  if (!m) return null;
+  const semis = SEMI[m[1]] + (m[2] === "#" ? 1 : m[2] === "b" ? -1 : 0) + (Number(m[3]) + 1) * 12;
+  return 440 * 2 ** ((semis - 69) / 12);
+}
+
+/** A song's notes as [{ step, len, notes: ["C5", "E5"] }] (rests skipped). */
+export function parseSong(text) {
+  const out = [];
+  let step = 0;
+  for (const tok of String(text).split(/\s+/)) {
+    if (!tok || tok === "|") continue;
+    if (tok === "-") { step += 1; continue; }
+    const [names, lenText] = tok.split(":");
+    const len = Math.max(1, Number(lenText) || 1);
+    out.push({ step, len, notes: names.split("+") });
+    step += len;
+  }
+  return { events: out, length: step };
+}
+
+/** A little seeded random (the same song always lays out the same way). */
+export function seeded(seed) {
+  let a = 0;
+  for (const ch of String(seed)) a = (Math.imul(a ^ ch.charCodeAt(0), 2654435761) >>> 0);
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/**
+ * Every tile of a whole run: the song LAPS times (mode.laps for Birdly).
+ * A tile: { id, row (step it reaches the line at), len (steps), lanes, notes, hold, lap, bass }.
+ * Parakeet turns long notes into taps; only Cockatiel and Macaw keep
+ * two-at-once tiles (others play the top note); Macaw adds more of them from lap 2.
+ */
+export function buildChart(song, mode, { laps = mode.laps ?? LAPS } = {}) {
+  const { events, length } = parseSong(song.notes);
+  const bass = String(song.bass ?? "").split(/\s+/).filter(Boolean);
+  const random = seeded(`${song.id}:${mode.id}`);
+  const tiles = [];
+  let last = -1;
+  for (let lap = 0; lap < laps; lap++) {
+    for (const ev of events) {
+      let notes = [...ev.notes];
+      const barStart = ev.step % song.bar === 0;
+      if (!mode.doubles) notes = [notes.at(-1)];
+      else if (mode.extraDoubles && lap > 0 && barStart && notes.length === 1) {
+        // Macaw, laps 2 and 3: every bar starts with two tiles (the note and the one an octave below)
+        const m = /^(.*?)(\d)$/.exec(notes[0]);
+        if (m && Number(m[2]) > 3) notes = [`${m[1]}${Number(m[2]) - 1}`, notes[0]];
+      }
+      const len = mode.holds ? ev.len : 1;
+      // lanes: never the same lane twice in a row (and two different lanes for a pair)
+      const lanes = [];
+      while (lanes.length < notes.length) {
+        const l = Math.floor(random() * LANES) % LANES;
+        if (l === last && notes.length === 1) continue;
+        if (!lanes.includes(l)) lanes.push(l);
+      }
+      last = lanes.at(-1);
+      tiles.push({
+        id: tiles.length, row: lap * length + ev.step, len, lanes, notes, hold: len > 1, lap,
+        bass: barStart ? bass[Math.floor(ev.step / song.bar) % Math.max(1, bass.length)] ?? null : null,
+      });
+    }
+  }
+  return { tiles, lapLength: length, laps, totalRows: laps * length };
+}
+
+/** Where Birdly's green tile goes (or null): beside a single tile in lap 2, in a lane it isn't in. */
+export function placeGreenTile(chart, random = Math.random) {
+  const options = chart.tiles.filter((t) => t.lap === Math.min(1, chart.laps - 1) && t.lanes.length === 1 && !t.hold);
+  if (!options.length) return null;
+  const t = options[Math.floor(random() * options.length) % options.length];
+  const free = [0, 1, 2, 3].filter((l) => !t.lanes.includes(l));
+  return { row: t.row, lane: free[Math.floor(random() * free.length) % free.length] };
+}
+
+/** How fast the tiles fall, in steps a second, on a lap (0-based). */
+export const stepsPerSecond = (song, mode, lap = 0) => (song.bpm * 2 / 60) * mode.speed * (1 + mode.lapBoost * lap);
+
+// ---------- judging and scoring ----------
+
+/**
+ * How well a tap was timed. off = how far (in steps) the tile's bottom is past
+ * the line when it's tapped (negative: still above it). Early taps are fine,
+ * just worth less.
+ */
+export function judge(off) {
+  const d = Math.abs(off);
+  if (d <= 0.3) return "perfect";
+  if (d <= 0.7) return "great";
+  return "good";
+}
+export const JUDGE_POINTS = { perfect: 3, great: 2, good: 1 };
+/** The combo multiplier: +10% every 10 in a row, up to 3×. */
+export const comboMultiplier = (combo) => Math.min(3, 1 + Math.floor(combo / 10) * 0.1);
+/** Points for one tap. */
+export const tapScore = (grade, combo) => Math.round(JUDGE_POINTS[grade] * comboMultiplier(combo));
+/** Bonus for holding a long tile: per step held. */
+export const HOLD_POINTS_PER_STEP = 2;
+
+/** ★ earned: one per lap finished (all of them = a win). */
+export const starsFor = (lapsDone, laps = LAPS) => Math.max(0, Math.min(laps, lapsDone));
+
+/** The ★ a Grand Birdano win pays (ui/Points.js earnPoints): its tier is the mode (1–4). */
+export const modeTier = (mode) => Math.max(1, MODES.findIndex((m) => m.id === mode.id) + 1 || 4);

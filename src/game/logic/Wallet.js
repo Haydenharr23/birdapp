@@ -11,7 +11,7 @@
 // knocks 0.3× off, down to a floor of 0.3×. Losing pays nothing.
 
 import { BIRDS } from "./Birdination.js";
-import { BIRD_EGGS, MAGIC_EGG, MAGIC_EGG_SECRET_CHANCE, eggById, rollEgg } from "./Collection.js";
+import { BIRD_EGGS, MAGIC_EGG, MAGIC_EGG_SECRET_CHANCE, SWAP_COPIES, eggById, isSwappable, rollEgg, swapEggFor } from "./Collection.js";
 
 export const REWARD = {
   WIN_BASE: 50,
@@ -34,9 +34,10 @@ export function rewardFor({ won, tier = 1, mistakes = 0 }) {
   return Math.round((REWARD.WIN_BASE + REWARD.PER_TIER * t) * accuracyMultiplier(mistakes));
 }
 
-// The collectible birds: every Birdination bird (shown in the Aviary as previews until you get them).
-// There are no prices: birds come only from eggs and the Feather Oracle.
-export const AVIARY = BIRDS.map((b) => ({ id: b.id }));
+// The collectible drawn birds: every Birdination bird (shown in the Aviary as previews until you get them),
+// with its tier (most are common; a few are uncommon). Colour morphs (Collection.js) aren't here:
+// they only hatch from eggs. There are no prices: birds come only from eggs and the Feather Oracle.
+export const AVIARY = BIRDS.map((b) => ({ id: b.id, tier: b.tier ?? "common" }));
 
 /**
  * A wallet: { points, earned (lifetime), perfects (perfect wins),
@@ -114,6 +115,18 @@ export function openEgg(wallet, random, id, items, opts) {
   };
 }
 
+/**
+ * Swap SWAP_COPIES copies of a pet bird's picture for that bird's swap egg
+ * (into the Incubator). You keep one copy, so it costs SWAP_COPIES − 1 repeats.
+ * Returns the new wallet, or null if it can't be swapped.
+ */
+export function swapForEgg(wallet, item) {
+  const n = countOf(wallet, item?.id);
+  const egg = isSwappable(item) && swapEggFor(item.bird);
+  if (!egg || n < SWAP_COPIES) return null;
+  return giveEggs({ ...wallet, counts: { ...(wallet.counts || {}), [item.id]: n - (SWAP_COPIES - 1) } }, egg.id);
+}
+
 /** How many of a bird you have (eggs can hatch repeats). */
 export function countOf(wallet, id) {
   if (!wallet.birds.includes(id)) return 0;
@@ -161,7 +174,8 @@ export const quizIdOf = (id) => `pet-${id}`;
 /** The Birdination game opens once this many Aviary birds are collected. */
 export const BIRDINATION_UNLOCK = 10;
 
-export const lockedBirds = (wallet) => AVIARY.map((b) => b.id).filter((id) => !wallet.birds.includes(id));
+/** Drawn birds you don't have yet (ids); tier: only that tier's. */
+export const lockedBirds = (wallet, tier = null) => AVIARY.filter((b) => !tier || b.tier === tier).map((b) => b.id).filter((id) => !wallet.birds.includes(id));
 
 function pick(list, random) {
   return list[Math.floor(random() * list.length) % list.length];
@@ -210,7 +224,9 @@ export function hatchEgg(wallet, random = Math.random, egg = null, items = null)
 /** What the Oracle could still show you: { common: [ids], uncommon: [items], rare: [items] }. */
 function oraclePool(wallet, items) {
   const looks = oracleLooks(items).filter((i) => !wallet.birds.includes(i.id));
-  return { common: lockedBirds(wallet), uncommon: looks.filter((i) => i.tier === "uncommon"), rare: looks.filter((i) => i.tier === "rare") };
+  // (uncommon: the drawn uncommon birds, as { id, drawn }, and the uncommon pet looks)
+  const drawnUncommon = lockedBirds(wallet, "uncommon").map((id) => ({ id, drawn: true }));
+  return { common: lockedBirds(wallet, "common"), uncommon: [...drawnUncommon, ...looks.filter((i) => i.tier === "uncommon")], rare: looks.filter((i) => i.tier === "rare") };
 }
 
 /** Is the Oracle open (enough birds, and something left to find)? items = the collection, for the pet looks. */
@@ -232,12 +248,14 @@ export function startDivination(wallet, random = Math.random, items = []) {
   const tier = tiers.find((t) => (r -= ORACLE_TIER_WEIGHT[t]) < 0) ?? tiers.at(-1);
   const paid = { ...wallet, points: wallet.points - DIVINATION.COST };
   const n = DIVINATION.CHOICES - 1;
-  if (tier === "common") {
-    const id = pick(pool.common, random);
+  const choice = pick(pool[tier], random);
+  if (tier === "common" || choice.drawn) {
+    // a drawn bird (common, or a drawn uncommon like the Kiwi): wrong answers are other drawn birds
+    const id = tier === "common" ? choice : choice.id;
     const others = shuffle(AVIARY.map((b) => b.id).filter((b) => b !== id), random).slice(0, n);
     return { wallet: paid, id, unlock: id, tier, choices: shuffle([id, ...others], random) };
   }
-  const look = pick(pool[tier], random);
+  const look = choice;
   // wrong answers: a look of each other pet bird (the quiz names birds, not looks: "Espresso", never two Espressos)
   const seen = new Set([look.bird]);
   const pets = shuffle(items.filter((i) => ["uncommon", "rare", "legendary"].includes(i.tier) && i.bird && i.url && !i.supporterOnly && !i.needsSecret), random)

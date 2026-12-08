@@ -2,6 +2,9 @@
 // the classic one; maps marked `supporter` unlock with a donation of $3 or
 // more (logic/Supporter.js). Chosen on the game's home page ("Map" chips) and
 // remembered in settings.maps; a supporter map without support plays the classic one.
+// Maps marked `secret` (a secret bird's id) only show up once you own that
+// secret: no hint before then. Lori's House is House Tour in Lori the
+// Lorikeet's house, where her six cats hide (one a round) instead of Espresso, at your level.
 //
 // Each game reads mapFor("<game>") when it starts and draws itself to match.
 
@@ -21,6 +24,7 @@ export const MAPS = {
   housetour: [
     { id: "spring", name: "Spring" },
     { id: "winter", name: "Winter", supporter: true },
+    { id: "lori", name: "Lori's House", secret: "secret:lorikeet" },
   ],
   nest: [
     { id: "meadow", name: "Meadow" },
@@ -40,7 +44,11 @@ export const MAPS = {
   ],
 };
 
-export const mapLocked = (map) => !!map?.supporter && !isSupporter();
+/** Own this secret bird? (read straight from the saved wallet) */
+const ownsSecret = (id) => (getSettings().wallet?.birds || []).includes(id);
+export const mapLocked = (map) => (!!map?.supporter && !isSupporter()) || (!!map?.secret && !ownsSecret(map.secret));
+/** The maps to offer on a game's page: secret maps stay hidden until earned. */
+export const visibleMaps = (game) => (MAPS[game] ?? []).filter((m) => !m.secret || ownsSecret(m.secret));
 
 /** The map a game plays on right now (its id). */
 export function mapFor(game) {

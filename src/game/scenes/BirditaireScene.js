@@ -52,7 +52,7 @@ export default class BirditaireScene extends Phaser.Scene {
 
   create() {
     addPlayers(this, "birditaire", { heather: [56, 784, 130, { depth: 1.5 }], buddy: ["Butterfly", GAME_WIDTH - 52, 784, 96, { flip: true, depth: 1.5 }] }); // Heather teaching Butterfly cards, from opposite corners (ui/Players.js)
-    this.mistakes = 0; // wrong moves this game: fewer = more ★ points for a win
+    this.mistakes = 0; // wrong moves this game (they no longer cost ★: a win always pays in full)
     buildCardTextures(this);
     deck = mapFor("birditaire") === "starlight" ? "sl-" : "";
     this.drawCount = getSettings().birditaireDraw === 3 ? 3 : 1;
@@ -542,7 +542,7 @@ export default class BirditaireScene extends Phaser.Scene {
   }
 
   win() {
-    earnPoints(this, { won: true, tier: (this.drawCount === 3 ? 3 : 2), mistakes: this.mistakes });
+    earnPoints(this, { won: true, tier: (this.drawCount === 3 ? 3 : 2), mistakes: 0 }); // (mistakes don't lower Birditaire's ★)
     if (this.ended) return;
     this.ended = true;
     this.busy = true;

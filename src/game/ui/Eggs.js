@@ -24,6 +24,7 @@ const PAINT = {
   "bird-pearl": { base: "#ffffff", spots: ["#d83a3a"] }, // pure white, red spots
   "bird-canariana": { base: "#f7d82a" }, // yellow
   "bird-heather": { base: "#9a9a9e", crest: "#f5d23a", dot: "#f28a2a" }, // grey, cockatiel crest, one orange spot
+  birdsseed: { base: "#2a1a44", spots: ["#3ccf6e", "#ff8a2a", "#4a9cff", "#ff5fb0", "#a64dff", "#f2d16b"] }, // the BIRDSSEED Egg: midnight, a spot in each member's colour
 };
 
 /** A pet bird's colour, from its bird egg (white eggs use their spots; Heather her crest): the witch duel's magic. */
@@ -40,7 +41,7 @@ const eggPath = (ctx) => { ctx.beginPath(); ctx.ellipse(0, 0, RX, RY, 0, 0, Math
 export function eggTexture(scene, egg) {
   const key = `egg-${egg.id}`;
   if (scene.textures.exists(key)) return key;
-  const p = PAINT[egg.id] ?? PAINT.speckled;
+  const p = PAINT[egg.id] ?? PAINT[egg.paint] ?? PAINT.speckled; // (a swap egg looks like its bird's egg)
   const tex = scene.textures.createCanvas(key, W, H);
   const ctx = tex.getContext();
   ctx.save();

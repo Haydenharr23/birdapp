@@ -3,31 +3,36 @@
 // bird's signature feature is drawn right at its spotlight focal point).
 // Also "bn-spot": the soft-edged spotlight overlay (black with a clear hole).
 
-import { ART_SIZE, BIRDS } from "../logic/Birdination.js";
+import { ART_SIZE, BIRDS, VARIANTS } from "../logic/Birdination.js";
 
 import { LINE, circle, ellipse, eye, feet, fill, path, perch } from "./BirdArtKit.js";
 import { MORE_DRAW } from "./BirdArtMore.js";
+import { NEW_DRAW } from "./BirdArtNew.js";
+import { VARIANT_LOOKS } from "./BirdArtVariants.js";
 import { buildBarnTextures } from "./BirdArtBarn.js";
 
 const DRAW = {
-  cockatiel(ctx) {
+  // p: colour overrides for the colour morphs (ui/BirdArtVariants.js); p.wingMarks / p.bodyMarks draw extra markings
+  cockatiel(ctx, p = {}) {
     perch(ctx);
     // tail
-    path(ctx, [[110, 180], [40, 270], [62, 276], [130, 200]]); fill(ctx, "#8f8f8f");
+    path(ctx, [[110, 180], [40, 270], [62, 276], [130, 200]]); fill(ctx, p.tail ?? "#8f8f8f");
     // grey body
-    ellipse(ctx, 140, 165, 52, 72, 0.35, "#a6a6a6");
+    ellipse(ctx, 140, 165, 52, 72, 0.35, p.body ?? "#a6a6a6");
+    p.bodyMarks?.(ctx);
     // wing with white patch
-    ellipse(ctx, 125, 170, 30, 55, 0.4, "#8a8a8a");
-    ellipse(ctx, 140, 140, 16, 26, 0.4, "#f4f4f0", false);
+    ellipse(ctx, 125, 170, 30, 55, 0.4, p.wing ?? "#8a8a8a");
+    ellipse(ctx, 140, 140, 16, 26, 0.4, p.patch ?? "#f4f4f0", false);
+    p.wingMarks?.(ctx);
     // yellow head + crest
-    circle(ctx, 172, 98, 34, "#f6dc5a");
-    path(ctx, [[160, 70], [150, 18], [168, 22], [176, 68]]); fill(ctx, "#f6dc5a");
-    path(ctx, [[172, 68], [175, 26], [188, 34], [184, 70]]); fill(ctx, "#e8c840");
+    circle(ctx, 172, 98, 34, p.head ?? "#f6dc5a");
+    path(ctx, [[160, 70], [150, 18], [168, 22], [176, 68]]); fill(ctx, p.crest ?? p.head ?? "#f6dc5a");
+    path(ctx, [[172, 68], [175, 26], [188, 34], [184, 70]]); fill(ctx, p.crest2 ?? "#e8c840");
     // orange cheek patch
-    circle(ctx, 182, 106, 12, "#f08a3a", false);
-    eye(ctx, 186, 88, 5);
-    path(ctx, [[204, 94], [218, 102], [204, 110]]); fill(ctx, "#9a8a8a");
-    feet(ctx, [142, 162], 236);
+    if (p.cheek !== null) circle(ctx, 182, 106, 12, p.cheek ?? "#f08a3a", false);
+    eye(ctx, 186, 88, 5, p.eye ?? "#111");
+    path(ctx, [[204, 94], [218, 102], [204, 110]]); fill(ctx, p.beak ?? "#9a8a8a");
+    feet(ctx, [142, 162], 236, p.feet);
   },
   bluejay(ctx) {
     perch(ctx);
@@ -110,15 +115,15 @@ const DRAW = {
     path(ctx, [[144, 114], [156, 114], [150, 128]]); fill(ctx, "#2a2a2a");
     feet(ctx, [132, 168], 244, "#eee");
   },
-  budgie(ctx) {
+  budgie(ctx, p = {}) {
     perch(ctx);
-    path(ctx, [[104, 196], [56, 272], [76, 278], [122, 208]]); fill(ctx, "#2a5ab0");
+    path(ctx, [[104, 196], [56, 272], [76, 278], [122, 208]]); fill(ctx, p.tail ?? "#2a5ab0");
     // green belly
-    ellipse(ctx, 156, 176, 46, 64, 0.2, "#6cc04a");
+    ellipse(ctx, 156, 176, 46, 64, 0.2, p.body ?? "#6cc04a");
     // back with wavy black-and-yellow bars (the feature)
-    ellipse(ctx, 130, 160, 36, 54, 0.35, "#f2e04a");
+    ellipse(ctx, 130, 160, 36, 54, 0.35, p.back ?? "#f2e04a");
     ctx.save(); ctx.beginPath(); ctx.ellipse(130, 160, 36, 54, 0.35, 0, Math.PI * 2); ctx.clip();
-    ctx.strokeStyle = "#111"; ctx.lineWidth = 3.5;
+    ctx.strokeStyle = p.bars ?? "#111"; ctx.lineWidth = 3.5;
     for (let y = 108; y < 220; y += 9) {
       ctx.beginPath();
       for (let x = 90; x <= 175; x += 5) ctx.lineTo(x, y + Math.sin(x / 7) * 3 + (x - 90) * 0.25);
@@ -126,12 +131,12 @@ const DRAW = {
     }
     ctx.restore();
     // yellow face with spots
-    circle(ctx, 176, 104, 28, "#f6e45a");
-    for (const [x, y] of [[166, 126], [178, 128], [190, 124]]) circle(ctx, x, y, 3, "#111", false);
-    ctx.fillStyle = "#3a3a8a"; ctx.beginPath(); ctx.ellipse(194, 118, 4, 6, 0, 0, Math.PI * 2); ctx.fill();
-    eye(ctx, 184, 98, 4.5);
+    circle(ctx, 176, 104, 28, p.face ?? "#f6e45a");
+    for (const [x, y] of [[166, 126], [178, 128], [190, 124]]) circle(ctx, x, y, 3, p.spots ?? "#111", false);
+    ctx.fillStyle = p.cheek ?? "#3a3a8a"; ctx.beginPath(); ctx.ellipse(194, 118, 4, 6, 0, 0, Math.PI * 2); ctx.fill();
+    eye(ctx, 184, 98, 4.5, p.eye ?? "#111");
     path(ctx, [[198, 100], [208, 108], [198, 114]]); fill(ctx, "#e8b860");
-    circle(ctx, 196, 96, 4, "#7a9ad8", false); // blue cere
+    circle(ctx, 196, 96, 4, p.cere ?? "#7a9ad8", false); // blue cere
     feet(ctx, [144, 164], 236, "#b0a0c0");
   },
   cardinal(ctx) {
@@ -331,21 +336,24 @@ const DRAW = {
     eye(ctx, 196, 68, 3.2);
     path(ctx, [[208, 70], [234, 76], [208, 84]]); fill(ctx, "#1a1a1a");
   },
-  chicken(ctx) {
+  chicken(ctx, p = {}) {
     ctx.fillStyle = "#c9a86a"; ctx.fillRect(0, 262, 300, 38);
-    feet(ctx, [134, 158], 262, "#f2b830");
+    feet(ctx, [134, 158], 262, p.legs ?? "#f2b830");
     // arching black-green tail feathers
-    for (const [a, c] of [[-0.2, "#1e3a2a"], [0.2, "#2a4a34"], [0.6, "#1e3a2a"]]) {
+    const tail = p.tail ?? ["#1e3a2a", "#2a4a34"];
+    for (const [a, c] of [[-0.2, tail[0]], [0.2, tail[1]], [0.6, tail[0]]]) {
       ctx.save(); ctx.translate(92, 176); ctx.rotate(a);
       ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(-30, -80, -4, -100); ctx.quadraticCurveTo(-6, -60, 18, -6); ctx.closePath(); fill(ctx, c);
       ctx.restore();
     }
-    ellipse(ctx, 140, 192, 64, 54, 0, "#c8622a");
-    ellipse(ctx, 124, 196, 36, 28, -0.2, "#a84a1e", false); // wing
-    ctx.strokeStyle = "rgba(255,210,150,0.6)"; ctx.lineWidth = 2;
+    ellipse(ctx, 140, 192, 64, 54, 0, p.body ?? "#c8622a");
+    p.bodyMarks?.(ctx); // (speckles or barring, clipped to the body)
+    ellipse(ctx, 124, 196, 36, 28, -0.2, p.wing ?? "#a84a1e", false); // wing
+    ctx.strokeStyle = p.wingLines ?? "rgba(255,210,150,0.6)"; ctx.lineWidth = 2;
     for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.arc(124, 196, 12 + k * 8, 0.3, 1.6); ctx.stroke(); }
-    ellipse(ctx, 170, 140, 26, 40, 0.2, "#e08a3a", false); // neck hackles
-    circle(ctx, 176, 100, 24, "#e08a3a");
+    ellipse(ctx, 170, 140, 26, 40, 0.2, p.neck ?? "#e08a3a", false); // neck hackles
+    circle(ctx, 176, 100, 24, p.head ?? p.neck ?? "#e08a3a");
+    p.headMarks?.(ctx);
     // red comb + wattles (the feature)
     ctx.beginPath(); ctx.moveTo(158, 84);
     for (const [x, y] of [[160, 66], [168, 76], [174, 58], [182, 74], [190, 62], [194, 80]]) ctx.lineTo(x, y);
@@ -420,7 +428,17 @@ export function buildBirdinationTextures(scene) {
     const tex = scene.textures.createCanvas(key, ART_SIZE, ART_SIZE);
     const ctx = tex.getContext();
     ctx.lineJoin = "round";
-    (DRAW[bird.id] ?? MORE_DRAW[bird.id])(ctx);
+    (DRAW[bird.id] ?? MORE_DRAW[bird.id] ?? NEW_DRAW[bird.id])(ctx);
+    tex.refresh();
+  }
+  // colour morphs: the base bird's drawing in the morph's colours (BirdArtVariants.js)
+  for (const v of VARIANTS) {
+    const key = `bn-${v.id}`;
+    if (scene.textures.exists(key)) continue;
+    const tex = scene.textures.createCanvas(key, ART_SIZE, ART_SIZE);
+    const ctx = tex.getContext();
+    ctx.lineJoin = "round";
+    (DRAW[v.base] ?? MORE_DRAW[v.base])(ctx, VARIANT_LOOKS[v.id]);
     tex.refresh();
   }
   buildBarnTextures(scene); // Pearl's barn birds (BirdArtBarn.js)

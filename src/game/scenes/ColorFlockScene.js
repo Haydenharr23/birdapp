@@ -25,9 +25,12 @@ import { miniBirdKey, secretLost, secretWon } from "../ui/SecretGames.js";
 import { triggerSecretGame } from "../ui/SecretHook.js";
 import { boom, zap } from "../ui/Sfx.js";
 
-// Storms (Macaw, and both secret mini-games): a cloud gathers over a 3×3 patch, then strikes.
+// Storms (Cockatiel, Macaw, and both secret mini-games): a cloud gathers over a 3×3 patch, then strikes.
 export const STORM_WARN = 1.8; // s of warning before it strikes
-export const ZAPS_FOR_ELECTTRUNKS = 3; // zapped this many storms in a row (Macaw) → ElectTrunks
+// Cockatiel's storms are gentler: more warning, and further apart (STORM_GAP)
+const STORM_WARN_BY = { hard: 2.4, electtrunks: 2.3 };
+const STORM_GAP = { hard: [6, 3], hardcore: [4, 3], electtrunks: [5, 3] }; // s until the next storm: base + random up to
+export const ZAPS_FOR_ELECTTRUNKS = 3; // zapped this many storms in a row (Cockatiel or Macaw) → ElectTrunks
 // Lightning bolts (the secret mini-games): a glow on the tile, then the tile drops.
 const BOLT_WARN = 0.95;
 
@@ -106,7 +109,7 @@ export default class ColorFlockScene extends Phaser.Scene {
   init(data) {
     this.quick = data?.quick ?? null;
     // a secret mini-game (ui/SecretGames.js): "birdmantha" (BirdMantha's storm, from "twin")
-    // or "electtrunks" (zapped 3 storms in a row on Macaw)
+    // or "electtrunks" (zapped 3 storms in a row on Cockatiel or Macaw)
     this.secret = data?.secret ?? null;
     this.secretGame = this.secret ? data?.secretGame ?? (this.secret === "birdmantha" ? "birdmantha" : "treetrunks") : null;
   }
@@ -120,10 +123,12 @@ export default class ColorFlockScene extends Phaser.Scene {
     this.palette = this.secret === "birdmantha" ? BIRDMANTHA_COLORS : this.secret ? NIGHT_COLORS : this.map === "starry" ? STARRY_COLORS : COLORS;
     this.tilePrefix = this.secret === "birdmantha" ? "cf-bm-" : this.secret ? "cf-night-" : this.map === "starry" ? "cf-star-" : "cf-tile-";
     buildColorFlockTextures(this, this.palette, this.tilePrefix);
-    // (the secret storms play on Hard timing: storms, bolts, rain and wind on top made Hardcore near impossible)
-    this.level = this.secret ? "hard" : levelOf(getSettings().colorFlockLevel);
-    // storms: Macaw and the secret mini-games; bolts + rain: the secret mini-games
-    this.storms = this.level === "hardcore" || !!this.secret;
+    // (the secret storms play on Hard timing: storms, bolts, rain and wind on top made Hardcore near impossible;
+    // ElectTrunks' night storm is gentler still, on Normal timing)
+    this.level = this.secret === "birdmantha" ? "hard" : this.secret ? "normal" : levelOf(getSettings().colorFlockLevel);
+    // storms: Cockatiel, Macaw and the secret mini-games; bolts + rain: the secret mini-games
+    this.storms = this.level === "hard" || this.level === "hardcore" || !!this.secret;
+    this.stormKind = this.secret === "electtrunks" ? "electtrunks" : this.secret ? "hardcore" : this.level;
     this.bolts = !!this.secret;
     this.storm = null; // { r, c, left, gfx }
     this.bolt = null; // { r, c, left, glow }
@@ -174,9 +179,9 @@ export default class ColorFlockScene extends Phaser.Scene {
     this.bestText = this.add.text(GAME_WIDTH - 16, 64, "", hud).setOrigin(1, 0.5);
     if (this.secret) { this.waveText.setColor("#f3ead8"); this.bestText.setColor("#f3ead8"); }
     this.add.text(GAME_WIDTH / 2, 64, this.quick && !this.storms ? "⚡ Quick game" : "", { ...hud, color: UI.inkSoft }).setOrigin(0.5);
-    // storms zap hearts (Macaw and ElectTrunks; BirdMantha's bolts are what get you)
-    this.stormHearts = this.storms && this.secret !== "birdmantha" ? 3 : 0;
-    if (this.stormHearts) { this.hearts = new Hearts(this, GAME_WIDTH / 2, 64, 3); this.hearts.icons.forEach((h) => h.setFontSize(22).setDepth(50)); }
+    // storms zap hearts (Cockatiel, Macaw and ElectTrunks — who gives you 4; BirdMantha's bolts are what get you)
+    this.stormHearts = !this.storms || this.secret === "birdmantha" ? 0 : this.secret ? 4 : 3;
+    if (this.stormHearts) { this.hearts = new Hearts(this, GAME_WIDTH / 2, 64, this.stormHearts); this.hearts.icons.forEach((h) => h.setFontSize(22).setDepth(50)); }
     // target swatch + name + timer
     const card = this.add.graphics();
     card.fillStyle(0xfbf8f2, 1);
@@ -262,7 +267,7 @@ export default class ColorFlockScene extends Phaser.Scene {
         g.fillStyle(0x1a1a2e, 0.45).fillRoundedRect(p.x - T / 2, p.y - TOP_H / 2, w, h, 8);
         const cloud = this.add.container(p.x - T / 2 + w / 2, p.y - TOP_H / 2 - 30).setDepth(43);
         for (const [dx, dy, rr] of [[0, 0, 26], [24, 6, 20], [-24, 6, 20], [10, -12, 18]]) cloud.add(this.add.circle(dx, dy, rr, 0x3a3a4e, 0.95));
-        this.storm = { r, c, left: STORM_WARN, g, cloud };
+        this.storm = { r, c, left: STORM_WARN_BY[this.stormKind] ?? STORM_WARN, g, cloud };
         this.tweens.add({ targets: g, alpha: 0.5, duration: 160, yoyo: true, repeat: -1 });
       } else if (this.storm && (this.storm.left -= dt) <= 0) this.strikeStorm();
     }
@@ -274,7 +279,7 @@ export default class ColorFlockScene extends Phaser.Scene {
           const p = this.tileXY(pick.r, pick.c);
           const glow = this.add.rectangle(p.x, p.y, T - 4, TOP_H - 2).setStrokeStyle(4, 0xffe84a).setFillStyle(0xffe84a, 0.25).setDepth(41);
           this.tweens.add({ targets: glow, alpha: 0.3, duration: 120, yoyo: true, repeat: -1 });
-          this.bolt = { ...pick, left: BOLT_WARN + (this.secret ? 0.35 : 0), glow };
+          this.bolt = { ...pick, left: BOLT_WARN + (this.secret === "electtrunks" ? 0.6 : this.secret ? 0.35 : 0), glow };
           if (this.bmGlow) this.tweens.add({ targets: this.bmGlow, alpha: 0.95, duration: 200 }); // she glows before she shoots
         } else this.nextBolt = 1;
       } else if (this.bolt && (this.bolt.left -= dt) <= 0) this.strikeBolt();
@@ -295,7 +300,8 @@ export default class ColorFlockScene extends Phaser.Scene {
   strikeStorm() {
     const { r, c, g, cloud } = this.storm;
     this.storm = null;
-    this.nextStorm = 4 + Math.random() * 3;
+    const [gap, spread] = STORM_GAP[this.stormKind] ?? STORM_GAP.hardcore;
+    this.nextStorm = gap + Math.random() * spread;
     const p = this.tileXY(r + 1, c + 1);
     this.lightning(cloud.x, cloud.y, p.x, p.y);
     this.tweens.killTweensOf(g);
@@ -312,7 +318,7 @@ export default class ColorFlockScene extends Phaser.Scene {
     if (!this.stormHearts) return;
     this.stormHearts -= 1;
     this.hearts.set(this.stormHearts);
-    // Macaw: zapped 3 storms in a row → ElectTrunks' secret mini-game
+    // Cockatiel or Macaw: zapped 3 storms in a row → ElectTrunks' secret mini-game
     if (!this.secret && this.zapsInARow >= ZAPS_FOR_ELECTTRUNKS) {
       this.ended = true;
       this.time.delayedCall(700, () => triggerSecretGame("treetrunks", this));

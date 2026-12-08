@@ -7,34 +7,35 @@ import { getSettings, setSetting } from "./Settings.js";
 import { isSupporter } from "./Supporter.js";
 
 // 20 light pastels — all light enough that dark text stays readable on them
+// (Some are named after the pet birds. Saves keep a colour by its place in the list, so renaming one changes nothing.)
 export const BACKDROP_COLORS = [
-  { name: "Sage green", color: 0xc5d6b0 },
-  { name: "Sky blue", color: 0xbcd9ee },
+  { name: "Maysilee sage", color: 0xc5d6b0 },
+  { name: "Wednesday blue", color: 0xbcd9ee },
   { name: "Lilac", color: 0xdcc8ec },
   { name: "Mint", color: 0xb5e2cf },
   { name: "Peach", color: 0xf7cdb0 },
-  { name: "Periwinkle", color: 0xc3c6f0 },
-  { name: "Butter yellow", color: 0xf4e4a1 },
+  { name: "Espresso periwinkle", color: 0xc3c6f0 },
+  { name: "Canariana yellow", color: 0xf4e4a1 },
   { name: "Dusty rose", color: 0xe6b8bc },
   { name: "Bubblegum pink", color: 0xf5bfd9 },
   { name: "Soft coral", color: 0xf2b3a2 },
-  { name: "Pale aqua", color: 0xbde6e6 },
+  { name: "Herbie teal", color: 0xbde6e6 },
   { name: "Lavender grey", color: 0xd3cde0 },
-  { name: "Apricot", color: 0xf9d3a5 },
+  { name: "Heather's cheeks", color: 0xf9d3a5 },
   { name: "Seafoam", color: 0xb8e0c4 },
-  { name: "Ice blue", color: 0xd4e9f7 },
+  { name: "Butterfly blue", color: 0xd4e9f7 },
   { name: "Lemon chiffon", color: 0xf6f0b0 },
   { name: "Blush", color: 0xf3c9c9 },
-  { name: "Pistachio", color: 0xd3e4b4 },
+  { name: "TreeTrunks lime", color: 0xd3e4b4 },
   { name: "Wisteria", color: 0xcbbbe6 },
   { name: "Sand", color: 0xead9bf },
 ];
 const COLORS = BACKDROP_COLORS.map((c) => c.color);
 
-// 10 more for supporters (logic/Supporter.js): picked by index 20…29, never in the rotation
+// 10 more for supporters (logic/Supporter.js): picked by index 20…29, and in the rotation once you're a supporter
 export const SUPPORTER_COLORS = [
   { name: "Cotton candy", color: 0xf7c6e6 },
-  { name: "Robin's egg", color: 0xb9e4ea },
+  { name: "Pearl white", color: 0xf4f2ec }, // (was Robin's egg, 0xb9e4ea: too close to Herbie teal)
   { name: "Honeydew", color: 0xdff2c4 },
   { name: "Marigold", color: 0xf8d68e },
   { name: "Orchid", color: 0xe7c3ef },
@@ -45,6 +46,7 @@ export const SUPPORTER_COLORS = [
   { name: "Rose gold", color: 0xf0cdc2 },
 ];
 const ALL_COLORS = [...COLORS, ...SUPPORTER_COLORS.map((c) => c.color)];
+const BASE_ROTATION = COLORS;
 /** Is colour choice k a supporter colour? */
 export const isSupporterColor = (k) => (typeof k === "number" && k >= COLORS.length) || isCustomColor(k);
 /** Is this a custom colour ("#a1b2c3", picked with the colour wheel: a supporter perk)? */
@@ -66,7 +68,7 @@ export function setBackdropChoice(value) {
   setSetting("backdrop", value);
 }
 const HOLD_MS = 2500; // stay on each colour…
-const FADE_MS = 3500; // …then blend into the next (20 colours ≈ a 2-minute loop)
+const FADE_MS = 3500; // …then blend into the next (20 colours ≈ a 2-minute loop; 30 for supporters)
 
 function mix(a, b, t) {
   const ch = (shift) => Math.round(((a >> shift) & 255) + ((((b >> shift) & 255) - ((a >> shift) & 255)) * t));
@@ -75,6 +77,7 @@ function mix(a, b, t) {
 
 /** The backdrop colour at a moment in time. */
 export function backdropColor(now = performance.now()) {
+  const COLORS = isSupporter() ? ALL_COLORS : BASE_ROTATION; // (supporters rotate through every preset colour)
   const period = HOLD_MS + FADE_MS;
   const t = now % (period * COLORS.length);
   const k = Math.floor(t / period);

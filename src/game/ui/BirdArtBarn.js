@@ -4,6 +4,8 @@
 
 import { ART_SIZE, BARN_BIRDS } from "../logic/Birdination.js";
 import { circle, ellipse, eye, feet, fill, path, rng, speckle, tube } from "./BirdArtKit.js";
+import { MORE_DRAW } from "./BirdArtMore.js";
+import { drawButtonQuail } from "./BirdArtNew.js";
 
 /** Straw on the barn floor, with a few loose stalks. */
 function straw(ctx, y = 262) {
@@ -66,6 +68,7 @@ function duck(ctx, o) {
 }
 
 const DRAW = {
+  buttonquail(ctx) { straw(ctx); drawButtonQuail(ctx); },
   rooster(ctx) {
     chicken(ctx, { body: "#b8401e", wing: "#8a2a14", neck: "#f2a83a", head: "#f2a83a", tail: ["#1a3a2a", "#2a5a3a", "#14301e"], tailUp: 130, comb: "#e01a1a", combSize: 1.5, wattle: "#e01a1a" });
   },
@@ -177,7 +180,7 @@ export function buildBarnTextures(scene) {
     const tex = scene.textures.createCanvas(key, ART_SIZE, ART_SIZE);
     const ctx = tex.getContext();
     ctx.lineJoin = "round";
-    DRAW[bird.id](ctx);
+    (DRAW[bird.id] ?? MORE_DRAW[bird.id])(ctx); // (the pheasant moved here from the common birds and keeps its drawing)
     tex.refresh();
   }
 }
