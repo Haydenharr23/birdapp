@@ -26,10 +26,10 @@ import { getWallet } from "../ui/Points.js";
 import { BIRDINATION_UNLOCK, birdinationUnlocked } from "../logic/Wallet.js";
 import { LEVELS, LEVEL_NAMES, numberedName } from "../logic/Difficulty.js";
 import { SHADES, addPastelBackdrop, currentBackdropColor, tone } from "../ui/Backdrop.js";
-import { MAPS, chooseMap, mapFor, mapLocked, visibleMaps } from "../ui/Maps.js";
+import { MAPS, chooseMap, chosenMap, mapLocked, visibleMaps } from "../ui/Maps.js";
 import { dailyPrize, dailyTried, dailyWonToday, startDaily } from "../ui/Daily.js";
 import { ownsPack } from "../../../BIRDSSEED/Owned.js";
-import { MODES, modeById } from "../../../BIRDSSEED/GrandBirdano.js";
+import { MODES, modeById, prizeText } from "../../../BIRDSSEED/GrandBirdano.js";
 import { playableBirds, record, saveRecord } from "../../../BIRDSSEED/Pack.js";
 import { MINIGAME_TITLES, startSecretGame, unlockedMiniGames } from "../ui/SecretGames.js";
 import { ANY_EXCLUDE, PIECE_EXTRAS, PIECE_GAMES, PIECE_PAGE, isWatcher, choosePiece, chosenPiece, fitPiece, isAnyGame, ownedPieces, pieceOptions } from "../ui/Pieces.js";
@@ -224,7 +224,7 @@ export const GAMES = [
     // 🎹 the BIRDSSEED pack's game (BIRDSSEED/GrandBirdanoScene.js): its tile only shows once the pack is yours
     id: "birdano", tab: "Birdano", icon: "icon-grand-birdano", scene: "GrandBirdanoScene", title: "Grand Birdano", pack: true, noQuick: true,
     story: "Play the piano with BIRDSSEED.",
-    blurb: "Seven songs by the members of BIRDSSEED. Tap the black tiles in time, hold the long ones, and win BIRDSSEED Eggs to hatch the members.",
+    blurb: "Seven songs by BIRDSSEED. Tap the black tiles in time, hold the long ones, and win BIRDSSEED Eggs to hatch the members.",
     chips: {
       label: "Mode", values: MODES.map((m) => m.id), text: (id) => modeById(id).name,
       get: () => modeById(record().mode).id, set: (id) => saveRecord({ mode: id }),
@@ -232,13 +232,13 @@ export const GAMES = [
     playData: () => ({ back: "HomeScene", screen: "songs" }),
     info: () => {
       const m = modeById(record().mode), r = record();
-      return `${"♥".repeat(m.lives)} · ${m.holds ? "long tiles" : "taps only"}${m.doubles ? " · doubles" : ""} · win ${m.eggs} 🥚 · ${r.wins ?? 0}W ${r.losses ?? 0}L`;
+      return `${"♥".repeat(m.lives)} · ${m.holds ? "long tiles" : "taps only"}${m.doubles ? " · doubles" : ""} · win ${prizeText(m, { short: true })} · ${r.wins ?? 0}W ${r.losses ?? 0}L`;
     },
     rules: [
       "Pick a mode, then a song. Tiles fall down four lanes: tap each black tile as it reaches the line.",
       "Hold the long tiles until they end, and tap both tiles of a double together (Cockatiel and Macaw).",
       "Tapping an empty lane or missing a tile costs a life. Get through all 3 laps of the song to win.",
-      "Parakeet wins 1 BIRDSSEED Egg, Conure 2, Cockatiel 3 and Macaw 4. Hatch them in the Aviary's Incubator.",
+      "A Parakeet win has a 50% chance of a BIRDSSEED Egg; Conure gives 1; Cockatiel gives 1 plus a 50% chance of a Magic Egg; Macaw gives 1 plus a Magic Egg. Hatch them in the Aviary's Incubator.",
       "Play as any BIRDSSEED member you've hatched: pick them on the Bird row.",
     ],
   },
@@ -527,12 +527,12 @@ export default class HomeScene extends Phaser.Scene {
     if (game.birds) { this.addBirdChips(game, y + 15, add); y += 40; }
     for (const row of [].concat(game.chips ?? [])) { this.addChoiceChips(row, y + 15, add); y += 40; }
     // 🗺 maps (ui/Maps.js): the classic one, plus supporter maps and earned secret maps
-    if (MAPS[game.id]) {
+    if (MAPS[game.id] && visibleMaps(game.id).length > 1) { // (just the classic one: nothing to choose)
       const maps = visibleMaps(game.id); // (a secret map, like Lori's House, only once you've earned it)
       this.addChoiceChips({
         label: game.id === "birditaire" ? "Deck" : "Map", values: maps.map((m) => m.id), wide: true,
         text: (id) => maps.find((m) => m.id === id).name.replace(" deck", ""),
-        get: () => mapFor(game.id), set: (id) => chooseMap(game.id, id), locked: (id) => mapLocked(maps.find((m) => m.id === id)),
+        get: () => chosenMap(game.id), set: (id) => chooseMap(game.id, id), locked: (id) => mapLocked(maps.find((m) => m.id === id)),
       }, y + 15, add);
       y += 40;
     }
@@ -663,36 +663,27 @@ export default class HomeScene extends Phaser.Scene {
    * any, it says how to get them.
    */
   addBirdanoBirdRow(y, add) {
+    // (looks and works like every other game's "Bird" row: tap it for a grid of your BIRDSSEED birds)
     const left = PAGE.x + PAD;
     add(this.add.text(left, y, "Bird", { fontFamily: FONT, fontSize: "13px", fontStyle: "bold", color: ON_CARD_SOFT }).setOrigin(0, 0.5));
     const birds = playableBirds();
-    const startX = left + 48, w = PAGE.x + PAGE.w - PAD - startX;
+    const x0 = left + 48, w = PAGE.x + PAGE.w - PAD - x0;
     const g = add(this.add.graphics());
-    const thumb = add(this.add.image(startX + 22, y, "heather").setVisible(false));
-    const label = add(this.add.text(startX + 44, y, "", { fontFamily: FONT, fontSize: "13px", fontStyle: "bold", color: ON_CARD }).setOrigin(0, 0.5));
-    const show = () => {
-      const r = record();
-      const as = birds.find((b) => b.id === r.as) ?? birds[0];
-      if (as && this.textures.exists(as.key)) { thumb.setTexture(as.key).setVisible(true); fitPiece(thumb, 28, 28); } else thumb.setVisible(false);
-      label.setX(as ? startX + 44 : startX + 12).setFontSize(13).setText(as ? `${as.name}${birds.length > 1 ? "  ›" : ""}` : "Hatch BIRDSSEED Eggs to play as the members");
-      fitText(label, w - (as ? 52 : 20), 30, 10);
-    };
-    let bg = currentBackdropColor();
-    const paint = (newBg = bg) => {
-      bg = newBg;
-      g.clear().fillStyle(tone(bg, CHIP_SHADE), 1).fillRoundedRect(startX, y - 17, w, 34, 10)
-        .lineStyle(1.5, 0x000000, 0.4).strokeRoundedRect(startX, y - 17, w, 34, 10);
-    };
-    this.pageRepaints.push(paint);
-    show();
-    if (birds.length > 1) {
-      add(this.add.zone(startX + w / 2, y, w, 42).setInteractive({ useHandCursor: true }).onTap(() => {
-        const r = record();
-        const i = Math.max(0, birds.findIndex((b) => b.id === r.as));
-        saveRecord({ as: birds[(i + 1) % birds.length].id });
-        show();
-      }));
-    }
+    this.pageRepaints.push((bg) => {
+      g.clear().fillStyle(tone(bg, CHIP_SHADE), 1).fillRoundedRect(x0, y - 17, w, 34, 10);
+      g.lineStyle(1.5, 0x000000, 0.5).strokeRoundedRect(x0, y - 17, w, 34, 10);
+    });
+    const text = (x, label) => add(fitText(this.add.text(x, y, label, { fontFamily: FONT, fontSize: "12px", fontStyle: "bold", color: ON_CARD }).setOrigin(0, 0.5), x0 + w - x - 8, 30));
+    if (!birds.length) { text(x0 + 12, "Hatch BIRDSSEED Eggs to play as the members"); return; }
+    const as = birds.find((b) => b.id === record().as) ?? birds[0];
+    add(this.pieceThumb(as, x0 + 20, y, 30));
+    const more = birds.length - 1;
+    text(x0 + 40, `${as.name}${more ? `  ·  ${more} more ›` : "  ·  hatch more from BIRDSSEED Eggs"}`);
+    add(this.add.zone(x0 + w / 2, y, w, 42).setInteractive({ useHandCursor: true })).onTap(() => this.openBirdGrid({
+      title: "Play Grand Birdano as…", subtitle: "Any BIRDSSEED bird you've hatched",
+      options: birds, current: as.id,
+      pick: (o) => { saveRecord({ as: o.id }); this.showPage("birdano"); },
+    }));
   }
 
   /** A small picture of a piece (🔀 for Shuffle, Heather's picture when it has none). */
@@ -735,24 +726,31 @@ export default class HomeScene extends Phaser.Scene {
 
   /** A grid of the birds you could play as in this game. */
   openPiecePicker(game, pieceId = game.id) {
-    if (this.__pieceBox?.scene) return;
     const options = pieceOptions(pieceId);
-    const current = chosenPiece(pieceId).id;
+    const rule = PIECE_GAMES[pieceId];
+    this.openBirdGrid({
+      title: isWatcher(pieceId) ? `${birdName(PIECE_GAMES[pieceId][0])} watching` : PIECE_PAGE[pieceId] ? `Your ${birdName(PIECE_GAMES[pieceId][0])} in ${game.title}` : `Play ${game.title} as…`,
+      subtitle: options[0]?.isDefault ? `Your default Heather from the Aviary${options.length > 1 ? ", or a witch look" : ""}` : options.length === 1 && (isWatcher(pieceId) || options[0].name !== "Heather") ? `Collect more ${birdName(rule[0])} looks in the Aviary` : options.length === 1 && rule[0] !== "Heather" ? `Heather until you unlock a ${birdName(rule[0])}` : `${birdName(rule[0])}${PIECE_EXTRAS[pieceId] ? " or any witch look" : " only"}${options.some((o) => o.shuffle) ? " · 🔀 picks a new one each game" : ""}`,
+      options, current: chosenPiece(pieceId).id,
+      pick: (o) => { choosePiece(pieceId, o.id); this.showPage(game.id); },
+    });
+  }
+
+  /** The bird picker box (a grid of birds; tap one to choose it), shared by every game's "Bird" row. */
+  openBirdGrid({ title, subtitle, options, current, pick }) {
+    if (this.__pieceBox?.scene) return;
     const box = (this.__pieceBox = this.add.container(0, 0).setDepth(50));
     box.add(this.add.rectangle(GAME_WIDTH / 2, 422, GAME_WIDTH, 844, 0x0d0b08, 0.85).setInteractive());
     const W = GAME_WIDTH - 40, cols = 4, cell = (W - 20) / cols;
     const rows = Math.ceil(options.length / cols);
-    const H = Math.min(700, 120 + rows * (cell + 20));
+    const H = Math.min(700, 150 + rows * (cell + 20)); // (room for Done under the last row)
     const top = 422 - H / 2;
     const g = this.add.graphics();
     g.fillStyle(0xfdf3dc, 1).fillRoundedRect(20, top, W, H, 18).lineStyle(3, 0x000000, 1).strokeRoundedRect(20, top, W, H, 18);
     box.add(g);
-    box.add(this.add.text(GAME_WIDTH / 2, top + 28, isWatcher(pieceId) ? `${birdName(PIECE_GAMES[pieceId][0])} watching` : PIECE_PAGE[pieceId] ? `Your ${birdName(PIECE_GAMES[pieceId][0])} in ${game.title}` : `Play ${game.title} as…`, { fontFamily: FONT, fontSize: "20px", fontStyle: "bold", color: "#1d1a14" }).setOrigin(0.5));
+    box.add(this.add.text(GAME_WIDTH / 2, top + 28, title, { fontFamily: FONT, fontSize: "20px", fontStyle: "bold", color: "#1d1a14" }).setOrigin(0.5));
     fitText(box.last, W - 24, 28);
-    const rule = PIECE_GAMES[pieceId];
-    box.add(this.add.text(GAME_WIDTH / 2, top + 52, options[0]?.isDefault ? `Your default Heather from the Aviary${options.length > 1 ? ", or a witch look" : ""}` : options.length === 1 && (isWatcher(pieceId) || options[0].name !== "Heather") ? `Collect more ${birdName(rule[0])} looks in the Aviary` : options.length === 1 && rule[0] !== "Heather" ? `Heather until you unlock a ${birdName(rule[0])}` : `${birdName(rule[0])}${PIECE_EXTRAS[pieceId] ? " or any witch look" : " only"}${options.some((o) => o.shuffle) ? " · 🔀 picks a new one each game" : ""}`, {
-      fontFamily: FONT, fontSize: "13px", color: "#6a5a44",
-    }).setOrigin(0.5));
+    box.add(this.add.text(GAME_WIDTH / 2, top + 52, subtitle, { fontFamily: FONT, fontSize: "13px", color: "#6a5a44" }).setOrigin(0.5));
     fitText(box.last, W - 24, 20);
     options.slice(0, cols * 5).forEach((o, i) => {
       const x = 30 + (i % cols) * cell + cell / 2, y = top + 80 + Math.floor(i / cols) * (cell + 20) + cell / 2;
@@ -763,9 +761,7 @@ export default class HomeScene extends Phaser.Scene {
       box.add(c);
       box.add(this.pieceThumb(o, x, y - 6, cell - 30));
       box.add(fitText(this.add.text(x, y + cell / 2 - 4, o.name, { fontFamily: FONT, fontSize: "11px", fontStyle: "bold", color: "#1d1a14", align: "center", wordWrap: { width: cell - 14 } }).setOrigin(0.5, 0.5), cell - 14, 24, 8));
-      box.add(this.add.zone(x, y + 7, cell - 8, cell + 14).setInteractive({ useHandCursor: true }).onTap(() => {
-        choosePiece(pieceId, o.id); box.destroy(); this.showPage(game.id);
-      }));
+      box.add(this.add.zone(x, y + 7, cell - 8, cell + 14).setInteractive({ useHandCursor: true }).onTap(() => { box.destroy(); pick(o); }));
     });
     box.add(addButton(this, GAME_WIDTH / 2, top + H - 32, "Done", () => box.destroy(), { armDelay: 250 }));
   }

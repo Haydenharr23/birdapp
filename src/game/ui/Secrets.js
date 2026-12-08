@@ -69,19 +69,6 @@ export function recordWin(scene, tier) {
 }
 
 /**
- * Was this lost game played as a Birdphia (any of her BIRDSSEED looks)? Then
- * BIRDSSEED, DEBUT! starts (ui/Jumpscare.js). Only the bird you play as counts:
- * not the watchers, and not the any-games' boards.
- */
-export function lostAsBirdphia(scene) {
-  if (!SCENE_GAMES[scene.scene.key] || scene.secretGame) return false;
-  const keys = new Set(Object.entries(scene.__pieceKeys || {})
-    .filter(([slot]) => !/-watcher$|-buddy$/.test(slot) && !["birddoku", "preening", "flocking"].includes(slot))
-    .flatMap(([, k]) => k));
-  return fullCollection().some((i) => i.pack && i.bird === "Birdphia" && keys.has(i.key));
-}
-
-/**
  * A loss. Returns true when it's the 5th in a row: the jumpscare then hands
  * over to Hateful Heather's battle (SCP: H1128, ui/SecretGames.js) instead of
  * "Try again".
@@ -140,7 +127,7 @@ export function showUnlockBanner(title, name, url) {
 }
 function nextBanner() {
   const b = queue.shift();
-  if (!b) { showing = false; return; }
+  if (!b || typeof document === "undefined") { showing = false; return; } // no page (tests): skip the banner
   showing = true;
   const el = document.createElement("div");
   el.style.cssText = "position:fixed;left:50%;top:max(16px,env(safe-area-inset-top));transform:translate(-50%,-140%);z-index:100000;"
