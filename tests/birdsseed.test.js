@@ -190,3 +190,17 @@ test("WILD BIRD TOUR: only with all 5 Birdy Froot skins, really owned (dev-mode 
   assert.equal(D.earnedWildBirdTour({ birds: [...D.FROOT_IDS], cheated: [D.FROOT_IDS[2]] }), false);
   assert.equal(D.earnedWildBirdTour({}), false);
 });
+
+test("Birdriella: losing BIRDSSEED, DEBUT! 5 times in a row sets her off (a win starts the count again)", async () => {
+  const store = {};
+  globalThis.localStorage ??= { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } };
+  const P = await import("../BIRDSSEED/Pack.js");
+  const { DEBUT_LOSS_STREAK } = await import("../BIRDSSEED/PackData.js");
+  assert.equal(DEBUT_LOSS_STREAK, 5);
+  P.saveRecord({ debutLosses: 0 });
+  for (let k = 1; k < 5; k++) assert.equal(P.recordDebut(false), false);
+  assert.equal(P.recordDebut(true), false); // (a win: back to 0)
+  for (let k = 1; k < 5; k++) assert.equal(P.recordDebut(false), false);
+  assert.equal(P.recordDebut(false), true); // the 5th in a row
+  assert.equal(P.record().debutLosses, 0); // (and the count starts again)
+});

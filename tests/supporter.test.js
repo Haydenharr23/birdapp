@@ -30,6 +30,11 @@ test("supporter: donations add up and unlock maps and the star boost", () => {
   assert.equal(U.starBoost(), L.SUPPORTER_STAR_BOOST);
 });
 
+test("supporter: a donation keeps the rest of the record (Apple purchases, claimed payments)", () => {
+  const s = L.addDonation({ total: 3, count: 1, store: ["tier1"], sessions: ["cs_live_a"] }, 6);
+  assert.deepEqual(s, { total: 9, count: 2, last: 6, store: ["tier1"], sessions: ["cs_live_a"] });
+});
+
 test("supporter: the code unlocks every tier", () => {
   localStorage.removeItem("birdgames-settings");
   assert.ok(!U.isSupportCode("nope") && U.isSupportCode(" LowBudgetCloaca "));

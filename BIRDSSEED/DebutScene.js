@@ -14,7 +14,8 @@
 //     hearts left sits out for 12 seconds, then comes back with 1 heart.
 //     All four out at once, and it's over.
 // Each win gives one of the DEBUT skins (Super Birda, Birdgan, Birdyella,
-// Birdchae, in any order), and Super Birdphia last. Losing gives "hiatus".
+// Birdchae, in any order), and Super Birdphia last. Losing gives "hiatus";
+// losing 5 times in a row sets off Birdriella's pop-up and Hiatus Station.
 
 import { GAME_WIDTH as W, GAME_HEIGHT as H } from "../src/game/config.js";
 import { FONT } from "../src/game/ui/Common.js";
@@ -24,6 +25,7 @@ import { getWallet } from "../src/game/ui/Points.js";
 import { pop, zap } from "../src/game/ui/Sfx.js";
 import SecretScene from "../src/game/scenes/secret/SecretScene.js";
 import { DEBUT_HEROES, MEMBERS, debutSecretId, nextDebutSecret } from "./PackData.js";
+import { recordDebut, startBirdriella } from "./Pack.js";
 
 export const BAR_HP = 14; // hits to empty each member's bar
 const HEARTS = 3; // each member's own
@@ -289,17 +291,19 @@ export default class DebutScene extends SecretScene {
   won() {
     if (this.ended) return;
     this.ended = true;
+    recordDebut(true); // (Birdriella's count of losses in a row starts again)
     const pick = nextDebutSecret(getWallet().birds) ?? debutSecretId("Birdphia");
     const line = pick === debutSecretId("Birdphia") ? "Fine. FINE. Birdphia stays… and brings her magic." : "BIRDSSEED stays together!";
     this.time.delayedCall(1300, () => secretWon(this, this.secretGame, line, () => this.scene.start("GrandBirdanoScene"), pick));
   }
 
-  /** A loss: Birdphia gets her hiatus (the "hiatus" secret), then try again. */
+  /** A loss: Birdphia gets her hiatus (the "hiatus" secret), then try again. The 5th loss in a row: Birdriella's pop-up and Hiatus Station. */
   lost(message) {
     if (this.ended) return;
     this.ended = true;
     this.time.delayedCall(900, () => {
       unlockSecret("secret:bs-hiatus");
+      if (recordDebut(false) && startBirdriella(this)) return;
       this.dialog = secretLost(this, this.secretGame, message);
     });
   }

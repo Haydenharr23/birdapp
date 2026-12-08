@@ -31,7 +31,6 @@ export const TIERS = [
       "👥 Your display name in any color, with a ⭐",
       "+25% ★ from every win",
       "No ads, ever",
-      "A chance to get your pet bird added to the game",
     ],
   },
 ];
@@ -49,8 +48,8 @@ export const validAmount = (amount) => Number.isFinite(amount) && amount >= MIN_
 export const tiersReached = (total = 0) => TIERS.filter((t) => total >= t.min);
 export const isSupporterTotal = (total = 0) => total >= TIERS[0].min;
 
-/** Add a donation to the record. support = { total, count, last } */
+/** Add a donation to the record. support = { total, count, last, ... } (anything else in it, like Apple purchases or claimed payments, is kept) */
 export function addDonation(support, amount) {
   const s = support || { total: 0, count: 0 };
-  return { total: Math.round(((s.total || 0) + amount) * 100) / 100, count: (s.count || 0) + 1, last: amount };
+  return { ...s, total: Math.round(((s.total || 0) + amount) * 100) / 100, count: (s.count || 0) + 1, last: amount };
 }

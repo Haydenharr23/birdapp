@@ -82,7 +82,7 @@ export function nextDebutSecret(owned = [], random = Math.random) {
 // How the named secrets are earned (BIRDSSEED/Pack.js and the mini-games)
 export const BIRDDELA_WINS = 5; // Grand Birdano wins in total → Bird'dela
 export const CONCUSSED_LOSSES = 10; // Grand Birdano losses in total → Concussed
-export const BIRDON_STREAK = 3; // Grand Birdano wins in a row playing as Birdon → Birdriella's run to Hiatus Station
+export const DEBUT_LOSS_STREAK = 5; // BIRDSSEED, DEBUT! (the hiatus game) lost this many times in a row → Birdriella's run to Hiatus Station
 
 export const PACK_SECRETS = [
   ...DEBUT_SKINS,
@@ -91,7 +91,7 @@ export const PACK_SECRETS = [
   { id: "secret:bs-hiatus", name: "hiatus", bird: "Birdphia", art: "Hiatus", description: "On hiatus. Not participating in group activities.", found: "Lost BIRDSSEED, DEBUT!" },
   { id: "secret:bs-wild-bird-tour", name: "WILD BIRD TOUR", bird: "WILD BIRD TOUR", art: "WILD BIRD TOUR", description: "Da Fruta. Nobirdy knows you're out of control, keep your feathers up because you tweet like an animal.", found: "Collected every Birdy Froot skin." },
   { id: "secret:bs-birdly", name: "Birdly", bird: "Birdly", art: "Birdly", description: "Everything Birdly.", found: "Tapped the green tile in Grand Birdano, then cleared 10 rows of green blocks." },
-  { id: "secret:bs-birdriella", name: "Birdriella", bird: "Birdon", art: "Birdriella", description: "Hands off Birdriella.", found: `Won Grand Birdano ${BIRDON_STREAK} times in a row as Birdon, then got Birdriella to Hiatus Station.` },
+  { id: "secret:bs-birdriella", name: "Birdriella", bird: "Birdon", art: "Birdriella", description: "Hands off Birdriella.", found: `Lost BIRDSSEED, DEBUT! ${DEBUT_LOSS_STREAK} times in a row, then got Birdriella to Hiatus Station.` },
   { id: "secret:bs-concussed", name: "Concussed", bird: "Concussed", art: "Concussed", description: "Ow.", found: `Lost Grand Birdano ${CONCUSSED_LOSSES} times.` },
 ].map((s) => ({ ...s, pack: PACK, fixed: true }));
 

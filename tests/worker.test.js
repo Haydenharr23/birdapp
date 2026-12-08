@@ -81,6 +81,11 @@ test("worker: verify says unpaid, and rejects bad ids", async () => {
   assert.equal((await call("/verify?session_id=../../hack")).status, 400);
 });
 
+test("worker: verify says a finished checkout whose bank payment hasn't cleared is pending", async () => {
+  fakeStripe(() => ({ body: { status: "complete", payment_status: "unpaid", amount_total: 600, payment_intent: { id: "pi_1", metadata: {} } } }));
+  assert.deepEqual(await (await call("/verify?session_id=cs_test_bank")).json(), { paid: false, pending: true });
+});
+
 // ---------- restoring donations by email ----------
 const renv = { ...env, RESEND_API_KEY: "re_x" };
 const rcall = (path, body) => worker.fetch(new Request(`https://pay.example${path}`, { method: "POST", headers: { Origin: "https://game.example", "Content-Type": "application/json" }, body: JSON.stringify(body) }), renv);
