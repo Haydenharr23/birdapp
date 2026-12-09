@@ -40,7 +40,7 @@ export default class CastleHallScene extends CastleBase {
 
   create() {
     const L = this.info;
-    this.tuning = hallTuning(this.level);
+    this.tuning = hallTuning(this.level, this.diff);
     this.frame(L.hall, { bg: L.color, sub: "Drag to move · thy sword swingeth by itself" });
     drawRoom(this, this.level, TOP, BOTTOM);
     this.add.rectangle(W / 2, BOTTOM, W, H - BOTTOM, 0x000000, 0.6).setOrigin(0.5, 0).setDepth(40);
@@ -61,7 +61,7 @@ export default class CastleHallScene extends CastleBase {
     this.enemies = [];
     this.shots = []; // the friends' (and McCarthy's) flying things
     this.wave = Math.max(0, (this.resume?.wave ?? 1) - 1); // (Try again: back on the wave she fell on)
-    this.healIn = Phaser.Math.RND.pick(KILLS_TO_HEAL);
+    this.healIn = Phaser.Math.RND.between(...(this.diff.heal ?? KILLS_TO_HEAL)); // (Macaw: unused)
     this.bossDone = false;
     this.started = false;
 
@@ -101,7 +101,7 @@ export default class CastleHallScene extends CastleBase {
     const T = this.tuning;
     if (this.wave > T.waves) return this.spawnBoss();
     this.waveText.setText(`Wave ${this.wave} of ${T.waves}${this.info.boss ? " · then the boss" : ""}`);
-    if (this.wave > 1) { this.banner(`Wave ${this.wave}!`, { size: 30, y: 300, ms: 600 }); this.setHearts(this.heartsLeft + 1); } // (a heart back between waves)
+    if (this.wave > 1) { this.banner(`Wave ${this.wave}!`, { size: 30, y: 300, ms: 600 }); if (!this.diff.tower) this.setHearts(this.heartsLeft + 1); } // (a heart back between waves; not in Macaw's tower)
     const types = this.info.enemies;
     for (let k = 0; k < T.perWave; k++) {
       this.time.delayedCall(300 + k * 520, () => this.spawn(types[(k + this.wave) % types.length]));
@@ -172,6 +172,12 @@ export default class CastleHallScene extends CastleBase {
 
     // her friends follow and attack
     this.helpers.forEach((f, k) => {
+      if (f.frozen > 0) { // (Macaw: hit, and frozen for a moment)
+        f.frozen -= dt;
+        if (f.frozen <= 0) { f.img.clearTint(); f.ice?.destroy(); f.ice = null; }
+        return;
+      }
+      if (this.diff.freeze && this.enemies.some((e) => !e.dead && !e.lift && Math.hypot(e.x - f.x, e.y - f.y) < e.size * 0.4 + 16)) return this.freezeHelper(f);
       const spot = this.trail[Math.min(59, 12 + k * 12)];
       f.x += (spot.x + (k % 2 ? 22 : -22) - f.x) * Math.min(1, dt * 6);
       f.y += (spot.y + 30 - f.y) * Math.min(1, dt * 6);
@@ -184,9 +190,9 @@ export default class CastleHallScene extends CastleBase {
     });
 
     // a lost heart slowly comes back
-    if (this.heartsLeft < this.heartsMax) {
+    if (this.heartsLeft < this.heartsMax && this.diff.regen) { // (Macaw: none)
       this.regenT = (this.regenT ?? 0) + dt;
-      if (this.regenT >= HEART_REGEN) {
+      if (this.regenT >= (this.diff.regen ?? HEART_REGEN)) {
         this.regenT = 0;
         this.setHearts(this.heartsLeft + 1);
         const t = this.add.text(h.x, h.y - 40, "+❤️", { fontFamily: FONT, fontSize: "18px", fontStyle: "bold", color: "#ff8a9a", stroke: "#000", strokeThickness: 3 }).setOrigin(0.5).setDepth(60);
@@ -201,6 +207,7 @@ export default class CastleHallScene extends CastleBase {
       s.obj.setPosition(s.x, s.y).setAngle(s.obj.angle + (s.spin ?? 0) * dt);
       if (s.enemy) {
         if (Math.hypot(s.x - h.x, s.y - h.y) < HERO * 0.45) { s.life = 0; this.hurtHero(); }
+        else if (this.diff.freeze) { const f = this.helpers.find((q) => !(q.frozen > 0) && Math.hypot(s.x - q.x, s.y - q.y) < 22); if (f) { s.life = 0; this.freezeHelper(f); } }
       } else {
         const hit = this.enemies.find((e) => !e.dead && Math.hypot(e.x - s.x, e.y - s.y) < e.size * 0.5);
         if (hit) { s.life = 0; this.damage(hit, s.damage, s.x, s.y, false); }
@@ -247,6 +254,15 @@ export default class CastleHallScene extends CastleBase {
     }
   }
 
+  /** Macaw: a friend that's hit can't move or fight for a few seconds. */
+  freezeHelper(f) {
+    if (f.frozen > 0) return;
+    f.frozen = this.diff.freeze;
+    f.img.setTint(0x8fd0ff);
+    f.ice = this.add.text(f.x, f.y - 26, "❄️", { fontSize: "18px" }).setOrigin(0.5).setDepth(31);
+    zap();
+  }
+
   helperShot(f, t) {
     const a = Phaser.Math.Angle.Between(f.x, f.y, t.x, t.y);
     const speed = f.attack === "sword" ? 300 : 420;
@@ -268,7 +284,7 @@ export default class CastleHallScene extends CastleBase {
       // keeps its distance and throws food
       const want = dist > 230 ? 1 : dist < 170 ? -0.6 : 0;
       mx = Math.cos(a) * want + Math.cos(a + Math.PI / 2) * 0.4; my = Math.sin(a) * want + Math.sin(a + Math.PI / 2) * 0.4;
-      if (e.cooldown <= 0 && dist < 420 && !this.shots.some((s) => s.enemy && !s.gone && s.from !== e)) { /* (one thrower at a time) */ e.cooldown = (e.boss ? BOSS_THROW_EVERY : THROW_EVERY) * (0.85 + Math.random() * 0.3); this.enemyShot(e, a); if (e.boss) this.enemyShot(e, a + (Math.random() < 0.5 ? -0.3 : 0.3)); }
+      if (e.cooldown <= 0 && dist < 420 && new Set(this.shots.filter((s) => s.enemy && !s.gone && s.from !== e).map((s) => s.from)).size < this.diff.throwers) { /* (one thrower at a time; two from Cockatiel) */ e.cooldown = (e.boss ? BOSS_THROW_EVERY : THROW_EVERY) * this.diff.throwEvery * (0.85 + Math.random() * 0.3); this.enemyShot(e, a); if (e.boss) this.enemyShot(e, a + (Math.random() < 0.5 ? -0.3 : 0.3)); }
     } else if (e.kind === "charger") {
       if (e.state === "move") {
         mx = Math.cos(a); my = Math.sin(a);
@@ -284,10 +300,13 @@ export default class CastleHallScene extends CastleBase {
       }
     } else if (e.kind === "swooper") {
       e.x += e.vx * dt; e.y += e.vy * dt;
-      if (e.x < 20 || e.x > W - 20 || e.y < TOP + 10 || e.y > BOTTOM - 10) {
-        e.x = Phaser.Math.Clamp(e.x, 21, W - 21); e.y = Phaser.Math.Clamp(e.y, TOP + 11, BOTTOM - 11);
+      // bounce off the room's edges (the same edges every monster is held inside below: with tighter
+      // ones it was pinned to the floor, flapping in place, and never turned)
+      if (e.x <= 30 || e.x >= W - 30 || e.y <= TOP + 20 || e.y >= BOTTOM - 20) {
+        e.x = Phaser.Math.Clamp(e.x, 31, W - 31); e.y = Phaser.Math.Clamp(e.y, TOP + 21, BOTTOM - 21);
         this.aimSwoop(e);
-        e.vx *= 0.9 + Math.random() * 0.3; e.vy *= 0.9 + Math.random() * 0.3;
+        if (Math.hypot(e.vx, e.vy) < e.speed * 0.5) { const a = Math.random() * Math.PI * 2; e.vx = Math.cos(a) * e.speed; e.vy = Math.sin(a) * e.speed; } // (Heather right there: any way out)
+        const k = 0.9 + Math.random() * 0.3; e.vx *= k; e.vy *= k;
       }
       e.img.setFlipX(e.vx < 0);
     } else if (e.kind === "leaper") {
@@ -331,7 +350,7 @@ export default class CastleHallScene extends CastleBase {
     if (h.invuln > 0 || this.ended) return false;
     h.invuln = 1.1;
     zap();
-    if (this.loseHeart(0.5)) { // (an enemy's hit: half a heart)
+    if (this.loseHeart(this.diff.hit)) { // (an enemy's hit: half a heart; a whole one from Cockatiel)
       this.heroImg.setTint(0x777777);
       this.tweens.add({ targets: this.heroImg, angle: 90, duration: 400 });
       this.defeat("The monsters have overwhelmed thee! Rest thy wings, and try the hall again.");
@@ -359,8 +378,8 @@ export default class CastleHallScene extends CastleBase {
     this.tweens.add({ targets: e.img, scale: 0, angle: 200, alpha: 0, duration: 300, onComplete: () => e.img.destroy() });
     this.enemies = this.enemies.filter((x) => x !== e);
     if (e.boss) { this.bossBar?.destroy(); this.bossLabel?.destroy(); this.boss = null; this.cameras.main.shake(400, 0.01); boom(); }
-    if (!e.boss && --this.healIn <= 0) {
-      this.healIn = Phaser.Math.RND.pick(KILLS_TO_HEAL);
+    if (!e.boss && this.diff.heal && --this.healIn <= 0) { // (Macaw: no refills)
+      this.healIn = Phaser.Math.RND.between(...(this.diff.heal ?? KILLS_TO_HEAL)); // (Macaw: unused)
       if (this.heartsLeft < this.heartsMax) { this.setHearts(this.heartsMax); chime(); this.banner("♥ Hearts restored!", { size: 22, y: 300, ms: 500, color: "#ff8a9a" }); }
     }
     this.waveLeft -= 1;

@@ -8,12 +8,13 @@ import { FONT, POPUP_ARM_MS, addButton, addHomeButton, confirmLeave, fitText, sh
 import { miniBirdKey } from "../src/game/ui/SecretGames.js";
 import { tick, trill } from "../src/game/ui/Sfx.js";
 import { castleKey } from "./CastleArt.js";
-import { castleItem, levelInfo } from "./PackData.js";
-import { advance } from "./Castle.js";
+import { castleItem, castleLevelInfo, levelInfo, levelStart } from "./PackData.js";
+import { getSettings } from "../src/game/ui/Settings.js";
+import { advance, goTo } from "./Castle.js";
 
-export const STORY_FONT = "UnifrakturMaguntia, Georgia, serif";
-/** In the story font a "W" runs into the letters after it ("Witch" can read as something rude): give it a space. */
-export const storyWords = (text) => String(text ?? "").replace(/W(?=itch)/g, "W ");
+export const STORY_FONT = "Cinzel, Georgia, serif"; // (storybook capitals: easy to read, still a fairy tale)
+/** Story text as it shows (it used to space out "W itch" for the old blackletter font; Cinzel needs nothing). */
+export const storyWords = (text) => String(text ?? "");
 export const SERIF = "Georgia, 'Times New Roman', serif";
 export const PARCHMENT = "#f4e4c1";
 
@@ -38,6 +39,7 @@ export default class CastleBase extends Phaser.Scene {
     this.level = data?.level ?? 1;
     this.half = data?.half ?? 1;
     this.info = levelInfo(this.level);
+    this.diff = castleLevelInfo(getSettings().castleLevel); // Parakeet … Macaw (PackData.js CASTLE_LEVELS)
     this.ended = false;
     this.paused = false;
     this.dialog = null;
@@ -62,18 +64,22 @@ export default class CastleBase extends Phaser.Scene {
 
   /** A row of hearts (returns an updater). */
   addHearts(n, y = 122, x = W / 2) {
+    // the level: Cockatiel has one fewer (never under 3); Macaw has 3 for the whole tower, carried in the run
+    n = this.diff?.tower ? 3 : Math.max(3, n + (this.diff?.hearts ?? 0));
+    const start = this.diff?.tower && this.run?.hearts > 0 ? Math.min(n, this.run.hearts) : n;
     this.heartsMax = n;
     this.heartsLeft = n;
     // each heart: an empty one, with a red one over it cropped to how full it is (half hearts: enemy hits)
     const heart = (k, color, depth) => this.add.text(x + (k - (n - 1) / 2) * 30, y, "♥", { fontFamily: FONT, fontSize: "26px", color, stroke: "#000", strokeThickness: 3 }).setOrigin(0.5).setDepth(depth);
     this.heartIcons = Array.from({ length: n }, (_, k) => heart(k, "#4a4034", 60));
     this.heartFills = Array.from({ length: n }, (_, k) => heart(k, "#e0485a", 61));
-    this.setHearts(n);
+    this.setHearts(start);
     return (left) => this.setHearts(left);
   }
 
   setHearts(left) {
     this.heartsLeft = Math.max(0, Math.min(this.heartsMax, Math.round(left * 2) / 2));
+    if (this.diff?.tower && this.run) this.run.hearts = this.heartsLeft; // (Macaw: on to the next room with what's left)
     this.heartFills?.forEach((t, k) => {
       if (!t.active) return;
       const fill = Math.max(0, Math.min(1, this.heartsLeft - k)); // 0, ½ or 1
@@ -139,12 +145,18 @@ export default class CastleBase extends Phaser.Scene {
     this.ended = true;
     let resume = null;
     try { resume = this.resumePoint?.() ?? null; } catch (e) { console.error(e); }
+    // Macaw: out of the tower's hearts → this floor from its start, with 3 fresh hearts
+    const towerOut = this.diff?.tower && this.heartsMax && this.heartsLeft <= 0;
+    const again = towerOut
+      ? (this.run?.only ? { label: "⚔️ Try again", onPress: () => this.scene.restart({ ...this.startData, run: { ...this.run, hearts: 3 }, resume: null }) }
+        : { label: `⚔️ Start Level ${this.level} again`, onPress: () => goTo(this, { step: levelStart(this.level), hearts: 3 }) })
+      : null;
     this.time.delayedCall(700, () => {
       this.dialog = showDialog(this, {
         title: "Alas!", message, replay: false, depth: 9000,
         titleStyle: { fontFamily: STORY_FONT, fontSize: "40px" },
         // (a hall / room with waves picks up where you fell: resumePoint() → { at, label }, read back in create() from this.resume)
-        primary: { label: resume?.label ? `⚔️ Try again from ${resume.label}` : "⚔️ Try again", onPress: () => this.scene.restart({ ...this.startData, resume: resume?.at ?? null }) },
+        primary: again ?? { label: resume?.label ? `⚔️ Try again from ${resume.label}` : "⚔️ Try again", onPress: () => this.scene.restart({ ...this.startData, resume: resume?.at ?? null }) },
         secondary: { label: "Leave the castle", onPress: () => this.scene.start("CastleScene") },
       });
     });

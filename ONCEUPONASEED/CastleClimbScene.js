@@ -112,7 +112,7 @@ export default class CastleClimbScene extends CastleBase {
     this.airT = p.ground ? 0 : (this.airT ?? 0) + dt;
     if ((p.ground || (this.airT < COYOTE && p.vy >= 0 && !this.jumped)) && this.buffer > 0) { p.vy = -JUMP; p.ground = false; this.jumped = true; this.buffer = 0; flap(); }
     const prevBottom = p.y + SIZE / 2;
-    p.x += RUN * dt;
+    p.x += RUN * this.diff.pace * dt;
     p.vy += GRAVITY * dt;
     p.y += p.vy * dt;
     // land on a stone (only from above), or bump into its side

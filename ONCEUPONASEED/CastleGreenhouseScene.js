@@ -90,7 +90,7 @@ export default class CastleGreenhouseScene extends CastleBase {
   }
 
   updateStatus() {
-    this.statusText.setText(`🌱 ${this.fixed} / ${PLANTS_TO_WIN}   💀 ${this.dead} / ${DEAD_LIMIT}`);
+    this.statusText.setText(`🌱 ${this.fixed} / ${this.diff.plants ?? PLANTS_TO_WIN}   💀 ${this.dead} / ${this.diff.deadLimit ?? DEAD_LIMIT}`);
   }
 
   /** Show what a plant wants next, in its bubble (two icons when it wants two things). */
@@ -112,27 +112,27 @@ export default class CastleGreenhouseScene extends CastleBase {
   update(_, ms) {
     if (!this.running || this.ended || this.paused) return;
     const dt = ms / 1000;
-    const prog = this.fixed / PLANTS_TO_WIN;
+    const prog = this.fixed / (this.diff.plants ?? PLANTS_TO_WIN);
     this.spawnT -= dt;
     if (this.spawnT <= 0) {
       const free = this.plants.filter((p) => !p.needs.length && !p.gone);
       if (free.length) this.ask(Phaser.Utils.Array.GetRandom(free), prog);
-      this.spawnT = Phaser.Math.Linear(SPAWN[0], SPAWN[1], prog) * (0.75 + Math.random() * 0.5);
+      this.spawnT = Phaser.Math.Linear(SPAWN[0], SPAWN[1], prog) * (0.75 + Math.random() * 0.5) / this.diff.pace;
     }
     for (const p of this.plants) {
       if (p.gone) { p.deadT -= dt; if (p.deadT <= 0) this.regrow(p); continue; }
       if (!p.needs.length) continue;
       p.t += dt;
-      const limit = p.wilted ? DIE_AFTER : WILT_AFTER;
+      const limit = (p.wilted ? DIE_AFTER : WILT_AFTER) * this.diff.time;
       const f = Math.min(1, p.t / limit);
       const r = p.needs.length > 1 ? 30 : 24;
       p.ring.clear().lineStyle(5, p.wilted ? 0xff5a4a : 0xffffff, 0.9).beginPath()
         .arc(p.bubble.x, p.bubble.y, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - f)).strokePath();
-      if (!p.wilted && p.t >= WILT_AFTER) {
+      if (!p.wilted && p.t >= WILT_AFTER * this.diff.time) {
         p.wilted = true; p.t = 0;
         p.img.setTexture(plantKey(this, p.k, "wilt"));
         warn();
-      } else if (p.wilted && p.t >= DIE_AFTER) this.die(p);
+      } else if (p.wilted && p.t >= DIE_AFTER * this.diff.time) this.die(p);
     }
   }
 
@@ -170,7 +170,7 @@ export default class CastleGreenhouseScene extends CastleBase {
     this.tweens.add({ targets: p.img, scale: p.scale * 1.15, duration: 140, yoyo: true });
     this.fixed += 1;
     this.updateStatus();
-    if (this.fixed >= PLANTS_TO_WIN) {
+    if (this.fixed >= (this.diff.plants ?? PLANTS_TO_WIN)) {
       this.running = false;
       chime();
       this.plants.forEach((q) => { q.bubble.setVisible(false); q.ring.clear(); });
@@ -185,7 +185,7 @@ export default class CastleGreenhouseScene extends CastleBase {
     this.dead += 1;
     this.updateStatus();
     this.cameras.main.shake(150, 0.006);
-    if (this.dead >= DEAD_LIMIT) {
+    if (this.dead >= (this.diff.deadLimit ?? DEAD_LIMIT)) {
       this.running = false;
       this.defeat("Too many of the princess's plants have perished… The ghost weepeth. Try again.");
     }
