@@ -61,7 +61,7 @@ export default class CastlePantryScene extends CastleBase {
     this.items = [];
     this.placing = false;
     this.roundText.setText(`Round ${this.round} of ${PANTRY_ROUNDS}`);
-    const n = ITEMS_PER_ROUND[this.round - 1];
+    const n = Math.min(COLS * ROWS, ITEMS_PER_ROUND[this.round - 1] + this.diff.extraItems);
     const slots = Phaser.Utils.Array.Shuffle([...Array(COLS * ROWS).keys()]).slice(0, n);
     const foods = Phaser.Utils.Array.Shuffle([...FOODS]).slice(0, n);
     // the right way, shown for a few moments
@@ -92,7 +92,7 @@ export default class CastlePantryScene extends CastleBase {
     });
     await this.wait(480);
     this.placing = true;
-    this.timeLeft = ROUND_SECONDS;
+    this.timeLeft = Math.round(ROUND_SECONDS * this.diff.time);
   }
 
   drop(obj) {

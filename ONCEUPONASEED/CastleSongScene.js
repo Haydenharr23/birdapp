@@ -15,7 +15,7 @@ const PITCH = [523, 659, 784, 1047];
 const COLORS = [0xff6a8a, 0xffd040, 0x5ad8a0, 0x6aa8ff];
 const LANE_X = (k) => W / 2 + (k - 1.5) * 86;
 const HIT_Y = 640;
-const SPEED = 230;
+const SPEED = 230; // (× the level's pace: this.speed)
 const LEAD = 2.2; // seconds before the first note reaches the line
 const GAP = 0.5;
 
@@ -23,6 +23,7 @@ export default class CastleSongScene extends CastleBase {
   constructor() { super("CastleSongScene"); }
 
   create() {
+    this.speed = SPEED * this.diff.pace;
     this.frame("The Princess's Cell", { bg: 0x14102a, sub: "As each light reacheth its button, press and hold it" });
     this.addHearts(3);
     // Canariana behind the glass
@@ -62,7 +63,7 @@ export default class CastleSongScene extends CastleBase {
     this.notes = SECRET_SONG.map(([lane, dur], i) => {
       const n = { i, lane, at: t, dur, state: "coming" };
       t += dur + GAP;
-      n.bar = this.add.rectangle(LANE_X(lane), 0, 56, Math.max(26, dur * SPEED), COLORS[lane], 0.95).setOrigin(0.5, 1).setStrokeStyle(3, 0xffffff).setDepth(8).setVisible(false).setMask(mask);
+      n.bar = this.add.rectangle(LANE_X(lane), 0, 56, Math.max(26, dur * this.speed), COLORS[lane], 0.95).setOrigin(0.5, 1).setStrokeStyle(3, 0xffffff).setDepth(8).setVisible(false).setMask(mask);
       return n;
     });
     this.sung = 0;
@@ -135,11 +136,11 @@ export default class CastleSongScene extends CastleBase {
     for (const n of this.notes) {
       if (n.state === "sung" || n.state === "missed") continue;
       // where the note's head is: it reaches the line at n.at
-      const headY = HIT_Y - (n.at - this.clock) * SPEED;
-      const h = Math.max(26, n.dur * SPEED);
+      const headY = HIT_Y - (n.at - this.clock) * this.speed;
+      const h = Math.max(26, n.dur * this.speed);
       if (n.state === "holding") {
         const left = Math.max(0, n.at + n.dur - this.clock);
-        n.bar.setVisible(true).setPosition(LANE_X(n.lane), HIT_Y).setSize(56, Math.max(4, left * SPEED));
+        n.bar.setVisible(true).setPosition(LANE_X(n.lane), HIT_Y).setSize(56, Math.max(4, left * this.speed));
         if (this.clock >= n.at + n.dur) this.finishNote(n, true);
         continue;
       }

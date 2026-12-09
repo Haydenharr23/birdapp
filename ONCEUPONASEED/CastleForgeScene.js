@@ -61,12 +61,12 @@ export default class CastleForgeScene extends CastleBase {
     g.fillStyle(0xe8b84a, 1).fillCircle(b.x - 58, b.y + b.h / 2, 10); // the pommel
   }
 
-  updateCount() { this.countText.setText(`Kinks hammered: ${this.fixed} / ${KINKS_TO_WIN}`); }
+  updateCount() { this.countText.setText(`Kinks hammered: ${this.fixed} / ${this.diff.kinks ?? KINKS_TO_WIN}`); }
 
   spawnKink() {
     if (!this.running || this.ended) return;
-    const prog = this.fixed / KINKS_TO_WIN;
-    const life = Phaser.Math.Linear(2.6, 1.4, prog); // seconds it stays hot
+    const prog = this.fixed / (this.diff.kinks ?? KINKS_TO_WIN);
+    const life = Phaser.Math.Linear(2.6, 1.4, prog) * this.diff.time; // seconds it stays hot
     let x;
     for (let tries = 0; tries < 10; tries++) {
       x = BLADE.x + 20 + Math.random() * (BLADE.w - 40);
@@ -80,7 +80,7 @@ export default class CastleForgeScene extends CastleBase {
     this.kinks.push(k);
     this.tweens.add({ targets: [glow], scale: 1.15, duration: 250, yoyo: true, repeat: -1 });
     // the next one: sooner as you go, and sometimes two at once
-    const gap = Phaser.Math.Linear(1500, 750, prog);
+    const gap = Phaser.Math.Linear(1500, 750, prog) * this.diff.time;
     this.time.delayedCall(gap, () => this.spawnKink());
   }
 
@@ -125,7 +125,7 @@ export default class CastleForgeScene extends CastleBase {
       this.fixed += 1;
       this.updateCount();
       this.tweens.add({ targets: this.smith, y: this.smith.y - 12, duration: 120, yoyo: true });
-      if (this.fixed >= KINKS_TO_WIN) this.win();
+      if (this.fixed >= (this.diff.kinks ?? KINKS_TO_WIN)) this.win();
     } else {
       boom();
       this.banner("Thou hast bent it!", { size: 24, y: 360, ms: 500, color: "#ff8a6a" });

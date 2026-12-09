@@ -90,13 +90,12 @@ test("castle: Heather's secrets come from finishing floors 1, 2 and 4, and Ye EV
   assert.equal(end.record.finished, 1);
 });
 
-test("castle: the dragon — first kill Dragonspresso, second kill Bewitched Dragonspresso (no floor clear needed)", () => {
+test("castle: the dragon — first kill Dragonspresso; Bewitched Dragonspresso is won in the witch fight, not by killing her again", () => {
   const r = D.emptyRecord();
   assert.deepEqual(D.roomWon(r, 5, []).unlock, ["dragonspresso"]);
   const owned = [castleId("dragonspresso")];
-  assert.deepEqual(D.roomWon(r, 5, owned).unlock, ["bewitched-dragonspresso"]);
-  owned.push(castleId("bewitched-dragonspresso"));
-  assert.deepEqual(D.roomWon({ ...r, cleared: [5] }, 5, owned).unlock, []); // (the witch isn't a dragon replay)
+  assert.deepEqual(D.roomWon(r, 5, owned).unlock, []);
+  assert.deepEqual(D.roomWon({ ...r, cleared: [5] }, 5, owned).unlock, []);
 });
 
 test("castle: beating the witch 3 times gives Ye Ancient Witch", () => {
@@ -157,7 +156,7 @@ test("Ye Olde ThereBirdfore: only with every other pack skin and secret", () => 
 test("castle: skins earned before a rule changed are given (Level 2 beaten before → Shielded Heather)", () => {
   const r = { ...D.emptyRecord(), cleared: [1, 2], roomWins: { 5: 2 } };
   const owned = ["doin-time", "moss-monster", "mccarthy", "dragonspresso"].map(castleId);
-  assert.deepEqual(D.owedUnlocks(r, owned).sort(), ["bewitched-dragonspresso", "shielded-heather"]);
+  assert.deepEqual(D.owedUnlocks(r, owned).sort(), ["shielded-heather"]);
   assert.deepEqual(D.owedUnlocks(D.emptyRecord(), []), []);
 });
 
@@ -172,4 +171,27 @@ test("castle: winning a floor's room game (e.g. a replay) counts as finishing it
   const owed = D.owedUnlocks({ ...D.emptyRecord(), roomWins: { 2: 1 } }, []);
   assert.ok(owed.includes("shielded-heather") && owed.includes("mccarthy"));
   assert.ok(!D.owedUnlocks({ ...D.emptyRecord(), roomWins: { 5: 1 } }, []).includes("evil-witch")); // (Level 5's wins are dragon kills)
+});
+
+test("castle levels: Parakeet is the game as it was; each bird after it is harder", () => {
+  const L = D.CASTLE_LEVELS;
+  assert.deepEqual(L.map((l) => l.id), ["parakeet", "conure", "cockatiel", "macaw"]);
+  assert.deepEqual(D.hallTuning(3, L[0]), D.hallTuning(3));
+  assert.deepEqual(D.hallTuning(3), { waves: 4, perWave: 6, hp: 1.55, speed: 1.16, hearts: 5, swing: 1.15 });
+  for (let k = 1; k < L.length; k++) {
+    assert.ok(L[k].hp >= L[k - 1].hp && L[k].speed >= L[k - 1].speed && L[k].time <= L[k - 1].time && L[k].keyTime <= L[k - 1].keyTime, L[k].id);
+    assert.ok(D.hallTuning(1, L[k]).hearts >= 3);
+  }
+  assert.equal(D.castleLevelInfo("nope").id, "parakeet");
+});
+
+test("castle levels: every step is a little harder, and Macaw is 3 hearts for the whole tower", () => {
+  const L = D.CASTLE_LEVELS;
+  for (let k = 1; k < L.length; k++) {
+    const [a, b] = [L[k - 1], L[k]];
+    for (const key of ["hp", "speed", "pace", "witchHp", "kinks", "plants", "strikes", "perWave"]) assert.ok(b[key] > a[key], `${b.id} ${key}`);
+    for (const key of ["time", "fire", "keyTime", "throwEvery"]) assert.ok(b[key] < a[key], `${b.id} ${key}`);
+  }
+  assert.ok(L[3].tower && L[3].freeze === 3 && !L[3].heal && !L[3].regen);
+  assert.ok(L.slice(0, 3).every((l) => !l.tower && !l.freeze));
 });

@@ -19,6 +19,14 @@
   font-display: block;
 }
 
+/* CastleCrawl's storybook font (Cinzel, SIL Open Font License — see public/assets/fonts/) */
+@font-face {
+  font-family: "Cinzel";
+  src: url("/assets/fonts/Cinzel.ttf") format("truetype");
+  font-weight: 400 900;
+  font-display: block;
+}
+
 html,
 body {
   margin: 0;

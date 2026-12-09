@@ -13,7 +13,7 @@ import { boom, tock, warn, whoosh, zap } from "../src/game/ui/Sfx.js";
 import CastleBase, { ARROWS, DIRS, addChar } from "./CastleBase.js";
 import { drawRoom } from "./CastleScenery.js";
 import { partyFor } from "./PackData.js";
-import { recordFireHit } from "./Castle.js";
+import { grantCastle, recordFireHit } from "./Castle.js";
 
 export const STRIKES_TO_WIN = 10;
 const TOP = 132, BOTTOM = 800;
@@ -27,10 +27,20 @@ export default class CastleDragonScene extends CastleBase {
   constructor() { super("CastleDragonScene"); }
 
   create() {
-    this.frame("Dragonspresso", { bg: 0x2a1410, sub: "Drag to dodge her fire and reach her · then strike each arrow before its bar runs out" });
+    // bewitched: the witch fight's middle (CastleWitchScene at half health): the same fight against Bewitched Dragonspresso,
+    // with the witch flying above, shooting; slay her → her skin, and back to finish the witch
+    this.bewitched = !!this.startData?.bewitched;
+    const name = this.bewitched ? "Bewitched Dragonspresso" : "Dragonspresso";
+    this.frame(name, { bg: this.bewitched ? 0x142a14 : 0x2a1410, sub: this.bewitched ? "Dodge her fire and the witch's bolts · reach her · strike each arrow in time" : "Drag to dodge her fire and reach her · then strike each arrow before its bar runs out" });
     drawRoom(this, 5, TOP, BOTTOM);
-    this.addHearts(5);
-    this.dragon = addChar(this, "dragonspresso", W / 2, 230, 170).setDepth(20);
+    this.addHearts(this.bewitched ? 6 : 5); // (bewitched: the witch fight's hearts)
+    if (this.bewitched && !this.diff.tower && this.startData.hearts > 0) this.setHearts(this.startData.hearts); // (carried over from the witch fight)
+    this.dragon = addChar(this, this.bewitched ? "bewitched-dragonspresso" : "dragonspresso", W / 2, 230, 170).setDepth(20);
+    this.bolts = [];
+    if (this.bewitched) {
+      this.witchFoe = { x: 60, y: TOP + 50, t: 0, fireT: 2 };
+      this.witchImg = addChar(this, "evil-witch", this.witchFoe.x, this.witchFoe.y, 70).setDepth(21);
+    }
     this.tweens.add({ targets: this.dragon, y: 220, duration: 1200, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
     this.hero = { x: W / 2, y: BOTTOM - 60, tx: W / 2, ty: BOTTOM - 60, invuln: 0 };
     this.heroImg = addChar(this, partyFor(5).heather, this.hero.x, this.hero.y, HERO).setDepth(25);
@@ -51,13 +61,13 @@ export default class CastleDragonScene extends CastleBase {
     this.prompt = this.add.text(W / 2, 360, "", { fontFamily: FONT, fontSize: "72px", fontStyle: "bold", color: "#fff2a8", stroke: "#000", strokeThickness: 8 }).setOrigin(0.5).setDepth(80).setVisible(false);
     this.updateText();
     boom();
-    this.banner("Dragonspresso awaketh!", { size: 32, ms: 1000, color: "#ffb070" });
+    this.banner(this.bewitched ? "Bewitched Dragonspresso riseth!" : "Dragonspresso awaketh!", { size: 32, ms: 1000, color: this.bewitched ? "#8aff8a" : "#ffb070" });
     this.fireT = 1.6;
     this.time.delayedCall(1000, () => { this.running = true; });
   }
 
   updateText() {
-    this.progressText.setText(this.phase === "approach" ? "Reach Dragonspresso!" : `Strikes: ${this.strikes} / ${STRIKES_TO_WIN} in a row`);
+    this.progressText.setText(this.phase === "approach" ? `Reach ${this.bewitched ? "Bewitched Dragonspresso" : "Dragonspresso"}!` : `Strikes: ${this.strikes} / ${this.diff.strikes ?? STRIKES_TO_WIN} in a row`);
   }
 
   update(_, ms) {
@@ -74,7 +84,7 @@ export default class CastleDragonScene extends CastleBase {
         const near = 1 - Phaser.Math.Clamp((h.y - REACH_Y) / (BOTTOM - REACH_Y), 0, 1);
         this.breathe();
         if (near > 0.45 && Math.random() < 0.55) this.time.delayedCall(160, () => this.phase === "approach" && this.breathe(true));
-        this.fireT = (0.95 - near * 0.35) + Math.random() * 0.45;
+        this.fireT = ((0.95 - near * 0.35) + Math.random() * 0.45) * this.diff.fire;
       }
     }
     if (this.phase === "strike" && this.keyTimer.tick()) this.strike(null); // (too slow: same as a wrong arrow)
@@ -90,6 +100,43 @@ export default class CastleDragonScene extends CastleBase {
       }
     }
     this.fires = this.fires.filter((f) => f.state !== "done");
+    if (this.bewitched) this.witchAttack(dt);
+  }
+
+  /** Bewitched: the witch flies along the top and shoots at Heather the whole time. */
+  witchAttack(dt) {
+    const w = this.witchFoe, h = this.hero;
+    w.t += dt;
+    w.x = W / 2 + Math.sin(w.t * 0.7) * (W / 2 - 50);
+    w.y = TOP + 50 + Math.sin(w.t * 1.6) * 18;
+    this.witchImg.setPosition(w.x, w.y);
+    w.fireT -= dt;
+    if (w.fireT <= 0) {
+      w.fireT = (this.phase === "strike" ? 2.2 : 1.6) * this.diff.fire;
+      const a = Phaser.Math.Angle.Between(w.x, w.y, h.x, h.y);
+      const obj = this.add.circle(w.x, w.y, 9, 0x9a3aff).setStrokeStyle(3, 0xe8c8ff).setDepth(22);
+      this.bolts.push({ x: w.x, y: w.y, vx: Math.cos(a) * 200, vy: Math.sin(a) * 200, obj });
+    }
+    for (const b of this.bolts) {
+      b.x += b.vx * dt; b.y += b.vy * dt;
+      b.obj.setPosition(b.x, b.y);
+      if (h.invuln <= 0 && Math.hypot(b.x - h.x, b.y - h.y) < HERO * 0.42) { b.gone = true; this.zapped(); }
+      if (b.x < -30 || b.x > W + 30 || b.y < TOP - 30 || b.y > BOTTOM + 30) b.gone = true;
+      if (b.gone) b.obj.destroy();
+    }
+    this.bolts = this.bolts.filter((b) => !b.gone);
+  }
+
+  /** Bewitched: hit by one of the witch's bolts. */
+  zapped() {
+    if (this.ended) return;
+    this.hero.invuln = 1.1;
+    zap();
+    if (this.loseHeart(this.diff.hit)) {
+      this.running = false;
+      this.pad.setVisible(false);
+      this.defeat("The witch's magic hath bested thee… Try again, brave knight!");
+    }
   }
 
   /** A new line of fire: a column down the nest, or a slanted sweep from her mouth (no rows straight across). second: the other kind, beside the first. */
@@ -149,7 +196,7 @@ export default class CastleDragonScene extends CastleBase {
     this.tweens.add({ targets: flame, y: h.y - 80, alpha: 0, duration: 600, onComplete: () => flame.destroy() });
     // knocked back down a bit
     h.ty = Math.min(BOTTOM - 30, h.y + 170); h.y = Math.min(BOTTOM - 30, h.y + 80);
-    if (this.loseHeart(0.5)) { // (her fire: half a heart)
+    if (this.loseHeart(this.diff.hit)) { // (her fire: half a heart; a whole one from Cockatiel)
       this.running = false;
       this.defeat("Thou art toast… and not the good kind. Try again, brave knight!");
     }
@@ -172,7 +219,7 @@ export default class CastleDragonScene extends CastleBase {
     this.prompt.setText(ARROWS[this.want]).setVisible(true).setScale(0.3);
     this.tweens.add({ targets: this.prompt, scale: 1, duration: 160, ease: "Back.easeOut" });
     this.promptAt = this.time.now;
-    this.keyTimer.start(strikeTime(this.strikes));
+    this.keyTimer.start(strikeTime(this.strikes) * this.diff.keyTime);
   }
 
   strike(dir) {
@@ -188,7 +235,7 @@ export default class CastleDragonScene extends CastleBase {
       this.dragon.setTintFill(0xffffff);
       this.time.delayedCall(80, () => this.dragon.clearTint());
       this.prompt.setVisible(false);
-      if (this.strikes >= STRIKES_TO_WIN) return this.slain();
+      if (this.strikes >= (this.diff.strikes ?? STRIKES_TO_WIN)) return this.slain();
       this.time.delayedCall(220, () => this.nextPrompt());
     } else {
       warn(); boom();
@@ -214,6 +261,19 @@ export default class CastleDragonScene extends CastleBase {
     this.tweens.killTweensOf(this.dragon);
     this.tweens.add({ targets: this.dragon, y: this.dragon.y + 60, angle: 25, alpha: 0.4, duration: 1200, ease: "Cubic.easeIn" });
     this.cameras.main.shake(800, 0.015);
+    if (this.bewitched) return this.bewitchedSlain();
     this.victory("Dragonspresso is slain!", { room: true });
+  }
+
+  /** Bewitched Dragonspresso slain: her skin, then back to the witch (at half health, furious) with the hearts that are left. */
+  bewitchedSlain() {
+    if (this.ended) return;
+    this.ended = true;
+    this.bolts.forEach((b) => b.obj.destroy());
+    this.bolts = [];
+    this.banner("Bewitched Dragonspresso is slain!", { color: "#8aff8a", size: 32, ms: 1300 });
+    this.time.delayedCall(700, () => grantCastle(["bewitched-dragonspresso"]));
+    const back = this.startData.back ?? { run: this.run, level: 5 };
+    this.time.delayedCall(1900, () => this.scene.start("CastleWitchScene", { ...back, run: this.run, resume: { stage: "final" }, hearts: this.heartsLeft }));
   }
 }

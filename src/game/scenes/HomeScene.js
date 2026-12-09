@@ -29,7 +29,7 @@ import { SHADES, addPastelBackdrop, currentBackdropColor, tone } from "../ui/Bac
 import { MAPS, chooseMap, chosenMap, mapLocked, mapMiniGame, visibleMaps } from "../ui/Maps.js";
 import { dailyPrize, dailyTried, dailyWonToday, startDaily } from "../ui/Daily.js";
 import { ownsPack } from "../../../BIRDSSEED/Owned.js";
-import { CASTLE } from "../../../ONCEUPONASEED/PackData.js";
+import { CASTLE, CASTLE_LEVELS } from "../../../ONCEUPONASEED/PackData.js";
 import { record as castleRecord } from "../../../ONCEUPONASEED/Castle.js";
 import { drawCastle } from "../../../ONCEUPONASEED/CastleScenery.js";
 import { MODES, modeById, prizeText } from "../../../BIRDSSEED/GrandBirdano.js";
@@ -257,6 +257,7 @@ export const GAMES = [
     id: "castle", tab: "CastleCrawl", icon: "icon-castle-crawl", scene: "CastleScene", title: "CastleCrawl", pack: CASTLE, noQuick: true,
     story: "Save Princess Canariana from Dragonspresso.",
     blurb: "Once upon a seed… Heather starts as a prisoner in the castle dungeon. Fight up five floors of monsters, free the friends trapped in each room, and climb the tower to face Dragonspresso.",
+    chips: { label: "Level", key: "castleLevel", values: CASTLE_LEVELS.map((l) => l.id), text: (id) => CASTLE_LEVELS.find((l) => l.id === id).bird },
     info: () => {
       const r = castleRecord();
       return r.cleared.includes(5) ? "👑 The kingdom is saved! Replay rooms for more skins" : `Floors beaten: ${r.cleared.length} / 5`;
@@ -267,6 +268,8 @@ export const GAMES = [
       "Friends join your party and fight beside you (not very hard, but it helps). Each floor is harder than the last.",
       "Win skins as you go: each floor's friend and a monster. Replay a beaten floor's room to win the rest.",
       "Some secrets are hidden in the castle… and not every choice is a good one.",
+      "Parakeet is the gentlest level. Each bird after it is a little harder: tougher, faster monsters, harder hits, less time in the rooms and a fiercer Dragonspresso.",
+      "Macaw: just 3 hearts for the whole tower, carried from room to room with no refills. Lose them all and the floor starts again. Friends who get hit freeze for 3 seconds.",
     ],
   },
   {
