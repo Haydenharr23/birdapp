@@ -34,8 +34,8 @@ export const CASTLE_SKINS = [
   { slug: "haunted-knight", name: "Ye Olde Haunted Knight", bird: "Haunted Knight", tier: "legendary", look: ["👻", "#8fd8c8"] },
   { slug: "princess-canariana", name: "Princess Canariana", bird: "Canariana", tier: "legendary", look: ["👑", "#ffe066"] },
   { slug: "ancient-witch", name: "Ye Ancient Witch", bird: "Witch", tier: "legendary", look: ["🔮", "#9be8ff"] },
-  { slug: "dragonspresso", name: "Dragonspresso", bird: "Espresso", tier: "legendary", look: ["🐉", "#6f8cff"] },
-  { slug: "bewitched-dragonspresso", name: "Bewitched Dragonspresso", bird: "Espresso", tier: "legendary", look: ["🐉", "#7ad65a"], noEgg: true },
+  { slug: "dragonspresso", name: "Dragonspresso", bird: "Espresso", tier: "legendary", look: ["🐉", "#6f8cff"], other: true },
+  { slug: "bewitched-dragonspresso", name: "Bewitched Dragonspresso", bird: "Espresso", tier: "legendary", look: ["🐉", "#7ad65a"], noEgg: true, other: true },
   // the monsters (rare)
   { slug: "moss-monster", name: "Moss Monster", bird: "Moss Monster", tier: "rare", look: ["🌿", "#4f8a3a"] },
   { slug: "cement-monster", name: "Cement Monster", bird: "Cement Monster", tier: "rare", look: ["🧱", "#9a958c"] },
@@ -53,7 +53,7 @@ export const CASTLE_SECRETS = [
   { slug: "shielded-heather", name: "Shielded Heather", bird: "Heather", look: ["🛡️", "#c0c8d8"], description: "That might help... a bit.", found: "Completed Level 2 of CastleCrawl." },
   { slug: "knight-heather", name: "Knight Heather", bird: "Heather", look: ["⚔️", "#7fe0d0"], description: "Our loyal protector.", found: "Completed Level 4 of CastleCrawl." },
   { slug: "pilloried-heather", name: "Pilloried Heather", bird: "Heather", look: ["🪵", "#b0583a"], description: "How dare you abandon the princess!", found: "Abandoned the princess in CastleCrawl's tower." },
-  { slug: "lit-dragonspresso", name: "Lit Dragonspresso", bird: "Espresso", look: ["🔥", "#ff7a2a"], description: "Seems like you got burned.", found: "Got hit by Dragonspresso's fire 10 times." },
+  { slug: "lit-dragonspresso", name: "Lit Dragonspresso", bird: "Espresso", look: ["🔥", "#ff7a2a"], other: true, description: "Seems like you got burned.", found: "Got hit by Dragonspresso's fire 10 times." },
   { slug: "evil-witch", name: "Ye EVIL Witch", bird: "Witch", look: ["🧙", "#7a2ab0"], description: "BURN THE WITCH!", found: "Beat CastleCrawl for the first time." },
   { slug: "65-million-seeds-ago", name: "65 Million Seeds Ago", bird: "Heather", look: ["🦖", "#5aa83a"], description: "This bird is ancient.", found: "Beat Level 4 of CastleCrawl 5 times, then outran the T. rex through the prehistoric jungle." },
 ].map((s) => ({ ...s, id: secretId(s.slug), art: s.name, pack: CASTLE, fixed: true }));
@@ -110,7 +110,7 @@ export const LEVELS = [
   },
   {
     n: 5, name: "The Dragon's Nest", room: "The Top of the Tower", game: "dragon", hall: "The Dragon's Nest",
-    enemies: ["moss", "cement", "food", "mccarthy", "doom", "agatha", "ptero", "gargoyle"], boss: null, friend: null, monster: "dragonspresso", replay: ["bewitched-dragonspresso", "ancient-witch"],
+    enemies: ["moss", "cement", "food", "mccarthy", "doom", "agatha", "ptero", "gargoyle"], boss: null, friend: null, monster: "dragonspresso", replay: ["bewitched-dragonspresso"],
     heather: "knight-heather", party: ["knighted-blacksmith", "knighted-baker", "haunted-knight", "princess-canariana"], color: 0x2a1410, floor: 0x5a3a1a, accent: "#ffb070",
   },
 ];
@@ -129,6 +129,9 @@ export const HELPERS = {
 export const NEST_HELPER_BOOST = 2;
 
 // ---------- the record (settings.castle) and what each result unlocks ----------
+
+/** Beating CastleCrawl (the witch fight) this many times → Ye Ancient Witch. */
+export const FINISHES_FOR_ANCIENT_WITCH = 3;
 
 /** A fresh record: how far you've got and what you've done. */
 export const emptyRecord = () => ({ reached: 1, cleared: [], roomWins: {}, l4Clears: 0, fireHits: 0, finished: 0, introSeen: false });
@@ -152,7 +155,7 @@ export function roomWon(record, level, owned = [], { game = null } = {}) {
   const counts = level !== 4 || game === "song" || has(first); // (the climb only counts once the princess is free)
   if (counts) {
     if (!has(first)) unlock.push(first);
-    else if (r.cleared.includes(level)) { // (a replay: the floor was already beaten once)
+    else if (level === 5 || r.cleared.includes(level)) { // (a replay: the floor was already beaten once; the dragon: just slain before)
       const next = L.replay.find((slug) => !has(slug));
       if (next) unlock.push(next);
     }
@@ -164,7 +167,7 @@ export function roomWon(record, level, owned = [], { game = null } = {}) {
 /**
  * A floor was finished. The first time: its monster, and Heather's skin for
  * that floor (Level 1 → Doin' Time, 2 → Shielded Heather, 4 → Knight Heather);
- * Level 5 → Ye EVIL Witch (the whole game, beaten). Level 4's 5th clear sets
+ * Level 5 → Ye EVIL Witch (the whole game, beaten); the 3rd time, Ye Ancient Witch. Level 4's 5th clear sets
  * off the prehistoric jungle ({ jungle: true }).
  * Returns { record, unlock: [slugs], jungle }.
  */
@@ -183,7 +186,10 @@ export function levelCleared(record, level, owned = []) {
     r.l4Clears = (r.l4Clears || 0) + 1;
     jungle = r.l4Clears >= L4_CLEARS_FOR_JUNGLE && !has("65-million-seeds-ago");
   }
-  if (level === 5) r.finished = (r.finished || 0) + 1;
+  if (level === 5) {
+    r.finished = (r.finished || 0) + 1;
+    if (r.finished >= FINISHES_FOR_ANCIENT_WITCH && !has("ancient-witch")) unlock.push("ancient-witch");
+  }
   return { record: r, unlock, jungle };
 }
 

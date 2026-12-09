@@ -56,8 +56,10 @@ const VIEW = { top: 186, bottom: 672 }; // the scrolling window
 const SHOWS = [["all", "All"], ["have", "Have"], ["missing", "Missing"]];
 // 🐦 bird type: every bird, the pet birds' skins, the drawn birds, or one bird's skins only
 const KINDS = { all: "All birds", pet: "Pet birds", drawn: "Drawn birds", birdsseed: "BIRDSSEED", castle: "🏰 Once Upon a Seed..." };
-const KIND_CHIP = { all: "🐦 Type", pet: "Pets", drawn: "Drawn", birdsseed: "BIRDSSEED", castle: "🏰 Castle" };
+const KIND_CHIP = { all: "🐦 Type", pet: "Pets", drawn: "Drawn", birdsseed: "BIRDSSEED", castle: "🏰 Castle", other: "Other" };
 const isDrawn = (item) => !!(item.drawn || item.barn);
+/** "Other": any bird that isn't one of the pet birds (the castle's friends and monsters, the witch, the dragons, secrets like Birdmantha). */
+const isOtherBird = (item) => !isDrawn(item) && (!!item.other || !PET_BIRDS.includes(item.bird));
 const EGGS_Y = 706;
 const ORACLE_Y = 766;
 const TABS = ["all", ...TIERS, "secret", "incubator"];
@@ -260,7 +262,7 @@ export default class AviaryScene extends Phaser.Scene {
   /** The bird types you can filter by: all, pets, drawn, each pet bird (and the BIRDSSEED birds once you own the pack). */
   kindOptions() {
     // (every BIRDSSEED bird under one choice, once the pack is yours)
-    return ["all", "pet", "drawn", ...(ownsPack() ? ["birdsseed"] : []), ...(ownsPack(CASTLE) ? ["castle"] : []), ...PET_BIRDS];
+    return ["all", "pet", "drawn", ...(ownsPack() ? ["birdsseed"] : []), ...(ownsPack(CASTLE) ? ["castle"] : []), ...PET_BIRDS, "other"];
   }
 
   kindOk(kind) { return this.kindOptions().includes(kind); }
@@ -269,11 +271,11 @@ export default class AviaryScene extends Phaser.Scene {
   kindMatches(item) {
     if (this.kind === "all") return true;
     if (this.kind === "drawn") return isDrawn(item);
-    if (this.kind === "pet") return !isDrawn(item) && PET_BIRDS.includes(item.bird);
+    if (this.kind === "pet") return !isDrawn(item) && PET_BIRDS.includes(item.bird) && !item.other;
     if (this.kind === "birdsseed") return item.pack === "birdsseed";
     if (this.kind === "castle") return item.pack === CASTLE;
-    if (this.kind === "pet" && item.pack === CASTLE) return false;
-    return item.bird === this.kind;
+    if (this.kind === "other") return isOtherBird(item);
+    return item.bird === this.kind && !item.other;
   }
 
   /** The 🐦 Type picker: a grid of bird types. */
@@ -289,7 +291,7 @@ export default class AviaryScene extends Phaser.Scene {
     const n = opts.filter((k) => k in KINDS).length; // (All · Pets · Drawn · BIRDSSEED get a full-width row each)
     const colW = 172, rowH = 50, top = 170;
     opts.forEach((kind, i) => {
-      const label = KINDS[kind] ?? (birdName(kind) || kind);
+      const label = KINDS[kind] ?? (kind === "other" ? "Other" : birdName(kind) || kind); // (Other sits with the birds, last)
       const col = i < n ? -1 : (i - n) % 2, row = i < n ? i : n + Math.floor((i - n) / 2);
       // the kinds (All · Pets · Drawn · BIRDSSEED) sit on their own, full width; the birds go two to a row
       const x = col === -1 ? cx : cx + (col === 0 ? -1 : 1) * (colW / 2 + 4);

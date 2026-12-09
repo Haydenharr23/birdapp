@@ -98,6 +98,28 @@ test("castle: Heather's secrets come from finishing floors 1, 2 and 4, and Ye EV
   assert.equal(end.record.finished, 1);
 });
 
+test("castle: the dragon — first kill Dragonspresso, second kill Bewitched Dragonspresso (no floor clear needed)", () => {
+  const r = D.emptyRecord();
+  assert.deepEqual(D.roomWon(r, 5, []).unlock, ["dragonspresso"]);
+  const owned = [castleId("dragonspresso")];
+  assert.deepEqual(D.roomWon(r, 5, owned).unlock, ["bewitched-dragonspresso"]);
+  owned.push(castleId("bewitched-dragonspresso"));
+  assert.deepEqual(D.roomWon({ ...r, cleared: [5] }, 5, owned).unlock, []); // (the witch isn't a dragon replay)
+});
+
+test("castle: beating the witch 3 times gives Ye Ancient Witch", () => {
+  let r = D.emptyRecord();
+  const owned = [castleId("evil-witch")];
+  const got = [];
+  for (let k = 0; k < 4; k++) {
+    const res = D.levelCleared(r, 5, owned);
+    got.push(res.unlock.includes("ancient-witch"));
+    if (res.unlock.includes("ancient-witch")) owned.push(castleId("ancient-witch"));
+    r = res.record;
+  }
+  assert.deepEqual(got, [false, false, true, false]);
+});
+
 test("castle: beating Level 4 five times sets off the prehistoric jungle", () => {
   let r = D.emptyRecord();
   const jungles = [];
