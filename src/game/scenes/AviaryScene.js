@@ -32,6 +32,7 @@ import { drawnBird } from "../logic/Birdination.js";
 import { DIVINATION, REPEAT_EVERY, REPEAT_REFUND, buyEggs, buyMagicEgg, countOf, divinationOpen, eggCount, openEgg, startDivination, swapForEgg, totalEggs } from "../logic/Wallet.js";
 import { checkPackSecrets } from "../../../BIRDSSEED/Pack.js";
 import { ownsPack } from "../../../BIRDSSEED/Owned.js";
+import { CASTLE } from "../../../ONCEUPONASEED/PackData.js";
 import { ALL_EGGS, EGGS, EGG_PACKS, MAGIC_EGG, MAGIC_EGG_SECRET, SWAP_COPIES, TIERS, aviarySort, PET_BIRDS, TIER_INFO, birdName, eggById, eggOdds, freshForItem, isSwappable, swapEggOf } from "../logic/Collection.js";
 import { eggTexture } from "../ui/Eggs.js";
 import { cheatBird, getWallet, isDevMode, keepForReal, saveWallet } from "../ui/Points.js";
@@ -54,8 +55,8 @@ const FILTER_Y = 164; // the 🔍 search + Have / Missing row, under the tabs
 const VIEW = { top: 186, bottom: 672 }; // the scrolling window
 const SHOWS = [["all", "All"], ["have", "Have"], ["missing", "Missing"]];
 // 🐦 bird type: every bird, the pet birds' skins, the drawn birds, or one bird's skins only
-const KINDS = { all: "All birds", pet: "Pet birds", drawn: "Drawn birds", birdsseed: "BIRDSSEED" };
-const KIND_CHIP = { all: "🐦 Type", pet: "Pets", drawn: "Drawn", birdsseed: "BIRDSSEED" };
+const KINDS = { all: "All birds", pet: "Pet birds", drawn: "Drawn birds", birdsseed: "BIRDSSEED", castle: "🏰 Once Upon a Seed..." };
+const KIND_CHIP = { all: "🐦 Type", pet: "Pets", drawn: "Drawn", birdsseed: "BIRDSSEED", castle: "🏰 Castle" };
 const isDrawn = (item) => !!(item.drawn || item.barn);
 const EGGS_Y = 706;
 const ORACLE_Y = 766;
@@ -259,7 +260,7 @@ export default class AviaryScene extends Phaser.Scene {
   /** The bird types you can filter by: all, pets, drawn, each pet bird (and the BIRDSSEED birds once you own the pack). */
   kindOptions() {
     // (every BIRDSSEED bird under one choice, once the pack is yours)
-    return ["all", "pet", "drawn", ...(ownsPack() ? ["birdsseed"] : []), ...PET_BIRDS];
+    return ["all", "pet", "drawn", ...(ownsPack() ? ["birdsseed"] : []), ...(ownsPack(CASTLE) ? ["castle"] : []), ...PET_BIRDS];
   }
 
   kindOk(kind) { return this.kindOptions().includes(kind); }
@@ -269,7 +270,9 @@ export default class AviaryScene extends Phaser.Scene {
     if (this.kind === "all") return true;
     if (this.kind === "drawn") return isDrawn(item);
     if (this.kind === "pet") return !isDrawn(item) && PET_BIRDS.includes(item.bird);
-    if (this.kind === "birdsseed") return !!item.pack;
+    if (this.kind === "birdsseed") return item.pack === "birdsseed";
+    if (this.kind === "castle") return item.pack === CASTLE;
+    if (this.kind === "pet" && item.pack === CASTLE) return false;
     return item.bird === this.kind;
   }
 
@@ -530,6 +533,7 @@ export default class AviaryScene extends Phaser.Scene {
       if (item.needsSecret && !wallet.birds.includes(item.needsSecret)) return this.toast("✨ This one only hatches once you've found a certain secret bird…");
       if (item.variantOf) return this.toast("A colour morph! It only hatches from eggs.");
       if (item.drawn) return this.toast("Hatch an egg or ask the 🔮 Feather Oracle to get this bird!");
+      if (item.pack === CASTLE) return this.toast("🏰 A CastleCrawl skin! Win it in the castle: free each floor's friend, beat its monsters, and replay its room.");
       if (item.pack) return this.toast(`A BIRDSSEED bird! Only the BIRDSSEED Egg hatches it: win Grand Birdano to earn them.`);
       return this.toast(`A ${TIER_INFO[item.tier].name.toLowerCase()} bird!${item.eggOnly ? ` Only hatches from the ${item.bird} Egg.` : ` Rainbow Eggs and ${item.bird ? `the ${item.bird} Egg` : "bird eggs"} have the best odds.`}`);
     }

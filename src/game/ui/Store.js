@@ -1,6 +1,6 @@
 // Apple in-app purchases for the support tiers (App Store build only).
 //
-// The BIRDSSEED pack is sold the same way (id "birdsseed").
+// The BIRDSSEED pack is sold the same way (id "birdsseed"), and so is Once Upon a Seed... (id "castle").
 // Each tier is a one-time (non-consumable) purchase in App Store Connect, with
 // the product ids below. Buying a tier unlocks it and every tier under it.
 // Purchases come back on a new phone (or after reinstalling) with Restore.
@@ -10,10 +10,12 @@ import { NativePurchases } from "@capgo/native-purchases";
 import { TIERS } from "../logic/Supporter.js";
 import { setStorePurchases } from "./Supporter.js";
 import { PACK_PRODUCT_ID, notifyPackChange } from "../../../BIRDSSEED/Owned.js";
+import { CASTLE_PRODUCT_ID } from "../../../ONCEUPONASEED/PackData.js";
 
 export const PRODUCT_IDS = {
   supporter: "com.fallingfeathers.game.supporter",
   birdsseed: PACK_PRODUCT_ID, // the BIRDSSEED pack (BIRDSSEED/Owned.js): also a one-time purchase
+  castle: CASTLE_PRODUCT_ID, // the Once Upon a Seed... pack (ONCEUPONASEED/PackData.js): also a one-time purchase
 };
 const tierOf = (productId) => Object.keys(PRODUCT_IDS).find((t) => PRODUCT_IDS[t] === productId) ?? null;
 

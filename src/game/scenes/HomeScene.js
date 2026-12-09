@@ -29,6 +29,9 @@ import { SHADES, addPastelBackdrop, currentBackdropColor, tone } from "../ui/Bac
 import { MAPS, chooseMap, chosenMap, mapLocked, visibleMaps } from "../ui/Maps.js";
 import { dailyPrize, dailyTried, dailyWonToday, startDaily } from "../ui/Daily.js";
 import { ownsPack } from "../../../BIRDSSEED/Owned.js";
+import { CASTLE } from "../../../ONCEUPONASEED/PackData.js";
+import { record as castleRecord } from "../../../ONCEUPONASEED/Castle.js";
+import { drawCastle } from "../../../ONCEUPONASEED/CastleScenery.js";
 import { MODES, modeById, prizeText } from "../../../BIRDSSEED/GrandBirdano.js";
 import { playableBirds, record, saveRecord } from "../../../BIRDSSEED/Pack.js";
 import { MINIGAME_TITLES, startSecretGame, unlockedMiniGames } from "../ui/SecretGames.js";
@@ -41,12 +44,19 @@ const ON_CARD = "#ffffff";
 const ON_CARD_SOFT = "#f1ece2";
 const YELLOW = 0xf2d16b;
 
-const TAB_COLS = 7;
-const TAB_W = 50;
+// (two rows of tabs: seven to a row, or more, narrower, once packs add games)
+let TAB_COLS = 7;
+let TAB_W = 50;
 const TAB_H = 70; // tall enough for a big, easy-to-see icon
 const TAB_GAP = 3;
-const TAB_ICON = 42;
-const TABS_LEFT = (GAME_WIDTH - (TAB_COLS * TAB_W + (TAB_COLS - 1) * TAB_GAP)) / 2;
+let TAB_ICON = 42;
+let TABS_LEFT = (GAME_WIDTH - (TAB_COLS * TAB_W + (TAB_COLS - 1) * TAB_GAP)) / 2;
+function layoutTabs(count) {
+  TAB_COLS = Math.max(7, Math.ceil(count / 2));
+  TAB_W = Math.min(50, Math.floor((GAME_WIDTH - 16 - (TAB_COLS - 1) * TAB_GAP) / TAB_COLS));
+  TAB_ICON = Math.min(42, TAB_W - 8);
+  TABS_LEFT = (GAME_WIDTH - (TAB_COLS * TAB_W + (TAB_COLS - 1) * TAB_GAP)) / 2;
+}
 const TABS_TOP = 62;
 const PAGE = { x: 12, y: TABS_TOP + 2 * TAB_H + TAB_GAP + 10, w: GAME_WIDTH - 24 };
 PAGE.h = 780 - PAGE.y;
@@ -243,6 +253,23 @@ export const GAMES = [
     ],
   },
   {
+    // 🏰 the Once Upon a Seed... pack's game (ONCEUPONASEED/CastleScene.js): its tile only shows once that pack is yours
+    id: "castle", tab: "CastleCrawl", icon: "icon-castle-crawl", scene: "CastleScene", title: "CastleCrawl", pack: CASTLE, noQuick: true,
+    story: "Save Princess Canariana from the dragon.",
+    blurb: "Once upon a seed… Heather starts as a prisoner in the castle dungeon. Fight up five floors of monsters, free the friends trapped in each room, and climb the tower to face the dragon.",
+    info: () => {
+      const r = castleRecord();
+      return r.cleared.includes(5) ? "👑 The kingdom is saved! Replay rooms for more skins" : `Floors beaten: ${r.cleared.length} / 5`;
+    },
+    rules: [
+      "Each floor has a hall and a room. In the hall, drag to move Heather: her sword swings by itself at monsters that come near.",
+      "Beat every wave, then the floor's boss, to reach the room. Each room is a mini-game that frees a friend.",
+      "Friends join your party and fight beside you (not very hard, but it helps). Each floor is harder than the last.",
+      "Win skins as you go: each floor's friend and a monster. Replay a beaten floor's room to win the rest.",
+      "Some secrets are hidden in the castle… and not every choice is a good one.",
+    ],
+  },
+  {
     id: "minigames", tab: "Mini-games", icon: "icon-mini-games", title: "Mini-games", minigames: true,
     story: "Play your secret mini-games again.",
     blurb: "Every secret mini-game you've beaten lives here, ready for a rematch. Find more secrets to fill it up.",
@@ -297,7 +324,9 @@ export default class HomeScene extends Phaser.Scene {
     this.buildLogos();
 
     const saved = getSettings().homeTab;
-    this.games = GAMES.filter((g) => !g.pack || ownsPack()); // (🎹 Grand Birdano only once the BIRDSSEED pack is yours)
+    // (🎹 Grand Birdano only once the BIRDSSEED pack is yours; 🏰 CastleCrawl once Once Upon a Seed... is)
+    this.games = GAMES.filter((g) => !g.pack || ownsPack(g.pack === true ? undefined : g.pack));
+    layoutTabs(this.games.length);
     this.selected = this.games.some((g) => g.id === saved) ? saved : this.games[0].id;
     this.lockBadges = []; // updaters for locked tabs (fresh each visit)
     this.tabs = this.games.map((g, i) => this.addTab(g, i));
@@ -381,6 +410,17 @@ export default class HomeScene extends Phaser.Scene {
   /** Big logos need crisp art: icons are loaded at 256 px. If Birditaire's
    *  icon ever fails to load, one is composed from the photo Aces instead. */
   buildLogos() {
+    // CastleCrawl's icon: the storybook castle on a night sky, drawn in code
+    if (!this.textures.exists("icon-castle-crawl")) {
+      const g = this.add.graphics();
+      g.fillGradientStyle(0x141a3a, 0x141a3a, 0x5a2a6a, 0x5a2a6a, 1).fillRoundedRect(0, 0, 256, 256, 40);
+      g.fillStyle(0xfff6d0, 1).fillCircle(200, 52, 18);
+      const castle = drawCastle(this, 128, 236, 0.62, { night: true });
+      const rt = this.make.renderTexture({ x: 0, y: 0, width: 256, height: 256 }, false);
+      rt.draw(g).draw(castle);
+      rt.saveTexture("icon-castle-crawl");
+      g.destroy(); castle.destroy();
+    }
     const key = "home-logo-birditaire";
     if (this.textures.exists("icon-birditaire") || this.textures.exists(key)) return;
     const tex = this.textures.createCanvas(key, 256, 256);

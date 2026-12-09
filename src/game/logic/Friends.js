@@ -18,6 +18,9 @@
 // birds and eggs only go to friends who own the pack.
 
 import { BIRDSSEED_EGG, BIRDSSEED_SWAP_EGG, PACK_SECRETS, PACK_SKINS } from "../../../BIRDSSEED/PackData.js";
+import { CASTLE_SKINS } from "../../../ONCEUPONASEED/PackData.js";
+// Once Upon a Seed...'s skins are won in CastleCrawl: like secrets, they can't be gifted
+const CASTLE_IDS = new Set(CASTLE_SKINS.map((s) => s.id));
 
 export const NAME_MAX = 16;
 export const CODE_LENGTH = 6;
@@ -151,6 +154,7 @@ export function cleanGift({ kind, item, n = 1 } = {}, { dev = false } = {}) {
   if (kind === "bird") {
     if (!/^[a-z0-9:'_.-]{1,80}$/i.test(id)) return { error: "That isn't a bird." };
     if (id.startsWith("secret:") && !dev) return { error: "Secret birds can't be gifted: they're earned." };
+    if (CASTLE_IDS.has(id) && !dev) return { error: "CastleCrawl skins can't be gifted: they're won in the castle." };
     return { kind, item: id, n: 1 };
   }
   return { error: "Gifts are birds or eggs." };

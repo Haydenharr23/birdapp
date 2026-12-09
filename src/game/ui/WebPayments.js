@@ -15,6 +15,16 @@ import { APP_STORE } from "../Release.js";
 import { getSettings, setSetting } from "./Settings.js";
 import { recordDonation } from "./Supporter.js";
 import { PACK_WEB_PRICE, unlockPack } from "../../../BIRDSSEED/Owned.js";
+import { PACK } from "../../../BIRDSSEED/PackData.js";
+import { CASTLE, CASTLE_WEB_PRICE } from "../../../ONCEUPONASEED/PackData.js";
+
+// The packs sold here: what each costs and what to say once it's yours
+const PACKS = {
+  [PACK]: { price: PACK_WEB_PRICE, icon: "🎤", name: "BIRDSSEED", done: "The BIRDSSEED pack is yours! Play Grand Birdano from the Shop on the title screen." },
+  [CASTLE]: { price: CASTLE_WEB_PRICE, icon: "🏰", name: "Once Upon a Seed...", done: "The Once Upon a Seed... pack is yours! Play CastleCrawl from the home screen." },
+};
+// (older saves noted a pack purchase as just `true`: that was BIRDSSEED)
+const packOf = (p) => (p === true ? PACK : PACKS[p] ? p : null);
 
 export const PAYMENTS_API = "https://birdapp.haydenharr.workers.dev"; // the Cloudflare Worker (worker/)
 
@@ -34,13 +44,13 @@ export async function payOnWeb(amount) {
 }
 
 /**
- * Buy the BIRDSSEED pack on the website: the same Stripe Checkout, for
- * PACK_WEB_PRICE. A note is left so the payment unlocks the pack on the way
- * back instead of counting as a donation.
+ * Buy a pack on the website (BIRDSSEED, or Once Upon a Seed...): the same
+ * Stripe Checkout, for that pack's price. A note is left so the payment
+ * unlocks the pack on the way back instead of counting as a donation.
  */
-export async function buyPackOnWeb() {
-  setSetting("pendingPack", { at: Date.now() });
-  try { await payOnWeb(PACK_WEB_PRICE); } catch (err) { setSetting("pendingPack", null); throw err; }
+export async function buyPackOnWeb(pack = PACK) {
+  setSetting("pendingPack", { at: Date.now(), pack });
+  try { await payOnWeb(PACKS[pack].price); } catch (err) { setSetting("pendingPack", null); throw err; }
 }
 
 /** Restore, step 1: email a code to whoever paid with this email. Returns the token for step 2. */
@@ -79,9 +89,10 @@ async function settle(id, pack) {
   if (data.claimed) return "claimed";
   const s = getSettings().support || {};
   setSetting("support", { ...s, sessions: [...(s.sessions || []), id].slice(-50) });
-  if (pack && data.amount >= PACK_WEB_PRICE) {
-    unlockPack("web");
-    notice("🎤 BIRDSSEED", "The BIRDSSEED pack is yours! Play Grand Birdano from the Shop on the title screen.", "Let's go!");
+  const p = packOf(pack);
+  if (p && data.amount >= PACKS[p].price) {
+    unlockPack("web", p);
+    notice(`${PACKS[p].icon} ${PACKS[p].name}`, PACKS[p].done, "Let's go!");
   } else {
     recordDonation(data.amount);
     notice("💛 Thank you!", "Your supporter perks are unlocked. Heather says thanks (loudly).", "Yay!");
@@ -110,12 +121,12 @@ export async function handleDonationReturn() {
   history.replaceState(null, "", url.pathname + url.search + url.hash);
   const claimed = getSettings().support?.sessions || [];
   if (claimed.includes(id) || pendingPayments().some((p) => p.id === id)) return; // (already handled on this device)
-  const isPack = !!pack && Date.now() - pack.at < 86400000; // (the BIRDSSEED pack, bought in the last day: BIRDSSEED/ShopScene.js)
+  const isPack = !!pack && Date.now() - pack.at < 86400000 ? (pack.pack ?? PACK) : false; // (a pack bought in the last day: its id)
   try {
     const r = await settle(id, isPack);
     if (r === "pending") {
       setPending([...pendingPayments(), { id, pack: isPack, at: Date.now() }]);
-      notice(isPack ? "🎤 BIRDSSEED" : "💛 Support us", `Thank you! Your payment is still going through (bank payments can take a few days). ${isPack ? "The pack will unlock by itself" : "Your perks will unlock by themselves"} the next time you open the game after it clears.`);
+      notice(isPack ? `${PACKS[isPack].icon} ${PACKS[isPack].name}` : "💛 Support us", `Thank you! Your payment is still going through (bank payments can take a few days). ${isPack ? "The pack will unlock by itself" : "Your perks will unlock by themselves"} the next time you open the game after it clears.`);
     } else if (r === "failed") notice("💛 Support us", "That payment didn't go through, so nothing was charged.");
     else if (r === "claimed") notice("💛 Support us", "That payment has already been used to unlock perks.");
   } catch {

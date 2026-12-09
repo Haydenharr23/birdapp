@@ -41,6 +41,19 @@ import FriendsScene from "./game/scenes/FriendsScene.js";
 import DebutScene from "../BIRDSSEED/DebutScene.js";
 import BrookeHoopsScene from "../BIRDSSEED/BrookeHoopsScene.js";
 import HiatusStationScene from "../BIRDSSEED/HiatusStationScene.js";
+// the Once Upon a Seed... pack (everything in ONCEUPONASEED/): CastleCrawl, its rooms and its secret mini-game
+import CastleScene from "../ONCEUPONASEED/CastleScene.js";
+import CastleShopScene from "../ONCEUPONASEED/CastleShopScene.js";
+import CastleTaleScene from "../ONCEUPONASEED/CastleTaleScene.js";
+import CastleHallScene from "../ONCEUPONASEED/CastleHallScene.js";
+import CastleForgeScene from "../ONCEUPONASEED/CastleForgeScene.js";
+import CastlePantryScene from "../ONCEUPONASEED/CastlePantryScene.js";
+import CastleGreenhouseScene from "../ONCEUPONASEED/CastleGreenhouseScene.js";
+import CastleClimbScene from "../ONCEUPONASEED/CastleClimbScene.js";
+import CastleSongScene from "../ONCEUPONASEED/CastleSongScene.js";
+import CastleDragonScene from "../ONCEUPONASEED/CastleDragonScene.js";
+import CastleWitchScene from "../ONCEUPONASEED/CastleWitchScene.js";
+import CastleJungleScene from "../ONCEUPONASEED/CastleJungleScene.js";
 import { restoreNativeCopy } from "./game/ui/SaveBackup.js";
 import { checkPurchasesOnLaunch } from "./game/ui/Store.js";
 import { handleDonationReturn } from "./game/ui/WebPayments.js";
@@ -77,7 +90,8 @@ const game = new Phaser.Game({
     autoCenter: Phaser.Scale.CENTER_BOTH,
   },
   // The first scene listed starts first. TitleScene is the start-up screen; HomeScene is the game menu.
-  scene: [BootScene, TitleScene, HomeScene, AviaryScene, NestBuildingMenuScene, NestBuildingScene, BirddokuScene, PreeningScene, CageRoundUpScene, SeedRushScene, BubbleBirdPopScene, RetreatScene, FlockingScene, ColorFlockScene, HouseTourScene, BirdinationScene, BirditaireScene, DonateScene, BattleScene, WitchDuelScene, BerryScene, HideSeekScene, PinballScene, SimonScene, MallScene, ShopScene, GrandBirdanoScene, DebutScene, BrookeHoopsScene, HiatusStationScene, BirdlyBlocksScene, FriendsScene],
+  scene: [BootScene, TitleScene, HomeScene, AviaryScene, NestBuildingMenuScene, NestBuildingScene, BirddokuScene, PreeningScene, CageRoundUpScene, SeedRushScene, BubbleBirdPopScene, RetreatScene, FlockingScene, ColorFlockScene, HouseTourScene, BirdinationScene, BirditaireScene, DonateScene, BattleScene, WitchDuelScene, BerryScene, HideSeekScene, PinballScene, SimonScene, MallScene, ShopScene, GrandBirdanoScene, DebutScene, BrookeHoopsScene, HiatusStationScene, BirdlyBlocksScene, FriendsScene,
+    CastleScene, CastleShopScene, CastleTaleScene, CastleHallScene, CastleForgeScene, CastlePantryScene, CastleGreenhouseScene, CastleClimbScene, CastleSongScene, CastleDragonScene, CastleWitchScene, CastleJungleScene],
 });
 
 installHiDpiInput(game);

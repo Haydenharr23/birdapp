@@ -15,6 +15,8 @@ const SIZE = 512;
 const SETS = [
   ["Unlockable Skins", "src/assets/skins", null],
   ["BIRDSSEED", "BIRDSSEED/skins", ["Rare", "Legendary", "Secret"]],
+  // Once Upon a Seed...: ONCEUPONASEED/Skins and ONCEUPONASEED/Secret → ONCEUPONASEED/art/skins and art/secret (ONCEUPONASEED/CastleArt.js)
+  ["ONCEUPONASEED", "ONCEUPONASEED/art", ["Skins", "Secret"]],
 ];
 const wanted = new Set();
 let made = 0;

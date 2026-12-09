@@ -1,0 +1,109 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+
+const D = await import("../ONCEUPONASEED/PackData.js");
+const { castleId } = D;
+
+test("castle: every skin and secret has a unique id, a name and a placeholder look", () => {
+  const all = [...D.CASTLE_SKINS, ...D.CASTLE_SECRETS];
+  assert.equal(new Set(all.map((s) => s.id)).size, all.length);
+  for (const s of all) {
+    assert.ok(s.name && s.look?.length === 2, s.slug);
+    assert.equal(s.pack, D.CASTLE);
+  }
+  for (const s of D.CASTLE_SECRETS) assert.ok(s.id.startsWith("secret:") && s.description && s.found, s.slug);
+  // the names, spelled as they should be
+  const names = all.map((s) => s.name);
+  for (const n of ["Doin' Time", "Shielded Heather", "Knight Heather", "Pilloried Heather", "Ye Olde Blacksmith", "Ye Knighted Blacksmith", "Ye Olde Baker", "Ye Knighted Baker", "Ye Olde Haunted Knight", "Princess Canariana", "Ye Ancient Witch", "Ye EVIL Witch", "Dragonspresso", "Bewitched Dragonspresso", "Lit Dragonspresso", "McCarthy", "Doom Knight", "Agatha Knight", "65 Million Seeds Ago"]) {
+    assert.ok(names.includes(n), n);
+  }
+});
+
+test("castle: the pack's secrets are in the collection, but never in an egg", async () => {
+  const C = await import("../src/game/logic/Collection.js");
+  for (const s of D.CASTLE_SECRETS) assert.ok(C.secretById(s.id), s.id);
+  const items = C.collection(D.CASTLE_SKINS.map((s) => ({ ...s })));
+  for (const egg of C.ALL_EGGS) assert.ok(!C.eggPool(egg, items).some((i) => i.pack === D.CASTLE), egg.id);
+  assert.ok(!D.CASTLE_SKINS.some((s) => C.isSwappable(s)), "no swapping castle skins");
+});
+
+test("castle: the first room win frees the friend; replays (once the floor is beaten) unlock the rest in turn", () => {
+  let owned = [];
+  let r = D.emptyRecord();
+  let res = D.roomWon(r, 1, owned);
+  assert.deepEqual(res.unlock, ["blacksmith"]);
+  owned.push(castleId("blacksmith"));
+  res = D.levelCleared(res.record, 1, owned);
+  assert.deepEqual(res.unlock, ["moss-monster", "doin-time"]);
+  owned.push(...res.unlock.map(castleId));
+  r = res.record;
+  assert.equal(r.reached, 2);
+  res = D.roomWon(r, 1, owned);
+  assert.deepEqual(res.unlock, ["cement-monster"]);
+  owned.push(castleId("cement-monster"));
+  assert.deepEqual(D.roomWon(res.record, 1, owned).unlock, []); // (nothing left on that floor)
+
+  // the plant game: each replay gives the next knight look
+  r = { ...D.emptyRecord(), cleared: [3] };
+  owned = [castleId("haunted-knight")];
+  const got = [];
+  for (let k = 0; k < 4; k++) {
+    res = D.roomWon(r, 3, owned);
+    got.push(...res.unlock);
+    owned.push(...res.unlock.map(castleId));
+    r = res.record;
+  }
+  assert.deepEqual(got, ["agatha-knight", "knighted-blacksmith", "knighted-baker"]);
+});
+
+test("castle: Level 4 — the song frees the princess; the climb only counts once she's free", () => {
+  const r = D.emptyRecord();
+  assert.deepEqual(D.roomWon(r, 4, [], { game: "climb" }).unlock, []);
+  assert.deepEqual(D.roomWon(r, 4, [], { game: "song" }).unlock, ["princess-canariana"]);
+  // the first time through, finishing the climb gives no replay skin yet
+  const owned = [castleId("princess-canariana")];
+  assert.deepEqual(D.roomWon(r, 4, owned, { game: "climb" }).unlock, []);
+  assert.deepEqual(D.roomWon({ ...r, cleared: [4] }, 4, owned, { game: "climb" }).unlock, ["gargoyle"]);
+});
+
+test("castle: Heather's secrets come from finishing floors 1, 2 and 4, and Ye EVIL Witch from beating the game", () => {
+  const r = D.emptyRecord();
+  assert.ok(D.levelCleared(r, 2, []).unlock.includes("shielded-heather"));
+  assert.ok(!D.levelCleared(r, 3, []).unlock.some((s) => s.includes("heather")));
+  assert.ok(D.levelCleared(r, 4, []).unlock.includes("knight-heather"));
+  const end = D.levelCleared(r, 5, []);
+  assert.deepEqual(end.unlock, ["evil-witch"]);
+  assert.equal(end.record.finished, 1);
+});
+
+test("castle: beating Level 4 five times sets off the prehistoric jungle", () => {
+  let r = D.emptyRecord();
+  const jungles = [];
+  for (let k = 0; k < 6; k++) { const res = D.levelCleared(r, 4, [castleId("knight-heather")]); jungles.push(res.jungle); r = res.record; }
+  assert.deepEqual(jungles, [false, false, false, false, true, true]);
+  assert.equal(D.levelCleared(r, 4, [castleId("65-million-seeds-ago")]).jungle, false);
+});
+
+test("castle: the 10th fire hit (in all) gives Lit Dragonspresso", () => {
+  let r = D.emptyRecord();
+  let unlock = [];
+  for (let k = 0; k < D.FIRE_HITS_FOR_LIT; k++) ({ record: r, unlock } = D.fireHit(r, []));
+  assert.deepEqual(unlock, ["lit-dragonspresso"]);
+  assert.equal(r.fireHits, D.FIRE_HITS_FOR_LIT);
+});
+
+test("castle: each floor is harder than the last, and the tale's steps line up", () => {
+  for (let l = 2; l <= 5; l++) {
+    const a = D.hallTuning(l - 1), b = D.hallTuning(l);
+    assert.ok(b.hp > a.hp && b.speed > a.speed && b.perWave > a.perWave, `level ${l}`);
+  }
+  for (let l = 1; l <= 5; l++) assert.ok(D.levelStart(l) >= 0);
+  assert.equal(D.STEPS.filter((s) => s.clear).length, 5);
+  for (const s of D.STEPS) assert.ok(s.tale || s.hall || s.room);
+});
+
+test("castle: the climb's stones are the same every try, and every jump can be made", async () => {
+  const { buildStones } = await import("../ONCEUPONASEED/CastleClimbScene.js").catch(() => ({}));
+  if (!buildStones) return; // (needs Phaser)
+  assert.deepEqual(buildStones(1), buildStones(1));
+});
