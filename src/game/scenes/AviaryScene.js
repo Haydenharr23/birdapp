@@ -34,6 +34,7 @@ import { checkPackSecrets } from "../../../BIRDSSEED/Pack.js";
 import { ownsPack } from "../../../BIRDSSEED/Owned.js";
 import { MEMBERS } from "../../../BIRDSSEED/PackData.js";
 import { CASTLE } from "../../../ONCEUPONASEED/PackData.js";
+import { checkCastleComplete } from "../../../ONCEUPONASEED/Castle.js";
 import { ALL_EGGS, EGGS, EGG_PACKS, MAGIC_EGG, MAGIC_EGG_SECRET, SWAP_COPIES, TIERS, aviarySort, PET_BIRDS, TIER_INFO, birdName, eggById, eggOdds, freshForItem, isSwappable, swapEggOf } from "../logic/Collection.js";
 import { eggTexture } from "../ui/Eggs.js";
 import { cheatBird, getWallet, isDevMode, keepForReal, saveWallet } from "../ui/Points.js";
@@ -78,6 +79,7 @@ export default class AviaryScene extends Phaser.Scene {
   }
 
   create() {
+    try { checkCastleComplete(); } catch (e) { console.error(e); } // (Ye Olde ThereBirdfore, if the whole pack is in)
     // Phaser reuses this scene object on every visit, so last visit's (destroyed) cards, filter row and tween
     // are still attached here. Clear them first: the backdrop watcher paints straight away, and painting the
     // old, destroyed filter row crashed create() and froze the Aviary on every visit after the first.

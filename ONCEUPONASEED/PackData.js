@@ -62,10 +62,18 @@ export const CASTLE_SECRETS = [
   { slug: "evil-witch", name: "Ye EVIL Witch", bird: "Wednesday", look: ["🧙", "#7a2ab0"], description: "BURN THE WITCH!", found: "Beat CastleCrawl for the first time." },
   { slug: "65-million-seeds-ago", name: "65 Million Seeds Ago", bird: "Butterfly", look: ["🦖", "#5aa83a"], description: "This bird is ancient.", found: "Beat Level 4 of CastleCrawl 5 times, then outran the T. rex through the prehistoric jungle." },
   { slug: "knights-true-face", name: "The Knights True Face", file: "Knights True Face", bird: "Haunted Knight", look: ["💀", "#8fd8c8"], description: "You've resurrected the Knight and brought him back to life! Now you see his true face.", found: "Unlocked every other skin from the Sunroom, then won it once more." },
+  { slug: "ye-olde-therebirdfore", name: "Ye Olde ThereBirdfore", file: "Ye Olde There Before", bird: "ThereBirdfore", look: ["💃", "#e8b84a"], description: "She'll bring the seeds when she dances off her preens", found: "Unlocked every other skin and secret in Once Upon a Seed..." },
 ].map((s) => ({ ...s, id: secretId(s.slug), art: s.file ?? s.name, pack: CASTLE, fixed: true }));
 
 /** This pack has no egg: every skin is won in CastleCrawl itself. (Old saves' Castle Eggs are cleared: Castle.js dropOldCastleEggs.) */
 export const OLD_CASTLE_EGG_IDS = ["castle", "swap-castle"];
+
+/** The last secret: every other pack skin and secret owned → Ye Olde ThereBirdfore. */
+export const COMPLETE_SECRET = "ye-olde-therebirdfore";
+export function earnedPackComplete(owned = []) {
+  const have = new Set(owned);
+  return [...CASTLE_SKINS, ...CASTLE_SECRETS].every((i) => i.slug === COMPLETE_SECRET || have.has(i.id));
+}
 
 export const castleItem = (slug) => CASTLE_SKINS.find((s) => s.slug === slug) ?? CASTLE_SECRETS.find((s) => s.slug === slug) ?? null;
 export const castleId = (slug) => castleItem(slug)?.id ?? null;

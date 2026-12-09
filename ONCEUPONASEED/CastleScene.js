@@ -11,7 +11,7 @@ import { setSetting } from "../src/game/ui/Settings.js";
 import { tick } from "../src/game/ui/Sfx.js";
 import { PARCHMENT, SERIF, STORY_FONT, addChar } from "./CastleBase.js";
 import { drawCastle, drawLandscape } from "./CastleScenery.js";
-import { record, replayRoom, startLevel, goTo } from "./Castle.js";
+import { checkCastleComplete, record, replayRoom, startLevel, goTo } from "./Castle.js";
 import { CASTLE_SECRETS, CASTLE_SKINS, LEVELS } from "./PackData.js";
 
 const ROOM_GAMES = {
@@ -28,6 +28,7 @@ export default class CastleScene extends Phaser.Scene {
   create() {
     this.cameras.main.setBackgroundColor(0x140e1c);
     setSetting("homeTab", "castle");
+    try { checkCastleComplete(); } catch (e) { console.error(e); } // (Ye Olde ThereBirdfore: the whole pack)
     addHomeButton(this, () => this.scene.start("HomeScene"), "‹ Home");
     drawLandscape(this, 0, 60, W, 230, { night: true });
     drawCastle(this, W / 2, 290, 0.62, { night: true });
