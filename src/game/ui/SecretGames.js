@@ -22,6 +22,7 @@ import { setSecretStarter, setSecretWanted } from "./SecretHook.js";
 import { getWallet } from "./Points.js";
 import { DEBUT_HEROES, PACK_SECRET_GAMES, debutSecretId } from "../../../BIRDSSEED/PackData.js";
 import { ownsPack } from "../../../BIRDSSEED/Owned.js";
+import { CASTLE_SECRET_GAMES } from "../../../ONCEUPONASEED/PackData.js";
 
 const SCARY = "'Creepster','Chiller',fantasy";
 
@@ -103,6 +104,8 @@ export const SECRET_GAMES = {
   },
   // the BIRDSSEED pack's mini-games (BIRDSSEED/PackData.js): only while the pack is owned
   ...PACK_SECRET_GAMES,
+  // Once Upon a Seed...'s (ONCEUPONASEED/PackData.js)
+  ...CASTLE_SECRET_GAMES,
 };
 
 /** What the home screen's ✨ Mini-games tab calls each one. */
@@ -111,7 +114,7 @@ export const MINIGAME_TITLES = {
   herbie: "Big Mama", treetrunks: "ElectTrunks' Storm", canariana: "Baldnary's Berries", maysilee: "Maysisourus Hide & Seek",
   butterfly: "JokerFly Pinball", puffin: "Lovin's Lights", pearl: "Pearl's Barn", birdrielle: "Birdrielle's Flight",
   hh24: "HH24's Mall", lorikeet: "Lori's Cats", debut: "BIRDSSEED, DEBUT!", brooke: "Birdie Brooke's Hoops",
-  birdly: "Everything Birdly", birdriella: "Hiatus Station",
+  birdly: "Everything Birdly", birdriella: "Hiatus Station", jungle: "Prehistoric Jungle",
 };
 
 /**
@@ -122,7 +125,7 @@ export function unlockedMiniGames(owned = []) {
   const debut = [...DEBUT_HEROES, "Birdphia"].map(debutSecretId);
   return Object.keys(SECRET_GAMES).filter((name) => {
     const g = SECRET_GAMES[name];
-    if (g.pack && !ownsPack()) return false;
+    if (g.pack && !ownsPack(g.pack)) return false;
     return name === "debut" ? debut.some((id) => owned.includes(id)) : owned.includes(g.secret);
   });
 }
@@ -162,7 +165,7 @@ export function backToGame(scene) {
 
 export function startSecretGame(name, scene, { dev = false } = {}) {
   const game = SECRET_GAMES[name];
-  if (!game || !scene?.scene || (game.pack && !ownsPack() && !dev)) return false; // (dev mode: the pack's games without owning it)
+  if (!game || !scene?.scene || (game.pack && !ownsPack(game.pack) && !dev)) return false; // (dev mode: the pack's games without owning it)
   const key = scene.scene.key;
   if (MAIN_GAMES[key] && !scene.sys.settings.data?.secretGame) {
     const { secretGame, ...data } = scene.sys.settings.data ?? {};

@@ -18,6 +18,7 @@
 import { PET_BIRDS, SECRETS, collection } from "../logic/Collection.js";
 import { PACK_PETS, PACK_SECRET_ART } from "../../../BIRDSSEED/PackArt.js";
 import { ownsPack } from "../../../BIRDSSEED/Owned.js";
+import { CASTLE_PETS, CASTLE_SECRET_ART } from "../../../ONCEUPONASEED/CastleArt.js";
 
 // (import.meta.env only exists under Vite; the Node tests get no pictures)
 const files = import.meta.env
@@ -52,6 +53,8 @@ for (const [path, url] of Object.entries(files).sort(([a], [b]) => a.localeCompa
 }
 PETS.push(...PACK_PETS); // the BIRDSSEED skins (egg-only: only the BIRDSSEED Egg hatches them)
 Object.assign(secretArt, PACK_SECRET_ART);
+PETS.push(...CASTLE_PETS); // Once Upon a Seed...'s skins (won in CastleCrawl, never hatched)
+Object.assign(secretArt, CASTLE_SECRET_ART);
 // Looks that only hatch once you own a secret (logic/Collection.js eggPool)
 const NEEDS_SECRET = [{ bird: "Puffin", skin: /^sad puffin$/i, secret: "secret:puffin-1" }]; // Sad Puffin: after Lovin
 for (const p of PETS) {
@@ -89,12 +92,13 @@ export const secretHasArt = (id) => !import.meta.env || !!secretArt[id] || !!SEC
 
 /**
  * The whole collection (secrets only if they have a picture), with picture keys filled in.
- * The BIRDSSEED pack's birds only while the pack is owned (all: true = them too, regardless).
+ * A pack's birds only while that pack is owned (all: true = them too, regardless).
  */
 export function fullCollection({ all = false } = {}) {
-  const pack = all || ownsPack();
+  const owned = {};
+  const has = (pack) => (owned[pack] ??= ownsPack(pack));
   return collection(PETS, secretHasArt)
-    .filter((item) => pack || !item.pack)
+    .filter((item) => all || !item.pack || has(item.pack))
     .map((item) => (item.tier === "secret" && secretArt[item.id] ? { ...item, key: `pet-${item.id}`, url: secretArt[item.id] } : item));
 }
 

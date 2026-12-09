@@ -19,18 +19,20 @@ const listeners = new Set();
 export function onPackChange(fn) { listeners.add(fn); return () => listeners.delete(fn); }
 const changed = () => { for (const fn of listeners) fn(); };
 
-const record = () => getSettings().packs?.[PACK] || {};
-export function ownsPack() {
-  const bought = (getSettings().support?.store || []).includes(PACK);
+// Every pack works the same way (BIRDSSEED, and Once Upon a Seed... in
+// ONCEUPONASEED/): pass its id; with none, it's BIRDSSEED.
+const record = (pack) => getSettings().packs?.[pack] || {};
+export function ownsPack(pack = PACK) {
+  const bought = (getSettings().support?.store || []).includes(pack);
   if (APP_STORE) return bought;
-  const r = record();
+  const r = record(pack);
   return bought || !!r.web || !!r.code;
 }
 
 /** Remember the pack as unlocked: how = "web" or "code" (Apple purchases come through ui/Store.js). */
-export function unlockPack(how) {
+export function unlockPack(how, pack = PACK) {
   const packs = { ...(getSettings().packs || {}) };
-  packs[PACK] = { ...(packs[PACK] || {}), [how]: true };
+  packs[pack] = { ...(packs[pack] || {}), [how]: true };
   setSetting("packs", packs);
   changed();
 }
@@ -40,9 +42,9 @@ export const notifyPackChange = changed;
 export const isPackCode = (text) => !APP_STORE && String(text ?? "").trim().toLowerCase().replace(/[^a-z]/g, "") === PACK_CODE;
 
 /** Dev mode: take the pack away again (the website's code and web purchase). */
-export function clearPack() {
+export function clearPack(pack = PACK) {
   const packs = { ...(getSettings().packs || {}) };
-  delete packs[PACK];
+  delete packs[pack];
   setSetting("packs", packs);
   changed();
 }

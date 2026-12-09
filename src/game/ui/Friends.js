@@ -164,7 +164,7 @@ export function giftableBirds(friend) {
   const w = getWallet();
   const owned = new Set(w.birds), cheated = new Set(w.cheated || []);
   const dev = devGifts();
-  return fullCollection().filter((i) => owned.has(i.id) && (dev || (!cheated.has(i.id) && i.tier !== "secret")) && !i.supporterOnly)
+  return fullCollection().filter((i) => owned.has(i.id) && (dev || (!cheated.has(i.id) && i.tier !== "secret" && !i.earned)) && !i.supporterOnly)
     .map((item) => ({ item, count: Math.max(1, w.counts?.[item.id] || 1), locked: isPackGift("bird", item.id) && !friend.stats?.pack }));
 }
 

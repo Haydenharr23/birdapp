@@ -1,0 +1,169 @@
+// The shared frame of CastleCrawl's screens (the halls, the rooms, the tale):
+// a title in the old storybook lettering, "‹ Quit" back to the level picker,
+// hearts, the characters' pictures, and the win / lose hand-off to the run (Castle.js).
+
+import Phaser from "phaser";
+import { GAME_WIDTH as W, GAME_HEIGHT as H } from "../src/game/config.js";
+import { FONT, POPUP_ARM_MS, addButton, addHomeButton, confirmLeave, fitText, showDialog } from "../src/game/ui/Common.js";
+import { miniBirdKey } from "../src/game/ui/SecretGames.js";
+import { tick, trill } from "../src/game/ui/Sfx.js";
+import { castleKey } from "./CastleArt.js";
+import { castleItem, levelInfo } from "./PackData.js";
+import { advance } from "./Castle.js";
+
+export const STORY_FONT = "UnifrakturMaguntia, Georgia, serif";
+export const SERIF = "Georgia, 'Times New Roman', serif";
+export const PARCHMENT = "#f4e4c1";
+
+/** The texture of a CastleCrawl character by its skin's slug (real picture or placeholder). */
+export function charKey(scene, slug, fallback = "🐦") {
+  const key = castleKey(slug);
+  if (key && scene.textures.exists(key)) return key;
+  const item = castleItem(slug);
+  return miniBirdKey(scene, { emoji: item?.look?.[0] ?? fallback, tint: item?.look?.[1] ?? "#c8b8e8" });
+}
+
+/** An image of a character, fitted into size × size. */
+export function addChar(scene, slug, x, y, size) {
+  const img = scene.add.image(x, y, charKey(scene, slug));
+  img.setScale(Math.min(size / img.width, size / img.height));
+  return img;
+}
+
+export default class CastleBase extends Phaser.Scene {
+  init(data) {
+    this.run = data?.run ?? { step: 0, only: true };
+    this.level = data?.level ?? 1;
+    this.half = data?.half ?? 1;
+    this.info = levelInfo(this.level);
+    this.ended = false;
+    this.paused = false;
+    this.dialog = null;
+    this.startData = data;
+    // Phaser reuses the scene object for every start: clear what a last visit left behind
+    Object.assign(this, {
+      running: false, started: false, combo: null, dragonDone: false, boss: null, bossBar: null, drag: null, choosing: false,
+      inBook: false, turning: false, coverUp: false, tapNext: null, holding: false, placing: false, want: null, stageParts: [], friends: [], witch: null, extra: null,
+    });
+  }
+
+  /** Background colour, the title, a smaller line, and ‹ Quit. */
+  frame(title, { bg = 0x1a1424, color = PARCHMENT, sub = "" } = {}) {
+    this.cameras.main.setBackgroundColor(bg);
+    addHomeButton(this, () => this.askQuit(), "‹ Quit");
+    // (the title sits under ‹ Quit, so a long one never runs into it)
+    this.titleText = fitText(this.add.text(W / 2, 74, title, { fontFamily: STORY_FONT, fontSize: "28px", color, stroke: "#000", strokeThickness: 4 }).setOrigin(0.5).setDepth(50), W - 30, 40, 16);
+    this.subText = fitText(this.add.text(W / 2, 100, sub, { fontFamily: FONT, fontSize: "12px", color, align: "center" }).setOrigin(0.5).setAlpha(0.88).setDepth(50), W - 24, 18, 9);
+    this.events.once("shutdown", () => { this.tweens.killAll(); this.time.removeAllEvents(); });
+  }
+
+  /** A row of hearts (returns an updater). */
+  addHearts(n, y = 122, x = W / 2) {
+    this.heartsMax = n;
+    this.heartsLeft = n;
+    this.heartIcons = Array.from({ length: n }, (_, k) => this.add.text(x + (k - (n - 1) / 2) * 30, y, "♥", { fontFamily: FONT, fontSize: "26px", color: "#e0485a", stroke: "#000", strokeThickness: 3 }).setOrigin(0.5).setDepth(60));
+    return (left) => this.setHearts(left);
+  }
+
+  setHearts(left) {
+    this.heartsLeft = Math.max(0, Math.min(this.heartsMax, left));
+    this.heartIcons?.forEach((t, k) => { if (t.active) t.setColor(k < this.heartsLeft ? "#e0485a" : "#4a4034"); });
+  }
+
+  /** Lose a heart (returns true when none are left). */
+  loseHeart(n = 1) {
+    this.setHearts(this.heartsLeft - n);
+    this.cameras.main.shake(140, 0.007);
+    return this.heartsLeft <= 0;
+  }
+
+  /** A big word that pops up in the middle and fades. */
+  banner(text, { color = "#ffffff", size = 34, y = H / 2, ms = 900, font = STORY_FONT } = {}) {
+    const t = this.add.text(W / 2, y, text, {
+      fontFamily: font, fontSize: `${size}px`, color, stroke: "#000", strokeThickness: 6, align: "center", wordWrap: { width: W - 30 },
+    }).setOrigin(0.5).setDepth(900).setScale(0.4).setAlpha(0);
+    this.tweens.add({ targets: t, scale: 1, alpha: 1, duration: 220, ease: "Back.easeOut" });
+    this.tweens.add({ targets: t, alpha: 0, delay: ms, duration: 300, onComplete: () => t.destroy() });
+    return t;
+  }
+
+  /** The room (or hall) is won: a cheer, then on through the tale. opts go to advance (room: true for a room game). */
+  victory(text = "Huzzah!", opts = {}) {
+    if (this.ended) return;
+    this.ended = true;
+    trill();
+    this.banner(text, { color: "#ffe680", size: 40, ms: 1100 });
+    this.time.delayedCall(1500, () => advance(this, this.run, opts));
+  }
+
+  /** Lost: try again, or back to the level picker. */
+  defeat(message = "Thou hast fallen… but a true knight riseth again.") {
+    if (this.ended) return;
+    this.ended = true;
+    this.time.delayedCall(700, () => {
+      this.dialog = showDialog(this, {
+        title: "Alas!", message, replay: false, depth: 9000,
+        titleStyle: { fontFamily: STORY_FONT, fontSize: "40px" },
+        primary: { label: "⚔️ Try again", onPress: () => this.scene.restart(this.startData) },
+        secondary: { label: "Leave the castle", onPress: () => this.scene.start("CastleScene") },
+      });
+    });
+  }
+
+  askQuit() {
+    if (this.ended && !this.dialog) return this.scene.start("CastleScene");
+    if (this.dialog) return;
+    this.paused = true;
+    this.dialog = confirmLeave(this, "The princess awaiteth thee… Thy progress on this floor will be lost.",
+      () => { this.dialog = null; this.paused = false; },
+      () => this.scene.start("CastleScene"));
+    this.dialog.setDepth(9000);
+  }
+
+  wait(ms) {
+    return new Promise((resolve) => this.time.delayedCall(ms, resolve));
+  }
+
+  /**
+   * Four big arrow buttons (← ↑ ↓ →) along the bottom, for the key-combo
+   * fights. onPress(dir) with dir = "left" | "up" | "down" | "right".
+   * (A keyboard's arrow keys work too, on a computer.) Returns { setVisible, flash }.
+   */
+  addArrowPad(y, onPress) {
+    const dirs = [["left", "←"], ["up", "↑"], ["down", "↓"], ["right", "→"]];
+    const size = 78, gap = 12, left = W / 2 - (dirs.length * size + (dirs.length - 1) * gap) / 2 + size / 2;
+    const parts = [];
+    const buttons = {};
+    dirs.forEach(([dir, glyph], k) => {
+      const x = left + k * (size + gap);
+      const g = this.add.graphics().setDepth(70);
+      const draw = (lit) => {
+        g.clear();
+        g.fillStyle(0x000000, 0.3).fillRoundedRect(x - size / 2, y - size / 2 + 4, size, size, 16);
+        g.fillStyle(lit ? 0xfff2a8 : 0xf2d16b, 1).fillRoundedRect(x - size / 2, y - size / 2, size, size, 16);
+        g.lineStyle(3, 0x000000, 1).strokeRoundedRect(x - size / 2, y - size / 2, size, size, 16);
+      };
+      draw(false);
+      const t = this.add.text(x, y - 2, glyph, { fontFamily: FONT, fontSize: "40px", fontStyle: "bold", color: "#1d1a14" }).setOrigin(0.5).setDepth(71);
+      const z = this.add.zone(x, y, size + gap, size + 10).setInteractive().setDepth(72);
+      z.on("pointerdown", () => { draw(true); this.time.delayedCall(110, () => draw(false)); onPress(dir); });
+      buttons[dir] = draw;
+      parts.push(g, t, z);
+    });
+    const keys = { LEFT: "left", UP: "up", DOWN: "down", RIGHT: "right" };
+    const onKey = (e) => { const dir = keys[e.key?.replace("Arrow", "").toUpperCase()]; if (dir) { buttons[dir](true); this.time.delayedCall(110, () => buttons[dir](false)); onPress(dir); } };
+    this.input.keyboard?.on("keydown", onKey);
+    return {
+      setVisible: (on) => parts.forEach((p) => { p.setVisible(on); if (p.input) p.input.enabled = on; }),
+      destroy: () => { parts.forEach((p) => p.destroy()); this.input.keyboard?.off("keydown", onKey); },
+    };
+  }
+
+  /** A "Continue ›" button that does fn (pop-ups and talking). */
+  continueButton(x, y, label, fn, depth = 800) {
+    return addButton(this, x, y, label, () => { tick(); fn(); }, { primary: true, armDelay: POPUP_ARM_MS }).setDepth(depth);
+  }
+}
+
+export const ARROWS = { left: "←", up: "↑", down: "↓", right: "→" };
+export const DIRS = ["left", "up", "down", "right"];

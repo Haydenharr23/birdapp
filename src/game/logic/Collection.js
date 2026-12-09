@@ -14,7 +14,8 @@
 // and its share spread over the others.
 
 import { BARN_BIRDS, BIRDS, VARIANTS } from "./Birdination.js";
-import { BIRDSSEED_EGG, BIRDSSEED_SWAP_EGG, PACK_SECRETS } from "../../../BIRDSSEED/PackData.js";
+import { BIRDSSEED_EGG, BIRDSSEED_SWAP_EGG, PACK, PACK_SECRETS } from "../../../BIRDSSEED/PackData.js";
+import { CASTLE, CASTLE_SECRETS } from "../../../ONCEUPONASEED/PackData.js";
 
 export const TIERS = ["common", "uncommon", "rare", "legendary"];
 export const TIER_INFO = {
@@ -82,7 +83,8 @@ export const swapEggFor = (bird) => SWAP_EGGS.find((e) => e.bird === bird) ?? nu
 /** The swap egg a card trades for: its pet bird's Swap Egg, or for a BIRDSSEED bird the BIRDSSEED Swap Egg. */
 export const swapEggOf = (item) => (item?.pack ? BIRDSSEED_SWAP_EGG : swapEggFor(item?.bird));
 /** Can this card be swapped (with enough copies)? Pet bird pictures and BIRDSSEED birds: no common birds, no secrets. */
-export const isSwappable = (item) => !!item && (PET_BIRDS.includes(item.bird) || !!item.pack) && item.tier !== "secret" && item.tier !== "common";
+// (Once Upon a Seed...'s skins are won in CastleCrawl, never hatched: no swapping)
+export const isSwappable = (item) => !!item && item.pack !== CASTLE && (PET_BIRDS.includes(item.bird) || item.pack === PACK) && item.tier !== "secret" && item.tier !== "common";
 // The BIRDSSEED Egg (BIRDSSEED/PackData.js): won in Grand Birdano, hatches only the pack's skins.
 export const ALL_EGGS = [...EGGS, ...BIRD_EGGS, ...SWAP_EGGS, BIRDSSEED_EGG, BIRDSSEED_SWAP_EGG];
 
@@ -208,6 +210,8 @@ export const SECRETS = [
   })),
   // the BIRDSSEED pack's secrets (BIRDSSEED/PackData.js): only shown once the pack is owned
   ...PACK_SECRETS,
+  // Once Upon a Seed...'s secrets (ONCEUPONASEED/PackData.js): only shown once that pack is owned
+  ...CASTLE_SECRETS,
 ];
 export const secretById = (id) => SECRETS.find((s) => s.id === id);
 

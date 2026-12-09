@@ -29,6 +29,7 @@ import { devCode, devCommandRows, tryDevPassword } from "./DevMode.js";
 import { isSupportCode, redeemSupportCode } from "./Supporter.js";
 import { APP_STORE } from "../Release.js";
 import { isPackCode, ownsPack, unlockPack } from "../../../BIRDSSEED/Owned.js";
+import { CASTLE, CASTLE_CODE } from "../../../ONCEUPONASEED/PackData.js";
 
 const DEV_BIRDANO = ["grand birdano", "grandbirdano", "birdano", "birdsseed"];
 let game = null; // the Phaser game (for a scene to switch screens with)
@@ -80,6 +81,12 @@ export function runCode(text) {
     unlockPack("code"); onChange?.();
     return "🎤 The BIRDSSEED pack is unlocked! Find Grand Birdano in the Shop on the title screen.";
   }
+  // DRAGON (website only): the Once Upon a Seed... pack
+  if (!APP_STORE && code.replace(/[^a-z]/g, "") === CASTLE_CODE) {
+    if (ownsPack(CASTLE)) return "🏰 You already have the Once Upon a Seed... pack!";
+    unlockPack("code", CASTLE); onChange?.();
+    return "🏰 The Once Upon a Seed... pack is unlocked! Play CastleCrawl from the home screen.";
+  }
   if (isSupportCode(code)) { redeemSupportCode(); onChange?.(); return "💛 Every supporter perk is unlocked. Thank you!"; }
   if (tryDevPassword(code)) { onChange?.(); return "🛠 Dev mode is on. +100,000 ★ added!"; }
   if (isDevMode() && !APP_STORE) {
@@ -93,6 +100,8 @@ export function runCode(text) {
     const name = secretGameFor(code);
     if (name) return startSecretGame(name, scene, { dev: true }) ? "" : "Try again in a moment.";
     // the BIRDSSEED pack's Grand Birdano itself (its mini-games answer to the words above, owned or not)
+    // Once Upon a Seed...'s CastleCrawl (owned or not)
+    if (["castlecrawl", "castle crawl", "castle"].includes(code.replace(/[^a-z ]/g, "").trim())) { if (!scene?.scene) return "Try again in a moment."; scene.scene.start("CastleScene"); return ""; }
     if (DEV_BIRDANO.includes(code.replace(/[^a-z ]/g, "").trim())) { if (!scene?.scene) return "Try again in a moment."; scene.scene.start("GrandBirdanoScene", { dev: true, back: scene.scene.key }); return ""; }
   }
   return "Nothing happened… 🤔";

@@ -1,0 +1,353 @@
+// CastleCrawl's halls: the dungeon-crawler fights between the rooms.
+//   • Drag anywhere to move Heather (she follows your finger's movement).
+//   • Her sword swings by itself at any monster within reach.
+//   • Friends she's freed follow her and attack too (small damage; more on the top floor).
+//   • Waves of the floor's monsters come in from the far end; then its boss.
+// Every floor is harder than the last (PackData.js hallTuning): more and
+// tougher monsters. Running out of hearts means trying the hall again.
+
+import Phaser from "phaser";
+import { GAME_WIDTH as W, GAME_HEIGHT as H } from "../src/game/config.js";
+import { FONT } from "../src/game/ui/Common.js";
+import { boom, pop, step as footstep, whoosh, zap } from "../src/game/ui/Sfx.js";
+import CastleBase, { addChar } from "./CastleBase.js";
+import { drawRoom } from "./CastleScenery.js";
+import { HELPERS, NEST_HELPER_BOOST, hallTuning, partyFor } from "./PackData.js";
+
+const TOP = 132, BOTTOM = 800;
+const HERO = 60;
+const REACH = 64;
+const SWING_EVERY = 0.42;
+
+/** The monsters: their skin, health, speed, size and how they fight. */
+export const MONSTERS = {
+  moss: { slug: "moss-monster", name: "Moss Monster", hp: 3, speed: 58, size: 50, kind: "chase" },
+  cement: { slug: "cement-monster", name: "Cement Monster", hp: 6, speed: 36, size: 60, kind: "chase", heavy: true },
+  food: { slug: "food-monster", name: "Food Monster", hp: 2, speed: 96, size: 42, kind: "zigzag" },
+  mccarthy: { slug: "mccarthy", name: "McCarthy", hp: 6, speed: 50, size: 60, kind: "thrower", shot: "🍗" },
+  doom: { slug: "doom-knight", name: "Doom Knight", hp: 6, speed: 44, size: 58, kind: "charger" },
+  agatha: { slug: "agatha-knight", name: "Agatha Knight", hp: 5, speed: 62, size: 54, kind: "charger" },
+  ptero: { slug: "stone-pterodactyl", name: "Stone Pterodactyl", hp: 3, speed: 150, size: 52, kind: "swooper" },
+  gargoyle: { slug: "gargoyle", name: "Gargoyle", hp: 7, speed: 0, size: 58, kind: "leaper", heavy: true },
+};
+
+export default class CastleHallScene extends CastleBase {
+  constructor() { super("CastleHallScene"); }
+
+  create() {
+    const L = this.info;
+    this.tuning = hallTuning(this.level);
+    this.frame(L.hall, { bg: L.color, sub: "Drag to move · thy sword swingeth by itself" });
+    drawRoom(this, this.level, TOP, BOTTOM);
+    this.add.rectangle(W / 2, BOTTOM, W, H - BOTTOM, 0x000000, 0.6).setOrigin(0.5, 0).setDepth(40);
+    this.addHearts(this.tuning.hearts);
+    this.waveText = this.add.text(W / 2, BOTTOM + 22, "", { fontFamily: FONT, fontSize: "15px", fontStyle: "bold", color: "#f4e4c1" }).setOrigin(0.5).setDepth(41);
+
+    const party = partyFor(this.level);
+    this.hero = { x: W / 2, y: BOTTOM - 90, tx: W / 2, ty: BOTTOM - 90, invuln: 0, swing: 0.3, face: -Math.PI / 2 };
+    this.heroImg = addChar(this, party.heather, this.hero.x, this.hero.y, HERO).setDepth(20);
+    this.heroShadow = this.add.ellipse(this.hero.x, this.hero.y + HERO / 2 - 4, 40, 10, 0x000000, 0.35).setDepth(19);
+    // friends follow along behind her
+    const boost = this.level === 5 ? NEST_HELPER_BOOST : 1;
+    this.helpers = party.friends.map((slug, k) => ({
+      slug, ...HELPERS[slug], damage: (HELPERS[slug]?.damage ?? 0.2) * boost, timer: 0.5 + k * 0.3,
+      x: this.hero.x, y: this.hero.y + 40, img: addChar(this, slug, this.hero.x, this.hero.y + 40, 42).setDepth(18),
+    }));
+    this.trail = Array.from({ length: 60 }, () => ({ x: this.hero.x, y: this.hero.y }));
+    this.enemies = [];
+    this.shots = []; // the friends' (and McCarthy's) flying things
+    this.wave = 0;
+    this.bossDone = false;
+    this.started = false;
+
+    // dragging moves her by as much as your finger moves
+    this.input.on("pointerdown", (p) => { if (p.y > TOP) this.drag = { px: p.x, py: p.y, hx: this.hero.tx, hy: this.hero.ty }; });
+    this.input.on("pointermove", (p) => {
+      if (!this.drag || !p.isDown) return;
+      this.hero.tx = Phaser.Math.Clamp(this.drag.hx + (p.x - this.drag.px) * 1.25, 34, W - 34);
+      this.hero.ty = Phaser.Math.Clamp(this.drag.hy + (p.y - this.drag.py) * 1.25, TOP + 30, BOTTOM - 30);
+    });
+    this.input.on("pointerup", () => { this.drag = null; });
+
+    this.intro();
+  }
+
+  async intro() {
+    if (this.level === 5) {
+      const dragon = addChar(this, "dragonspresso", W / 2, TOP + 90, 150).setDepth(30);
+      this.cameras.main.shake(700, 0.012);
+      boom();
+      this.banner("The dragon summoneth every monster in the castle!", { size: 24, ms: 1800, color: "#ffb070" });
+      await this.wait(2000);
+      this.tweens.add({ targets: dragon, y: TOP - 120, alpha: 0, duration: 700, onComplete: () => dragon.destroy() });
+    } else {
+      this.banner(this.info.hall, { size: 32, ms: 1100 });
+      await this.wait(1300);
+    }
+    this.started = true;
+    this.nextWave();
+  }
+
+  nextWave() {
+    this.wave += 1;
+    const T = this.tuning;
+    if (this.wave > T.waves) return this.spawnBoss();
+    this.waveText.setText(`Wave ${this.wave} of ${T.waves}${this.info.boss ? " · then the boss" : ""}`);
+    if (this.wave > 1) { this.banner(`Wave ${this.wave}!`, { size: 30, y: 300, ms: 600 }); this.setHearts(this.heartsLeft + 1); } // (a heart back between waves)
+    const types = this.info.enemies;
+    for (let k = 0; k < T.perWave; k++) {
+      this.time.delayedCall(300 + k * 520, () => this.spawn(types[(k + this.wave) % types.length]));
+    }
+    this.waveLeft = T.perWave;
+  }
+
+  spawnBoss() {
+    if (!this.info.boss) return this.cleared(); // (the top floor: the dragon waits in the next room)
+    const m = MONSTERS[this.info.boss];
+    this.waveText.setText(`Boss: ${m.name}`);
+    this.banner(`The ${m.name} approacheth!`, { size: 28, y: 300, ms: 1200, color: "#ff8a6a" });
+    boom();
+    this.time.delayedCall(900, () => {
+      const e = this.spawn(this.info.boss, { boss: true });
+      this.bossBar = this.add.graphics().setDepth(45);
+      this.bossLabel = this.add.text(W / 2, TOP + 14, m.name, { fontFamily: FONT, fontSize: "13px", fontStyle: "bold", color: "#fff", stroke: "#000", strokeThickness: 3 }).setOrigin(0.5).setDepth(46);
+      this.boss = e;
+    });
+    this.waveLeft = 1;
+  }
+
+  spawn(type, { boss = false } = {}) {
+    const m = MONSTERS[type];
+    const T = this.tuning;
+    const size = boss ? m.size * 1.9 : m.size;
+    const side = Math.random();
+    const x = side < 0.7 ? Phaser.Math.Between(50, W - 50) : side < 0.85 ? 40 : W - 40;
+    const y = side < 0.7 ? TOP + 30 : Phaser.Math.Between(TOP + 40, TOP + 220);
+    const hp = m.hp * T.hp * (boss ? 6 : 1);
+    const e = {
+      type, ...m, boss, size, hp, max: hp, x, y, vx: 0, vy: 0, t: Math.random() * 3, cooldown: 1.5 + Math.random() * 1.5, state: "move",
+      img: addChar(this, m.slug, x, y, size).setDepth(boss ? 17 : 15),
+      speed: m.speed * T.speed * (boss ? 0.85 : 1),
+    };
+    e.img.setAlpha(0);
+    this.tweens.add({ targets: e.img, alpha: 1, duration: 300 });
+    if (e.kind === "swooper") this.aimSwoop(e);
+    this.enemies.push(e);
+    return e;
+  }
+
+  aimSwoop(e) {
+    const a = Phaser.Math.Angle.Between(e.x, e.y, this.hero.x, this.hero.y);
+    e.vx = Math.cos(a) * e.speed; e.vy = Math.sin(a) * e.speed;
+  }
+
+  update(_, ms) {
+    if (!this.started || this.ended || this.paused) return;
+    const dt = Math.min(ms / 1000, 0.05);
+    const h = this.hero;
+    // Heather moves toward where the finger has dragged her
+    const dx = h.tx - h.x, dy = h.ty - h.y, d = Math.hypot(dx, dy);
+    const sp = 360 * dt;
+    if (d > 1) { h.x += (dx / d) * Math.min(sp, d); h.y += (dy / d) * Math.min(sp, d); }
+    if (d > 2) { this.stepT = (this.stepT ?? 0) + dt; if (this.stepT > 0.28) { this.stepT = 0; footstep(this.stepAlt = !this.stepAlt); } }
+    this.heroImg.setPosition(h.x, h.y + Math.sin(this.time.now / 90) * (d > 2 ? 2 : 0));
+    this.heroShadow.setPosition(h.x, h.y + HERO / 2 - 4);
+    if (h.invuln > 0) { h.invuln -= dt; this.heroImg.setAlpha(Math.floor(h.invuln * 12) % 2 ? 0.35 : 1); } else this.heroImg.setAlpha(1);
+    this.trail.unshift({ x: h.x, y: h.y }); this.trail.length = 60;
+
+    // her sword
+    h.swing -= dt;
+    if (h.swing <= 0) {
+      const target = this.nearest(h.x, h.y, REACH + 20);
+      if (target) { this.swingAt(target); h.swing = SWING_EVERY; }
+    }
+
+    // her friends follow and attack
+    this.helpers.forEach((f, k) => {
+      const spot = this.trail[Math.min(59, 12 + k * 12)];
+      f.x += (spot.x + (k % 2 ? 22 : -22) - f.x) * Math.min(1, dt * 6);
+      f.y += (spot.y + 30 - f.y) * Math.min(1, dt * 6);
+      f.img.setPosition(f.x, f.y + Math.sin(this.time.now / 140 + k) * 2);
+      f.timer -= dt;
+      if (f.timer <= 0) {
+        const t = this.nearest(f.x, f.y, 340);
+        if (t) { this.helperShot(f, t); f.timer = f.every; }
+      }
+    });
+
+    // the monsters
+    for (const e of this.enemies) this.moveEnemy(e, dt);
+    // flying things
+    for (const s of this.shots) {
+      s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt;
+      s.obj.setPosition(s.x, s.y).setAngle(s.obj.angle + (s.spin ?? 0) * dt);
+      if (s.enemy) {
+        if (Math.hypot(s.x - h.x, s.y - h.y) < HERO * 0.45) { s.life = 0; this.hurtHero(); }
+      } else {
+        const hit = this.enemies.find((e) => !e.dead && Math.hypot(e.x - s.x, e.y - s.y) < e.size * 0.5);
+        if (hit) { s.life = 0; this.damage(hit, s.damage, s.x, s.y, false); }
+      }
+      if (s.life <= 0 || s.x < -40 || s.x > W + 40 || s.y < TOP - 40 || s.y > BOTTOM + 40) { s.obj.destroy(); s.gone = true; }
+    }
+    this.shots = this.shots.filter((s) => !s.gone);
+    if (this.boss && this.bossBar) {
+      const b = this.boss;
+      this.bossBar.clear().fillStyle(0x000000, 0.7).fillRoundedRect(40, TOP + 24, W - 80, 12, 6)
+        .fillStyle(0xe0485a, 1).fillRoundedRect(42, TOP + 26, (W - 84) * Math.max(0, b.hp / b.max), 8, 4);
+    }
+  }
+
+  nearest(x, y, range) {
+    let best = null, bd = range;
+    for (const e of this.enemies) {
+      if (e.dead) continue;
+      const d = Math.hypot(e.x - x, e.y - y) - e.size * 0.4;
+      if (d < bd) { bd = d; best = e; }
+    }
+    return best;
+  }
+
+  swingAt(target) {
+    const h = this.hero;
+    const a = Phaser.Math.Angle.Between(h.x, h.y, target.x, target.y);
+    h.face = a;
+    whoosh();
+    const g = this.add.graphics().setDepth(25);
+    g.lineStyle(6, 0xffffff, 0.95);
+    g.beginPath(); g.arc(h.x, h.y, REACH - 6, a - 0.9, a + 0.9); g.strokePath();
+    g.lineStyle(3, 0xbfe8ff, 0.8);
+    g.beginPath(); g.arc(h.x, h.y, REACH - 14, a - 0.7, a + 0.7); g.strokePath();
+    this.tweens.add({ targets: g, alpha: 0, duration: 180, onComplete: () => g.destroy() });
+    const sword = this.add.text(h.x + Math.cos(a) * 40, h.y + Math.sin(a) * 40, "🗡️", { fontSize: "30px" }).setOrigin(0.5).setDepth(26).setRotation(a + Math.PI / 4);
+    this.tweens.add({ targets: sword, rotation: a + Math.PI / 4 + 1.4, alpha: 0, duration: 200, onComplete: () => sword.destroy() });
+    // everything in the arc gets hit
+    for (const e of this.enemies) {
+      if (e.dead) continue;
+      const d = Math.hypot(e.x - h.x, e.y - h.y) - e.size * 0.4;
+      const off = Math.abs(Phaser.Math.Angle.Wrap(Phaser.Math.Angle.Between(h.x, h.y, e.x, e.y) - a));
+      if (d < REACH + 20 && (off < 1.1 || e === target)) this.damage(e, this.tuning.swing, e.x, e.y, true, a);
+    }
+  }
+
+  helperShot(f, t) {
+    const a = Phaser.Math.Angle.Between(f.x, f.y, t.x, t.y);
+    const speed = f.attack === "sword" ? 300 : 420;
+    const obj = this.add.text(f.x, f.y, f.emoji, { fontSize: f.attack === "note" ? "22px" : "20px", color: "#ffe680" }).setOrigin(0.5).setDepth(24);
+    this.shots.push({ x: f.x, y: f.y, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, life: 1.4, damage: f.damage, obj, spin: f.attack === "note" ? 0 : 540 });
+  }
+
+  moveEnemy(e, dt) {
+    if (e.dead) return;
+    const h = this.hero;
+    e.t += dt;
+    e.cooldown -= dt;
+    const a = Phaser.Math.Angle.Between(e.x, e.y, h.x, h.y);
+    const dist = Math.hypot(h.x - e.x, h.y - e.y);
+    let mx = 0, my = 0;
+    if (e.kind === "chase") { mx = Math.cos(a); my = Math.sin(a); }
+    else if (e.kind === "zigzag") { mx = Math.cos(a) + Math.cos(a + Math.PI / 2) * Math.sin(e.t * 5) * 0.9; my = Math.sin(a) + Math.sin(a + Math.PI / 2) * Math.sin(e.t * 5) * 0.9; }
+    else if (e.kind === "thrower") {
+      // keeps its distance and throws food
+      const want = dist > 230 ? 1 : dist < 170 ? -0.6 : 0;
+      mx = Math.cos(a) * want + Math.cos(a + Math.PI / 2) * 0.4; my = Math.sin(a) * want + Math.sin(a + Math.PI / 2) * 0.4;
+      if (e.cooldown <= 0) { e.cooldown = (e.boss ? 1.1 : 2.2) / this.tuning.speed; this.enemyShot(e, a); if (e.boss) { this.enemyShot(e, a - 0.35); this.enemyShot(e, a + 0.35); } }
+    } else if (e.kind === "charger") {
+      if (e.state === "move") {
+        mx = Math.cos(a); my = Math.sin(a);
+        if (e.cooldown <= 0 && dist < 300) { e.state = "wind"; e.windT = 0.6; e.img.setTint(0xff6a6a); e.dir = a; }
+      } else if (e.state === "wind") {
+        e.windT -= dt;
+        e.img.x = e.x + Math.sin(e.t * 60) * 3;
+        if (e.windT <= 0) { e.state = "dash"; e.dashT = 0.45; e.img.clearTint(); }
+      } else if (e.state === "dash") {
+        e.x += Math.cos(e.dir) * e.speed * 5 * dt; e.y += Math.sin(e.dir) * e.speed * 5 * dt;
+        e.dashT -= dt;
+        if (e.dashT <= 0) { e.state = "move"; e.cooldown = 2 + Math.random() * 1.5; }
+      }
+    } else if (e.kind === "swooper") {
+      e.x += e.vx * dt; e.y += e.vy * dt;
+      if (e.x < 20 || e.x > W - 20 || e.y < TOP + 10 || e.y > BOTTOM - 10) {
+        e.x = Phaser.Math.Clamp(e.x, 21, W - 21); e.y = Phaser.Math.Clamp(e.y, TOP + 11, BOTTOM - 11);
+        this.aimSwoop(e);
+        e.vx *= 0.9 + Math.random() * 0.3; e.vy *= 0.9 + Math.random() * 0.3;
+      }
+      e.img.setFlipX(e.vx < 0);
+    } else if (e.kind === "leaper") {
+      if (e.state === "move" && e.cooldown <= 0) {
+        e.state = "leap"; e.from = { x: e.x, y: e.y }; e.to = { x: h.x, y: h.y }; e.leapT = 0;
+        e.mark = this.add.ellipse(h.x, h.y + 20, e.size, e.size * 0.35, 0xff3a3a, 0.35).setDepth(12);
+      } else if (e.state === "leap") {
+        e.leapT += dt / (e.boss ? 0.9 : 0.75);
+        const k = Math.min(1, e.leapT);
+        e.x = Phaser.Math.Linear(e.from.x, e.to.x, k); e.y = Phaser.Math.Linear(e.from.y, e.to.y, k);
+        e.img.setScale(e.img.scale);
+        e.lift = Math.sin(k * Math.PI) * 70;
+        if (k >= 1) { e.state = "move"; e.lift = 0; e.cooldown = (e.boss ? 1.4 : 2.4) / this.tuning.speed; e.mark?.destroy(); this.cameras.main.shake(120, 0.006); boom(); }
+      }
+    }
+    if (e.state !== "dash" && e.kind !== "swooper" && e.state !== "leap") {
+      const len = Math.hypot(mx, my) || 1;
+      e.x += (mx / len) * e.speed * dt; e.y += (my / len) * e.speed * dt;
+    }
+    // knockback
+    e.x += e.vxK ?? 0; e.y += e.vyK ?? 0;
+    e.vxK = (e.vxK ?? 0) * 0.82; e.vyK = (e.vyK ?? 0) * 0.82;
+    e.x = Phaser.Math.Clamp(e.x, 30, W - 30); e.y = Phaser.Math.Clamp(e.y, TOP + 20, BOTTOM - 20);
+    if (e.state !== "wind") e.img.x = e.x;
+    e.img.y = e.y - (e.lift ?? 0) + Math.sin(e.t * 6) * 2;
+    // touching Heather hurts (not mid-leap)
+    if (!e.lift && dist < (e.size + HERO) * 0.36) {
+      if (this.hurtHero()) { e.vxK = -Math.cos(a) * 9; e.vyK = -Math.sin(a) * 9; }
+    }
+  }
+
+  enemyShot(e, a) {
+    const obj = this.add.text(e.x, e.y, e.shot ?? "•", { fontSize: "24px" }).setOrigin(0.5).setDepth(23);
+    const sp = 200 * this.tuning.speed;
+    this.shots.push({ x: e.x, y: e.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 3, obj, enemy: true, spin: 360 });
+  }
+
+  /** Heather takes a hit (unless she's still blinking from the last one). */
+  hurtHero() {
+    const h = this.hero;
+    if (h.invuln > 0 || this.ended) return false;
+    h.invuln = 1.1;
+    zap();
+    if (this.loseHeart()) {
+      this.heroImg.setTint(0x777777);
+      this.tweens.add({ targets: this.heroImg, angle: 90, duration: 400 });
+      this.defeat("The monsters have overwhelmed thee! Rest thy wings, and try the hall again.");
+    }
+    return true;
+  }
+
+  damage(e, amount, x, y, knock, a = 0) {
+    if (e.dead) return;
+    e.hp -= amount;
+    e.img.setTintFill(0xffffff);
+    this.time.delayedCall(70, () => { if (e.img.active) e.img.clearTint(); });
+    if (knock && !e.heavy && !e.boss) { e.vxK = Math.cos(a) * 7; e.vyK = Math.sin(a) * 7; }
+    const n = this.add.text(x, y - 20, amount >= 1 ? "✦" : "·", { fontFamily: FONT, fontSize: amount >= 1 ? "22px" : "28px", color: "#fff2a8", stroke: "#000", strokeThickness: 3 }).setOrigin(0.5).setDepth(30);
+    this.tweens.add({ targets: n, y: y - 50, alpha: 0, duration: 450, onComplete: () => n.destroy() });
+    if (e.hp <= 0) this.kill(e);
+  }
+
+  kill(e) {
+    e.dead = true;
+    e.mark?.destroy();
+    pop();
+    const puff = this.add.circle(e.x, e.y, e.size * 0.4, 0xffffff, 0.8).setDepth(28);
+    this.tweens.add({ targets: puff, scale: 2, alpha: 0, duration: 300, onComplete: () => puff.destroy() });
+    this.tweens.add({ targets: e.img, scale: 0, angle: 200, alpha: 0, duration: 300, onComplete: () => e.img.destroy() });
+    this.enemies = this.enemies.filter((x) => x !== e);
+    if (e.boss) { this.bossBar?.destroy(); this.bossLabel?.destroy(); this.boss = null; this.cameras.main.shake(400, 0.01); boom(); }
+    this.waveLeft -= 1;
+    if (this.waveLeft <= 0 && !this.enemies.length) this.time.delayedCall(700, () => (e.boss ? this.cleared() : this.nextWave()));
+  }
+
+  cleared() {
+    if (this.ended) return;
+    this.waveText.setText("The way is clear!");
+    this.victory(this.level === 5 ? "Every monster is slain!" : "The hall is clear!");
+  }
+}
