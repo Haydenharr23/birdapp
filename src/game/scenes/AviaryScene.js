@@ -58,8 +58,8 @@ const SHOWS = [["all", "All"], ["have", "Have"], ["missing", "Missing"]];
 const KINDS = { all: "All birds", pet: "Pet birds", drawn: "Drawn birds", birdsseed: "BIRDSSEED", castle: "🏰 Once Upon a Seed..." };
 const KIND_CHIP = { all: "🐦 Type", pet: "Pets", drawn: "Drawn", birdsseed: "BIRDSSEED", castle: "🏰 Castle", other: "Other" };
 const isDrawn = (item) => !!(item.drawn || item.barn);
-/** "Other": any bird that isn't one of the pet birds (the castle's friends and monsters, the witch, the dragons, secrets like Birdmantha). */
-const isOtherBird = (item) => !isDrawn(item) && (!!item.other || !PET_BIRDS.includes(item.bird));
+/** "Other": any bird that isn't one of the pet birds (the castle's friends and monsters, the witch, secrets like Birdmantha). */
+const isOtherBird = (item) => !isDrawn(item) && !PET_BIRDS.includes(item.bird);
 const EGGS_Y = 706;
 const ORACLE_Y = 766;
 const TABS = ["all", ...TIERS, "secret", "incubator"];
@@ -271,11 +271,11 @@ export default class AviaryScene extends Phaser.Scene {
   kindMatches(item) {
     if (this.kind === "all") return true;
     if (this.kind === "drawn") return isDrawn(item);
-    if (this.kind === "pet") return !isDrawn(item) && PET_BIRDS.includes(item.bird) && !item.other;
+    if (this.kind === "pet") return !isDrawn(item) && PET_BIRDS.includes(item.bird);
     if (this.kind === "birdsseed") return item.pack === "birdsseed";
     if (this.kind === "castle") return item.pack === CASTLE;
     if (this.kind === "other") return isOtherBird(item);
-    return item.bird === this.kind && !item.other;
+    return item.bird === this.kind;
   }
 
   /** The 🐦 Type picker: a grid of bird types. */
