@@ -64,16 +64,29 @@ export default class CastleBase extends Phaser.Scene {
   addHearts(n, y = 122, x = W / 2) {
     this.heartsMax = n;
     this.heartsLeft = n;
-    this.heartIcons = Array.from({ length: n }, (_, k) => this.add.text(x + (k - (n - 1) / 2) * 30, y, "♥", { fontFamily: FONT, fontSize: "26px", color: "#e0485a", stroke: "#000", strokeThickness: 3 }).setOrigin(0.5).setDepth(60));
+    // each heart: an empty one, with a red one over it cropped to how full it is (half hearts: enemy hits)
+    const heart = (k, color, depth) => this.add.text(x + (k - (n - 1) / 2) * 30, y, "♥", { fontFamily: FONT, fontSize: "26px", color, stroke: "#000", strokeThickness: 3 }).setOrigin(0.5).setDepth(depth);
+    this.heartIcons = Array.from({ length: n }, (_, k) => heart(k, "#4a4034", 60));
+    this.heartFills = Array.from({ length: n }, (_, k) => heart(k, "#e0485a", 61));
+    this.setHearts(n);
     return (left) => this.setHearts(left);
   }
 
   setHearts(left) {
-    this.heartsLeft = Math.max(0, Math.min(this.heartsMax, left));
-    this.heartIcons?.forEach((t, k) => { if (t.active) t.setColor(k < this.heartsLeft ? "#e0485a" : "#4a4034"); });
+    this.heartsLeft = Math.max(0, Math.min(this.heartsMax, Math.round(left * 2) / 2));
+    this.heartFills?.forEach((t, k) => {
+      if (!t.active) return;
+      const fill = Math.max(0, Math.min(1, this.heartsLeft - k)); // 0, ½ or 1
+      t.setVisible(fill > 0);
+      if (fill >= 1) t.clearMask(); // (whole)
+      else if (fill > 0) { // (half: only its left side shows)
+        t.halfMask ??= this.make.graphics({ add: false }).fillStyle(0xffffff).fillRect(t.x - 20, t.y - 20, 20, 40).createGeometryMask();
+        t.setMask(t.halfMask);
+      }
+    });
   }
 
-  /** Lose a heart (returns true when none are left). */
+  /** Lose a heart (n = 0.5: half a heart, for an enemy's hit). Returns true when none are left. */
   loseHeart(n = 1) {
     this.setHearts(this.heartsLeft - n);
     this.cameras.main.shake(140, 0.007);

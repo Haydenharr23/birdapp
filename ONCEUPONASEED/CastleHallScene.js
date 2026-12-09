@@ -331,7 +331,7 @@ export default class CastleHallScene extends CastleBase {
     if (h.invuln > 0 || this.ended) return false;
     h.invuln = 1.1;
     zap();
-    if (this.loseHeart()) {
+    if (this.loseHeart(0.5)) { // (an enemy's hit: half a heart)
       this.heroImg.setTint(0x777777);
       this.tweens.add({ targets: this.heroImg, angle: 90, duration: 400 });
       this.defeat("The monsters have overwhelmed thee! Rest thy wings, and try the hall again.");

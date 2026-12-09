@@ -149,7 +149,7 @@ export default class CastleDragonScene extends CastleBase {
     this.tweens.add({ targets: flame, y: h.y - 80, alpha: 0, duration: 600, onComplete: () => flame.destroy() });
     // knocked back down a bit
     h.ty = Math.min(BOTTOM - 30, h.y + 170); h.y = Math.min(BOTTOM - 30, h.y + 80);
-    if (this.loseHeart()) {
+    if (this.loseHeart(0.5)) { // (her fire: half a heart)
       this.running = false;
       this.defeat("Thou art toast… and not the good kind. Try again, brave knight!");
     }

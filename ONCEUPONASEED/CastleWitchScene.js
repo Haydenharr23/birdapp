@@ -174,7 +174,7 @@ export default class CastleWitchScene extends CastleBase {
     const h = this.hero;
     h.invuln = 1.1;
     zap();
-    if (this.loseHeart()) {
+    if (this.loseHeart(0.5)) { // (her bolts: half a heart)
       this.running = false;
       this.pad.setVisible(false);
       this.promptText.setText("");
