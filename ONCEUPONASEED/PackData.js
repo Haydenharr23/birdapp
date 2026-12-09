@@ -182,8 +182,10 @@ export function owedUnlocks(record, owned = []) {
   const r = withDefaults(record);
   const has = (slug) => owned.includes(castleId(slug));
   const owed = [];
-  // floors finished: the record's list, and every floor below the one you've reached (older saves)
-  const done = new Set([...r.cleared, ...Array.from({ length: Math.max(0, Math.min(5, r.reached || 1) - 1) }, (_, k) => k + 1)]);
+  // floors finished: the record's list, every floor below the one you've reached (older saves), and any
+  // floor 1–4 whose room game you've won (a replay from the level picker never marks the floor finished)
+  const won = [1, 2, 3, 4].filter((level) => (r.roomWins?.[level] || 0) >= 1);
+  const done = new Set([...r.cleared, ...won, ...Array.from({ length: Math.max(0, Math.min(5, r.reached || 1) - 1) }, (_, k) => k + 1)]);
   for (const level of done) {
     const L = levelInfo(level);
     if (L?.monster && level !== 5) owed.push(L.monster);

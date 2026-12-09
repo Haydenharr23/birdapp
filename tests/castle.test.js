@@ -167,3 +167,9 @@ test("castle: an older save that reached Level 3 counts Levels 1 and 2 as finish
   for (const slug of ["doin-time", "shielded-heather", "moss-monster", "mccarthy"]) assert.ok(owed.includes(slug), slug);
   assert.ok(!owed.includes("knight-heather") && !owed.includes("doom-knight"));
 });
+
+test("castle: winning a floor's room game (e.g. a replay) counts as finishing it for skins already owed", () => {
+  const owed = D.owedUnlocks({ ...D.emptyRecord(), roomWins: { 2: 1 } }, []);
+  assert.ok(owed.includes("shielded-heather") && owed.includes("mccarthy"));
+  assert.ok(!D.owedUnlocks({ ...D.emptyRecord(), roomWins: { 5: 1 } }, []).includes("evil-witch")); // (Level 5's wins are dragon kills)
+});
