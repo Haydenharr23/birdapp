@@ -34,8 +34,8 @@ export const CASTLE_SKINS = [
   { slug: "haunted-knight", name: "Ye Olde Haunted Knight", bird: "Haunted Knight", tier: "legendary", look: ["👻", "#8fd8c8"] },
   { slug: "princess-canariana", name: "Princess Canariana", bird: "Canariana", tier: "legendary", look: ["👑", "#ffe066"] },
   { slug: "ancient-witch", name: "Ye Ancient Witch", bird: "Witch", tier: "legendary", look: ["🔮", "#9be8ff"] },
-  { slug: "dragonspresso", name: "Dragonspresso", bird: "Espresso", tier: "legendary", look: ["🐉", "#6f8cff"], other: true },
-  { slug: "bewitched-dragonspresso", name: "Bewitched Dragonspresso", bird: "Espresso", tier: "legendary", look: ["🐉", "#7ad65a"], noEgg: true, other: true },
+  { slug: "dragonspresso", name: "Dragonspresso", bird: "Espresso", tier: "legendary", look: ["🐉", "#6f8cff"] },
+  { slug: "bewitched-dragonspresso", name: "Bewitched Dragonspresso", bird: "Espresso", tier: "legendary", look: ["🐉", "#7ad65a"], noEgg: true },
   // the monsters (rare)
   { slug: "moss-monster", name: "Moss Monster", bird: "Moss Monster", tier: "rare", look: ["🌿", "#4f8a3a"] },
   { slug: "cement-monster", name: "Cement Monster", bird: "Cement Monster", tier: "rare", look: ["🧱", "#9a958c"] },
@@ -53,7 +53,7 @@ export const CASTLE_SECRETS = [
   { slug: "shielded-heather", name: "Shielded Heather", bird: "Heather", look: ["🛡️", "#c0c8d8"], description: "That might help... a bit.", found: "Completed Level 2 of CastleCrawl." },
   { slug: "knight-heather", name: "Knight Heather", bird: "Heather", look: ["⚔️", "#7fe0d0"], description: "Our loyal protector.", found: "Completed Level 4 of CastleCrawl." },
   { slug: "pilloried-heather", name: "Pilloried Heather", bird: "Heather", look: ["🪵", "#b0583a"], description: "How dare you abandon the princess!", found: "Abandoned the princess in CastleCrawl's tower." },
-  { slug: "lit-dragonspresso", name: "Lit Dragonspresso", bird: "Espresso", look: ["🔥", "#ff7a2a"], other: true, description: "Seems like you got burned.", found: "Got hit by Dragonspresso's fire 10 times." },
+  { slug: "lit-dragonspresso", name: "Lit Dragonspresso", bird: "Espresso", look: ["🔥", "#ff7a2a"], description: "Seems like you got burned.", found: "Got hit by Dragonspresso's fire 10 times." },
   { slug: "evil-witch", name: "Ye EVIL Witch", bird: "Witch", look: ["🧙", "#7a2ab0"], description: "BURN THE WITCH!", found: "Beat CastleCrawl for the first time." },
   { slug: "65-million-seeds-ago", name: "65 Million Seeds Ago", bird: "Heather", look: ["🦖", "#5aa83a"], description: "This bird is ancient.", found: "Beat Level 4 of CastleCrawl 5 times, then outran the T. rex through the prehistoric jungle." },
 ].map((s) => ({ ...s, id: secretId(s.slug), art: s.name, pack: CASTLE, fixed: true }));
