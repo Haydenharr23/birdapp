@@ -103,8 +103,11 @@ export function fullCollection({ all = false } = {}) {
 }
 
 /** Load every pet/secret picture (call from BootScene.preload), the pack's too (so buying it needs no reload). */
-export function preloadPetArt(scene) {
-  for (const item of fullCollection({ all: true })) if (item.url) scene.load.image(item.key, item.url);
+export function preloadPetArt(scene, { only = null } = {}) {
+  for (const item of fullCollection({ all: true })) {
+    if (!item.url || scene.textures.exists(item.key) || (only && !only.includes(item.id))) continue; // (already loaded at start-up)
+    scene.load.image(item.key, item.url);
+  }
 }
 
 /** A ✨ placeholder for secrets that don't have a picture yet ("secret-placeholder"). */

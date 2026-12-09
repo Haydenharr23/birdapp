@@ -25,6 +25,7 @@ const PAINT = {
   "bird-canariana": { base: "#f7d82a" }, // yellow
   "bird-heather": { base: "#9a9a9e", crest: "#f5d23a", dot: "#f28a2a" }, // grey, cockatiel crest, one orange spot
   birdsseed: { base: "#ff2fa8", paw: "#000000" }, // the BIRDSSEED Egg: bright pink with a black paw print
+  castle: { base: "#6a3fb0", spots: ["#f5d23a"] }, // the Castle Egg: royal purple with gold spots
 };
 
 /** A pet bird's colour, from its bird egg (white eggs use their spots; Heather her crest): the witch duel's magic. */

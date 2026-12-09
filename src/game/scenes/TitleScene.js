@@ -15,6 +15,7 @@ import { startQuickGame } from "../ui/QuickGame.js";
 import { hideHatefulHeatherEgg, showHatefulHeatherEgg } from "../ui/Jumpscare.js";
 import { unlockSecret } from "../ui/Secrets.js";
 import { addHomeBirds, titleHeatherKey } from "../ui/HomeBirds.js";
+import { whenArtReady } from "../ui/Loading.js";
 import { scaryMusic } from "../ui/Music.js";
 import { isSupporter } from "../ui/Supporter.js";
 
@@ -96,8 +97,8 @@ export default class TitleScene extends Phaser.Scene {
 
     // Buttons
     // Big, easy thumb targets
-    addButton(this, cx, 566, "▶  Play", () => this.scene.start("HomeScene"), { primary: true, fontSize: 30, padY: 16, width: 270 });
-    addButton(this, cx, 652, "⚡ Quick shuffle", () => startQuickGame(this, "all"), { fontSize: 22, padY: 14, width: 270, bold: true });
+    addButton(this, cx, 566, "▶  Play", () => whenArtReady(this, () => this.scene.start("HomeScene")), { primary: true, fontSize: 30, padY: 16, width: 270 });
+    addButton(this, cx, 652, "⚡ Quick shuffle", () => whenArtReady(this, () => startQuickGame(this, "all")), { fontSize: 22, padY: 14, width: 270, bold: true });
     this.add.text(cx, 696, "All games, back to back", {
       fontFamily: FONT, fontSize: "14px", color: COLORS.inkSoft,
     }).setOrigin(0.5);
@@ -105,13 +106,13 @@ export default class TitleScene extends Phaser.Scene {
     // 🛒 Shop: the BIRDSSEED pack (once it's yours, it's where Grand Birdano lives)
     this.add.text(GAME_WIDTH - 14, 14, "🛒 Shop", {
       fontFamily: FONT, fontSize: "17px", fontStyle: "bold", color: COLORS.text, backgroundColor: "#3a3226", padding: { x: 14, y: 10 },
-    }).setOrigin(1, 0).setDepth(10).setInteractive({ useHandCursor: true }).onTap(() => this.scene.start("ShopScene", { back: "TitleScene" }));
+    }).setOrigin(1, 0).setDepth(10).setInteractive({ useHandCursor: true }).onTap(() => whenArtReady(this, () => this.scene.start("ShopScene", { back: "TitleScene" })));
     // 👤 Account and 👥 Friends (scenes/FriendsScene.js: Me tab / Friends tab), top-left
     const corner = { fontFamily: FONT, fontSize: "16px", fontStyle: "bold", color: COLORS.text, backgroundColor: "#3a3226", padding: { x: 11, y: 10 } };
     const account = this.add.text(14, 14, "👤 Account", corner).setDepth(10).setInteractive({ useHandCursor: true })
-      .onTap(() => this.scene.start("FriendsScene", { back: "TitleScene", tab: "me" }));
+      .onTap(() => whenArtReady(this, () => this.scene.start("FriendsScene", { back: "TitleScene", tab: "me" })));
     this.add.text(account.x + account.width + 8, 14, "👥 Friends", corner).setDepth(10).setInteractive({ useHandCursor: true })
-      .onTap(() => this.scene.start("FriendsScene", { back: "TitleScene", tab: "friends" }));
+      .onTap(() => whenArtReady(this, () => this.scene.start("FriendsScene", { back: "TitleScene", tab: "friends" })));
     this.setUpEasterEgg();
     // Leaving mid-flash: let go of the scary music
     this.events.once("shutdown", () => scaryMusic(false, "flash"));

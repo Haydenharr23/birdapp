@@ -40,7 +40,7 @@ export const TALES = {
       { who: "witch", text: "The dragon hath taken Princess Canariana to the top of the tower. Thou art her only hope." },
       { who: "heather", text: "Me? I am a prisoner! I have no armor, no sword… I have not even had breakfast." },
       { who: "witch", text: "Then 'tis a good thing I have the key.", do: "openCage" },
-      { who: "witch", text: "Go forth, brave Heather. Fly true, and trust no one… save me, of course." },
+      { who: "witch", text: "Go forth, brave Heather. Fly true, and may thy blade never dull." },
     ],
   },
   "witch-1": {
@@ -123,7 +123,7 @@ export const TALES = {
     lines: [
       { who: "witch", text: "This is it, brave knights: the Dragon's Nest. Slay the dragon, and the kingdom is saved." },
       { who: "witch", text: "Beware: he shall call upon every monster in the castle at once. Fight together!" },
-      { who: "witch", text: "Go now. I shall be… watching." },
+      { who: "witch", text: "Go now, and may fortune guide thy blade." },
     ],
   },
   betrayal: {
