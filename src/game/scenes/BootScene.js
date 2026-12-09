@@ -1,7 +1,8 @@
 // Loads the artwork, prepares the piece textures, then opens the title screen.
 
 import { lockUnearnedPackSecrets } from "../../../BIRDSSEED/Pack.js";
-import { rememberOwnedPacks } from "../../../BIRDSSEED/Owned.js";
+import { ownsPack, rememberOwnedPacks } from "../../../BIRDSSEED/Owned.js";
+import { CASTLE } from "../../../ONCEUPONASEED/PackData.js";
 import Phaser from "phaser";
 import { buildPieceTextures, preloadPieceImages } from "../ui/PieceArt.js";
 import { preloadFeedback } from "../ui/Feedback.js";
@@ -19,7 +20,7 @@ import { buildSecretPlaceholder, preloadPetArt } from "../ui/PetArt.js";
 import { migrateSkinIds, removeCheatedBirds } from "../ui/Points.js";
 import { hideSplash, setSplash, startBackgroundLoad } from "../ui/Loading.js";
 import { homeBirds } from "../ui/HomeBirds.js";
-import { dropOldCastleEggs } from "../../../ONCEUPONASEED/Castle.js";
+import { checkCastleComplete, dropOldCastleEggs } from "../../../ONCEUPONASEED/Castle.js";
 
 export default class BootScene extends Phaser.Scene {
   constructor() {
@@ -33,6 +34,7 @@ export default class BootScene extends Phaser.Scene {
       removeCheatedBirds, // dev-mode birds only last one session
       lockUnearnedPackSecrets, // WILD BIRD TOUR only with all 5 Birdy Froot skins
       dropOldCastleEggs, // Once Upon a Seed... no longer has eggs
+      () => ownsPack(CASTLE) && checkCastleComplete(), // CastleCrawl skins already earned (rules changed since) are given
       rememberOwnedPacks, // a pack unlocked from here on reloads the game (BIRDSSEED/Owned.js)
     ]) { try { fix(); } catch (e) { console.error(e); } }
     // Only what the title screen needs loads here (the page's bar fills as it goes); the rest

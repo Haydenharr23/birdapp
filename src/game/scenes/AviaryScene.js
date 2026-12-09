@@ -79,7 +79,7 @@ export default class AviaryScene extends Phaser.Scene {
   }
 
   create() {
-    try { checkCastleComplete(); } catch (e) { console.error(e); } // (Ye Olde ThereBirdfore, if the whole pack is in)
+    try { checkCastleComplete(); } catch (e) { console.error(e); } // (Ye Olde ThereBirdfore, once every other pack skin and secret is in)
     // Phaser reuses this scene object on every visit, so last visit's (destroyed) cards, filter row and tween
     // are still attached here. Clear them first: the backdrop watcher paints straight away, and painting the
     // old, destroyed filter row crashed create() and froze the Aviary on every visit after the first.
