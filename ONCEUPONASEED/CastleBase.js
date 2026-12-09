@@ -42,6 +42,7 @@ export default class CastleBase extends Phaser.Scene {
     this.paused = false;
     this.dialog = null;
     this.startData = data;
+    this.resume = data?.resume ?? null; // (Try again: where to pick up, e.g. the wave you fell on)
     // Phaser reuses the scene object for every start: clear what a last visit left behind
     Object.assign(this, {
       running: false, started: false, combo: null, dragonDone: false, boss: null, bossBar: null, drag: null, choosing: false,
@@ -123,11 +124,14 @@ export default class CastleBase extends Phaser.Scene {
   defeat(message = "Thou hast fallen… but a true knight riseth again.") {
     if (this.ended) return;
     this.ended = true;
+    let resume = null;
+    try { resume = this.resumePoint?.() ?? null; } catch (e) { console.error(e); }
     this.time.delayedCall(700, () => {
       this.dialog = showDialog(this, {
         title: "Alas!", message, replay: false, depth: 9000,
         titleStyle: { fontFamily: STORY_FONT, fontSize: "40px" },
-        primary: { label: "⚔️ Try again", onPress: () => this.scene.restart(this.startData) },
+        // (a hall / room with waves picks up where you fell: resumePoint() → { at, label }, read back in create() from this.resume)
+        primary: { label: resume?.label ? `⚔️ Try again from ${resume.label}` : "⚔️ Try again", onPress: () => this.scene.restart({ ...this.startData, resume: resume?.at ?? null }) },
         secondary: { label: "Leave the castle", onPress: () => this.scene.start("CastleScene") },
       });
     });

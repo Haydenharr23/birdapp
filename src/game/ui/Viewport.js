@@ -17,6 +17,8 @@ export function installViewportGuard(game) {
   if (installed || typeof window === "undefined" || typeof document === "undefined") return;
   installed = true;
 
+  installOverlayShield(game);
+
   // pinch-zoom (Safari's own gesture events) and double-tap zoom
   for (const type of ["gesturestart", "gesturechange", "gestureend"]) {
     document.addEventListener(type, (e) => e.preventDefault(), { passive: false });
@@ -62,4 +64,27 @@ export function installViewportGuard(game) {
     const off = window.scrollX || window.scrollY || (vv && (Math.abs(vv.scale - 1) >= 0.01 || vv.offsetTop || vv.offsetLeft));
     if (off) fit();
   }, 1000);
+}
+
+/**
+ * Taps on a box drawn over the game (the 🔑 Codes box, a name prompt, any popup) must never
+ * reach the game underneath. Phaser listens on the whole window for a finger lifting (and for keys),
+ * and treats it as a tap wherever it lands: lifting your finger on a popup's button could also press
+ * the game's button under it (e.g. the name box's Next pressing "Load my save", which threw the
+ * name box away, so a new account was never made). Events from anything but the game
+ * itself stop at <body>, before Phaser's window listeners hear them; the popups' own buttons still work.
+ */
+const SHIELDED = ["pointerdown", "pointerup", "pointermove", "pointercancel", "mousedown", "mouseup", "mousemove",
+  "touchstart", "touchend", "touchmove", "touchcancel", "keydown", "keyup", "wheel"];
+export function installOverlayShield(game) {
+  const body = document.body;
+  if (!body) return;
+  const stop = (e) => {
+    const t = e.target;
+    const canvas = game?.canvas;
+    if (!t || t === body || t === document.documentElement || t === canvas || t === canvas?.parentElement) return;
+    if (canvas && t.contains?.(canvas)) return; // (the game's own box)
+    e.stopPropagation();
+  };
+  for (const type of SHIELDED) body.addEventListener(type, stop, { passive: true });
 }

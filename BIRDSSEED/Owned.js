@@ -17,7 +17,39 @@ export const PACK_WEB_PRICE = 6; // US$ on the website (Stripe)
 const listeners = new Set();
 /** Run fn when the pack is unlocked (returns an unsubscribe). */
 export function onPackChange(fn) { listeners.add(fn); return () => listeners.delete(fn); }
-const changed = () => { for (const fn of listeners) fn(); };
+const changed = () => {
+  for (const fn of listeners) { try { fn(); } catch (e) { console.error(e); } }
+  // a pack newly yours (a code, a web purchase, an Apple purchase): reload the game so all of it loads in
+  const now = ownedPacks();
+  const gained = lastOwned ? now.filter((p) => !lastOwned.includes(p)) : [];
+  lastOwned = now;
+  if (gained.length) reloadForPacks(gained);
+};
+
+// ---------- reload when a pack is unlocked ----------
+
+const PACK_NAMES = { [PACK]: "🎤 BIRDSSEED", castle: "🏰 Once Upon a Seed..." };
+const RELOAD_FLAG = "pack-unlocked";
+let lastOwned = null;
+const ownedPacks = () => Object.keys(PACK_NAMES).filter((p) => ownsPack(p));
+
+function reloadForPacks(packs) {
+  try { sessionStorage.setItem(RELOAD_FLAG, packs.join(",")); } catch { /* private mode */ }
+  setTimeout(() => { try { window.location.reload(); } catch { /* not a browser (tests) */ } }, 1500); // (time to read the unlock message)
+}
+
+/**
+ * On start-up (BootScene, after the save is loaded): remember which packs you own, so a new one
+ * reloads the game, and after such a reload, say which pack it was.
+ */
+export function rememberOwnedPacks() {
+  lastOwned = ownedPacks();
+  let flag = null;
+  try { flag = sessionStorage.getItem(RELOAD_FLAG); sessionStorage.removeItem(RELOAD_FLAG); } catch { /* private mode */ }
+  if (!flag) return;
+  const names = flag.split(",").map((p) => PACK_NAMES[p]).filter(Boolean);
+  if (names.length) setTimeout(() => import("../src/game/ui/Secrets.js").then((S) => S.showUnlockBanner("✨ Pack unlocked!", names.join(" + "), null)).catch(() => {}), 1800);
+}
 
 // Every pack works the same way (BIRDSSEED, and Once Upon a Seed... in
 // ONCEUPONASEED/): pass its id; with none, it's BIRDSSEED.

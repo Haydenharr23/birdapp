@@ -9,7 +9,7 @@
 import Phaser from "phaser";
 import { GAME_WIDTH as W, GAME_HEIGHT as H } from "../src/game/config.js";
 import { FONT } from "../src/game/ui/Common.js";
-import { boom, pop, step as footstep, whoosh, zap } from "../src/game/ui/Sfx.js";
+import { boom, chime, pop, step as footstep, whoosh, zap } from "../src/game/ui/Sfx.js";
 import CastleBase, { addChar } from "./CastleBase.js";
 import { drawRoom } from "./CastleScenery.js";
 import { HELPERS, NEST_HELPER_BOOST, hallTuning, partyFor } from "./PackData.js";
@@ -20,6 +20,7 @@ const REACH = 64;
 const SWING_EVERY = 0.42;
 const HEART_REGEN = 9; // seconds: a lost heart slowly comes back during the hall
 // throwers (McCarthy): seconds between throws, and how fast the food flies (gentler than before: Level 2 was too much)
+const KILLS_TO_HEAL = [2, 3]; // every 2–3 monsters slain fills her hearts back up
 const THROW_EVERY = 3.6, BOSS_THROW_EVERY = 2.4, SHOT_SPEED = 165;
 
 /** The monsters: their skin, health, speed, size and how they fight. */
@@ -59,7 +60,8 @@ export default class CastleHallScene extends CastleBase {
     this.trail = Array.from({ length: 60 }, () => ({ x: this.hero.x, y: this.hero.y }));
     this.enemies = [];
     this.shots = []; // the friends' (and McCarthy's) flying things
-    this.wave = 0;
+    this.wave = Math.max(0, (this.resume?.wave ?? 1) - 1); // (Try again: back on the wave she fell on)
+    this.healIn = Phaser.Math.RND.pick(KILLS_TO_HEAL);
     this.bossDone = false;
     this.started = false;
 
@@ -83,6 +85,9 @@ export default class CastleHallScene extends CastleBase {
       this.banner("Dragonspresso summoneth every monster in the castle!", { size: 24, ms: 1800, color: "#ffb070" });
       await this.wait(2000);
       this.tweens.add({ targets: dragon, y: TOP - 120, alpha: 0, duration: 700, onComplete: () => dragon.destroy() });
+    } else if (this.wave > 0) {
+      this.banner(this.wave >= this.tuning.waves ? "Back to the boss!" : `Back to Wave ${this.wave + 1}!`, { size: 30, ms: 1100 });
+      await this.wait(1300);
     } else {
       this.banner(this.info.hall, { size: 32, ms: 1100 });
       await this.wait(1300);
@@ -263,7 +268,7 @@ export default class CastleHallScene extends CastleBase {
       // keeps its distance and throws food
       const want = dist > 230 ? 1 : dist < 170 ? -0.6 : 0;
       mx = Math.cos(a) * want + Math.cos(a + Math.PI / 2) * 0.4; my = Math.sin(a) * want + Math.sin(a + Math.PI / 2) * 0.4;
-      if (e.cooldown <= 0 && dist < 420) { e.cooldown = (e.boss ? BOSS_THROW_EVERY : THROW_EVERY) * (0.85 + Math.random() * 0.3); this.enemyShot(e, a); if (e.boss) this.enemyShot(e, a + (Math.random() < 0.5 ? -0.3 : 0.3)); }
+      if (e.cooldown <= 0 && dist < 420 && !this.shots.some((s) => s.enemy && !s.gone && s.from !== e)) { /* (one thrower at a time) */ e.cooldown = (e.boss ? BOSS_THROW_EVERY : THROW_EVERY) * (0.85 + Math.random() * 0.3); this.enemyShot(e, a); if (e.boss) this.enemyShot(e, a + (Math.random() < 0.5 ? -0.3 : 0.3)); }
     } else if (e.kind === "charger") {
       if (e.state === "move") {
         mx = Math.cos(a); my = Math.sin(a);
@@ -317,7 +322,7 @@ export default class CastleHallScene extends CastleBase {
   enemyShot(e, a) {
     const obj = this.add.text(e.x, e.y, e.shot ?? "•", { fontSize: "24px" }).setOrigin(0.5).setDepth(23);
     const sp = SHOT_SPEED;
-    this.shots.push({ x: e.x, y: e.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 3, obj, enemy: true, spin: 360 });
+    this.shots.push({ x: e.x, y: e.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 3, obj, enemy: true, from: e, spin: 360 });
   }
 
   /** Heather takes a hit (unless she's still blinking from the last one). */
@@ -354,8 +359,18 @@ export default class CastleHallScene extends CastleBase {
     this.tweens.add({ targets: e.img, scale: 0, angle: 200, alpha: 0, duration: 300, onComplete: () => e.img.destroy() });
     this.enemies = this.enemies.filter((x) => x !== e);
     if (e.boss) { this.bossBar?.destroy(); this.bossLabel?.destroy(); this.boss = null; this.cameras.main.shake(400, 0.01); boom(); }
+    if (!e.boss && --this.healIn <= 0) {
+      this.healIn = Phaser.Math.RND.pick(KILLS_TO_HEAL);
+      if (this.heartsLeft < this.heartsMax) { this.setHearts(this.heartsMax); chime(); this.banner("♥ Hearts restored!", { size: 22, y: 300, ms: 500, color: "#ff8a9a" }); }
+    }
     this.waveLeft -= 1;
     if (this.waveLeft <= 0 && !this.enemies.length) this.time.delayedCall(700, () => (e.boss ? this.cleared() : this.nextWave()));
+  }
+
+  /** Try again: back on the wave she fell on (or the boss). */
+  resumePoint() {
+    if (this.wave <= 1) return null;
+    return { at: { wave: this.wave }, label: this.wave > this.tuning.waves ? "the boss" : `Wave ${this.wave}` };
   }
 
   cleared() {
