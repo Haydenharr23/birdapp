@@ -55,7 +55,7 @@ export const CASTLE_SKINS = [
 /** The secrets (secret tier), each with its own line and task. */
 export const CASTLE_SECRETS = [
   { slug: "doin-time", name: "Doin' Time", bird: "Heather", look: ["⛓️", "#8a7a66"], description: "Thy sentence: life, without seed.", found: "Completed Level 1 of CastleCrawl." },
-  { slug: "shielded-heather", name: "Shielded Heather", bird: "Heather", look: ["🛡️", "#c0c8d8"], description: "That might help... a bit.", found: "Completed Level 1 of CastleCrawl and put on the blacksmith's armor." },
+  { slug: "shielded-heather", name: "Shielded Heather", bird: "Heather", look: ["🛡️", "#c0c8d8"], description: "That might help... a bit.", found: "Completed Level 2 of CastleCrawl." },
   { slug: "knight-heather", name: "Knight Heather", bird: "Heather", look: ["⚔️", "#7fe0d0"], description: "Our loyal protector.", found: "Completed Level 4 of CastleCrawl." },
   { slug: "pilloried-heather", name: "Pilloried Heather", file: "Pillored Heather", bird: "Heather", look: ["🪵", "#b0583a"], description: "How dare you abandon the princess!", found: "Abandoned the princess in CastleCrawl's tower." },
   { slug: "lit-dragonspresso", name: "Lit Dragonspresso", file: "Lit Dragonspresso Secret", bird: "Espresso", look: ["🔥", "#ff7a2a"], description: "Seems like you got burned.", found: "Got hit by Dragonspresso's fire 10 times." },
@@ -166,7 +166,7 @@ export function roomWon(record, level, owned = [], { game = null } = {}) {
 
 /**
  * A floor was finished. The first time: its monster, and Heather's skin for
- * that floor (Level 1 → Doin' Time and Shielded Heather, 4 → Knight Heather);
+ * that floor (Level 1 → Doin' Time, 2 → Shielded Heather, 4 → Knight Heather);
  * Level 5 → Ye EVIL Witch (the whole game, beaten); the 3rd time, Ye Ancient Witch. Level 4's 5th clear sets
  * off the prehistoric jungle ({ jungle: true }).
  * Returns { record, unlock: [slugs], jungle }.
@@ -177,7 +177,7 @@ export function levelCleared(record, level, owned = []) {
   const unlock = [];
   const L = levelInfo(level);
   if (L.monster && level !== 5 && !has(L.monster)) unlock.push(L.monster);
-  const heathers = { 1: ["doin-time", "shielded-heather"], 4: ["knight-heather"], 5: ["evil-witch"] }[level] ?? [];
+  const heathers = { 1: ["doin-time"], 2: ["shielded-heather"], 4: ["knight-heather"], 5: ["evil-witch"] }[level] ?? [];
   for (const slug of heathers) if (!has(slug)) unlock.push(slug);
   if (!r.cleared.includes(level)) r.cleared = [...r.cleared, level].sort();
   if (level < 5) r.reached = Math.max(r.reached, level + 1);
