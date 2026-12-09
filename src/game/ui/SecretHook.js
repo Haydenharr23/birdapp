@@ -4,7 +4,7 @@
 let starter = null;
 export const setSecretStarter = (fn) => { starter = fn; };
 /** Set off a secret mini-game by name (ui/SecretGames.js SECRET_GAMES). */
-export const triggerSecretGame = (name, scene) => starter?.(name, scene) ?? false;
+export const triggerSecretGame = (name, scene, opts) => starter?.(name, scene, opts) ?? false; // opts: { keep, onSkip } (ui/SecretGames.js startSecretGame)
 
 // Hidden tasks that can happen in ordinary play (3 strawberry combos, a whole
 // Flocking game without a tap, 5 losses in a row…) only set off their mini-game

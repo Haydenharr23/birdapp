@@ -44,6 +44,7 @@ import { isWitchLook } from "../logic/Collection.js";
 import { BIRDS } from "../logic/Birdination.js";
 import { getSettings, setSetting } from "./Settings.js";
 import { packCompanionOf } from "../../../BIRDSSEED/PackData.js";
+import { CASTLE } from "../../../ONCEUPONASEED/PackData.js"; // (its skins are looks of their pet bird, like any skin: Princess Canariana watches Nesting)
 import { getWallet } from "./Points.js";
 import { defaultHeather, titleHeatherKey } from "./HomeBirds.js";
 
@@ -95,7 +96,7 @@ const allowed = (game, item) => {
   const rule = PIECE_GAMES[game];
   // common birds are never playable (not even for supporters); secrets only with their own picture, and not on the any-games' boards
   if (!rule || item.tier === "common" || !item.url || !item.bird) return false;
-  if (item.pack) {
+  if (item.pack && item.pack !== CASTLE) {
     // BIRDSSEED birds: the bird you play as anywhere; a watcher/buddy only for the pet bird it's paired with
     if (isCompanion(game)) return rule.includes(packCompanionOf(item));
     return rule !== "any" || item.tier !== "secret";

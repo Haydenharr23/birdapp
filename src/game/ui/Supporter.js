@@ -25,7 +25,8 @@ export function onSupportChange(fn) { listeners.add(fn); return () => listeners.
 // The website's supporter code: unlocks every tier. Switched off in the App
 // Store build (Apple only allows unlocks bought with in-app purchase).
 const SUPPORT_CODE = "lowbudgetcloaca";
-export const isSupportCode = (text) => !APP_STORE && String(text ?? "").trim().toLowerCase() === SUPPORT_CODE;
+// (any capitals, spaces or punctuation are ignored: phone keyboards add a capital and a full stop)
+export const isSupportCode = (text) => !APP_STORE && String(text ?? "").toLowerCase().replace(/[^a-z]/g, "") === SUPPORT_CODE;
 /** The right code: every tier and perk, as if the top tier was donated. */
 export function redeemSupportCode() {
   const s = getSettings().support || {};

@@ -254,7 +254,7 @@ export const GAMES = [
   },
   {
     // 🏰 the Once Upon a Seed... pack's game (ONCEUPONASEED/CastleScene.js): its tile only shows once that pack is yours
-    id: "castle", tab: "CastleCrawl", icon: "icon-castle-crawl", scene: "CastleScene", title: "CastleCrawl", pack: CASTLE, noQuick: true,
+    id: "castle", tab: "Castle", icon: "icon-castle-crawl", scene: "CastleScene", title: "CastleCrawl", pack: CASTLE, noQuick: true,
     story: "Save Princess Canariana from Dragonspresso.",
     blurb: "Once upon a seed… Heather starts as a prisoner in the castle dungeon. Fight up five floors of monsters, free the friends trapped in each room, and climb the tower to face Dragonspresso.",
     chips: { label: "Level", key: "castleLevel", values: CASTLE_LEVELS.map((l) => l.id), text: (id) => CASTLE_LEVELS.find((l) => l.id === id).bird },
@@ -460,7 +460,7 @@ export default class HomeScene extends Phaser.Scene {
     iconBorder(this.add.graphics(), x + TAB_W / 2, y + 27, TAB_ICON, 1.5);
     const label = fitText(this.add.text(x + TAB_W / 2, y + 60, game.tab, {
       fontFamily: FONT, fontSize: "10px", fontStyle: "bold", color: ON_CARD,
-    }).setOrigin(0.5), TAB_W - 3, 14, 7);
+    }).setOrigin(0.5), TAB_W - 12, 14, 7); // (inside the tile's border, even the thicker one when it's picked: "CastleCrawl" ran over it)
     if (game.locked) {
       const badge = this.add.text(x + TAB_W - 4, y + 4, "🔒", { fontFamily: FONT, fontSize: "13px" }).setOrigin(1, 0);
       this.lockBadges.push(() => badge.setVisible(game.locked()));

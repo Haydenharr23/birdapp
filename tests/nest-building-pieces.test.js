@@ -80,7 +80,8 @@ test("placing a combo over strawberries scores the bonus", () => {
   const result = placeCombo(state, "L", 1, 0);
   assert.equal(result.points, 5);
   assert.equal(result.tBonus, 2);
-  assert.equal(state.score, 5);
+  assert.equal(result.seeds, 2); // (Canariana didn't come: she left seeds)
+  assert.equal(state.score, 7);
   assert.ok(isBoardFull(state.board));
 });
 

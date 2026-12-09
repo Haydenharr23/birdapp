@@ -202,6 +202,10 @@ test("pieces: each star bird's game is that bird only, Round Up is Heather only,
   assert.deepEqual(P.gamesFor({ id: "secret:egg", tier: "secret", bird: "Egg", url: "x.png" }), []); // (not a pet bird's)
   assert.deepEqual(P.gamesFor({ id: "robin", tier: "common", url: "x.png" }), []); // drawn birds are never pieces
   assert.ok(P.isAnyGame("birddoku") && !P.isAnyGame("retreat"));
+  // Once Upon a Seed... skins follow their own bird: Doom Knight (an "Other" bird) is never House Tour's Espresso; Princess Canariana watches Nesting
+  const castle = (bird, tier = "rare") => P.gamesFor({ id: `pet:ca-${bird}`, tier, bird, url: "x.png", pack: "castle" }).sort();
+  assert.deepEqual(castle("Doom Knight"), ["birddoku", "flocking", "preening"]);
+  assert.deepEqual(castle("Canariana", "legendary"), ["birddoku", "flocking", "nest", "preening"]);
   // a shuffle keeps every bird exactly once
   const list = ["a", "b", "c", "d", "e"];
   assert.deepEqual([...P.shuffled(list, seeded(7))].sort(), list);

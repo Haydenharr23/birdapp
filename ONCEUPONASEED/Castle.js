@@ -13,8 +13,25 @@ import { fullCollection } from "../src/game/ui/PetArt.js";
 import { triggerSecretGame } from "../src/game/ui/SecretHook.js";
 import { CASTLE_SECRETS, CASTLE_SKINS, COMPLETE_SECRET, OLD_CASTLE_EGG_IDS, earnedPackComplete, owedUnlocks, STEPS, castleItem, emptyRecord, fireHit, levelCleared, levelStart, roomWon, withDefaults } from "./PackData.js";
 
-export const record = () => withDefaults(getSettings().castle);
-export const saveRecord = (r) => setSetting("castle", withDefaults(r));
+// Each level (Parakeet … Macaw, settings.castleLevel) has its own floors beaten and how far you've reached
+// (settings.castleProgress[level]: { reached, cleared }); Parakeet's are the record's own (the game as it always was).
+// Everything else (room wins, the storybook, fire hits, finishes) is shared, and so are the skins.
+const levelId = () => getSettings().castleLevel || "parakeet";
+export const record = () => {
+  const base = withDefaults(getSettings().castle);
+  const id = levelId();
+  if (id === "parakeet") return base;
+  const own = getSettings().castleProgress?.[id] ?? {};
+  return withDefaults({ ...base, reached: own.reached ?? 1, cleared: own.cleared ?? [] });
+};
+export const saveRecord = (r) => {
+  const rec = withDefaults(r);
+  const id = levelId();
+  if (id === "parakeet") return setSetting("castle", rec);
+  const old = withDefaults(getSettings().castle);
+  setSetting("castle", { ...rec, reached: old.reached, cleared: old.cleared }); // (Parakeet's own progress stays as it was)
+  setSetting("castleProgress", { ...(getSettings().castleProgress || {}), [id]: { reached: rec.reached, cleared: rec.cleared } });
+};
 
 /**
  * Dev mode ("reset castle" in Codes): CastleCrawl from scratch, for testing. The record
@@ -22,7 +39,8 @@ export const saveRecord = (r) => setSetting("castle", withDefaults(r));
  * have are taken away. The pack itself stays unlocked.
  */
 export function resetCastleProgress() {
-  saveRecord(emptyRecord());
+  setSetting("castle", emptyRecord());
+  setSetting("castleProgress", {}); // (every level's floors, too)
   const ids = new Set([...CASTLE_SKINS, ...CASTLE_SECRETS].map((i) => i.id));
   const w = getWallet();
   const counts = { ...(w.counts || {}) };
