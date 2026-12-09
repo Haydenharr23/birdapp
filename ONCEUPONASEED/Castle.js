@@ -11,7 +11,7 @@ import { giveEggs } from "../src/game/logic/Wallet.js";
 import { showUnlockBanner, unlockSecret } from "../src/game/ui/Secrets.js";
 import { fullCollection } from "../src/game/ui/PetArt.js";
 import { triggerSecretGame } from "../src/game/ui/SecretHook.js";
-import { CASTLE_SECRETS, CASTLE_SKINS, COMPLETE_SECRET, OLD_CASTLE_EGG_IDS, earnedPackComplete, STEPS, castleItem, emptyRecord, fireHit, levelCleared, levelStart, roomWon, withDefaults } from "./PackData.js";
+import { CASTLE_SECRETS, CASTLE_SKINS, COMPLETE_SECRET, OLD_CASTLE_EGG_IDS, earnedPackComplete, owedUnlocks, STEPS, castleItem, emptyRecord, fireHit, levelCleared, levelStart, roomWon, withDefaults } from "./PackData.js";
 
 export const record = () => withDefaults(getSettings().castle);
 export const saveRecord = (r) => setSetting("castle", withDefaults(r));
@@ -57,6 +57,8 @@ export function grantCastle(slugs = []) {
 
 /** Every other skin and secret in the pack → Ye Olde ThereBirdfore (also checked on start-up, the level picker and the Aviary). */
 export function checkCastleComplete() {
+  const owed = owedUnlocks(record(), owned()); // (earned before a rule changed: e.g. Level 2 already beaten → Shielded Heather)
+  if (owed.length) { grantCastle(owed); return true; } // (grantCastle checks the whole pack again itself)
   const item = castleItem(COMPLETE_SECRET);
   const have = owned();
   if (!item || have.includes(item.id) || !earnedPackComplete(have)) return false;

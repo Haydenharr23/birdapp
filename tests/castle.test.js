@@ -145,11 +145,25 @@ test("castle: the climb's stones are the same every try, and every jump can be m
 });
 
 test("Ye Olde ThereBirdfore: only with every other pack skin and secret", () => {
-  const all = [...D.CASTLE_SKINS, ...D.CASTLE_SECRETS];
   const sec = D.castleItem(D.COMPLETE_SECRET);
   assert.ok(sec && D.CASTLE_SECRETS.includes(sec) && sec.description.includes("dances off her preens"));
-  const others = all.filter((i) => i !== sec).map((i) => i.id);
-  assert.equal(D.earnedPackComplete(others), true);
-  assert.equal(D.earnedPackComplete(others.slice(1)), false);
+  const olde = [...D.CASTLE_SKINS, ...D.CASTLE_SECRETS].filter((i) => i.slug !== D.COMPLETE_SECRET).map((i) => i.id);
+  assert.equal(D.earnedPackComplete(D.CASTLE_SKINS.map((i) => i.id)), false); // (the secrets too)
+  assert.equal(D.earnedPackComplete(olde), true);
+  assert.equal(D.earnedPackComplete(olde.slice(1)), false);
   assert.equal(D.earnedPackComplete([]), false);
+});
+
+test("castle: skins earned before a rule changed are given (Level 2 beaten before → Shielded Heather)", () => {
+  const r = { ...D.emptyRecord(), cleared: [1, 2], roomWins: { 5: 2 } };
+  const owned = ["doin-time", "moss-monster", "mccarthy", "dragonspresso"].map(castleId);
+  assert.deepEqual(D.owedUnlocks(r, owned).sort(), ["bewitched-dragonspresso", "shielded-heather"]);
+  assert.deepEqual(D.owedUnlocks(D.emptyRecord(), []), []);
+});
+
+test("castle: an older save that reached Level 3 counts Levels 1 and 2 as finished", () => {
+  const r = { ...D.emptyRecord(), reached: 3, cleared: [] };
+  const owed = D.owedUnlocks(r, []);
+  for (const slug of ["doin-time", "shielded-heather", "moss-monster", "mccarthy"]) assert.ok(owed.includes(slug), slug);
+  assert.ok(!owed.includes("knight-heather") && !owed.includes("doom-knight"));
 });

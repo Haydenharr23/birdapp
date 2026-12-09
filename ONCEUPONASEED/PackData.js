@@ -62,13 +62,13 @@ export const CASTLE_SECRETS = [
   { slug: "evil-witch", name: "Ye EVIL Witch", bird: "Wednesday", look: ["🧙", "#7a2ab0"], description: "BURN THE WITCH!", found: "Beat CastleCrawl for the first time." },
   { slug: "65-million-seeds-ago", name: "65 Million Seeds Ago", bird: "Butterfly", look: ["🦖", "#5aa83a"], description: "This bird is ancient.", found: "Beat Level 4 of CastleCrawl 5 times, then outran the T. rex through the prehistoric jungle." },
   { slug: "knights-true-face", name: "The Knights True Face", file: "Knights True Face", bird: "Haunted Knight", look: ["💀", "#8fd8c8"], description: "You've resurrected the Knight and brought him back to life! Now you see his true face.", found: "Unlocked every other skin from the Sunroom, then won it once more." },
-  { slug: "ye-olde-therebirdfore", name: "Ye Olde ThereBirdfore", file: "Ye Olde There Before", bird: "ThereBirdfore", look: ["💃", "#e8b84a"], description: "She'll bring the seeds when she dances off her preens", found: "Unlocked every other skin and secret in Once Upon a Seed..." },
+  { slug: "ye-olde-therebirdfore", name: "Ye Olde ThereBirdfore", file: "Ye Olde There Before", bird: "ThereBirdfore", look: ["💃", "#e8b84a"], description: "She'll bring the seeds when she dances off her preens", found: "Unlocked every other skin and secret bird in Once Upon a Seed..." },
 ].map((s) => ({ ...s, id: secretId(s.slug), art: s.file ?? s.name, pack: CASTLE, fixed: true }));
 
 /** This pack has no egg: every skin is won in CastleCrawl itself. (Old saves' Castle Eggs are cleared: Castle.js dropOldCastleEggs.) */
 export const OLD_CASTLE_EGG_IDS = ["castle", "swap-castle"];
 
-/** The last secret: every other pack skin and secret owned → Ye Olde ThereBirdfore. */
+/** Ye Olde ThereBirdfore: unlocked by owning every other skin and secret bird in the pack. */
 export const COMPLETE_SECRET = "ye-olde-therebirdfore";
 export function earnedPackComplete(owned = []) {
   const have = new Set(owned);
@@ -171,13 +171,39 @@ export function roomWon(record, level, owned = [], { game = null } = {}) {
  * off the prehistoric jungle ({ jungle: true }).
  * Returns { record, unlock: [slugs], jungle }.
  */
+const HEATHER_FOR_FLOOR = { 1: ["doin-time"], 2: ["shielded-heather"], 4: ["knight-heather"], 5: ["evil-witch"] };
+
+/**
+ * What a saved record has already earned but you don't have (the rules changed after you got there,
+ * e.g. Shielded Heather moving to Level 2): Heather's skin and the monster for every floor finished,
+ * Ye Ancient Witch, Lit Dragonspresso, and the two Dragonspressos by kills. Returns slugs.
+ */
+export function owedUnlocks(record, owned = []) {
+  const r = withDefaults(record);
+  const has = (slug) => owned.includes(castleId(slug));
+  const owed = [];
+  // floors finished: the record's list, and every floor below the one you've reached (older saves)
+  const done = new Set([...r.cleared, ...Array.from({ length: Math.max(0, Math.min(5, r.reached || 1) - 1) }, (_, k) => k + 1)]);
+  for (const level of done) {
+    const L = levelInfo(level);
+    if (L?.monster && level !== 5) owed.push(L.monster);
+    owed.push(...(HEATHER_FOR_FLOOR[level] ?? []));
+  }
+  if ((r.finished || 0) >= FINISHES_FOR_ANCIENT_WITCH) owed.push("ancient-witch");
+  if ((r.fireHits || 0) >= FIRE_HITS_FOR_LIT) owed.push("lit-dragonspresso");
+  const kills = r.roomWins?.[5] || 0;
+  if (kills >= 1) owed.push("dragonspresso");
+  if (kills >= 2) owed.push("bewitched-dragonspresso");
+  return [...new Set(owed)].filter((slug) => castleItem(slug) && !has(slug));
+}
+
 export function levelCleared(record, level, owned = []) {
   const r = withDefaults(record);
   const has = (slug) => owned.includes(castleId(slug));
   const unlock = [];
   const L = levelInfo(level);
   if (L.monster && level !== 5 && !has(L.monster)) unlock.push(L.monster);
-  const heathers = { 1: ["doin-time"], 2: ["shielded-heather"], 4: ["knight-heather"], 5: ["evil-witch"] }[level] ?? [];
+  const heathers = HEATHER_FOR_FLOOR[level] ?? [];
   for (const slug of heathers) if (!has(slug)) unlock.push(slug);
   if (!r.cleared.includes(level)) r.cleared = [...r.cleared, level].sort();
   if (level < 5) r.reached = Math.max(r.reached, level + 1);
