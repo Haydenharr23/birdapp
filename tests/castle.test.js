@@ -44,7 +44,7 @@ test("castle: the first room win frees the friend; replays (once the floor is be
   assert.deepEqual(res.unlock, ["blacksmith"]);
   owned.push(castleId("blacksmith"));
   res = D.levelCleared(res.record, 1, owned);
-  assert.deepEqual(res.unlock, ["moss-monster", "doin-time", "shielded-heather"]);
+  assert.deepEqual(res.unlock, ["moss-monster", "doin-time"]);
   owned.push(...res.unlock.map(castleId));
   r = res.record;
   assert.equal(r.reached, 2);
@@ -79,10 +79,10 @@ test("castle: Level 4 — the song frees the princess; the climb only counts onc
   assert.deepEqual(D.roomWon({ ...r, cleared: [4] }, 4, owned, { game: "climb" }).unlock, ["gargoyle"]);
 });
 
-test("castle: Heather's secrets come from finishing floors 1 and 4, and Ye EVIL Witch from beating the game", () => {
+test("castle: Heather's secrets come from finishing floors 1, 2 and 4, and Ye EVIL Witch from beating the game", () => {
   const r = D.emptyRecord();
-  assert.ok(D.levelCleared(r, 1, []).unlock.includes("shielded-heather"));
-  assert.ok(!D.levelCleared(r, 2, []).unlock.some((s) => s.includes("heather")));
+  assert.ok(!D.levelCleared(r, 1, []).unlock.includes("shielded-heather"));
+  assert.ok(D.levelCleared(r, 2, []).unlock.includes("shielded-heather")); // (Level 2 now)
   assert.ok(!D.levelCleared(r, 3, []).unlock.some((s) => s.includes("heather")));
   assert.ok(D.levelCleared(r, 4, []).unlock.includes("knight-heather"));
   const end = D.levelCleared(r, 5, []);
