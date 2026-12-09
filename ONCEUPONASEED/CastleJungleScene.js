@@ -49,6 +49,19 @@ export default class CastleJungleScene extends SecretScene {
     room.on("pointerdown", (p) => { this.swipe = { y: p.y, mode: "pending" }; this.time.delayedCall(110, () => { if (this.swipe?.mode === "pending") { this.swipe.mode = "jump"; pressJump(this.run); } }); });
     this.input.on("pointermove", (p) => { if (this.swipe && p.isDown && p.y - this.swipe.y > 18 && this.swipe.mode !== "duck") { if (this.swipe.mode === "jump") releaseJump(this.run); this.swipe.mode = "duck"; setCrouch(this.run, true); } });
     this.input.on("pointerup", () => { if (!this.swipe) return; if (this.swipe.mode === "duck") setCrouch(this.run, false); else if (this.swipe.mode === "jump") releaseJump(this.run); else { pressJump(this.run); releaseJump(this.run); } this.swipe = null; });
+    // a computer keyboard too (the website): ↑ / Space / W jump (hold = higher), ↓ / S duck — as in Retreat
+    const kb = this.input.keyboard;
+    if (kb) {
+      for (const k of ["SPACE", "UP", "W"]) {
+        kb.on(`keydown-${k}`, (e) => { if (!e.repeat && this.started) pressJump(this.run); });
+        kb.on(`keyup-${k}`, () => releaseJump(this.run));
+      }
+      for (const k of ["DOWN", "S"]) {
+        kb.on(`keydown-${k}`, () => { if (this.started) setCrouch(this.run, true); });
+        kb.on(`keyup-${k}`, () => setCrouch(this.run, false));
+      }
+      kb.addCapture?.(["SPACE", "UP", "DOWN"]);
+    }
     this.banner("RUN!", { size: 48, ms: 700 });
     this.time.delayedCall(800, () => { this.started = true; });
   }

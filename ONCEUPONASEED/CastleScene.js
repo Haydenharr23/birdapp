@@ -5,7 +5,7 @@
 
 import Phaser from "phaser";
 import { GAME_WIDTH as W, GAME_HEIGHT as H } from "../src/game/config.js";
-import { FONT, addHomeButton, fitText } from "../src/game/ui/Common.js";
+import { FONT, addHomeButton, fitText, showDialog } from "../src/game/ui/Common.js";
 import { getWallet } from "../src/game/ui/Points.js";
 import { setSetting } from "../src/game/ui/Settings.js";
 import { tick } from "../src/game/ui/Sfx.js";
@@ -73,7 +73,21 @@ export default class CastleScene extends Phaser.Scene {
         this.add.text(W - 30, y, "▶", { fontFamily: FONT, fontSize: "22px", color: "#f2d16b" }).setOrigin(0.5);
       }
     });
-    this.add.text(W / 2, 812, "Beat a floor, then replay its room for more skins.", { fontFamily: FONT, fontSize: "12px", color: "#a898b8" }).setOrigin(0.5);
+    // ↺ Restart story: back to the very first page of the storybook (skins and unlocked floors are kept)
+    if (!fresh) {
+      const restart = this.add.text(W / 2, 788, "↺ Restart story", { fontFamily: FONT, fontSize: "14px", fontStyle: "bold", color: PARCHMENT, backgroundColor: "#3a2a44", padding: { x: 14, y: 8 } }).setOrigin(0.5).setInteractive({ useHandCursor: true });
+      restart.onTap(() => {
+        tick();
+        const box = showDialog(this, {
+          title: "Restart the story?", replay: false,
+          message: "Go back to the very start of the storybook and play the whole tale again, floor by floor.\nYour skins and unlocked floors are kept.",
+          primary: { label: "📖 Restart", onPress: () => goTo(this, { step: 0 }) },
+          secondary: { label: "Cancel", onPress: () => box.destroy() },
+          depth: 9000,
+        });
+      });
+    }
+    this.add.text(W / 2, 826, "Beat a floor, then replay its room for more skins.", { fontFamily: FONT, fontSize: "12px", color: "#a898b8" }).setOrigin(0.5);
   }
 
   bigButton(x, y, label, fn) {
