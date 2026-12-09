@@ -21,7 +21,7 @@
 // "station" → Hiatus Station, and "birdano" / "birdsseed" → Grand Birdano.
 // On a computer keyboard, typing "twin", "lorikeet" or "ginger" anywhere works too.
 
-import { SECRET_GAMES, secretGameFor, startSecretGame } from "./SecretGames.js";
+import { MINIGAME_TITLES, SECRET_GAMES, secretGameFor, startSecretGame } from "./SecretGames.js";
 import { getWallet, isDevMode, saveWallet } from "./Points.js";
 import { BIRD_EGGS, EGGS } from "../logic/Collection.js";
 import { giveEggs } from "../logic/Wallet.js";
@@ -31,7 +31,7 @@ import { isSupportCode, redeemSupportCode } from "./Supporter.js";
 import { APP_STORE } from "../Release.js";
 import { isPackCode, ownsPack, unlockPack } from "../../../BIRDSSEED/Owned.js";
 import { CASTLE, CASTLE_CODE, CASTLE_EGG } from "../../../ONCEUPONASEED/PackData.js";
-import { DEV_CASTLE_WORDS, devCastle } from "../../../ONCEUPONASEED/Castle.js";
+import { devCastle } from "../../../ONCEUPONASEED/Castle.js";
 
 const DEV_BIRDANO = ["grand birdano", "grandbirdano", "birdano", "birdsseed"];
 let game = null; // the Phaser game (for a scene to switch screens with)
@@ -110,6 +110,53 @@ export function runCode(text) {
   return "Nothing happened… 🤔";
 }
 
+/**
+ * Dev mode's list of codes, in groups; each one a chip that runs it.
+ * [word, label] — label is what it does (left out when the word says it).
+ */
+function devCodeGroups() {
+  const mini = (filter) => Object.entries(SECRET_GAMES).filter(([, g]) => filter(g)).map(([name, g]) => [g.words[0], MINIGAME_TITLES[name] ?? name]);
+  return [
+    ["🥚 Eggs & testing", [
+      ["egg", "one of every egg"], ["wild", "5 BIRDSSEED Eggs"],
+      ["secret", "in a bird's game: its secret"], ["rip", "on home: the gravestone"], ["bean", "Espresso behind the coffee"],
+    ]],
+    ["✨ Secret mini-games", mini((g) => !g.pack)],
+    ["🎤 BIRDSSEED", [["birdano", "Grand Birdano"], ...mini((g) => g.pack === "birdsseed")]],
+    ["🏰 CastleCrawl", [
+      ["castle", "level picker"], ...mini((g) => g.pack === CASTLE),
+      ["forge", "L1 room"], ["pantry", "L2 room"], ["garden", "L3 room"], ["climb", "L4 climb"], ["climb 2", "L4 climb, part 2"], ["song", "L4 song"],
+      ["dragon", "L5 dragon"], ["witch fight", "final battle"],
+      ["hall 1"], ["hall 2"], ["hall 3"], ["hall 4"], ["hall 5"],
+    ]],
+    ["🔑 Everyone's codes", [["twin", "Birdmantha"], ["lorikeet", "Lori's cats"], ["ginger", "Birdrielle"], ["rock", "HH24"], ["brooke", "Birdie Brooke (BIRDSSEED)"], ["hiatus", "BIRDSSEED pack"], ["queen", "castle pack"]]],
+  ];
+}
+function devCodeList(run) {
+  const list = document.createElement("div");
+  Object.assign(list.style, { textAlign: "left", marginTop: "12px", borderTop: "2px solid #e4dccb", paddingTop: "8px" });
+  for (const [title, codes] of devCodeGroups()) {
+    const h = document.createElement("div");
+    h.textContent = title;
+    Object.assign(h.style, { fontSize: "13px", fontWeight: "bold", margin: "8px 0 5px", color: "#3d3529" });
+    const grid = document.createElement("div");
+    Object.assign(grid.style, { display: "flex", flexWrap: "wrap", gap: "5px" });
+    for (const [word, label] of codes) {
+      const chip = document.createElement("button");
+      chip.innerHTML = `<b>${word}</b>${label ? `<span style="display:block;font-size:10px;font-weight:normal;color:#6a5f50">${label}</span>` : ""}`;
+      Object.assign(chip.style, { fontSize: "12px", padding: "5px 8px", borderRadius: "9px", border: "1.5px solid #3d3529", background: "#f6ecd2", color: "#1d1a14", textAlign: "left", lineHeight: "1.2" });
+      chip.addEventListener("click", () => run(word));
+      grid.append(chip);
+    }
+    list.append(h, grid);
+  }
+  const tip = document.createElement("div");
+  tip.textContent = "🐦 In the Aviary, double-tap a bird (or a tier) to unlock it until you reload.";
+  Object.assign(tip.style, { fontSize: "11px", color: "#6a5f50", marginTop: "10px" });
+  list.append(tip);
+  return list;
+}
+
 /** The 🔑 Codes box. refresh() (optional) runs after ★ or birds change. */
 export function openCodesBox(message = "", refresh = undefined) {
   if (refresh !== undefined) onChange = refresh;
@@ -122,7 +169,8 @@ export function openCodesBox(message = "", refresh = undefined) {
   Object.assign(box.style, { background: "#fbf8f2", border: "3px solid #000", borderRadius: "18px", padding: "20px 18px 16px", width: "300px", textAlign: "center", color: "#3d3529" });
   box.innerHTML = `<div style="font-size:22px;font-weight:bold;margin-bottom:4px">🔑 Codes</div>
     <div style="font-size:14px;margin-bottom:12px">Know a secret word? Type it here.</div>`
-    + (dev ? `<div style="font-size:12px;line-height:1.35;margin:-6px 0 10px;color:#8a3ab8">🛠 Dev mode: <b>secret</b> during a bird's game, <b>RIP</b> on the home screen, or a bird's name to start its secret (${Object.values(SECRET_GAMES).map((g) => g.words[0]).join(", ")}), <b>bean</b> to put Espresso behind House Tour's coffee machine next round, and a CastleCrawl game to play it now (${Object.keys(DEV_CASTLE_WORDS).join(", ")}). In the Aviary, double-tap a bird (or a tier) to unlock it until you reload.</div>` : "");
+    + (dev ? `<div style="font-size:12px;margin:-6px 0 8px;color:#8a3ab8;font-weight:bold">🛠 Dev mode · tap a code to use it</div>` : "");
+  if (dev) Object.assign(box.style, { maxHeight: "92vh", overflowY: "auto", width: "320px" });
   const input = document.createElement("input");
   Object.assign(input, { type: "text", placeholder: "Secret word", autocomplete: "off", autocapitalize: "off", spellcheck: false });
   input.setAttribute("autocorrect", "off");
@@ -154,7 +202,10 @@ export function openCodesBox(message = "", refresh = undefined) {
   Object.assign(row.style, { display: "flex", gap: "10px", marginTop: "10px" });
   row.append(cancel, ok);
   box.append(input, msg, row);
-  if (dev) box.append(...devCommandRows((t) => { msg.textContent = t; }, () => onChange?.(), close));
+  if (dev) {
+    box.append(...devCommandRows((t) => { msg.textContent = t; }, () => onChange?.(), close));
+    box.append(devCodeList((word) => { input.value = word; go(); }));
+  }
   wrap.append(box);
   document.body.append(wrap);
   setTimeout(() => input.focus(), 50);
