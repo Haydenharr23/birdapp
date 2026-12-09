@@ -81,13 +81,13 @@ export function runCode(text) {
   if (isPackCode(code)) {
     if (ownsPack()) return "🎤 You already have the BIRDSSEED pack!";
     unlockPack("code"); onChange?.();
-    return "🎤 The BIRDSSEED pack is unlocked! Find Grand Birdano in the Shop on the title screen.";
+    return "🎤 The BIRDSSEED pack is unlocked! Reloading the game…";
   }
   // QUEEN (website only): the Once Upon a Seed... pack
   if (!APP_STORE && code.replace(/[^a-z]/g, "") === CASTLE_CODE) {
     if (ownsPack(CASTLE)) return "🏰 You already have the Once Upon a Seed... pack!";
     unlockPack("code", CASTLE); onChange?.();
-    return "🏰 The Once Upon a Seed... pack is unlocked! Play CastleCrawl from the home screen.";
+    return "🏰 The Once Upon a Seed... pack is unlocked! Reloading the game…";
   }
   if (isSupportCode(code)) { redeemSupportCode(); onChange?.(); return "💛 Every supporter perk is unlocked. Thank you!"; }
   if (tryDevPassword(code)) { onChange?.(); return "🛠 Dev mode is on."; }

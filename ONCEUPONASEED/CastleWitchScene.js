@@ -64,7 +64,9 @@ export default class CastleWitchScene extends CastleBase {
     this.input.on("pointerup", () => { this.drag = null; });
     this.updateStatus();
     boom();
-    this.banner("Free thy friends!", { size: 32, ms: 1000, color: "#e8c8ff" });
+    this.stage = "cages";
+    if (this.resume?.stage) this.pickUp(this.resume.stage);
+    else this.banner("Free thy friends!", { size: 32, ms: 1000, color: "#e8c8ff" });
     this.time.delayedCall(1000, () => { this.running = true; });
   }
 
@@ -253,8 +255,25 @@ export default class CastleWitchScene extends CastleBase {
     if (this.cages.every((q) => q.open)) this.startDuel();
   }
 
+  /** Try again: back to the part she fell on (the duel, Bewitched Dragonspresso, or the witch at full strength). */
+  resumePoint() {
+    const label = { duel: "the duel", dragon: "Bewitched Dragonspresso", final: "the last stand" }[this.stage];
+    return label ? { at: { stage: this.stage }, label } : null;
+  }
+
+  pickUp(stage) {
+    this.cages.forEach((c) => this.freeFriend(c)); // (→ the duel)
+    if (stage === "duel") return;
+    this.witch.hp = WITCH_HP / 2;
+    if (stage === "dragon") { this.dragonDone = true; this.time.delayedCall(1100, () => this.reawaken()); return; }
+    this.dragonDone = true; this.stage = "final";
+    this.witch.power = 1.45;
+    this.witchImg.setTint(0xff8aff);
+  }
+
   startDuel() {
     this.phase = "duel";
+    this.stage = "duel";
     this.subText.setText("Drag along the bottom to dodge · tap above to strike her");
     this.banner("Now, strike the witch!", { size: 30, ms: 900, color: "#fff2a8" });
     this.hero.ty = 720; this.hero.tx = W / 2;
@@ -266,6 +285,7 @@ export default class CastleWitchScene extends CastleBase {
 
   reawaken() {
     this.dragonDone = true;
+    this.stage = "dragon";
     this.phase = "dragon";
     this.shots.forEach((s) => s.obj.destroy());
     this.shots = [];
@@ -283,6 +303,7 @@ export default class CastleWitchScene extends CastleBase {
     boom();
     this.tweens.killTweensOf(this.dragonImg);
     this.tweens.add({ targets: this.dragonImg, y: 600, alpha: 0, angle: 40, duration: 1000, onComplete: () => this.dragonImg.destroy() });
+    this.stage = "final";
     this.witch.power = 1.45; // she's furious now: faster, more bolts
     this.witchImg.setTint(0xff8aff);
     this.banner("The witch groweth stronger!", { size: 26, ms: 1200, color: "#ff8aff" });

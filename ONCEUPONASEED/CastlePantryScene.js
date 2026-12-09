@@ -41,12 +41,17 @@ export default class CastlePantryScene extends CastleBase {
     this.add.text(20, 742, "\"Oh, mine aching dough… where doth it all go?\"", { fontFamily: SERIF, fontSize: "13px", fontStyle: "italic", color: "#f4e4c1", wordWrap: { width: W - 110 } });
     this.roundText = this.add.text(W / 2, 118, "", { fontFamily: FONT, fontSize: "16px", fontStyle: "bold", color: "#ffcf8a" }).setOrigin(0.5);
     this.timerText = this.add.text(W / 2, 488, "", { fontFamily: FONT, fontSize: "22px", fontStyle: "bold", color: "#f4e4c1" }).setOrigin(0.5);
-    this.round = 0;
+    this.round = Math.max(0, (this.resume?.round ?? 1) - 1); // (Try again: back on the round you lost)
     this.items = [];
     this.input.on("dragstart", (_p, obj) => { if (this.placing) { obj.setDepth(50).setScale(1.25); tock(); } });
     this.input.on("drag", (_p, obj, x, y) => { if (this.placing) obj.setPosition(x, y); });
     this.input.on("dragend", (_p, obj) => this.drop(obj));
     this.nextRound();
+  }
+
+  /** Try again: back on the round you lost. */
+  resumePoint() {
+    return this.round > 1 ? { at: { round: this.round }, label: `Round ${this.round}` } : null;
   }
 
   async nextRound() {
