@@ -28,7 +28,10 @@ for (const [SRC, OUT, only] of SETS) for (const tierDir of readdirSync(SRC, { wi
       if (e.isDirectory()) { walk(dir, r); continue; }
       if (!/\.(png|jpe?g|webp|heic)$/i.test(e.name)) continue;
       const from = join(dir, r);
-      const to = join(OUT, tier, r.replace(/\.[a-z]+$/i, ".png"));
+      // (Once Upon a Seed...'s copies get web-safe names: no quotes or apostrophes, e.g. "Doin' Time" → "Doin Time", which some
+      // browsers failed to load. ONCEUPONASEED/CastleArt.js matches pictures by letters and numbers only, so nothing else changes.)
+      const name = SRC === "ONCEUPONASEED" ? r.replace(/['"‘’“”`]/g, "") : r;
+      const to = join(OUT, tier, name.replace(/\.[a-z]+$/i, ".png"));
       wanted.add(to);
       const src = statSync(from);
       if (existsSync(to) && Math.abs(statSync(to).mtimeMs - src.mtimeMs) < 1000) continue;
