@@ -18,10 +18,9 @@
 // birds and eggs only go to friends who own the pack.
 
 import { BIRDSSEED_EGG, BIRDSSEED_SWAP_EGG, PACK_SECRETS, PACK_SKINS } from "../../../BIRDSSEED/PackData.js";
-import { CASTLE_EGG, CASTLE_SKINS, CASTLE_SWAP_EGG } from "../../../ONCEUPONASEED/PackData.js";
-// Once Upon a Seed...'s skins (and its eggs) are won in CastleCrawl: like secrets, they can't be gifted
+import { CASTLE_SKINS, OLD_CASTLE_EGG_IDS } from "../../../ONCEUPONASEED/PackData.js";
+// Once Upon a Seed...'s skins are won in CastleCrawl: like secrets, they can't be gifted
 const CASTLE_IDS = new Set(CASTLE_SKINS.map((s) => s.id));
-export const CASTLE_EGG_IDS = new Set([CASTLE_EGG.id, CASTLE_SWAP_EGG.id]);
 
 export const NAME_MAX = 16;
 export const CODE_LENGTH = 6;
@@ -150,7 +149,7 @@ export function cleanGift({ kind, item, n = 1 } = {}, { dev = false } = {}) {
     const k = Math.floor(Number(n));
     if (!/^[a-z0-9:_-]{1,60}$/i.test(id)) return { error: "That isn't an egg." };
     if (!(k >= 1 && k <= MAX_EGGS_PER_GIFT)) return { error: `Send 1 to ${MAX_EGGS_PER_GIFT} eggs at a time.` };
-    if (CASTLE_EGG_IDS.has(id) && !dev) return { error: "Castle Eggs can't be gifted: they're won in the castle." };
+    if (OLD_CASTLE_EGG_IDS.includes(id)) return { error: "That isn't an egg." }; // (the castle pack's old eggs, gone now)
     return { kind, item: id, n: k };
   }
   if (kind === "bird") {

@@ -18,6 +18,9 @@ const TOP = 132, BOTTOM = 800;
 const HERO = 60;
 const REACH = 64;
 const SWING_EVERY = 0.42;
+const HEART_REGEN = 9; // seconds: a lost heart slowly comes back during the hall
+// throwers (McCarthy): seconds between throws, and how fast the food flies (gentler than before: Level 2 was too much)
+const THROW_EVERY = 3.6, BOSS_THROW_EVERY = 2.4, SHOT_SPEED = 165;
 
 /** The monsters: their skin, health, speed, size and how they fight. */
 export const MONSTERS = {
@@ -77,7 +80,7 @@ export default class CastleHallScene extends CastleBase {
       const dragon = addChar(this, "dragonspresso", W / 2, TOP + 90, 150).setDepth(30);
       this.cameras.main.shake(700, 0.012);
       boom();
-      this.banner("The dragon summoneth every monster in the castle!", { size: 24, ms: 1800, color: "#ffb070" });
+      this.banner("Dragonspresso summoneth every monster in the castle!", { size: 24, ms: 1800, color: "#ffb070" });
       await this.wait(2000);
       this.tweens.add({ targets: dragon, y: TOP - 120, alpha: 0, duration: 700, onComplete: () => dragon.destroy() });
     } else {
@@ -175,6 +178,16 @@ export default class CastleHallScene extends CastleBase {
       }
     });
 
+    // a lost heart slowly comes back
+    if (this.heartsLeft < this.heartsMax) {
+      this.regenT = (this.regenT ?? 0) + dt;
+      if (this.regenT >= HEART_REGEN) {
+        this.regenT = 0;
+        this.setHearts(this.heartsLeft + 1);
+        const t = this.add.text(h.x, h.y - 40, "+❤️", { fontFamily: FONT, fontSize: "18px", fontStyle: "bold", color: "#ff8a9a", stroke: "#000", strokeThickness: 3 }).setOrigin(0.5).setDepth(60);
+        this.tweens.add({ targets: t, y: t.y - 30, alpha: 0, duration: 900, onComplete: () => t.destroy() });
+      }
+    } else this.regenT = 0;
     // the monsters
     for (const e of this.enemies) this.moveEnemy(e, dt);
     // flying things
@@ -250,7 +263,7 @@ export default class CastleHallScene extends CastleBase {
       // keeps its distance and throws food
       const want = dist > 230 ? 1 : dist < 170 ? -0.6 : 0;
       mx = Math.cos(a) * want + Math.cos(a + Math.PI / 2) * 0.4; my = Math.sin(a) * want + Math.sin(a + Math.PI / 2) * 0.4;
-      if (e.cooldown <= 0) { e.cooldown = (e.boss ? 1.1 : 2.2) / this.tuning.speed; this.enemyShot(e, a); if (e.boss) { this.enemyShot(e, a - 0.35); this.enemyShot(e, a + 0.35); } }
+      if (e.cooldown <= 0 && dist < 420) { e.cooldown = (e.boss ? BOSS_THROW_EVERY : THROW_EVERY) * (0.85 + Math.random() * 0.3); this.enemyShot(e, a); if (e.boss) this.enemyShot(e, a + (Math.random() < 0.5 ? -0.3 : 0.3)); }
     } else if (e.kind === "charger") {
       if (e.state === "move") {
         mx = Math.cos(a); my = Math.sin(a);
@@ -303,7 +316,7 @@ export default class CastleHallScene extends CastleBase {
 
   enemyShot(e, a) {
     const obj = this.add.text(e.x, e.y, e.shot ?? "•", { fontSize: "24px" }).setOrigin(0.5).setDepth(23);
-    const sp = 200 * this.tuning.speed;
+    const sp = SHOT_SPEED;
     this.shots.push({ x: e.x, y: e.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 3, obj, enemy: true, spin: 360 });
   }
 

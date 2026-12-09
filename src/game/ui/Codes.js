@@ -30,8 +30,8 @@ import { devCode, devCommandRows, tryDevPassword } from "./DevMode.js";
 import { isSupportCode, redeemSupportCode } from "./Supporter.js";
 import { APP_STORE } from "../Release.js";
 import { isPackCode, ownsPack, unlockPack } from "../../../BIRDSSEED/Owned.js";
-import { CASTLE, CASTLE_CODE, CASTLE_EGG } from "../../../ONCEUPONASEED/PackData.js";
-import { devCastle } from "../../../ONCEUPONASEED/Castle.js";
+import { CASTLE, CASTLE_CODE } from "../../../ONCEUPONASEED/PackData.js";
+import { devCastle, resetCastleProgress } from "../../../ONCEUPONASEED/Castle.js";
 
 const DEV_BIRDANO = ["grand birdano", "grandbirdano", "birdano", "birdsseed"];
 let game = null; // the Phaser game (for a scene to switch screens with)
@@ -73,7 +73,7 @@ export function runCode(text) {
   if (packEgg && ownsPack()) return startSecretGame(packEgg, scene) ? "" : "Try again in a moment.";
   // EGG (website only): one of every egg into the Incubator (each pack's egg too, once that pack is yours)
   if (code.replace(/[^a-z]/g, "") === "egg" && !APP_STORE) {
-    const eggs = [...EGGS, ...BIRD_EGGS, ...(ownsPack() ? [BIRDSSEED_EGG] : []), ...(ownsPack(CASTLE) ? [CASTLE_EGG] : [])];
+    const eggs = [...EGGS, ...BIRD_EGGS, ...(ownsPack() ? [BIRDSSEED_EGG] : [])];
     saveWallet(eggs.reduce((w, e) => giveEggs(w, e.id), getWallet()));
     onChange?.();
     return `🥚 ${eggs.length} eggs are in the Aviary's Incubator: one of every kind!${ownsPack() ? "" : " (Get the BIRDSSEED pack for its egg too.)"}`;
@@ -96,6 +96,10 @@ export function runCode(text) {
       saveWallet(giveEggs(getWallet(), BIRDSSEED_EGG.id, 5));
       onChange?.();
       return `🥚 5 BIRDSSEED Eggs are in the Aviary's Incubator!${ownsPack() ? "" : " (They hatch once you have the BIRDSSEED pack.)"}`;
+    }
+    if (["reset castle", "castle reset", "reset pack"].includes(code.replace(/[^a-z ]/g, "").trim())) { // CastleCrawl from scratch (testing)
+      resetCastleProgress(); onChange?.();
+      return "🏰 CastleCrawl is reset: back to the storybook, with no pack skins or secrets. (The pack stays unlocked.)";
     }
     const dev = devCode(code);
     if (dev != null) return dev; // ("" = it opened something)
@@ -124,9 +128,9 @@ function devCodeGroups() {
     ["✨ Secret mini-games", mini((g) => !g.pack)],
     ["🎤 BIRDSSEED", [["birdano", "Grand Birdano"], ...mini((g) => g.pack === "birdsseed")]],
     ["🏰 CastleCrawl", [
-      ["castle", "level picker"], ...mini((g) => g.pack === CASTLE),
+      ["castle", "level picker"], ["reset castle", "start the pack over"], ...mini((g) => g.pack === CASTLE),
       ["forge", "L1 room"], ["pantry", "L2 room"], ["garden", "L3 room"], ["climb", "L4 climb"], ["climb 2", "L4 climb, part 2"], ["song", "L4 song"],
-      ["dragon", "L5 dragon"], ["witch fight", "final battle"],
+      ["dragon", "L5 Dragonspresso"], ["final battle", "after Dragonspresso"],
       ["hall 1"], ["hall 2"], ["hall 3"], ["hall 4"], ["hall 5"],
     ]],
     ["🔑 Everyone's codes", [["twin", "Birdmantha"], ["lorikeet", "Lori's cats"], ["ginger", "Birdrielle"], ["rock", "HH24"], ["brooke", "Birdie Brooke (BIRDSSEED)"], ["hiatus", "BIRDSSEED pack"], ["queen", "castle pack"]]],

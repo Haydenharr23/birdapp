@@ -11,11 +11,14 @@ import { flap, warn, chime } from "../src/game/ui/Sfx.js";
 import CastleBase, { addChar } from "./CastleBase.js";
 import { partyFor } from "./PackData.js";
 
-const RUN = 230; // px/s to the right
-const JUMP = 640;
+// (made much easier: slower, higher jumps, closer and wider stones, fewer thorns,
+// a banner every 5 stones, and a moment's grace to jump just after stepping off)
+const RUN = 200; // px/s to the right
+const JUMP = 680;
 const GRAVITY = 1750;
 const SIZE = 40;
-const CHECK_EVERY = 9; // stones between banners
+const CHECK_EVERY = 5; // stones between banners
+const COYOTE = 0.12; // seconds after leaving a stone that a jump still works
 export const STONES_PER_HALF = 30;
 
 /** The stones of one half (the same every try): [{ x, y, w, thorn: { x, w } | null }]. */
@@ -26,11 +29,11 @@ export function buildStones(half) {
   for (let k = 1; k < STONES_PER_HALF; k++) {
     const prev = stones[k - 1];
     const hard = k / STONES_PER_HALF + (half - 1) * 0.35;
-    const gap = 55 + r() * (45 + hard * 30);
-    const rise = -(25 + r() * 45) + (r() < 0.2 ? 60 : 0); // mostly up, sometimes a drop
-    const w = 70 + r() * 90 + (k % CHECK_EVERY === 0 ? 80 : 0);
+    const gap = 45 + r() * (30 + hard * 15);
+    const rise = -(15 + r() * 35) + (r() < 0.12 ? 45 : 0); // mostly up, now and then a little drop
+    const w = 100 + r() * 90 + (k % CHECK_EVERY === 0 ? 80 : 0);
     const stone = { x: prev.x + prev.w + gap, y: prev.y + rise, w, thorn: null };
-    if (w > 150 && r() < 0.55 + hard * 0.3 && k % CHECK_EVERY !== 0) stone.thorn = { x: stone.x + w / 2 - 15, w: 30 };
+    if (w > 170 && r() < 0.3 + hard * 0.2 && k % CHECK_EVERY !== 0) stone.thorn = { x: stone.x + w / 2 - 12, w: 24 };
     stones.push(stone);
   }
   const last = stones.at(-1);
@@ -106,7 +109,8 @@ export default class CastleClimbScene extends CastleBase {
     const p = this.p;
     if (this.buffer > 0) this.buffer -= dt;
     if (this.holding) this.buffer = Math.max(this.buffer, 0.02);
-    if (p.ground && this.buffer > 0) { p.vy = -JUMP; p.ground = false; this.buffer = 0; flap(); }
+    this.airT = p.ground ? 0 : (this.airT ?? 0) + dt;
+    if ((p.ground || (this.airT < COYOTE && p.vy >= 0 && !this.jumped)) && this.buffer > 0) { p.vy = -JUMP; p.ground = false; this.jumped = true; this.buffer = 0; flap(); }
     const prevBottom = p.y + SIZE / 2;
     p.x += RUN * dt;
     p.vy += GRAVITY * dt;
@@ -116,12 +120,12 @@ export default class CastleClimbScene extends CastleBase {
     for (const st of this.stones) {
       if (p.x + SIZE / 2 - 4 < st.x || p.x - SIZE / 2 + 4 > st.x + st.w) continue;
       const bottom = p.y + SIZE / 2;
-      if (p.vy >= 0 && prevBottom <= st.y + 6 && bottom >= st.y) {
-        p.y = st.y - SIZE / 2; p.vy = 0; p.ground = true;
+      if (p.vy >= 0 && prevBottom <= st.y + 14 && bottom >= st.y) {
+        p.y = st.y - SIZE / 2; p.vy = 0; p.ground = true; this.jumped = false;
         if (st.goal) return this.reachedTop();
         const k = this.stones.indexOf(st);
         if (k % CHECK_EVERY === 0 && k > this.checkpoint) { this.checkpoint = k; chime(); this.banner("Banner reached!", { size: 22, y: 300, ms: 500, color: "#f2d16b" }); }
-      } else if (bottom > st.y + 14 && p.y - SIZE / 2 < st.y + 400 && p.x < st.x + 10) {
+      } else if (bottom > st.y + 24 && p.y - SIZE / 2 < st.y + 400 && p.x < st.x + 10) { // (a near-miss of the top edge still lands)
         return this.fall("Thou hast bonked a stone!");
       }
       if (st.thorn && p.x + SIZE / 2 - 8 > st.thorn.x && p.x - SIZE / 2 + 8 < st.thorn.x + st.thorn.w && p.y + SIZE / 2 > st.y - 18) {

@@ -19,7 +19,7 @@ const ROOM_GAMES = {
   2: [["CastlePantryScene", "🧺 Pantry"]],
   3: [["CastleGreenhouseScene", "🌱 Garden"]],
   4: [["CastleSongScene", "🎵 Song"], ["CastleClimbScene", "🧗 Climb"]],
-  5: [["CastleDragonScene", "🐉 Dragon"]],
+  5: [["CastleDragonScene", "🐉 Dragonspresso"]],
 };
 
 export default class CastleScene extends Phaser.Scene {

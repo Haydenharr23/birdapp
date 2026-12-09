@@ -18,6 +18,7 @@ import { buildSecretPlaceholder, preloadPetArt } from "../ui/PetArt.js";
 import { migrateSkinIds, removeCheatedBirds } from "../ui/Points.js";
 import { hideSplash, setSplash, startBackgroundLoad } from "../ui/Loading.js";
 import { homeBirds } from "../ui/HomeBirds.js";
+import { dropOldCastleEggs } from "../../../ONCEUPONASEED/Castle.js";
 
 export default class BootScene extends Phaser.Scene {
   constructor() {
@@ -25,13 +26,19 @@ export default class BootScene extends Phaser.Scene {
   }
 
   preload() {
-    migrateSkinIds(); // renamed skin pictures keep belonging to you
-    removeCheatedBirds(); // dev-mode birds only last one session
-    lockUnearnedPackSecrets(); // WILD BIRD TOUR only with all 5 Birdy Froot skins
+    // (each tidy-up of the save on its own: one going wrong must never stop the game from starting)
+    for (const fix of [
+      migrateSkinIds, // renamed skin pictures keep belonging to you
+      removeCheatedBirds, // dev-mode birds only last one session
+      lockUnearnedPackSecrets, // WILD BIRD TOUR only with all 5 Birdy Froot skins
+      dropOldCastleEggs, // Once Upon a Seed... no longer has eggs
+    ]) { try { fix(); } catch (e) { console.error(e); } }
     // Only what the title screen needs loads here (the page's bar fills as it goes); the rest
     // (every other bird picture, Birditaire's cards...) loads behind the title screen: create() below
     this.load.on("progress", setSplash);
-    preloadPetArt(this, { only: homeBirds().map((h) => h.item.id) }); // (the birds flying past the title)
+    let titleBirds = [];
+    try { titleBirds = homeBirds().map((h) => h.item.id); } catch (e) { console.error(e); }
+    preloadPetArt(this, { only: titleBirds }); // (the birds flying past the title)
     preloadPieceImages(this);
     // Bird + cage art (256×256, transparent background) — used by Preening, Birddoku and the home screen
     this.load.image("heather", "assets/images/preening/heather.png");

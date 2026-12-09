@@ -15,7 +15,7 @@
 
 import { BARN_BIRDS, BIRDS, VARIANTS } from "./Birdination.js";
 import { BIRDSSEED_EGG, BIRDSSEED_SWAP_EGG, PACK, PACK_SECRETS } from "../../../BIRDSSEED/PackData.js";
-import { CASTLE, CASTLE_EGG, CASTLE_SECRETS, CASTLE_SWAP_EGG } from "../../../ONCEUPONASEED/PackData.js";
+import { CASTLE_SECRETS } from "../../../ONCEUPONASEED/PackData.js";
 
 export const TIERS = ["common", "uncommon", "rare", "legendary"];
 export const TIER_INFO = {
@@ -81,12 +81,12 @@ export const SWAP_EGGS = PET_BIRDS.map((bird) => ({
 }));
 export const swapEggFor = (bird) => SWAP_EGGS.find((e) => e.bird === bird) ?? null;
 /** The swap egg a card trades for: its pet bird's Swap Egg, or for a pack's bird that pack's Swap Egg. */
-export const swapEggOf = (item) => (item?.pack === CASTLE ? CASTLE_SWAP_EGG : item?.pack ? BIRDSSEED_SWAP_EGG : swapEggFor(item?.bird));
+export const swapEggOf = (item) => (item?.pack === PACK ? BIRDSSEED_SWAP_EGG : item?.pack ? null : swapEggFor(item?.bird)); // (Once Upon a Seed...: no eggs)
 /** Can this card be swapped (with enough copies)? Pet bird pictures and the packs' birds: no common birds, no secrets. */
-export const isSwappable = (item) => !!item && (item.pack ? item.pack === PACK || item.pack === CASTLE : PET_BIRDS.includes(item.bird)) && item.tier !== "secret" && item.tier !== "common";
-// The packs' eggs: the BIRDSSEED Egg (BIRDSSEED/PackData.js, won in Grand Birdano) and the
-// Castle Egg (ONCEUPONASEED/PackData.js, won in CastleCrawl). Each hatches only its own pack's skins.
-export const ALL_EGGS = [...EGGS, ...BIRD_EGGS, ...SWAP_EGGS, BIRDSSEED_EGG, BIRDSSEED_SWAP_EGG, CASTLE_EGG, CASTLE_SWAP_EGG];
+export const isSwappable = (item) => !!item && (item.pack ? item.pack === PACK : PET_BIRDS.includes(item.bird)) && item.tier !== "secret" && item.tier !== "common";
+// The pack egg: the BIRDSSEED Egg (BIRDSSEED/PackData.js, won in Grand Birdano) hatches only that pack's skins.
+// (Once Upon a Seed... has no egg: its skins are all won in CastleCrawl.)
+export const ALL_EGGS = [...EGGS, ...BIRD_EGGS, ...SWAP_EGGS, BIRDSSEED_EGG, BIRDSSEED_SWAP_EGG];
 
 /**
  * The Magic Egg: the 4th egg in the Aviary. It never sits in the Incubator

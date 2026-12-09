@@ -1,7 +1,9 @@
-// Level 5's room, the top of the tower: Dragonspresso himself. He breathes
-// lines of fire across the nest (a warning glow, then the blaze): drag to
-// dodge them and work your way up to him. Reach him and strike: press the
-// arrows he shows, 10 right in a row. A wrong arrow and he throws you back
+// Level 5's room, the top of the tower: Dragonspresso herself. She breathes
+// lines of fire down the nest (columns and slanted sweeps, never straight
+// across; a warning glow, then the blaze), faster and two at a time as you
+// climb: drag to dodge them and work your way up to her. Reach her and strike:
+// press the arrows she shows, 10 right in a row, each before its bar runs out
+// (quicker as you go). A wrong or late arrow and she throws you back
 // down to start the strikes again. Each burn costs a heart (and counts toward Lit Dragonspresso).
 
 import Phaser from "phaser";
@@ -15,14 +17,17 @@ import { recordFireHit } from "./Castle.js";
 
 export const STRIKES_TO_WIN = 10;
 const TOP = 132, BOTTOM = 800;
-const REACH_Y = 330; // get above this to fight him
+const REACH_Y = 330; // get above this to fight her
 const HERO = 54;
+const HERO_SPEED = 240; // (slower than before: reaching her is the hard part)
+/** Seconds for the n-th strike's arrow (0-based): 1.5 s, down to 0.9 s. */
+export const strikeTime = (n) => Math.max(0.9, 1.5 - n * 0.07);
 
 export default class CastleDragonScene extends CastleBase {
   constructor() { super("CastleDragonScene"); }
 
   create() {
-    this.frame("Dragonspresso", { bg: 0x2a1410, sub: "Drag to dodge his fire and reach him · then strike with the arrows" });
+    this.frame("Dragonspresso", { bg: 0x2a1410, sub: "Drag to dodge her fire and reach her · then strike each arrow before its bar runs out" });
     drawRoom(this, 5, TOP, BOTTOM);
     this.addHearts(5);
     this.dragon = addChar(this, "dragonspresso", W / 2, 230, 170).setDepth(20);
@@ -42,16 +47,17 @@ export default class CastleDragonScene extends CastleBase {
     this.input.on("pointerup", () => { this.drag = null; });
     this.pad = this.addArrowPad(H - 74, (d) => this.strike(d));
     this.pad.setVisible(false);
+    this.keyTimer = this.addKeyTimer(W / 2, 410);
     this.prompt = this.add.text(W / 2, 360, "", { fontFamily: FONT, fontSize: "72px", fontStyle: "bold", color: "#fff2a8", stroke: "#000", strokeThickness: 8 }).setOrigin(0.5).setDepth(80).setVisible(false);
     this.updateText();
     boom();
-    this.banner("The dragon awaketh!", { size: 32, ms: 1000, color: "#ffb070" });
+    this.banner("Dragonspresso awaketh!", { size: 32, ms: 1000, color: "#ffb070" });
     this.fireT = 1.6;
     this.time.delayedCall(1000, () => { this.running = true; });
   }
 
   updateText() {
-    this.progressText.setText(this.phase === "approach" ? "Reach the dragon!" : `Strikes: ${this.strikes} / ${STRIKES_TO_WIN} in a row`);
+    this.progressText.setText(this.phase === "approach" ? "Reach Dragonspresso!" : `Strikes: ${this.strikes} / ${STRIKES_TO_WIN} in a row`);
   }
 
   update(_, ms) {
@@ -60,11 +66,18 @@ export default class CastleDragonScene extends CastleBase {
     const h = this.hero;
     if (this.phase === "approach") {
       const dx = h.tx - h.x, dy = h.ty - h.y, d = Math.hypot(dx, dy);
-      if (d > 1) { const s = Math.min(330 * dt, d); h.x += (dx / d) * s; h.y += (dy / d) * s; }
+      if (d > 1) { const s = Math.min(HERO_SPEED * dt, d); h.x += (dx / d) * s; h.y += (dy / d) * s; }
       if (h.y < REACH_Y) this.startStrikes();
       this.fireT -= dt;
-      if (this.fireT <= 0) { this.breathe(); this.fireT = 1.15 + Math.random() * 0.7; }
+      if (this.fireT <= 0) {
+        // the closer thou art, the fiercer she burneth: quicker, and two lines at once near the top
+        const near = 1 - Phaser.Math.Clamp((h.y - REACH_Y) / (BOTTOM - REACH_Y), 0, 1);
+        this.breathe();
+        if (near > 0.45 && Math.random() < 0.55) this.time.delayedCall(160, () => this.phase === "approach" && this.breathe(true));
+        this.fireT = (0.95 - near * 0.35) + Math.random() * 0.45;
+      }
     }
+    if (this.phase === "strike" && this.keyTimer.tick()) this.strike(null); // (too slow: same as a wrong arrow)
     if (h.invuln > 0) { h.invuln -= dt; this.heroImg.setAlpha(Math.floor(h.invuln * 12) % 2 ? 0.35 : 1); } else this.heroImg.setAlpha(1);
     this.heroImg.setPosition(h.x, h.y);
     // fire: warning, then blazing
@@ -79,14 +92,14 @@ export default class CastleDragonScene extends CastleBase {
     this.fires = this.fires.filter((f) => f.state !== "done");
   }
 
-  /** A new line of fire: a row across the nest, a column down it, or a slanted sweep. */
-  breathe() {
+  /** A new line of fire: a column down the nest, or a slanted sweep from her mouth (no rows straight across). second: the other kind, beside the first. */
+  breathe(second = false) {
     const h = this.hero;
-    const roll = Math.random();
-    const f = { t: 0, state: "warn", warn: 0.85, parts: [] };
-    if (roll < 0.45) { f.kind = "row"; f.y = Phaser.Math.Clamp(h.y + Phaser.Math.Between(-40, 40), REACH_Y, BOTTOM - 20); f.w = 70; }
-    else if (roll < 0.8) { f.kind = "col"; f.x = Phaser.Math.Clamp(h.x + Phaser.Math.Between(-30, 30), 30, W - 30); f.w = 66; }
-    else { f.kind = "slant"; f.x0 = Phaser.Math.Between(0, W); f.a = Phaser.Math.Angle.Between(W / 2, 260, h.x, h.y); f.w = 60; }
+    const f = { t: 0, state: "warn", warn: 0.72, parts: [] };
+    const col = second ? this.lastKind !== "col" : Math.random() < 0.6;
+    if (col) { f.kind = "col"; f.x = Phaser.Math.Clamp(h.x + Phaser.Math.Between(-30, 30) + (second ? Phaser.Math.Between(-90, 90) : 0), 30, W - 30); f.w = 66; }
+    else { f.kind = "slant"; f.a = Phaser.Math.Angle.Between(W / 2, 260, h.x + (second ? Phaser.Math.Between(-60, 60) : 0), h.y); f.w = 60; }
+    this.lastKind = f.kind;
     const g = this.add.graphics().setDepth(15);
     g.fillStyle(0xff3a1a, 0.22).lineStyle(2, 0xff6a3a, 0.8);
     this.shape(g, f, true);
@@ -97,8 +110,7 @@ export default class CastleDragonScene extends CastleBase {
   }
 
   shape(g, f) {
-    if (f.kind === "row") { g.fillRect(0, f.y - f.w / 2, W, f.w); g.strokeRect(0, f.y - f.w / 2, W, f.w); }
-    else if (f.kind === "col") { g.fillRect(f.x - f.w / 2, REACH_Y - 60, f.w, BOTTOM - REACH_Y + 60); g.strokeRect(f.x - f.w / 2, REACH_Y - 60, f.w, BOTTOM - REACH_Y + 60); }
+    if (f.kind === "col") { g.fillRect(f.x - f.w / 2, REACH_Y - 60, f.w, BOTTOM - REACH_Y + 60); g.strokeRect(f.x - f.w / 2, REACH_Y - 60, f.w, BOTTOM - REACH_Y + 60); }
     else {
       const len = 900, c = Math.cos(f.a), s = Math.sin(f.a), nx = -s * f.w / 2, ny = c * f.w / 2;
       const x1 = W / 2, y1 = 260, x2 = x1 + c * len, y2 = y1 + s * len;
@@ -121,7 +133,6 @@ export default class CastleDragonScene extends CastleBase {
 
   inFire(f, x, y) {
     const r = HERO * 0.3;
-    if (f.kind === "row") return Math.abs(y - f.y) < f.w / 2 + r;
     if (f.kind === "col") return Math.abs(x - f.x) < f.w / 2 + r && y > REACH_Y - 60;
     const c = Math.cos(f.a), s = Math.sin(f.a);
     const px = x - W / 2, py = y - 260;
@@ -137,7 +148,7 @@ export default class CastleDragonScene extends CastleBase {
     const flame = this.add.text(h.x, h.y - 30, "🔥", { fontSize: "34px" }).setOrigin(0.5).setDepth(30);
     this.tweens.add({ targets: flame, y: h.y - 80, alpha: 0, duration: 600, onComplete: () => flame.destroy() });
     // knocked back down a bit
-    h.ty = Math.min(BOTTOM - 30, h.y + 120); h.y = Math.min(BOTTOM - 30, h.y + 60);
+    h.ty = Math.min(BOTTOM - 30, h.y + 170); h.y = Math.min(BOTTOM - 30, h.y + 80);
     if (this.loseHeart()) {
       this.running = false;
       this.defeat("Thou art toast… and not the good kind. Try again, brave knight!");
@@ -161,10 +172,12 @@ export default class CastleDragonScene extends CastleBase {
     this.prompt.setText(ARROWS[this.want]).setVisible(true).setScale(0.3);
     this.tweens.add({ targets: this.prompt, scale: 1, duration: 160, ease: "Back.easeOut" });
     this.promptAt = this.time.now;
+    this.keyTimer.start(strikeTime(this.strikes));
   }
 
   strike(dir) {
     if (this.phase !== "strike" || this.ended || !this.want) return;
+    this.keyTimer.stop();
     if (dir === this.want) {
       this.want = null;
       this.strikes += 1;
@@ -181,12 +194,13 @@ export default class CastleDragonScene extends CastleBase {
       warn(); boom();
       this.want = null;
       this.prompt.setVisible(false);
-      this.banner("He knocketh thee back!", { size: 26, y: 450, ms: 700, color: "#ff8a6a" });
+      this.banner(dir ? "She knocketh thee back!" : "Too slow! She knocketh thee back!", { size: 26, y: 450, ms: 700, color: "#ff8a6a" });
       this.cameras.main.shake(300, 0.012);
       this.pad.setVisible(false);
       this.phase = "approach";
       const h = this.hero;
       h.ty = BOTTOM - 60;
+      h.y = Math.max(h.y, REACH_Y + 90); // (out of reach at once: no striking again until she's climbed back up)
       this.tweens.add({ targets: h, y: BOTTOM - 60, duration: 500, ease: "Cubic.easeOut" });
       h.invuln = 1;
       this.updateText();
@@ -200,6 +214,6 @@ export default class CastleDragonScene extends CastleBase {
     this.tweens.killTweensOf(this.dragon);
     this.tweens.add({ targets: this.dragon, y: this.dragon.y + 60, angle: 25, alpha: 0.4, duration: 1200, ease: "Cubic.easeIn" });
     this.cameras.main.shake(800, 0.015);
-    this.victory("The dragon is slain!", { room: true });
+    this.victory("Dragonspresso is slain!", { room: true });
   }
 }

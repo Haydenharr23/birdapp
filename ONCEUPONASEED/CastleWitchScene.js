@@ -18,6 +18,8 @@ import { HELPERS, NEST_HELPER_BOOST, partyFor } from "./PackData.js";
 
 export const LOCK_KEYS = 3;
 export const DRAGON_KEYS = 5;
+/** Seconds for each arrow: a cage's lock, and Bewitched Dragonspresso (quicker: the witch is shooting). */
+export const LOCK_KEY_TIME = 1.8, DRAGON_KEY_TIME = 1.3;
 export const WITCH_HP = 34;
 const TOP = 132, BOTTOM = 800;
 const MOVE_ZONE = 640; // in the duel, touches below this move you
@@ -54,6 +56,7 @@ export default class CastleWitchScene extends CastleBase {
     this.statusText = this.add.text(W / 2, BOTTOM + 20, "", { fontFamily: FONT, fontSize: "15px", fontStyle: "bold", color: "#e8c8ff" }).setOrigin(0.5).setDepth(60);
     this.pad = this.addArrowPad(H - 74, (d) => this.key(d));
     this.pad.setVisible(false);
+    this.keyTimer = this.addKeyTimer(W / 2, 512);
     this.promptText = this.add.text(W / 2, 470, "", { fontFamily: FONT, fontSize: "56px", fontStyle: "bold", color: "#fff2a8", stroke: "#000", strokeThickness: 7 }).setOrigin(0.5).setDepth(80);
     this.input.addPointer(2);
     this.input.on("pointerdown", (p) => this.touch(p, true));
@@ -68,7 +71,7 @@ export default class CastleWitchScene extends CastleBase {
   updateStatus() {
     const freed = this.cages.filter((c) => c.open).length;
     if (this.phase === "cages") this.statusText.setText(`Friends freed: ${freed} / ${this.cages.length}`);
-    else if (this.phase === "dragon") this.statusText.setText(`Strike the dragon: ${this.combo?.done ?? 0} / ${DRAGON_KEYS}`);
+    else if (this.phase === "dragon") this.statusText.setText(`Strike Bewitched Dragonspresso: ${this.combo?.done ?? 0} / ${DRAGON_KEYS}`);
     else this.statusText.setText("Drag along the bottom to dodge · tap above to strike");
   }
 
@@ -91,6 +94,7 @@ export default class CastleWitchScene extends CastleBase {
     if (!this.running || this.ended || this.paused) return;
     const dt = Math.min(ms / 1000, 0.05);
     const h = this.hero, w = this.witch;
+    if (this.combo && this.keyTimer.tick()) this.key(null); // (too slow: the same as a wrong arrow)
     // Heather moves toward where she's been sent
     const dx = h.tx - h.x, dy = h.ty - h.y, d = Math.hypot(dx, dy);
     if (d > 1) { const s = Math.min(360 * dt, d); h.x += (dx / d) * s; h.y += (dy / d) * s; }
@@ -202,12 +206,14 @@ export default class CastleWitchScene extends CastleBase {
     // the whole lock's arrows, the next one bright
     this.promptText.setText(ARROWS[c.want]).setScale(0.4);
     this.tweens.add({ targets: this.promptText, scale: 1, duration: 140, ease: "Back.easeOut" });
+    this.keyTimer.start(c.cage ? LOCK_KEY_TIME : DRAGON_KEY_TIME);
     this.updateStatus();
   }
 
   key(dir) {
     const c = this.combo;
     if (!c || this.ended || !c.want) return;
+    this.keyTimer.stop();
     if (dir === c.want) {
       tock();
       c.done += 1;
@@ -218,7 +224,7 @@ export default class CastleWitchScene extends CastleBase {
     } else {
       warn();
       c.done = 0;
-      this.banner(c.cage ? "The lock resetteth!" : "Start again!", { size: 22, y: 400, ms: 500, color: "#ff8a6a" });
+      this.banner(`${dir ? "" : "Too slow! "}${c.cage ? "The lock resetteth!" : "Start again!"}`, { size: 22, y: 400, ms: 500, color: "#ff8a6a" });
       this.nextKey();
     }
   }
@@ -227,6 +233,7 @@ export default class CastleWitchScene extends CastleBase {
     const c = this.combo;
     this.combo = null;
     this.promptText.setText("");
+    this.keyTimer.stop();
     this.pad.setVisible(false);
     if (c.cage) return this.freeFriend(c.cage);
     this.dragonDown();
@@ -264,11 +271,11 @@ export default class CastleWitchScene extends CastleBase {
     this.shots = [];
     boom();
     this.cameras.main.flash(500, 120, 255, 120);
-    this.banner("She reawakeneth the dragon!", { size: 26, ms: 1400, color: "#8aff8a" });
+    this.banner("She reawakeneth Dragonspresso! Bewitched Dragonspresso riseth!", { size: 26, ms: 1400, color: "#8aff8a" });
     this.dragonImg = addChar(this, "bewitched-dragonspresso", W / 2, 250, 170).setDepth(21).setAlpha(0);
     this.tweens.add({ targets: this.dragonImg, alpha: 1, duration: 800 });
     this.tweens.add({ targets: this.dragonImg, y: 240, duration: 1100, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
-    this.subText.setText(`Press ${DRAGON_KEYS} arrows to strike the dragon down · she still shooteth!`);
+    this.subText.setText(`Press ${DRAGON_KEYS} arrows to strike Bewitched Dragonspresso down · she still shooteth!`);
     this.time.delayedCall(1300, () => this.startCombo(DRAGON_KEYS));
   }
 

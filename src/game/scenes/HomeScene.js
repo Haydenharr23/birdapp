@@ -255,8 +255,8 @@ export const GAMES = [
   {
     // 🏰 the Once Upon a Seed... pack's game (ONCEUPONASEED/CastleScene.js): its tile only shows once that pack is yours
     id: "castle", tab: "CastleCrawl", icon: "icon-castle-crawl", scene: "CastleScene", title: "CastleCrawl", pack: CASTLE, noQuick: true,
-    story: "Save Princess Canariana from the dragon.",
-    blurb: "Once upon a seed… Heather starts as a prisoner in the castle dungeon. Fight up five floors of monsters, free the friends trapped in each room, and climb the tower to face the dragon.",
+    story: "Save Princess Canariana from Dragonspresso.",
+    blurb: "Once upon a seed… Heather starts as a prisoner in the castle dungeon. Fight up five floors of monsters, free the friends trapped in each room, and climb the tower to face Dragonspresso.",
     info: () => {
       const r = castleRecord();
       return r.cleared.includes(5) ? "👑 The kingdom is saved! Replay rooms for more skins" : `Floors beaten: ${r.cleared.length} / 5`;
@@ -266,7 +266,6 @@ export const GAMES = [
       "Beat every wave, then the floor's boss, to reach the room. Each room is a mini-game that frees a friend.",
       "Friends join your party and fight beside you (not very hard, but it helps). Each floor is harder than the last.",
       "Win skins as you go: each floor's friend and a monster. Replay a beaten floor's room to win the rest.",
-      "Every floor you finish gives a 🥚 Castle Egg (a replayed room, a 50% chance). It hatches only CastleCrawl skins, in the Aviary's Incubator.",
       "Some secrets are hidden in the castle… and not every choice is a good one.",
     ],
   },

@@ -536,7 +536,7 @@ export default class AviaryScene extends Phaser.Scene {
       if (item.needsSecret && !wallet.birds.includes(item.needsSecret)) return this.toast("✨ This one only hatches once you've found a certain secret bird…");
       if (item.variantOf) return this.toast("A colour morph! It only hatches from eggs.");
       if (item.drawn) return this.toast("Hatch an egg or ask the 🔮 Feather Oracle to get this bird!");
-      if (item.pack === CASTLE) return this.toast("🏰 A CastleCrawl skin! Win it in the castle, or hatch it from a Castle Egg: finish floors of CastleCrawl to earn them.");
+      if (item.pack === CASTLE) return this.toast("🏰 A CastleCrawl skin! Win it in the castle: free friends, beat floors and replay rooms.");
       if (item.pack) return this.toast(`A BIRDSSEED bird! Only the BIRDSSEED Egg hatches it: win Grand Birdano to earn them.`);
       return this.toast(`A ${TIER_INFO[item.tier].name.toLowerCase()} bird!${item.eggOnly ? ` Only hatches from the ${item.bird} Egg.` : ` Rainbow Eggs and ${item.bird ? `the ${item.bird} Egg` : "bird eggs"} have the best odds.`}`);
     }
