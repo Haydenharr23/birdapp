@@ -143,3 +143,13 @@ test("castle: the climb's stones are the same every try, and every jump can be m
   if (!buildStones) return; // (needs Phaser)
   assert.deepEqual(buildStones(1), buildStones(1));
 });
+
+test("Ye Olde ThereBirdfore: only with every other pack skin and secret", () => {
+  const all = [...D.CASTLE_SKINS, ...D.CASTLE_SECRETS];
+  const sec = D.castleItem(D.COMPLETE_SECRET);
+  assert.ok(sec && D.CASTLE_SECRETS.includes(sec) && sec.description.includes("dances off her preens"));
+  const others = all.filter((i) => i !== sec).map((i) => i.id);
+  assert.equal(D.earnedPackComplete(others), true);
+  assert.equal(D.earnedPackComplete(others.slice(1)), false);
+  assert.equal(D.earnedPackComplete([]), false);
+});
