@@ -16,8 +16,8 @@ const files = import.meta.env
 const slug = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, "");
 const real = {};
 for (const [path, url] of Object.entries(files)) {
-  const [folder, file] = path.replace(/^\/ONCEUPONASEED\/art\//, "").split("/");
-  real[`${folder}/${slug(file.replace(/\.png$/i, ""))}`] = url;
+  // (any folder: Skins/Legendary, Skins/Secret, Secret… a picture is matched by its name alone)
+  real[slug(path.split("/").pop().replace(/\.png$/i, ""))] = url;
 }
 
 /** A placeholder picture (a data URL): the skin's emoji on a disc of its colour. Null outside a browser. */
@@ -46,14 +46,14 @@ function shade(css, f) {
 /** The skins with their picture URLs: the real picture if it's been added, else the placeholder. */
 export const CASTLE_PETS = CASTLE_SKINS
   .map((s) => {
-    const url = real[`skins/${slug(s.art)}`] ?? placeholder(s.look, { legendary: s.tier === "legendary" });
-    return { ...s, url, placeholderArt: !real[`skins/${slug(s.art)}`] };
+    const url = real[slug(s.art)] ?? placeholder(s.look, { legendary: s.tier === "legendary" });
+    return { ...s, url, placeholderArt: !real[slug(s.art)] };
   })
   .filter((s) => s.url || !import.meta.env);
 
 /** secret id → picture URL (real or placeholder) */
 export const CASTLE_SECRET_ART = Object.fromEntries(CASTLE_SECRETS
-  .map((s) => [s.id, real[`secret/${slug(s.art)}`] ?? placeholder(s.look, { secret: true })])
+  .map((s) => [s.id, real[slug(s.art)] ?? placeholder(s.look, { secret: true })])
   .filter(([, url]) => url));
 
 /** The texture key of a pack skin or secret (by slug), as loaded by BootScene (preloadPetArt). */

@@ -27,11 +27,11 @@ const secretId = (slug) => `secret:ca-${slug}`;
  */
 export const CASTLE_SKINS = [
   // the friends you free (legendary)
-  { slug: "blacksmith", name: "Ye Olde Blacksmith", bird: "Blacksmith", tier: "legendary", look: ["🔨", "#c97b3a"] },
+  { slug: "blacksmith", name: "Ye Olde Blacksmith", file: "Ye Old Blacksmith", bird: "Blacksmith", tier: "legendary", look: ["🔨", "#c97b3a"] },
   { slug: "knighted-blacksmith", name: "Ye Knighted Blacksmith", bird: "Blacksmith", tier: "legendary", look: ["🔨", "#7a8aa0"] },
-  { slug: "baker", name: "Ye Olde Baker", bird: "Baker", tier: "legendary", look: ["🥖", "#f0c27a"] },
+  { slug: "baker", name: "Ye Olde Baker", file: "Ye Old Baker", bird: "Baker", tier: "legendary", look: ["🥖", "#f0c27a"] },
   { slug: "knighted-baker", name: "Ye Knighted Baker", bird: "Baker", tier: "legendary", look: ["🥖", "#7a8aa0"] },
-  { slug: "haunted-knight", name: "Ye Olde Haunted Knight", bird: "Haunted Knight", tier: "legendary", look: ["👻", "#8fd8c8"] },
+  { slug: "haunted-knight", name: "Ye Olde Haunted Knight", file: "Ye Old Haunted Knight", bird: "Haunted Knight", tier: "legendary", look: ["👻", "#8fd8c8"] },
   { slug: "princess-canariana", name: "Princess Canariana", bird: "Canariana", tier: "legendary", look: ["👑", "#ffe066"] },
   { slug: "ancient-witch", name: "Ye Ancient Witch", bird: "Witch", tier: "legendary", look: ["🔮", "#9be8ff"] },
   { slug: "dragonspresso", name: "Dragonspresso", bird: "Espresso", tier: "legendary", look: ["🐉", "#6f8cff"] },
@@ -39,24 +39,25 @@ export const CASTLE_SKINS = [
   // the monsters (rare)
   { slug: "moss-monster", name: "Moss Monster", bird: "Moss Monster", tier: "rare", look: ["🌿", "#4f8a3a"] },
   { slug: "cement-monster", name: "Cement Monster", bird: "Cement Monster", tier: "rare", look: ["🧱", "#9a958c"] },
-  { slug: "mccarthy", name: "McCarthy", bird: "McCarthy", tier: "rare", look: ["🍗", "#e0884a"] },
+  { slug: "mccarthy", name: "McCarthy", file: "Mcarthy", bird: "McCarthy", tier: "rare", look: ["🍗", "#e0884a"] },
   { slug: "food-monster", name: "Food Monster", bird: "Food Monster", tier: "rare", look: ["🍝", "#e8b04a"] },
   { slug: "doom-knight", name: "Doom Knight", bird: "Doom Knight", tier: "rare", look: ["⚔️", "#5a5470"] },
   { slug: "agatha-knight", name: "Agatha Knight", bird: "Agatha Knight", tier: "rare", look: ["🛡️", "#a8708f"] },
   { slug: "stone-pterodactyl", name: "Stone Pterodactyl", bird: "Stone Pterodactyl", tier: "rare", look: ["🦅", "#8c8a84"] },
   { slug: "gargoyle", name: "Gargoyle", bird: "Gargoyle", tier: "rare", look: ["🗿", "#6e6a66"] },
-].map((s) => ({ ...s, id: id(s.slug, s.tier), skin: s.name, art: s.name, pack: CASTLE, earned: true, key: `pet-${id(s.slug, s.tier)}` }));
+].map((s) => ({ ...s, id: id(s.slug, s.tier), skin: s.name, art: s.file ?? s.name, pack: CASTLE, earned: true, key: `pet-${id(s.slug, s.tier)}` }));
 
 /** The secrets (secret tier), each with its own line and task. */
 export const CASTLE_SECRETS = [
   { slug: "doin-time", name: "Doin' Time", bird: "Heather", look: ["⛓️", "#8a7a66"], description: "Thy sentence: life, without seed.", found: "Completed Level 1 of CastleCrawl." },
   { slug: "shielded-heather", name: "Shielded Heather", bird: "Heather", look: ["🛡️", "#c0c8d8"], description: "That might help... a bit.", found: "Completed Level 2 of CastleCrawl." },
   { slug: "knight-heather", name: "Knight Heather", bird: "Heather", look: ["⚔️", "#7fe0d0"], description: "Our loyal protector.", found: "Completed Level 4 of CastleCrawl." },
-  { slug: "pilloried-heather", name: "Pilloried Heather", bird: "Heather", look: ["🪵", "#b0583a"], description: "How dare you abandon the princess!", found: "Abandoned the princess in CastleCrawl's tower." },
-  { slug: "lit-dragonspresso", name: "Lit Dragonspresso", bird: "Espresso", look: ["🔥", "#ff7a2a"], description: "Seems like you got burned.", found: "Got hit by Dragonspresso's fire 10 times." },
+  { slug: "pilloried-heather", name: "Pilloried Heather", file: "Pillored Heather", bird: "Heather", look: ["🪵", "#b0583a"], description: "How dare you abandon the princess!", found: "Abandoned the princess in CastleCrawl's tower." },
+  { slug: "lit-dragonspresso", name: "Lit Dragonspresso", file: "Lit Dragonspresso Secret", bird: "Espresso", look: ["🔥", "#ff7a2a"], description: "Seems like you got burned.", found: "Got hit by Dragonspresso's fire 10 times." },
   { slug: "evil-witch", name: "Ye EVIL Witch", bird: "Witch", look: ["🧙", "#7a2ab0"], description: "BURN THE WITCH!", found: "Beat CastleCrawl for the first time." },
   { slug: "65-million-seeds-ago", name: "65 Million Seeds Ago", bird: "Heather", look: ["🦖", "#5aa83a"], description: "This bird is ancient.", found: "Beat Level 4 of CastleCrawl 5 times, then outran the T. rex through the prehistoric jungle." },
-].map((s) => ({ ...s, id: secretId(s.slug), art: s.name, pack: CASTLE, fixed: true }));
+  { slug: "knights-true-face", name: "The Knights True Face", file: "Knights True Face", bird: "Haunted Knight", look: ["💀", "#8fd8c8"], description: "You've resurrected the Knight and brought him back to life! Now you see his true face.", found: "Unlocked every other skin from the Sunroom, then won it once more." },
+].map((s) => ({ ...s, id: secretId(s.slug), art: s.file ?? s.name, pack: CASTLE, fixed: true }));
 
 /**
  * The Castle Egg: one for every floor of CastleCrawl you finish, and a
@@ -100,7 +101,7 @@ export const LEVELS = [
   },
   {
     n: 3, name: "The Royal Bedroom", room: "The Sunroom", game: "greenhouse", hall: "The Royal Bedchamber",
-    enemies: ["doom", "agatha"], boss: "doom", friend: "haunted-knight", monster: "doom-knight", replay: ["agatha-knight", "knighted-blacksmith", "knighted-baker"],
+    enemies: ["doom", "agatha"], boss: "doom", friend: "haunted-knight", monster: "doom-knight", replay: ["agatha-knight", "knighted-blacksmith", "knighted-baker"], last: "knights-true-face",
     heather: "shielded-heather", party: ["blacksmith", "baker"], color: 0x22142a, floor: 0x5a2a44, accent: "#f0a8d8",
   },
   {
@@ -156,7 +157,7 @@ export function roomWon(record, level, owned = [], { game = null } = {}) {
   if (counts) {
     if (!has(first)) unlock.push(first);
     else if (level === 5 || r.cleared.includes(level)) { // (a replay: the floor was already beaten once; the dragon: just slain before)
-      const next = L.replay.find((slug) => !has(slug));
+      const next = L.replay.find((slug) => !has(slug)) ?? (L.last && !has(L.last) ? L.last : null); // (`last`: only once every replay skin is yours)
       if (next) unlock.push(next);
     }
     r.roomWins = { ...r.roomWins, [level]: wins + 1 };

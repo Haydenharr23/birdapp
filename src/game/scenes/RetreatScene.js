@@ -15,7 +15,7 @@ import { getSettings, setSetting } from "../ui/Settings.js";
 import { levelOf, tierOf } from "../logic/Difficulty.js";
 import { startQuickGame } from "../ui/QuickGame.js";
 import { flap, step as footstep, trill, warn } from "../ui/Sfx.js";
-import { MID_H, WALL_H, buildRetreatMapTextures, buildRetreatTextures } from "../ui/RetreatArt.js";
+import { MID_H, WALL_H, buildRetreatCastleTextures, buildRetreatMapTextures, buildRetreatTextures } from "../ui/RetreatArt.js";
 import { mapFor } from "../ui/Maps.js";
 import { earnPoints, payoutText } from "../ui/Points.js";
 import { fitPiece, pieceKey } from "../ui/Pieces.js";
@@ -93,10 +93,11 @@ export default class RetreatScene extends Phaser.Scene {
 
     // Room: wall, furniture, floor (parallax layers), in the chosen map (ui/Maps.js)
     const map = mapFor("retreat");
-    if (map !== "house") buildRetreatMapTextures(this, OVERHEAD_LEN);
+    if (map === "castle") buildRetreatCastleTextures(this);
+    else if (map !== "house") buildRetreatMapTextures(this, OVERHEAD_LEN);
     const sfx = map === "house" ? "" : `-${map}`;
-    this.sfx = sfx; // the obstacles are drawn for the map too
-    const backWall = this.add.rectangle(0, PLAY_TOP, GAME_WIDTH, FLOOR_Y - PLAY_TOP, { house: 0xf6e7cf, garden: 0x9fd4f2, midnight: 0x2a2f5a }[map]).setOrigin(0);
+    this.sfx = map === "castle" ? "" : sfx; // the obstacles are drawn for the map too (the castle keeps the house's)
+    const backWall = this.add.rectangle(0, PLAY_TOP, GAME_WIDTH, FLOOR_Y - PLAY_TOP, { house: 0xf6e7cf, garden: 0x9fd4f2, midnight: 0x2a2f5a, castle: 0xb8b0c4 }[map]).setOrigin(0);
     this.wall = this.add.tileSprite(0, FLOOR_Y - WALL_H, GAME_WIDTH, WALL_H, `rt-wall${sfx}`).setOrigin(0);
     this.mid = this.add.tileSprite(0, FLOOR_Y - MID_H, GAME_WIDTH, MID_H, `rt-mid${sfx}`).setOrigin(0);
     this.floor = this.add.tileSprite(0, FLOOR_Y, GAME_WIDTH, 80, `rt-floor${sfx}`).setOrigin(0);

@@ -529,3 +529,85 @@ function buildRetreatMapObstacles(scene, overheadLen) {
     ctx.fillStyle = "#3a2a1a"; ctx.fillRect(65, h - 20, 2, 3); ctx.fillRect(77, h - 20, 2, 3);
   });
 }
+
+// ---------- 🏰 the Castle map (Once Upon a Seed..., ui/Maps.js) ----------
+//   "rt-wall-castle" / "rt-mid-castle" / "rt-floor-castle": Maysilee runs down a castle hall
+//   (the obstacles stay the house's own: the same hitboxes, and the hand still chases him)
+export function buildRetreatCastleTextures(scene) {
+  canvas(scene, "rt-wall-castle", 780, WALL_H, (ctx, w, h) => {
+    ctx.fillStyle = "#b8b0c4"; ctx.fillRect(0, 0, w, h);
+    // stone bricks, a little uneven in colour
+    const shades = ["#aea6bc", "#c2bace", "#b4acc2", "#a69eb4"];
+    for (let row = 0, y = 0; y < h; row++, y += 30) {
+      for (let x = row % 2 ? -32 : 0, k = 0; x < w; x += 64, k++) {
+        ctx.fillStyle = shades[(row * 3 + k) % 4]; ctx.fillRect(x + 1, y + 1, 62, 28);
+      }
+    }
+    ctx.strokeStyle = "rgba(60,50,80,0.35)"; ctx.lineWidth = 2;
+    for (let row = 0, y = 0; y < h; row++, y += 30) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+      for (let x = row % 2 ? 32 : 0; x < w; x += 64) { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + 30); ctx.stroke(); }
+    }
+    // a tall arched window: night sky, a moon, stars
+    ctx.fillStyle = "#4a4260"; ctx.beginPath(); ctx.moveTo(70, 270); ctx.lineTo(70, 120); ctx.arc(140, 120, 70, Math.PI, 0); ctx.lineTo(210, 270); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#1c1a3c"; ctx.beginPath(); ctx.moveTo(82, 262); ctx.lineTo(82, 120); ctx.arc(140, 120, 58, Math.PI, 0); ctx.lineTo(198, 262); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#fdf3c4"; ctx.beginPath(); ctx.arc(168, 104, 16, 0, Math.PI * 2); ctx.fill();
+    for (const [x, y] of [[104, 120], [120, 190], [176, 210], [150, 150], [100, 236]]) star(ctx, x, y, 3, "#ffffff");
+    ctx.fillStyle = "#4a4260"; ctx.fillRect(137, 62, 6, 200); ctx.fillRect(82, 170, 116, 6);
+    rr(ctx, 60, 262, 160, 14, 3, "#8a8298");
+    // the queen's banner: purple with a gold crown, swallowtail end
+    ctx.fillStyle = "#5a4a3a"; ctx.fillRect(318, 30, 124, 8);
+    ctx.fillStyle = "#6a3fb0"; ctx.beginPath(); ctx.moveTo(330, 38); ctx.lineTo(430, 38); ctx.lineTo(430, 230); ctx.lineTo(380, 200); ctx.lineTo(330, 230); ctx.closePath(); ctx.fill();
+    ctx.lineWidth = 2; ctx.strokeStyle = OUT; ctx.stroke();
+    ctx.fillStyle = "#f5d23a"; ctx.fillRect(338, 38, 6, 180); ctx.fillRect(416, 38, 6, 180);
+    ctx.beginPath(); ctx.moveTo(356, 128); ctx.lineTo(356, 96); ctx.lineTo(368, 114); ctx.lineTo(380, 88); ctx.lineTo(392, 114); ctx.lineTo(404, 96); ctx.lineTo(404, 128); ctx.closePath(); ctx.fill();
+    // a torch in an iron sconce, glowing
+    const glow = ctx.createRadialGradient(560, 150, 4, 560, 150, 90);
+    glow.addColorStop(0, "rgba(255,190,90,0.6)"); glow.addColorStop(1, "rgba(255,190,90,0)");
+    ctx.fillStyle = glow; ctx.fillRect(460, 50, 200, 200);
+    ctx.fillStyle = "#3a3440"; ctx.fillRect(554, 160, 12, 50); ctx.beginPath(); ctx.moveTo(540, 160); ctx.lineTo(580, 160); ctx.lineTo(560, 178); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#ff7a2a"; ctx.beginPath(); ctx.ellipse(560, 142, 14, 22, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#ffe066"; ctx.beginPath(); ctx.ellipse(560, 148, 7, 12, 0, 0, Math.PI * 2); ctx.fill();
+    // a shield with crossed swords
+    ctx.strokeStyle = "#8a8a9a"; ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.moveTo(650, 80); ctx.lineTo(740, 190); ctx.moveTo(740, 80); ctx.lineTo(650, 190); ctx.stroke();
+    ctx.fillStyle = "#c0a040"; ctx.fillRect(644, 74, 14, 8); ctx.fillRect(732, 74, 14, 8);
+    ctx.fillStyle = "#3a5aa8"; ctx.beginPath(); ctx.moveTo(668, 100); ctx.lineTo(722, 100); ctx.lineTo(722, 140); ctx.quadraticCurveTo(695, 180, 668, 140); ctx.closePath(); ctx.fill();
+    ctx.lineWidth = 3; ctx.strokeStyle = OUT; ctx.stroke();
+    ctx.fillStyle = "#f5d23a"; ctx.fillRect(692, 104, 6, 56); ctx.fillRect(672, 122, 46, 6);
+    // the skirting stones
+    ctx.fillStyle = "#7a7290"; ctx.fillRect(0, h - 26, w, 26);
+    ctx.fillStyle = "#9a92ac"; ctx.fillRect(0, h - 26, w, 4);
+  });
+  canvas(scene, "rt-mid-castle", 900, MID_H, (ctx, w, h) => {
+    ctx.globalAlpha = 0.75;
+    // a suit of armour
+    rr(ctx, 60, 20, 40, 40, 16, "#a8acb8", null); ctx.fillStyle = "#2a2a34"; ctx.fillRect(66, 36, 28, 5);
+    rr(ctx, 52, 60, 56, 60, 10, "#9aa0ae", null);
+    ctx.fillStyle = "#8a90a0"; ctx.fillRect(58, 120, 16, h - 120); ctx.fillRect(86, 120, 16, h - 120);
+    ctx.strokeStyle = "#6a6a7a"; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(122, 10); ctx.lineTo(122, h); ctx.stroke();
+    ctx.fillStyle = "#c0c4d0"; ctx.beginPath(); ctx.moveTo(122, 0); ctx.lineTo(132, 22); ctx.lineTo(112, 22); ctx.closePath(); ctx.fill();
+    // the throne
+    rr(ctx, 300, 10, 120, 140, 20, "#7a3a9a", null);
+    rr(ctx, 312, 24, 96, 90, 14, "#9a5ac0", null);
+    rr(ctx, 290, 110, 140, 30, 8, "#6a2a8a", null);
+    ctx.fillStyle = "#c8a040"; ctx.fillRect(296, 140, 12, h - 140); ctx.fillRect(412, 140, 12, h - 140);
+    ctx.fillStyle = "#f5d23a"; for (const x of [320, 360, 400]) { ctx.beginPath(); ctx.arc(x, 14, 8, 0, Math.PI * 2); ctx.fill(); }
+    // barrels and a sack of seed
+    rr(ctx, 560, 80, 60, 90, 18, "#8a5a32", null); ctx.fillStyle = "#4a3a2a"; ctx.fillRect(560, 100, 60, 6); ctx.fillRect(560, 144, 60, 6);
+    rr(ctx, 620, 100, 50, 70, 16, "#9a6a3a", null); ctx.fillStyle = "#4a3a2a"; ctx.fillRect(620, 118, 50, 5);
+    rr(ctx, 690, 110, 60, 60, 24, "#d8c090", null); ctx.fillStyle = "#b89a60"; ctx.fillRect(708, 104, 24, 10);
+    // a candelabra
+    ctx.fillStyle = "#c8a040"; ctx.fillRect(838, 40, 6, h - 40); ctx.fillRect(810, 60, 62, 5);
+    for (const x of [812, 841, 868]) { ctx.fillStyle = "#f6ecd2"; ctx.fillRect(x - 3, 36, 8, 24); ctx.fillStyle = "#ffb347"; ctx.beginPath(); ctx.ellipse(x + 1, 30, 4, 7, 0, 0, Math.PI * 2); ctx.fill(); }
+    ctx.globalAlpha = 1;
+  });
+  canvas(scene, "rt-floor-castle", 240, 80, (ctx, w, h) => {
+    ctx.fillStyle = "#8a8298"; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = "#7a7288";
+    for (let row = 0; row < 3; row++) for (let x = (row % 2) * 40; x < w; x += 80) ctx.fillRect(x + 2, row * 27 + 2, 76, 23);
+    ctx.fillStyle = "rgba(106,63,176,0.55)"; ctx.fillRect(0, 30, w, 22); // the royal carpet
+    ctx.fillStyle = "rgba(245,210,58,0.7)"; ctx.fillRect(0, 30, w, 3); ctx.fillRect(0, 49, w, 3);
+    ctx.fillStyle = "rgba(255,255,255,0.15)"; ctx.fillRect(0, 0, w, 3);
+  });
+}

@@ -32,6 +32,7 @@ import { drawnBird } from "../logic/Birdination.js";
 import { DIVINATION, REPEAT_EVERY, REPEAT_REFUND, buyEggs, buyMagicEgg, countOf, divinationOpen, eggCount, openEgg, startDivination, swapForEgg, totalEggs } from "../logic/Wallet.js";
 import { checkPackSecrets } from "../../../BIRDSSEED/Pack.js";
 import { ownsPack } from "../../../BIRDSSEED/Owned.js";
+import { MEMBERS } from "../../../BIRDSSEED/PackData.js";
 import { CASTLE } from "../../../ONCEUPONASEED/PackData.js";
 import { ALL_EGGS, EGGS, EGG_PACKS, MAGIC_EGG, MAGIC_EGG_SECRET, SWAP_COPIES, TIERS, aviarySort, PET_BIRDS, TIER_INFO, birdName, eggById, eggOdds, freshForItem, isSwappable, swapEggOf } from "../logic/Collection.js";
 import { eggTexture } from "../ui/Eggs.js";
@@ -58,8 +59,8 @@ const SHOWS = [["all", "All"], ["have", "Have"], ["missing", "Missing"]];
 const KINDS = { all: "All birds", pet: "Pet birds", drawn: "Drawn birds", birdsseed: "BIRDSSEED", castle: "🏰 Once Upon a Seed..." };
 const KIND_CHIP = { all: "🐦 Type", pet: "Pets", drawn: "Drawn", birdsseed: "BIRDSSEED", castle: "🏰 Castle", other: "Other" };
 const isDrawn = (item) => !!(item.drawn || item.barn);
-/** "Other": any bird that isn't one of the pet birds (the castle's friends and monsters, the witch, secrets like Birdmantha). */
-const isOtherBird = (item) => !isDrawn(item) && !PET_BIRDS.includes(item.bird);
+/** "Other": any bird that isn't a pet bird or a BIRDSSEED member (the castle's friends and monsters, the witch, Bird'dela, secrets like Birdmantha). */
+const isOtherBird = (item) => !isDrawn(item) && !PET_BIRDS.includes(item.bird) && !(item.bird in MEMBERS);
 const EGGS_Y = 706;
 const ORACLE_Y = 766;
 const TABS = ["all", ...TIERS, "secret", "incubator"];
