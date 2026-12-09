@@ -15,7 +15,7 @@
 
 import { BARN_BIRDS, BIRDS, VARIANTS } from "./Birdination.js";
 import { BIRDSSEED_EGG, BIRDSSEED_SWAP_EGG, PACK, PACK_SECRETS } from "../../../BIRDSSEED/PackData.js";
-import { CASTLE, CASTLE_SECRETS } from "../../../ONCEUPONASEED/PackData.js";
+import { CASTLE, CASTLE_EGG, CASTLE_SECRETS, CASTLE_SWAP_EGG } from "../../../ONCEUPONASEED/PackData.js";
 
 export const TIERS = ["common", "uncommon", "rare", "legendary"];
 export const TIER_INFO = {
@@ -80,13 +80,13 @@ export const SWAP_EGGS = PET_BIRDS.map((bird) => ({
   odds: { common: 0, uncommon: 55, rare: 33, legendary: 12 },
 }));
 export const swapEggFor = (bird) => SWAP_EGGS.find((e) => e.bird === bird) ?? null;
-/** The swap egg a card trades for: its pet bird's Swap Egg, or for a BIRDSSEED bird the BIRDSSEED Swap Egg. */
-export const swapEggOf = (item) => (item?.pack ? BIRDSSEED_SWAP_EGG : swapEggFor(item?.bird));
-/** Can this card be swapped (with enough copies)? Pet bird pictures and BIRDSSEED birds: no common birds, no secrets. */
-// (Once Upon a Seed...'s skins are won in CastleCrawl, never hatched: no swapping)
-export const isSwappable = (item) => !!item && item.pack !== CASTLE && (PET_BIRDS.includes(item.bird) || item.pack === PACK) && item.tier !== "secret" && item.tier !== "common";
-// The BIRDSSEED Egg (BIRDSSEED/PackData.js): won in Grand Birdano, hatches only the pack's skins.
-export const ALL_EGGS = [...EGGS, ...BIRD_EGGS, ...SWAP_EGGS, BIRDSSEED_EGG, BIRDSSEED_SWAP_EGG];
+/** The swap egg a card trades for: its pet bird's Swap Egg, or for a pack's bird that pack's Swap Egg. */
+export const swapEggOf = (item) => (item?.pack === CASTLE ? CASTLE_SWAP_EGG : item?.pack ? BIRDSSEED_SWAP_EGG : swapEggFor(item?.bird));
+/** Can this card be swapped (with enough copies)? Pet bird pictures and the packs' birds: no common birds, no secrets. */
+export const isSwappable = (item) => !!item && (item.pack ? item.pack === PACK || item.pack === CASTLE : PET_BIRDS.includes(item.bird)) && item.tier !== "secret" && item.tier !== "common";
+// The packs' eggs: the BIRDSSEED Egg (BIRDSSEED/PackData.js, won in Grand Birdano) and the
+// Castle Egg (ONCEUPONASEED/PackData.js, won in CastleCrawl). Each hatches only its own pack's skins.
+export const ALL_EGGS = [...EGGS, ...BIRD_EGGS, ...SWAP_EGGS, BIRDSSEED_EGG, BIRDSSEED_SWAP_EGG, CASTLE_EGG, CASTLE_SWAP_EGG];
 
 /**
  * The Magic Egg: the 4th egg in the Aviary. It never sits in the Incubator
@@ -107,7 +107,7 @@ export const eggById = (id) => ALL_EGGS.find((e) => e.id === id) ?? EGGS[0];
 export const eggPool = (egg, items, { supporter = false, owned = [] } = {}) => {
   const pool = items.filter((i) => i.tier !== "secret" && (supporter || !i.supporterOnly)
     && (!i.needsSecret || owned.includes(i.needsSecret)) // (Sad Puffin hatches only once you have Lovin)
-    && (egg.pack ? i.pack === egg.pack // (a pack's egg: only that pack's skins, and no other egg hatches them)
+    && (egg.pack ? i.pack === egg.pack && !i.noEgg // (a pack's egg: only that pack's skins, and no other egg hatches them)
       : !i.pack && (egg.bird ? i.bird === egg.bird && i.tier !== "common" : !i.eggOnly)));
   if (!egg.fresh) return pool;
   // a swap egg: only birds you don't have (if you've since got them all, it hatches like a plain bird egg)

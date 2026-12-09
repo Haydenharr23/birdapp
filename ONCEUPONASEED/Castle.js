@@ -7,10 +7,11 @@
 import { getSettings, setSetting } from "../src/game/ui/Settings.js";
 import { getWallet, saveWallet } from "../src/game/ui/Points.js";
 import { grant } from "../src/game/logic/Collection.js";
+import { giveEggs } from "../src/game/logic/Wallet.js";
 import { showUnlockBanner, unlockSecret } from "../src/game/ui/Secrets.js";
 import { fullCollection } from "../src/game/ui/PetArt.js";
 import { triggerSecretGame } from "../src/game/ui/SecretHook.js";
-import { CASTLE_SECRETS, STEPS, castleItem, fireHit, levelCleared, levelStart, roomWon, withDefaults } from "./PackData.js";
+import { CASTLE_EGG, CASTLE_SECRETS, ROOM_REPLAY_EGG_CHANCE, STEPS, castleItem, fireHit, levelCleared, levelStart, roomWon, withDefaults } from "./PackData.js";
 
 export const record = () => withDefaults(getSettings().castle);
 export const saveRecord = (r) => setSetting("castle", withDefaults(r));
@@ -28,6 +29,12 @@ export function grantCastle(slugs = []) {
     const url = fullCollection({ all: true }).find((i) => i.id === item.id)?.url;
     showUnlockBanner("🏰 New skin unlocked!", item.name, url);
   }
+}
+
+/** Put a Castle Egg in the Incubator, with its banner. */
+export function giveCastleEgg() {
+  saveWallet(giveEggs(getWallet(), CASTLE_EGG.id));
+  showUnlockBanner("🥚 A Castle Egg!", "Hatch it in the Aviary's Incubator");
 }
 
 /** Heather was hit by Dragonspresso's fire (10 in all → Lit Dragonspresso). */
@@ -85,6 +92,8 @@ export function advance(scene, run, opts = {}) {
   }
   saveRecord(r);
   grantCastle(unlock);
+  // the Castle Egg: one for every floor finished; a replayed room, a ROOM_REPLAY_EGG_CHANCE of one
+  if ((s.clear && !run.only) || (run.only && opts.room && Math.random() < ROOM_REPLAY_EGG_CHANCE)) giveCastleEgg();
   if (jungle && triggerSecretGame("jungle", scene)) return; // (Level 4's 5th clear: the prehistoric jungle)
   if (run.only) return scene.scene.start("CastleScene", { replayed: true });
   goTo(scene, { ...run, step: run.step + 1 });
@@ -93,6 +102,29 @@ export function advance(scene, run, opts = {}) {
 /** The tower's choice: abandon the princess → the secret ending (Pilloried Heather), and the tale ends. */
 export function abandonPrincess() {
   grantCastle(["pilloried-heather"]);
+}
+
+/**
+ * Dev mode (ui/Codes.js): a word starts one of CastleCrawl's games straight away,
+ * as a one-off (then back to the level picker). Returns true if the word was one.
+ */
+export const DEV_CASTLE_WORDS = {
+  forge: { room: "CastleForgeScene" }, armory: { room: "CastleForgeScene" },
+  pantry: { room: "CastlePantryScene" }, kitchen: { room: "CastlePantryScene" },
+  greenhouse: { room: "CastleGreenhouseScene" }, garden: { room: "CastleGreenhouseScene" }, sunroom: { room: "CastleGreenhouseScene" },
+  climb: { room: "CastleClimbScene", half: 1 }, tower: { room: "CastleClimbScene", half: 1 }, "climb 2": { room: "CastleClimbScene", half: 2 },
+  song: { room: "CastleSongScene" }, princess: { room: "CastleSongScene" },
+  dragon: { room: "CastleDragonScene" }, dragonspresso: { room: "CastleDragonScene" },
+  "witch fight": { room: "CastleWitchScene" }, "final battle": { room: "CastleWitchScene" },
+  "hall 1": { hall: 1 }, "hall 2": { hall: 2 }, "hall 3": { hall: 3 }, "hall 4": { hall: 4 }, "hall 5": { hall: 5 },
+};
+export function devCastle(scene, word) {
+  const w = DEV_CASTLE_WORDS[String(word ?? "").trim().toLowerCase().replace(/\s+/g, " ")];
+  if (!w || !scene?.scene) return false;
+  const step = STEPS.findIndex((s) => (w.hall ? s.hall === w.hall : s.room === w.room && (!w.half || s.half === w.half)));
+  if (step < 0) return false;
+  goTo(scene, { step, only: true });
+  return true;
 }
 
 /** Jump to a named tale step (the ending after the secret ending, etc.). */

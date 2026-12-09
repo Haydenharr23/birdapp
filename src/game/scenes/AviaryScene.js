@@ -533,7 +533,7 @@ export default class AviaryScene extends Phaser.Scene {
       if (item.needsSecret && !wallet.birds.includes(item.needsSecret)) return this.toast("✨ This one only hatches once you've found a certain secret bird…");
       if (item.variantOf) return this.toast("A colour morph! It only hatches from eggs.");
       if (item.drawn) return this.toast("Hatch an egg or ask the 🔮 Feather Oracle to get this bird!");
-      if (item.pack === CASTLE) return this.toast("🏰 A CastleCrawl skin! Win it in the castle: free each floor's friend, beat its monsters, and replay its room.");
+      if (item.pack === CASTLE) return this.toast("🏰 A CastleCrawl skin! Win it in the castle, or hatch it from a Castle Egg: finish floors of CastleCrawl to earn them.");
       if (item.pack) return this.toast(`A BIRDSSEED bird! Only the BIRDSSEED Egg hatches it: win Grand Birdano to earn them.`);
       return this.toast(`A ${TIER_INFO[item.tier].name.toLowerCase()} bird!${item.eggOnly ? ` Only hatches from the ${item.bird} Egg.` : ` Rainbow Eggs and ${item.bird ? `the ${item.bird} Egg` : "bird eggs"} have the best odds.`}`);
     }
@@ -590,13 +590,14 @@ export default class AviaryScene extends Phaser.Scene {
       }).setOrigin(1, 0).setInteractive({ useHandCursor: true }).onTap(() => { chime(); close(); startSecretGame(replay, this); }));
     }
     // 🥚 Swap: 3 copies of a pet bird's picture → its bird's Swap Egg, always a picture of that bird you don't have
-    // (a BIRDSSEED bird → the BIRDSSEED Swap Egg, always a pack skin you don't have)
+    // (a pack's bird → that pack's Swap Egg, always a pack skin you don't have)
     if (isSwappable(item)) {
       const n = countOf(wallet, item.id);
-      const egg = swapEggOf(item), who = item.pack ? "BIRDSSEED" : birdName(item.bird);
+      const packName = item.pack === CASTLE ? "Castle" : item.pack ? "BIRDSSEED" : null;
+      const egg = swapEggOf(item), who = packName ?? birdName(item.bird);
       const left = freshForItem(item, this.items, { supporter: isSupporter(), owned: wallet.birds }).length;
       const ready = n >= SWAP_COPIES && left > 0;
-      const swap = addButton(this, GAME_WIDTH / 2, 422 + 172, `🥚 Swap ${SWAP_COPIES} for a ${item.pack ? "BIRDSSEED" : item.bird} Egg (${Math.min(n, SWAP_COPIES)}/${SWAP_COPIES})`, () => {
+      const swap = addButton(this, GAME_WIDTH / 2, 422 + 172, `🥚 Swap ${SWAP_COPIES} for a ${packName ?? item.bird} Egg (${Math.min(n, SWAP_COPIES)}/${SWAP_COPIES})`, () => {
         if (!left) { tick(); return this.toast(`You already have every ${who} bird an egg can hatch!`); }
         if (n < SWAP_COPIES) { tick(); return this.toast(`Get ${SWAP_COPIES} of ${item.name} to swap them for a ${egg.name} that always hatches a ${who} bird you don't have.`); }
         const next = swapForEgg(getWallet(), item);

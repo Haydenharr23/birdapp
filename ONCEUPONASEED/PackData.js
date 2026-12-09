@@ -8,12 +8,12 @@
 // `npm run skins`: the game (and CastleCrawl itself) uses it from then on.
 //
 // Nothing in the pack shows anywhere until the pack is owned (bought, or the
-// website code "DRAGON": BIRDSSEED/Owned.js ownsPack(CASTLE)).
+// website code "QUEEN": BIRDSSEED/Owned.js ownsPack(CASTLE)).
 
 export const CASTLE = "castle";
 export const CASTLE_NAME = "Once Upon a Seed...";
 export const CASTLE_GAME = "CastleCrawl";
-export const CASTLE_CODE = "dragon"; // website only (Settings → 🔑 Codes)
+export const CASTLE_CODE = "queen"; // website only (Settings → 🔑 Codes)
 export const CASTLE_PRODUCT_ID = "com.fallingfeathers.game.onceuponaseed"; // (App Store Connect: a non-consumable)
 export const CASTLE_WEB_PRICE = 6; // US$ on the website (Stripe)
 
@@ -21,8 +21,9 @@ const id = (slug, tier) => `pet:ca-${slug}:ca-${slug}:${tier}`;
 const secretId = (slug) => `secret:ca-${slug}`;
 
 /**
- * The skins (won in CastleCrawl, never hatched or gifted). `look` is how the
- * placeholder is drawn: an emoji on a coloured disc.
+ * The skins: won in CastleCrawl, or hatched from the Castle Egg (the only egg
+ * that hatches them); never gifted. `look` is how the placeholder is drawn: an
+ * emoji on a coloured disc. `noEgg`: never hatched (its name would spoil the story).
  */
 export const CASTLE_SKINS = [
   // the friends you free (legendary)
@@ -34,7 +35,7 @@ export const CASTLE_SKINS = [
   { slug: "princess-canariana", name: "Princess Canariana", bird: "Canariana", tier: "legendary", look: ["👑", "#ffe066"] },
   { slug: "ancient-witch", name: "Ye Ancient Witch", bird: "Witch", tier: "legendary", look: ["🔮", "#9be8ff"] },
   { slug: "dragonspresso", name: "Dragonspresso", bird: "Espresso", tier: "legendary", look: ["🐉", "#6f8cff"] },
-  { slug: "bewitched-dragonspresso", name: "Bewitched Dragonspresso", bird: "Espresso", tier: "legendary", look: ["🐉", "#7ad65a"] },
+  { slug: "bewitched-dragonspresso", name: "Bewitched Dragonspresso", bird: "Espresso", tier: "legendary", look: ["🐉", "#7ad65a"], noEgg: true },
   // the monsters (rare)
   { slug: "moss-monster", name: "Moss Monster", bird: "Moss Monster", tier: "rare", look: ["🌿", "#4f8a3a"] },
   { slug: "cement-monster", name: "Cement Monster", bird: "Cement Monster", tier: "rare", look: ["🧱", "#9a958c"] },
@@ -56,6 +57,23 @@ export const CASTLE_SECRETS = [
   { slug: "evil-witch", name: "Ye EVIL Witch", bird: "Witch", look: ["🧙", "#7a2ab0"], description: "BURN THE WITCH!", found: "Beat CastleCrawl for the first time." },
   { slug: "65-million-seeds-ago", name: "65 Million Seeds Ago", bird: "Heather", look: ["🦖", "#5aa83a"], description: "This bird is ancient.", found: "Beat Level 4 of CastleCrawl 5 times, then outran the T. rex through the prehistoric jungle." },
 ].map((s) => ({ ...s, id: secretId(s.slug), art: s.name, pack: CASTLE, fixed: true }));
+
+/**
+ * The Castle Egg: one for every floor of CastleCrawl you finish, and a
+ * ROOM_REPLAY_EGG_CHANCE of one for each room you win again from the level
+ * picker. Like the BIRDSSEED Egg, it hatches only this pack's skins, and no
+ * other egg hatches them.
+ */
+export const CASTLE_EGG = {
+  id: "castle", name: "Castle Egg", emoji: "🥚", pack: CASTLE,
+  odds: { common: 0, uncommon: 0, rare: 75, legendary: 25 },
+};
+// The Castle Swap Egg: 3 copies of one Castle skin (you keep one) swap for it: it always hatches a pack skin you don't have.
+export const CASTLE_SWAP_EGG = {
+  id: "swap-castle", name: "Castle Swap Egg", emoji: "🥚", pack: CASTLE, fresh: true, paint: "castle",
+  odds: { common: 0, uncommon: 0, rare: 75, legendary: 25 },
+};
+export const ROOM_REPLAY_EGG_CHANCE = 0.5;
 
 export const castleItem = (slug) => CASTLE_SKINS.find((s) => s.slug === slug) ?? CASTLE_SECRETS.find((s) => s.slug === slug) ?? null;
 export const castleId = (slug) => castleItem(slug)?.id ?? null;

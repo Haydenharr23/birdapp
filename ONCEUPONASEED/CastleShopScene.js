@@ -45,8 +45,8 @@ export default class CastleShopScene extends Phaser.Scene {
     });
     const bullets = [
       ["🏰", "New game: CastleCrawl. A storybook dungeon crawler: free Heather from the dungeon, fight up 5 floors of the castle, and save Princess Canariana from the dragon."],
-      ["🎲", "7 room mini-games: forge a sword, sort the pantry, tend the princess's garden, climb the tower, sing the secret song, and face the dragon and the witch."],
-      ["🛡️", `${CASTLE_SKINS.length} new skins to win: the friends you free and the monsters you beat, plus their knighted looks.`],
+      ["🎲", "7 room mini-games: forge a sword, sort the pantry, tend the princess's garden, climb the tower, sing the secret song, and face the dragon himself."],
+      ["🛡️", `${CASTLE_SKINS.length} new skins: the friends you free and the monsters you beat. Win them, or hatch them from the new 🥚 Castle Egg.`],
       ["✨", `${CASTLE_SECRETS.length} secret birds, a secret ending, and a secret mini-game to find.`],
     ];
     let y = CARD.y + 194;

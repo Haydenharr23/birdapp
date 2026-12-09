@@ -19,12 +19,34 @@ test("castle: every skin and secret has a unique id, a name and a placeholder lo
   }
 });
 
-test("castle: the pack's secrets are in the collection, but never in an egg", async () => {
+test("castle: only the Castle Egg hatches the pack's skins (never its secrets, nor Bewitched Dragonspresso)", async () => {
   const C = await import("../src/game/logic/Collection.js");
   for (const s of D.CASTLE_SECRETS) assert.ok(C.secretById(s.id), s.id);
   const items = C.collection(D.CASTLE_SKINS.map((s) => ({ ...s })));
-  for (const egg of C.ALL_EGGS) assert.ok(!C.eggPool(egg, items).some((i) => i.pack === D.CASTLE), egg.id);
-  assert.ok(!D.CASTLE_SKINS.some((s) => C.isSwappable(s)), "no swapping castle skins");
+  const hatchable = new Set(D.CASTLE_SKINS.filter((s) => !s.noEgg).map((s) => s.id));
+  assert.ok(!hatchable.has(castleId("bewitched-dragonspresso")));
+  const egg = C.eggById("castle");
+  assert.equal(egg, D.CASTLE_EGG);
+  assert.deepEqual(new Set(C.eggPool(egg, items).map((i) => i.id)), hatchable);
+  for (const other of C.ALL_EGGS.filter((e) => e.pack !== D.CASTLE)) assert.ok(!C.eggPool(other, items).some((i) => i.pack === D.CASTLE), other.id);
+  // 3 copies of a castle skin swap for the Castle Swap Egg (a skin you don't have)
+  const moss = D.CASTLE_SKINS.find((s) => s.slug === "moss-monster");
+  assert.ok(C.isSwappable(moss));
+  assert.equal(C.swapEggOf(moss), D.CASTLE_SWAP_EGG);
+  const fresh = C.eggPool(D.CASTLE_SWAP_EGG, items, { owned: [moss.id] });
+  assert.ok(fresh.length && !fresh.some((i) => i.id === moss.id));
+});
+
+test("castle: Castle Eggs and skins can't be gifted", async () => {
+  const F = await import("../src/game/logic/Friends.js");
+  assert.ok(F.cleanGift({ kind: "egg", item: "castle", n: 1 }).error);
+  assert.ok(F.cleanGift({ kind: "egg", item: "swap-castle", n: 1 }).error);
+  assert.ok(F.cleanGift({ kind: "bird", item: castleId("moss-monster") }).error);
+  assert.ok(!F.cleanGift({ kind: "egg", item: "birdsseed", n: 1 }).error);
+});
+
+test("castle: the website code is QUEEN", () => {
+  assert.equal(D.CASTLE_CODE, "queen");
 });
 
 test("castle: the first room win frees the friend; replays (once the floor is beaten) unlock the rest in turn", () => {

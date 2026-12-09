@@ -266,6 +266,7 @@ export const GAMES = [
       "Beat every wave, then the floor's boss, to reach the room. Each room is a mini-game that frees a friend.",
       "Friends join your party and fight beside you (not very hard, but it helps). Each floor is harder than the last.",
       "Win skins as you go: each floor's friend and a monster. Replay a beaten floor's room to win the rest.",
+      "Every floor you finish gives a 🥚 Castle Egg (a replayed room, a 50% chance). It hatches only CastleCrawl skins, in the Aviary's Incubator.",
       "Some secrets are hidden in the castle… and not every choice is a good one.",
     ],
   },
