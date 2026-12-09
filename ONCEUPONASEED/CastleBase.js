@@ -12,6 +12,8 @@ import { castleItem, levelInfo } from "./PackData.js";
 import { advance } from "./Castle.js";
 
 export const STORY_FONT = "UnifrakturMaguntia, Georgia, serif";
+/** In the story font a "W" runs into the letters after it ("Witch" can read as something rude): give it a space. */
+export const storyWords = (text) => String(text ?? "").replace(/W(?=itch)/g, "W ");
 export const SERIF = "Georgia, 'Times New Roman', serif";
 export const PARCHMENT = "#f4e4c1";
 
@@ -52,7 +54,7 @@ export default class CastleBase extends Phaser.Scene {
     this.cameras.main.setBackgroundColor(bg);
     addHomeButton(this, () => this.askQuit(), "‹ Quit");
     // (the title sits under ‹ Quit, so a long one never runs into it)
-    this.titleText = fitText(this.add.text(W / 2, 74, title, { fontFamily: STORY_FONT, fontSize: "28px", color, stroke: "#000", strokeThickness: 4 }).setOrigin(0.5).setDepth(50), W - 30, 40, 16);
+    this.titleText = fitText(this.add.text(W / 2, 74, storyWords(title), { fontFamily: STORY_FONT, fontSize: "28px", color, stroke: "#000", strokeThickness: 4 }).setOrigin(0.5).setDepth(50), W - 30, 40, 16);
     this.subText = fitText(this.add.text(W / 2, 100, sub, { fontFamily: FONT, fontSize: "12px", color, align: "center" }).setOrigin(0.5).setAlpha(0.88).setDepth(50), W - 24, 18, 9);
     this.events.once("shutdown", () => { this.tweens.killAll(); this.time.removeAllEvents(); });
   }
@@ -77,9 +79,30 @@ export default class CastleBase extends Phaser.Scene {
     return this.heartsLeft <= 0;
   }
 
+  /**
+   * A countdown bar for timed arrow prompts (the dragon's strikes, the witch's locks).
+   * start(seconds) restarts it; tick() returns true once time is up (once); stop() hides it.
+   */
+  addKeyTimer(x, y, w = 160) {
+    const g = this.add.graphics().setDepth(81).setVisible(false);
+    const t = { limit: 0, at: 0, live: false };
+    t.start = (limit) => { t.limit = limit; t.at = this.time.now; t.live = true; g.setVisible(true); };
+    t.stop = () => { t.live = false; g.setVisible(false); };
+    t.tick = () => {
+      if (!t.live) return false;
+      const left = Math.max(0, 1 - (this.time.now - t.at) / (t.limit * 1000));
+      g.clear().fillStyle(0x000000, 0.55).fillRoundedRect(x - w / 2 - 2, y - 6, w + 4, 12, 6)
+        .fillStyle(left > 0.35 ? 0xfff2a8 : 0xff6a4a, 1).fillRoundedRect(x - w / 2, y - 4, w * left, 8, 4);
+      if (left > 0) return false;
+      t.stop();
+      return true;
+    };
+    return t;
+  }
+
   /** A big word that pops up in the middle and fades. */
   banner(text, { color = "#ffffff", size = 34, y = H / 2, ms = 900, font = STORY_FONT } = {}) {
-    const t = this.add.text(W / 2, y, text, {
+    const t = this.add.text(W / 2, y, font === STORY_FONT ? storyWords(text) : text, {
       fontFamily: font, fontSize: `${size}px`, color, stroke: "#000", strokeThickness: 6, align: "center", wordWrap: { width: W - 30 },
     }).setOrigin(0.5).setDepth(900).setScale(0.4).setAlpha(0);
     this.tweens.add({ targets: t, scale: 1, alpha: 1, duration: 220, ease: "Back.easeOut" });

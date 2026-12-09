@@ -7,10 +7,10 @@ import Phaser from "phaser";
 import { GAME_WIDTH as W, GAME_HEIGHT as H } from "../src/game/config.js";
 import { FONT, POPUP_ARM_MS, addButton } from "../src/game/ui/Common.js";
 import { rustle, tick, warn, zap, chime, boom } from "../src/game/ui/Sfx.js";
-import CastleBase, { PARCHMENT, SERIF, STORY_FONT, addChar, charKey } from "./CastleBase.js";
+import CastleBase, { PARCHMENT, SERIF, STORY_FONT, addChar, charKey, storyWords } from "./CastleBase.js";
 import { astral, drawCastle, drawLandscape, drawRoom } from "./CastleScenery.js";
 import { abandonPrincess, advance } from "./Castle.js";
-import { castleItem, partyFor } from "./PackData.js";
+import { castleItem, levelInfo, partyFor } from "./PackData.js";
 
 // ---------- the script ----------
 
@@ -25,8 +25,8 @@ export const TALES = {
     pages: [
       { art: "castle", text: "Once upon a seed, in the Kingdom of Featherhold, there stood a castle so tall that its tower tickled the clouds." },
       { art: "princess", text: "Within its walls dwelt the fair Princess Canariana, whose song was the sweetest in all the land. Truly, she was the toast of the realm." },
-      { art: "dragon", text: "But one dark night, the dreaded dragon Espresso came roaring o'er the hills, snatched the princess in his claws, and carried her off!" },
-      { art: "tower", text: "He flew her to the very top of the tower and locked her behind glass. Then he set foul monsters upon every floor, so that none could climb to save her." },
+      { art: "dragon", text: "But one dark night, the dreaded Dragonspresso came roaring o'er the hills, snatched the princess in her claws, and carried her off!" },
+      { art: "tower", text: "She flew the princess to the very top of the tower and locked her behind glass. Then she set foul monsters upon every floor, so that none could climb to save her." },
       { art: "heather", text: "Only one bird in all the kingdom was brave enough to venture through the castle and save the princess: Heather, the bravest knight in the realm." },
       { art: "cell", text: "There was but one small problem…" },
     ],
@@ -37,7 +37,7 @@ export const TALES = {
       { who: null, text: "Deep in the dungeon, behind rusted bars, sat Heather. Locked up for… well, nobody quite remembers. Something about a stolen seed bun." },
       { who: "heather", text: "Hark! Is anyone there? I've been cooped up in here for a fortnight!" },
       { who: "witch", text: "Fear not, little knight. 'Tis I, the Ancient Witch… or rather, my astral projection. My true self is far, far away.", do: "witch" },
-      { who: "witch", text: "The dragon hath taken Princess Canariana to the top of the tower. Thou art her only hope." },
+      { who: "witch", text: "Dragonspresso hath taken Princess Canariana to the top of the tower. Thou art her only hope." },
       { who: "heather", text: "Me? I am a prisoner! I have no armor, no sword… I have not even had breakfast." },
       { who: "witch", text: "Then 'tis a good thing I have the key.", do: "openCage" },
       { who: "witch", text: "Go forth, brave Heather. Fly true, and may thy blade never dull." },
@@ -55,10 +55,81 @@ export const TALES = {
   blacksmith: {
     stage: 1, extra: "blacksmith",
     lines: [
-      { who: "blacksmith", text: "By mine anvil! Thou hast freed me! I am the castle's blacksmith, locked in mine own armory by that wretched dragon." },
+      { who: "blacksmith", text: "By mine anvil! The lock hath sprung, and I am free! I knew a knight would come." },
       { who: "blacksmith", text: "Thou hast mended that blade finer than I ever could. Here, take this armor. 'Tis forged for a knight… or a very brave pigeon.", do: "armor" },
       { who: "heather", text: "It fits like a glove! Well… like a wing." },
       { who: "blacksmith", text: "I shall come with thee! My hammer is ready, and I am feeling quite… steeled for battle.", do: "join:blacksmith" },
+    ],
+  },
+  // ---- after each hall: the walk to the room (the witch says who's inside), then the prisoner, behind bars ----
+  "to-1": {
+    stage: 1, walking: true,
+    lines: [
+      { who: null, text: "Heather and her friends hurry down the hall, toward the door at the far end…", do: "walk" },
+      { who: "witch", text: "Well fought! The armory lieth just ahead. Within, the castle's blacksmith is locked away with nought but a ruined sword for company.", do: "witch" },
+      { who: "witch", text: "Free him, and thou shalt have a smith on thy side." },
+    ],
+  },
+  "in-1": {
+    stage: 1, extra: "blacksmith", caged: true,
+    lines: [
+      { who: "blacksmith", text: "A visitor! Praise be! Dragonspresso locked me in mine own armory, so that no blade could ever be forged against her." },
+      { who: "blacksmith", text: "The door answereth only to a true blade, and this one is bent all over. Hammer out every glowing kink before the iron cooleth, and the lock shall spring." },
+      { who: "heather", text: "Hand me that hammer. I shall strike while the iron is hot!" },
+    ],
+  },
+  "to-2": {
+    stage: 2, walking: true,
+    lines: [
+      { who: null, text: "Heather and her friends weave between the ovens to the back of the kitchen…", do: "walk" },
+      { who: "witch", text: "Behind the great ovens lieth the secret pantry. The castle baker is trapped within, buried in a dreadful mess.", do: "witch" },
+    ],
+  },
+  "in-2": {
+    stage: 2, extra: "baker", caged: true,
+    lines: [
+      { who: "baker", text: "Oh, help! When McCarthy gobbled her way through the kitchen, she flung every jar and sack in here, and now the shelves have jammed the door shut." },
+      { who: "baker", text: "Put everything back where it belongeth and the shelves shall slide free. Watch closely: where each thing goeth is shown but a moment!" },
+      { who: "heather", text: "Fear not, good baker. I shall have this sorted in no time… well, five times." },
+    ],
+  },
+  "to-3": {
+    stage: 3, walking: true,
+    lines: [
+      { who: null, text: "Heather and her friends tiptoe through the bedchamber, past the rattling armor…", do: "walk" },
+      { who: "witch", text: "Through yon door is the sunroom, the princess's greenhouse. A ghostly knight is bound there by an oath he cannot break.", do: "witch" },
+    ],
+  },
+  "in-3": {
+    stage: 3, extra: "haunted-knight", caged: true,
+    lines: [
+      { who: "knight", text: "Who goeth there? …A living knight. I swore to guard the princess's garden, and I cannot leave while a single plant withereth." },
+      { who: "knight", text: "Give each plant what it asketh: water, sun or fertilizer, and quickly. Save enough of them and mine oath is kept, and I am free." },
+      { who: "heather", text: "Then leaf it to me!" },
+    ],
+  },
+  "to-4": {
+    stage: 4, walking: true,
+    lines: [
+      { who: null, text: "Heather and her friends climb the cursed stair to its very end…", do: "walk" },
+      { who: "witch", text: "Here the stair endeth, and the climb beginneth: stones that float up the inside of the tower. Leap from one to the next, and mind the cursed thorns.", do: "witch" },
+      { who: "witch", text: "Somewhere above, I sense someone… but first, climb." },
+    ],
+  },
+  "in-4": {
+    stage: 4, extra: "princess-canariana", caged: true,
+    lines: [
+      { who: "canariana", text: "A knight! At last! I am Princess Canariana. Dragonspresso sealed me behind this enchanted glass." },
+      { who: "canariana", text: "Only a song can shatter it: the secret song of the royal birds. Follow the lights and hold each note as it reacheth its button, ten notes in all." },
+      { who: "heather", text: "I am no singer… but for thee, Princess, I shall give it my best tweet." },
+    ],
+  },
+  "to-5": {
+    stage: 5, walking: true,
+    lines: [
+      { who: null, text: "Heather and her friends climb the last steps to the top of the tower…", do: "walk" },
+      { who: "witch", text: "Every monster is fallen. Beyond this last door, atop the tower, Dragonspresso herself awaiteth.", do: "witch" },
+      { who: "witch", text: "Dodge her fire, reach her, and strike true." },
     ],
   },
   "witch-2": {
@@ -81,7 +152,7 @@ export const TALES = {
   "witch-3": {
     stage: 3, witch: true,
     lines: [
-      { who: "witch", text: "Now the Royal Bedroom. 'Tis haunted by the wretched souls of the knights the dragon hath eaten." },
+      { who: "witch", text: "Now the Royal Bedroom. 'Tis haunted by the wretched souls of the knights Dragonspresso hath eaten." },
       { who: "witch", text: "The Doom Knight and the Agatha Knight lead them. Their armor rattleth with sorrow, and they strike at any who pass." },
       { who: "witch", text: "Beyond the bedchamber is the sunroom, the princess's greenhouse. A restless spirit tendeth her plants still." },
     ],
@@ -90,7 +161,7 @@ export const TALES = {
     stage: 3, extra: "haunted-knight",
     lines: [
       { who: "knight", text: "Thou hast saved her garden… The princess's plants were all I had left to guard." },
-      { who: "knight", text: "Long ago I was her knight, until the dragon swallowed me whole. Now I am but a ghost in armor." },
+      { who: "knight", text: "Long ago I was the princess's knight, until Dragonspresso swallowed me whole. Now I am but a ghost in armor." },
       { who: "knight", text: "Let me repay thee. Each of you shall wear the armor of the royal guard!", do: "knights" },
       { who: "heather", text: "Now we look the part! A true knight's flock!", do: "join:haunted-knight" },
     ],
@@ -98,8 +169,8 @@ export const TALES = {
   "witch-4": {
     stage: 4, witch: true,
     lines: [
-      { who: "witch", text: "Now the tower itself. The dragon's servants guard every step: Stone Pterodactyls and Gargoyles, carved from cursed stone." },
-      { who: "witch", text: "Smash thy way up the stair. At the top lieth the climb to the dragon's nest." },
+      { who: "witch", text: "Now the tower itself. Dragonspresso's servants guard every step: Stone Pterodactyls and Gargoyles, carved from cursed stone." },
+      { who: "witch", text: "Smash thy way up the stair. At the top lieth the climb to Dragonspresso's nest." },
     ],
   },
   choice: {
@@ -113,7 +184,7 @@ export const TALES = {
   canariana: {
     stage: 4, extra: "princess-canariana",
     lines: [
-      { who: "canariana", text: "My heroes! That dreadful dragon locked me behind glass, just so he could watch me sing all day." },
+      { who: "canariana", text: "The glass hath shattered! My heroes! That dreadful Dragonspresso kept me here only so she could hear me sing all day." },
       { who: "canariana", text: "I shall fight beside thee! My song notes may not hurt much… but they are music to mine ears.", do: "join:princess-canariana" },
       { who: null, text: "Back to the stair! The top of the tower awaiteth." },
     ],
@@ -121,17 +192,17 @@ export const TALES = {
   "witch-5": {
     stage: 5, witch: true,
     lines: [
-      { who: "witch", text: "This is it, brave knights: the Dragon's Nest. Slay the dragon, and the kingdom is saved." },
-      { who: "witch", text: "Beware: he shall call upon every monster in the castle at once. Fight together!" },
+      { who: "witch", text: "This is it, brave knights: the Dragon's Nest. Slay Dragonspresso, and the kingdom is saved." },
+      { who: "witch", text: "Beware: she shall call upon every monster in the castle at once. Fight together!" },
       { who: "witch", text: "Go now, and may fortune guide thy blade." },
     ],
   },
   betrayal: {
     stage: 5, witch: false,
     lines: [
-      { who: null, text: "The dragon fell with a mighty crash. The friends cheered. The kingdom was saved!", do: "cheer" },
+      { who: null, text: "Dragonspresso fell with a mighty crash. The friends cheered. The kingdom was saved!", do: "cheer" },
       { who: "evil", text: "Ha! Hahaha! Ye fools!", do: "evil" },
-      { who: "evil", text: "Didst thou truly think I freed thee out of kindness? I needed a knight to slay the dragon, for he alone stood in my way." },
+      { who: "evil", text: "Didst thou truly think I freed thee out of kindness? I needed a knight to slay Dragonspresso, for she alone stood in my way." },
       { who: "evil", text: "Now the princess is mine, and the kingdom with her!" },
       { who: "heather", text: "Thou art no friend of ours, witch! And thou art about to be… plucked." },
       { who: "evil", text: "We shall see. Into the cages with the lot of you!", do: "cages" },
@@ -142,7 +213,7 @@ export const TALES = {
     pages: [
       { art: "witch-gone", text: "The witch let out one final shriek, and vanished in a puff of black feathers." },
       { art: "leaving", text: "Then the friends walked out of the castle together, into the morning sun: the blacksmith, the baker, the haunted knight, Princess Canariana… and Heather, the bravest knight of all." },
-      { art: "kingdom", text: "And so it was, the friends ended the dragon and the witch, and saved the kingdom." },
+      { art: "kingdom", text: "And so it was, the friends ended Dragonspresso and the witch, and saved the kingdom." },
     ],
   },
   abandoned: {
@@ -188,7 +259,7 @@ export default class CastleTaleScene extends CastleBase {
   }
 
   stageTitle() {
-    const L = this.info;
+    const L = levelInfo(this.tale.stage ?? this.level);
     return `Level ${L.n}: ${L.name}`;
   }
 
@@ -223,6 +294,17 @@ export default class CastleTaleScene extends CastleBase {
       this.cage.add(g);
     }
     if (t.extra) this.extra = add(addChar(this, t.extra, W / 2 + 90, 470, 130).setDepth(19));
+    if (t.extra && t.caged) { // the prisoner, behind bars (or glass, for the princess)
+      const glass = t.extra === "princess-canariana";
+      const bars = add(this.add.graphics().setDepth(19.5));
+      const x = this.extra.x, y = this.extra.y;
+      if (glass) bars.fillStyle(0xbfe8ff, 0.22).fillRoundedRect(x - 72, y - 80, 144, 160, 14).lineStyle(4, 0xdff4ff, 0.8).strokeRoundedRect(x - 72, y - 80, 144, 160, 14);
+      else {
+        bars.lineStyle(6, 0x3a3a40, 1);
+        for (let bx = -60; bx <= 60; bx += 20) bars.lineBetween(x + bx, y - 76, x + bx, y + 70);
+        bars.lineStyle(8, 0x2a2a30, 1).lineBetween(x - 66, y - 76, x + 66, y - 76).lineBetween(x - 66, y + 70, x + 66, y + 70);
+      }
+    }
     if (t.witch) this.showWitch(false);
     // the speech box
     this.box = add(this.add.graphics().setDepth(100));
@@ -271,7 +353,7 @@ export default class CastleTaleScene extends CastleBase {
       tick();
       const line = lines[i];
       if (line.do) this.doAction(line.do);
-      this.nameTag.setText(line.who ? NAMES[line.who] ?? line.who : "📖").setVisible(true);
+      this.nameTag.setText(line.who ? storyWords(NAMES[line.who] ?? line.who) : "📖").setVisible(true);
       this.nameTag.setBackgroundColor(line.who === "evil" ? "#5a1a6a" : line.who === "witch" ? "#1a4a6a" : line.who ? "#5a2a14" : "#3a3a3a");
       this.lineText.setText(line.text).setAlpha(0);
       this.tweens.add({ targets: this.lineText, alpha: 1, duration: 200 });
@@ -303,6 +385,15 @@ export default class CastleTaleScene extends CastleBase {
       this.addFriend(slug);
       this.banner(`${castleItem(slug)?.name ?? slug} joineth thy party!`, { size: 24, y: 200, ms: 1600, color: "#ffe680" });
       chime();
+      return;
+    }
+    if (what === "walk") { // Heather (and her friends behind her) walk in from the left, down the hall
+      [this.heather, ...this.friends].forEach((o, k) => {
+        const to = o.x;
+        o.x = -80 - k * 70;
+        this.tweens.add({ targets: o, x: to, duration: 1700 + k * 120, ease: "Sine.easeOut" });
+        this.tweens.add({ targets: o, angle: { from: -5, to: 5 }, duration: 160, yoyo: true, repeat: 9, onComplete: () => o.setAngle(0) });
+      });
       return;
     }
     if (what === "screech") { warn(); this.cameras.main.shake(500, 0.012); return; }

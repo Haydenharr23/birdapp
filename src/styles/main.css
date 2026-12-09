@@ -85,6 +85,9 @@ canvas {
   background: rgba(255, 255, 255, 0.6);
   overflow: hidden;
 }
+#splash-help { display: none; margin-top: 16px; font: 600 15px system-ui, sans-serif; color: #3d3529; text-align: center; }
+#splash-retry { display: block; margin: 10px auto 0; font: 700 16px system-ui, sans-serif; padding: 10px 20px; border-radius: 12px; border: 2px solid #000; background: #f2d16b; color: #1d1a14; }
+#splash-error { margin-top: 10px; font: 11px ui-monospace, monospace; color: #8a2a2a; white-space: pre-wrap; word-break: break-word; max-width: 300px; max-height: 160px; overflow: auto; text-align: left; }
 #splash-bar {
   width: 4%;
   height: 100%;

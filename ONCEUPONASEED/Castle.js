@@ -11,10 +11,33 @@ import { giveEggs } from "../src/game/logic/Wallet.js";
 import { showUnlockBanner, unlockSecret } from "../src/game/ui/Secrets.js";
 import { fullCollection } from "../src/game/ui/PetArt.js";
 import { triggerSecretGame } from "../src/game/ui/SecretHook.js";
-import { CASTLE_EGG, CASTLE_SECRETS, ROOM_REPLAY_EGG_CHANCE, STEPS, castleItem, fireHit, levelCleared, levelStart, roomWon, withDefaults } from "./PackData.js";
+import { CASTLE_SECRETS, CASTLE_SKINS, OLD_CASTLE_EGG_IDS, STEPS, castleItem, emptyRecord, fireHit, levelCleared, levelStart, roomWon, withDefaults } from "./PackData.js";
 
 export const record = () => withDefaults(getSettings().castle);
 export const saveRecord = (r) => setSetting("castle", withDefaults(r));
+
+/**
+ * Dev mode ("reset castle" in Codes): CastleCrawl from scratch, for testing. The record
+ * (floors, the storybook, fire hits, wins) and every pack skin and secret you
+ * have are taken away. The pack itself stays unlocked.
+ */
+export function resetCastleProgress() {
+  saveRecord(emptyRecord());
+  const ids = new Set([...CASTLE_SKINS, ...CASTLE_SECRETS].map((i) => i.id));
+  const w = getWallet();
+  const counts = { ...(w.counts || {}) };
+  for (const id of ids) delete counts[id];
+  saveWallet({ ...w, birds: w.birds.filter((id) => !ids.has(id)), counts, cheated: (w.cheated || []).filter((id) => !ids.has(id)) });
+}
+
+/** On start-up: the pack used to have a Castle Egg (and Swap Egg); any left in the Incubator are cleared. */
+export function dropOldCastleEggs() {
+  const w = getWallet();
+  if (!OLD_CASTLE_EGG_IDS.some((id) => w.eggs?.[id])) return;
+  const eggs = { ...w.eggs };
+  for (const id of OLD_CASTLE_EGG_IDS) delete eggs[id];
+  saveWallet({ ...w, eggs });
+}
 const owned = () => getWallet().birds;
 
 /** Give these skins / secrets (by slug), each with its banner. */
@@ -31,11 +54,6 @@ export function grantCastle(slugs = []) {
   }
 }
 
-/** Put a Castle Egg in the Incubator, with its banner. */
-export function giveCastleEgg() {
-  saveWallet(giveEggs(getWallet(), CASTLE_EGG.id));
-  showUnlockBanner("🥚 A Castle Egg!", "Hatch it in the Aviary's Incubator");
-}
 
 /** Heather was hit by Dragonspresso's fire (10 in all → Lit Dragonspresso). */
 export function recordFireHit() {
@@ -64,7 +82,7 @@ export function goTo(scene, run) {
   const s = STEPS[run.step];
   if (!s) return scene.scene.start("CastleScene");
   if (s.start) saveRecord({ ...record(), reached: Math.max(record().reached, s.start) });
-  if (s.tale) return scene.scene.start("CastleTaleScene", { run, tale: s.tale });
+  if (s.tale) return scene.scene.start("CastleTaleScene", { run, tale: s.tale, level: s.level });
   if (s.hall) return scene.scene.start("CastleHallScene", { run, level: s.hall });
   if (s.room) return scene.scene.start(s.room, { run, level: s.level, half: s.half });
   return scene.scene.start("CastleScene");
@@ -92,8 +110,6 @@ export function advance(scene, run, opts = {}) {
   }
   saveRecord(r);
   grantCastle(unlock);
-  // the Castle Egg: one for every floor finished; a replayed room, a ROOM_REPLAY_EGG_CHANCE of one
-  if ((s.clear && !run.only) || (run.only && opts.room && Math.random() < ROOM_REPLAY_EGG_CHANCE)) giveCastleEgg();
   if (jungle && triggerSecretGame("jungle", scene)) return; // (Level 4's 5th clear: the prehistoric jungle)
   if (run.only) return scene.scene.start("CastleScene", { replayed: true });
   goTo(scene, { ...run, step: run.step + 1 });

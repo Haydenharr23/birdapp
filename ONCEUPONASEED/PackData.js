@@ -21,60 +21,51 @@ const id = (slug, tier) => `pet:ca-${slug}:ca-${slug}:${tier}`;
 const secretId = (slug) => `secret:ca-${slug}`;
 
 /**
- * The skins: won in CastleCrawl, or hatched from the Castle Egg (the only egg
+ * The skins: won in CastleCrawl (no egg hatches them: the pack works differently
  * that hatches them); never gifted. `look` is how the placeholder is drawn: an
- * emoji on a coloured disc. `noEgg`: never hatched (its name would spoil the story).
+ * emoji on a coloured disc.
+ * `bird`: which bird's looks it counts as (the Aviary's bird types, the looks you can play as):
+ * Heather (her four, and the Gargoyle), TreeTrunks (the blacksmith), Pearl (the baker),
+ * Canariana, Wednesday (both witches), Espresso (every Dragonspresso), Maysilee (the Moss and
+ * Cement Monsters), Puffin (McCarthy), Butterfly (the Stone Pterodactyl, 65 Million Seeds Ago).
+ * The rest keep their own name as their bird, so they show under "Other".
  */
 export const CASTLE_SKINS = [
   // the friends you free (legendary)
-  { slug: "blacksmith", name: "Ye Olde Blacksmith", file: "Ye Old Blacksmith", bird: "Blacksmith", tier: "legendary", look: ["🔨", "#c97b3a"] },
-  { slug: "knighted-blacksmith", name: "Ye Knighted Blacksmith", bird: "Blacksmith", tier: "legendary", look: ["🔨", "#7a8aa0"] },
-  { slug: "baker", name: "Ye Olde Baker", file: "Ye Old Baker", bird: "Baker", tier: "legendary", look: ["🥖", "#f0c27a"] },
-  { slug: "knighted-baker", name: "Ye Knighted Baker", bird: "Baker", tier: "legendary", look: ["🥖", "#7a8aa0"] },
+  { slug: "blacksmith", name: "Ye Olde Blacksmith", file: "Ye Old Blacksmith", bird: "TreeTrunks", tier: "legendary", look: ["🔨", "#c97b3a"] },
+  { slug: "knighted-blacksmith", name: "Ye Knighted Blacksmith", bird: "TreeTrunks", tier: "legendary", look: ["🔨", "#7a8aa0"] },
+  { slug: "baker", name: "Ye Olde Baker", file: "Ye Old Baker", bird: "Pearl", tier: "legendary", look: ["🥖", "#f0c27a"] },
+  { slug: "knighted-baker", name: "Ye Knighted Baker", bird: "Pearl", tier: "legendary", look: ["🥖", "#7a8aa0"] },
   { slug: "haunted-knight", name: "Ye Olde Haunted Knight", file: "Ye Old Haunted Knight", bird: "Haunted Knight", tier: "legendary", look: ["👻", "#8fd8c8"] },
   { slug: "princess-canariana", name: "Princess Canariana", bird: "Canariana", tier: "legendary", look: ["👑", "#ffe066"] },
-  { slug: "ancient-witch", name: "Ye Ancient Witch", bird: "Witch", tier: "legendary", look: ["🔮", "#9be8ff"] },
+  { slug: "ancient-witch", name: "Ye Ancient Witch", bird: "Wednesday", tier: "legendary", look: ["🔮", "#9be8ff"] },
   { slug: "dragonspresso", name: "Dragonspresso", bird: "Espresso", tier: "legendary", look: ["🐉", "#6f8cff"] },
-  { slug: "bewitched-dragonspresso", name: "Bewitched Dragonspresso", bird: "Espresso", tier: "legendary", look: ["🐉", "#7ad65a"], noEgg: true },
+  { slug: "bewitched-dragonspresso", name: "Bewitched Dragonspresso", bird: "Espresso", tier: "legendary", look: ["🐉", "#7ad65a"] },
   // the monsters (rare)
-  { slug: "moss-monster", name: "Moss Monster", bird: "Moss Monster", tier: "rare", look: ["🌿", "#4f8a3a"] },
-  { slug: "cement-monster", name: "Cement Monster", bird: "Cement Monster", tier: "rare", look: ["🧱", "#9a958c"] },
-  { slug: "mccarthy", name: "McCarthy", file: "Mcarthy", bird: "McCarthy", tier: "rare", look: ["🍗", "#e0884a"] },
+  { slug: "moss-monster", name: "Moss Monster", bird: "Maysilee", tier: "rare", look: ["🌿", "#4f8a3a"] },
+  { slug: "cement-monster", name: "Cement Monster", bird: "Maysilee", tier: "rare", look: ["🧱", "#9a958c"] },
+  { slug: "mccarthy", name: "McCarthy", file: "Mcarthy", bird: "Puffin", tier: "rare", look: ["🍗", "#e0884a"] },
   { slug: "food-monster", name: "Food Monster", bird: "Food Monster", tier: "rare", look: ["🍝", "#e8b04a"] },
   { slug: "doom-knight", name: "Doom Knight", bird: "Doom Knight", tier: "rare", look: ["⚔️", "#5a5470"] },
   { slug: "agatha-knight", name: "Agatha Knight", bird: "Agatha Knight", tier: "rare", look: ["🛡️", "#a8708f"] },
-  { slug: "stone-pterodactyl", name: "Stone Pterodactyl", bird: "Stone Pterodactyl", tier: "rare", look: ["🦅", "#8c8a84"] },
-  { slug: "gargoyle", name: "Gargoyle", bird: "Gargoyle", tier: "rare", look: ["🗿", "#6e6a66"] },
+  { slug: "stone-pterodactyl", name: "Stone Pterodactyl", bird: "Butterfly", tier: "rare", look: ["🦅", "#8c8a84"] },
+  { slug: "gargoyle", name: "Gargoyle", bird: "Heather", tier: "rare", look: ["🗿", "#6e6a66"] },
 ].map((s) => ({ ...s, id: id(s.slug, s.tier), skin: s.name, art: s.file ?? s.name, pack: CASTLE, earned: true, key: `pet-${id(s.slug, s.tier)}` }));
 
 /** The secrets (secret tier), each with its own line and task. */
 export const CASTLE_SECRETS = [
   { slug: "doin-time", name: "Doin' Time", bird: "Heather", look: ["⛓️", "#8a7a66"], description: "Thy sentence: life, without seed.", found: "Completed Level 1 of CastleCrawl." },
-  { slug: "shielded-heather", name: "Shielded Heather", bird: "Heather", look: ["🛡️", "#c0c8d8"], description: "That might help... a bit.", found: "Completed Level 2 of CastleCrawl." },
+  { slug: "shielded-heather", name: "Shielded Heather", bird: "Heather", look: ["🛡️", "#c0c8d8"], description: "That might help... a bit.", found: "Completed Level 1 of CastleCrawl and put on the blacksmith's armor." },
   { slug: "knight-heather", name: "Knight Heather", bird: "Heather", look: ["⚔️", "#7fe0d0"], description: "Our loyal protector.", found: "Completed Level 4 of CastleCrawl." },
   { slug: "pilloried-heather", name: "Pilloried Heather", file: "Pillored Heather", bird: "Heather", look: ["🪵", "#b0583a"], description: "How dare you abandon the princess!", found: "Abandoned the princess in CastleCrawl's tower." },
   { slug: "lit-dragonspresso", name: "Lit Dragonspresso", file: "Lit Dragonspresso Secret", bird: "Espresso", look: ["🔥", "#ff7a2a"], description: "Seems like you got burned.", found: "Got hit by Dragonspresso's fire 10 times." },
-  { slug: "evil-witch", name: "Ye EVIL Witch", bird: "Witch", look: ["🧙", "#7a2ab0"], description: "BURN THE WITCH!", found: "Beat CastleCrawl for the first time." },
-  { slug: "65-million-seeds-ago", name: "65 Million Seeds Ago", bird: "Heather", look: ["🦖", "#5aa83a"], description: "This bird is ancient.", found: "Beat Level 4 of CastleCrawl 5 times, then outran the T. rex through the prehistoric jungle." },
+  { slug: "evil-witch", name: "Ye EVIL Witch", bird: "Wednesday", look: ["🧙", "#7a2ab0"], description: "BURN THE WITCH!", found: "Beat CastleCrawl for the first time." },
+  { slug: "65-million-seeds-ago", name: "65 Million Seeds Ago", bird: "Butterfly", look: ["🦖", "#5aa83a"], description: "This bird is ancient.", found: "Beat Level 4 of CastleCrawl 5 times, then outran the T. rex through the prehistoric jungle." },
   { slug: "knights-true-face", name: "The Knights True Face", file: "Knights True Face", bird: "Haunted Knight", look: ["💀", "#8fd8c8"], description: "You've resurrected the Knight and brought him back to life! Now you see his true face.", found: "Unlocked every other skin from the Sunroom, then won it once more." },
 ].map((s) => ({ ...s, id: secretId(s.slug), art: s.file ?? s.name, pack: CASTLE, fixed: true }));
 
-/**
- * The Castle Egg: one for every floor of CastleCrawl you finish, and a
- * ROOM_REPLAY_EGG_CHANCE of one for each room you win again from the level
- * picker. Like the BIRDSSEED Egg, it hatches only this pack's skins, and no
- * other egg hatches them.
- */
-export const CASTLE_EGG = {
-  id: "castle", name: "Castle Egg", emoji: "🥚", pack: CASTLE,
-  odds: { common: 0, uncommon: 0, rare: 75, legendary: 25 },
-};
-// The Castle Swap Egg: 3 copies of one Castle skin (you keep one) swap for it: it always hatches a pack skin you don't have.
-export const CASTLE_SWAP_EGG = {
-  id: "swap-castle", name: "Castle Swap Egg", emoji: "🥚", pack: CASTLE, fresh: true, paint: "castle",
-  odds: { common: 0, uncommon: 0, rare: 75, legendary: 25 },
-};
-export const ROOM_REPLAY_EGG_CHANCE = 0.5;
+/** This pack has no egg: every skin is won in CastleCrawl itself. (Old saves' Castle Eggs are cleared: Castle.js dropOldCastleEggs.) */
+export const OLD_CASTLE_EGG_IDS = ["castle", "swap-castle"];
 
 export const castleItem = (slug) => CASTLE_SKINS.find((s) => s.slug === slug) ?? CASTLE_SECRETS.find((s) => s.slug === slug) ?? null;
 export const castleId = (slug) => castleItem(slug)?.id ?? null;
@@ -167,7 +158,7 @@ export function roomWon(record, level, owned = [], { game = null } = {}) {
 
 /**
  * A floor was finished. The first time: its monster, and Heather's skin for
- * that floor (Level 1 → Doin' Time, 2 → Shielded Heather, 4 → Knight Heather);
+ * that floor (Level 1 → Doin' Time and Shielded Heather, 4 → Knight Heather);
  * Level 5 → Ye EVIL Witch (the whole game, beaten); the 3rd time, Ye Ancient Witch. Level 4's 5th clear sets
  * off the prehistoric jungle ({ jungle: true }).
  * Returns { record, unlock: [slugs], jungle }.
@@ -178,8 +169,8 @@ export function levelCleared(record, level, owned = []) {
   const unlock = [];
   const L = levelInfo(level);
   if (L.monster && level !== 5 && !has(L.monster)) unlock.push(L.monster);
-  const heather = { 1: "doin-time", 2: "shielded-heather", 4: "knight-heather", 5: "evil-witch" }[level];
-  if (heather && !has(heather)) unlock.push(heather);
+  const heathers = { 1: ["doin-time", "shielded-heather"], 4: ["knight-heather"], 5: ["evil-witch"] }[level] ?? [];
+  for (const slug of heathers) if (!has(slug)) unlock.push(slug);
   if (!r.cleared.includes(level)) r.cleared = [...r.cleared, level].sort();
   if (level < 5) r.reached = Math.max(r.reached, level + 1);
   let jungle = false;
@@ -217,25 +208,34 @@ export const STEPS = [
   { tale: "cell", level: 1 },
   { tale: "witch-1", level: 1, start: 1 },
   { hall: 1, level: 1 },
+  { tale: "to-1", level: 1 },
+  { tale: "in-1", level: 1 },
   { room: "CastleForgeScene", level: 1 },
   { tale: "blacksmith", level: 1, clear: 1 },
   { tale: "witch-2", level: 2, start: 2 },
   { hall: 2, level: 2 },
+  { tale: "to-2", level: 2 },
+  { tale: "in-2", level: 2 },
   { room: "CastlePantryScene", level: 2 },
   { tale: "baker", level: 2, clear: 2 },
   { tale: "witch-3", level: 3, start: 3 },
   { hall: 3, level: 3 },
+  { tale: "to-3", level: 3 },
+  { tale: "in-3", level: 3 },
   { room: "CastleGreenhouseScene", level: 3 },
   { tale: "knight", level: 3, clear: 3 },
   { tale: "witch-4", level: 4, start: 4 },
   { hall: 4, level: 4 },
+  { tale: "to-4", level: 4 },
   { room: "CastleClimbScene", level: 4, half: 1 },
   { tale: "choice", level: 4 },
+  { tale: "in-4", level: 4 },
   { room: "CastleSongScene", level: 4 },
   { tale: "canariana", level: 4 },
   { room: "CastleClimbScene", level: 4, half: 2, clear: 4 },
   { tale: "witch-5", level: 5, start: 5 },
   { hall: 5, level: 5 },
+  { tale: "to-5", level: 5 },
   { room: "CastleDragonScene", level: 5 },
   { tale: "betrayal", level: 5 },
   { room: "CastleWitchScene", level: 5, clear: 5 },

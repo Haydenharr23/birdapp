@@ -17,7 +17,7 @@ import { lockUnearnedPackSecrets } from "../../../BIRDSSEED/Pack.js";
 import { ALL_EGGS, MAGIC_EGG, grant } from "../logic/Collection.js";
 import { DEV_PASSWORD, eggCount, giveEggs } from "../logic/Wallet.js";
 import { APP_STORE } from "../Release.js";
-import { CASTLE_EGG_IDS, GAME_BOARDS, isPackGift, parseKey } from "../logic/Friends.js";
+import { GAME_BOARDS, isPackGift, parseKey } from "../logic/Friends.js";
 
 // (the same Worker as payments; a dev server can point somewhere else: localStorage "friends-api")
 const devApi = () => { try { return import.meta.env?.DEV ? localStorage.getItem("friends-api") : null; } catch { return null; } };
@@ -152,7 +152,7 @@ export const birdInfo = (id) => fullCollection({ all: true }).find((i) => i.id =
 /** Your eggs you could send this friend: [{ egg, count, locked }] (locked: pack eggs to a friend without the pack). */
 export function giftableEggs(friend) {
   const w = getWallet();
-  return Object.keys(w.eggs || {}).filter((id) => eggCount(w, id) > 0 && !CASTLE_EGG_IDS.has(id)) // (Castle Eggs: never gifted)
+  return Object.keys(w.eggs || {}).filter((id) => eggCount(w, id) > 0)
     .map((id) => ({ egg: eggInfo(id), count: eggCount(w, id), locked: isPackGift("egg", id) && !friend.stats?.pack }));
 }
 

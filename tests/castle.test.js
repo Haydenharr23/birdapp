@@ -19,29 +19,17 @@ test("castle: every skin and secret has a unique id, a name and a placeholder lo
   }
 });
 
-test("castle: only the Castle Egg hatches the pack's skins (never its secrets, nor Bewitched Dragonspresso)", async () => {
+test("castle: no egg hatches the pack's skins, they can't be swapped, and they can't be gifted", async () => {
   const C = await import("../src/game/logic/Collection.js");
+  const F = await import("../src/game/logic/Friends.js");
   for (const s of D.CASTLE_SECRETS) assert.ok(C.secretById(s.id), s.id);
   const items = C.collection(D.CASTLE_SKINS.map((s) => ({ ...s })));
-  const hatchable = new Set(D.CASTLE_SKINS.filter((s) => !s.noEgg).map((s) => s.id));
-  assert.ok(!hatchable.has(castleId("bewitched-dragonspresso")));
-  const egg = C.eggById("castle");
-  assert.equal(egg, D.CASTLE_EGG);
-  assert.deepEqual(new Set(C.eggPool(egg, items).map((i) => i.id)), hatchable);
-  for (const other of C.ALL_EGGS.filter((e) => e.pack !== D.CASTLE)) assert.ok(!C.eggPool(other, items).some((i) => i.pack === D.CASTLE), other.id);
-  // 3 copies of a castle skin swap for the Castle Swap Egg (a skin you don't have)
+  for (const egg of C.ALL_EGGS) assert.ok(!C.eggPool(egg, items).some((i) => i.pack === D.CASTLE), egg.id);
+  assert.ok(!C.ALL_EGGS.some((e) => e.id === "castle" || e.id === "swap-castle"));
   const moss = D.CASTLE_SKINS.find((s) => s.slug === "moss-monster");
-  assert.ok(C.isSwappable(moss));
-  assert.equal(C.swapEggOf(moss), D.CASTLE_SWAP_EGG);
-  const fresh = C.eggPool(D.CASTLE_SWAP_EGG, items, { owned: [moss.id] });
-  assert.ok(fresh.length && !fresh.some((i) => i.id === moss.id));
-});
-
-test("castle: Castle Eggs and skins can't be gifted", async () => {
-  const F = await import("../src/game/logic/Friends.js");
-  assert.ok(F.cleanGift({ kind: "egg", item: "castle", n: 1 }).error);
-  assert.ok(F.cleanGift({ kind: "egg", item: "swap-castle", n: 1 }).error);
+  assert.ok(!C.isSwappable(moss));
   assert.ok(F.cleanGift({ kind: "bird", item: castleId("moss-monster") }).error);
+  assert.ok(F.cleanGift({ kind: "egg", item: "castle", n: 1 }).error); // (the old Castle Egg)
   assert.ok(!F.cleanGift({ kind: "egg", item: "birdsseed", n: 1 }).error);
 });
 
@@ -56,7 +44,7 @@ test("castle: the first room win frees the friend; replays (once the floor is be
   assert.deepEqual(res.unlock, ["blacksmith"]);
   owned.push(castleId("blacksmith"));
   res = D.levelCleared(res.record, 1, owned);
-  assert.deepEqual(res.unlock, ["moss-monster", "doin-time"]);
+  assert.deepEqual(res.unlock, ["moss-monster", "doin-time", "shielded-heather"]);
   owned.push(...res.unlock.map(castleId));
   r = res.record;
   assert.equal(r.reached, 2);
@@ -77,7 +65,7 @@ test("castle: the first room win frees the friend; replays (once the floor is be
   }
   assert.deepEqual(got, ["agatha-knight", "knighted-blacksmith", "knighted-baker", "knights-true-face"]); // (the Knight's true face: always last)
   assert.deepEqual(D.roomWon(r, 3, owned).unlock, []);
-  // a knighted look hatched early from the Castle Egg doesn't hurry the true face
+  // a knighted look already yours doesn't hurry the true face
   assert.deepEqual(D.roomWon({ ...D.emptyRecord(), cleared: [3] }, 3, [castleId("haunted-knight"), castleId("knighted-baker")]).unlock, ["agatha-knight"]);
 });
 
@@ -91,9 +79,10 @@ test("castle: Level 4 — the song frees the princess; the climb only counts onc
   assert.deepEqual(D.roomWon({ ...r, cleared: [4] }, 4, owned, { game: "climb" }).unlock, ["gargoyle"]);
 });
 
-test("castle: Heather's secrets come from finishing floors 1, 2 and 4, and Ye EVIL Witch from beating the game", () => {
+test("castle: Heather's secrets come from finishing floors 1 and 4, and Ye EVIL Witch from beating the game", () => {
   const r = D.emptyRecord();
-  assert.ok(D.levelCleared(r, 2, []).unlock.includes("shielded-heather"));
+  assert.ok(D.levelCleared(r, 1, []).unlock.includes("shielded-heather"));
+  assert.ok(!D.levelCleared(r, 2, []).unlock.some((s) => s.includes("heather")));
   assert.ok(!D.levelCleared(r, 3, []).unlock.some((s) => s.includes("heather")));
   assert.ok(D.levelCleared(r, 4, []).unlock.includes("knight-heather"));
   const end = D.levelCleared(r, 5, []);
