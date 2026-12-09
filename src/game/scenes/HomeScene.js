@@ -26,7 +26,7 @@ import { getWallet } from "../ui/Points.js";
 import { BIRDINATION_UNLOCK, birdinationUnlocked } from "../logic/Wallet.js";
 import { LEVELS, LEVEL_NAMES, numberedName } from "../logic/Difficulty.js";
 import { SHADES, addPastelBackdrop, currentBackdropColor, tone } from "../ui/Backdrop.js";
-import { MAPS, chooseMap, chosenMap, mapLocked, visibleMaps } from "../ui/Maps.js";
+import { MAPS, chooseMap, chosenMap, mapLocked, mapMiniGame, visibleMaps } from "../ui/Maps.js";
 import { dailyPrize, dailyTried, dailyWonToday, startDaily } from "../ui/Daily.js";
 import { ownsPack } from "../../../BIRDSSEED/Owned.js";
 import { CASTLE } from "../../../ONCEUPONASEED/PackData.js";
@@ -411,7 +411,7 @@ export default class HomeScene extends Phaser.Scene {
   /** Big logos need crisp art: icons are loaded at 256 px. If Birditaire's
    *  icon ever fails to load, one is composed from the photo Aces instead. */
   buildLogos() {
-    // CastleCrawl's icon: the storybook castle on a night sky, drawn in code
+    // CastleCrawl's icon is its logo (assets/images/icons/castle-crawl.png); if that ever fails to load, a storybook castle drawn in code
     if (!this.textures.exists("icon-castle-crawl")) {
       const g = this.add.graphics();
       g.fillGradientStyle(0x141a3a, 0x141a3a, 0x5a2a6a, 0x5a2a6a, 1).fillRoundedRect(0, 0, 256, 256, 40);
@@ -576,12 +576,18 @@ export default class HomeScene extends Phaser.Scene {
     // 🗺 maps (ui/Maps.js): the classic one, plus supporter maps and earned secret maps
     if (MAPS[game.id] && visibleMaps(game.id).length > 1) { // (just the classic one: nothing to choose)
       const maps = visibleMaps(game.id); // (a secret map, like Lori's House, only once you've earned it)
-      this.addChoiceChips({
-        label: game.id === "birditaire" ? "Deck" : "Map", values: maps.map((m) => m.id), wide: true,
-        text: (id) => maps.find((m) => m.id === id).name.replace(" deck", ""),
-        get: () => chosenMap(game.id), set: (id) => chooseMap(game.id, id), locked: (id) => mapLocked(maps.find((m) => m.id === id)),
-      }, y + 15, add);
-      y += 40;
+      // (more than 4: rows of 3, so the names stay readable; a tap repaints every row)
+      const perRow = maps.length > 4 ? 3 : 4;
+      for (let k = 0; k < maps.length; k += perRow) {
+        const row = maps.slice(k, k + perRow);
+        this.addChoiceChips({
+          label: k ? "" : game.id === "birditaire" ? "Deck" : "Map", values: row.map((m) => m.id), wide: true,
+          text: (id) => maps.find((m) => m.id === id).name.replace(" deck", ""),
+          get: () => chosenMap(game.id), locked: (id) => mapLocked(maps.find((m) => m.id === id)),
+          set: (id) => { chooseMap(game.id, id); for (const paint of this.pageRepaints) paint(currentBackdropColor()); },
+        }, y + 15, add);
+        y += 40;
+      }
     }
     // which bird you play as, and who watches
     for (const id of Object.keys(PIECE_GAMES).filter((p) => p === game.id || PIECE_PAGE[p] === game.id)) {
@@ -601,9 +607,9 @@ export default class HomeScene extends Phaser.Scene {
       this.pageButton(add, left, y, INNER_W, btnH, "🔒 Collect birds in the Aviary", 0x3a3226, ON_CARD, () => this.scene.start("AviaryScene"));
     } else if (game.noQuick) {
       // (Grand Birdano: no Quick game or daily puzzle, just ▶ Play)
-      this.pageButton(add, left, y, INNER_W, btnH, "▶ Play", YELLOW, "#1d1a14", () => this.scene.start(game.scene, game.playData?.() ?? {}));
+      this.pageButton(add, left, y, INNER_W, btnH, "▶ Play", YELLOW, "#1d1a14", () => this.playGame(game));
     } else {
-      this.pageButton(add, left, y, playW, btnH, "▶ Play", YELLOW, "#1d1a14", () => this.scene.start(game.scene, game.playData?.() ?? {}));
+      this.pageButton(add, left, y, playW, btnH, "▶ Play", YELLOW, "#1d1a14", () => this.playGame(game));
       this.pageButton(add, left + playW + 10, y, 100, btnH, "⚡ Quick", 0x3a3226, ON_CARD, () => startQuickGame(this, game.id));
       // 📅 today's daily puzzle (ui/Daily.js): one try a day; finish it (mistakes are fine) for a bird egg
       y += btnH + 8;
@@ -666,6 +672,13 @@ export default class HomeScene extends Phaser.Scene {
     this.pageRepaints?.push(paint);
     add(fitText(this.add.text(x + w / 2, y + h / 2, label, { fontFamily: FONT, fontSize: `${fontSize}px`, fontStyle: "bold", color }).setOrigin(0.5), w - 14, h - 6, 10)).setAlpha(alpha);
     add(this.add.zone(x + w / 2, y + h / 2, w, h).setInteractive({ useHandCursor: true }).onTap(onPress));
+  }
+
+  /** ▶ Play: the game, or on a mini-game map (ui/Maps.js) that mini-game. */
+  playGame(game) {
+    const mini = mapMiniGame(game.id);
+    if (mini && startSecretGame(mini, this)) return;
+    this.scene.start(game.scene, game.playData?.() ?? {});
   }
 
   /** A labelled row of chips (board sizes, levels…); tapping one saves it. */
@@ -830,6 +843,7 @@ export default class HomeScene extends Phaser.Scene {
       });
       add(fitText(this.add.text(x, y, d.bird, { fontFamily: FONT, fontSize: "12px", fontStyle: "bold", color: ON_CARD }).setOrigin(0.5), chipW - 8, 30));
       add(this.add.zone(x, y, chipW + 4, 42).setInteractive({ useHandCursor: true }).onTap(() => {
+        if (game.id === "roundup" && mapMiniGame("roundup") && startSecretGame(mapMiniGame("roundup"), this)) return; // (a mini-game map)
         if (game.id === "nest") {
           this.registry.set("difficulty", d.id);
           this.scene.start("NestBuildingScene", { difficulty: d.id });

@@ -75,7 +75,10 @@ test("castle: the first room win frees the friend; replays (once the floor is be
     owned.push(...res.unlock.map(castleId));
     r = res.record;
   }
-  assert.deepEqual(got, ["agatha-knight", "knighted-blacksmith", "knighted-baker"]);
+  assert.deepEqual(got, ["agatha-knight", "knighted-blacksmith", "knighted-baker", "knights-true-face"]); // (the Knight's true face: always last)
+  assert.deepEqual(D.roomWon(r, 3, owned).unlock, []);
+  // a knighted look hatched early from the Castle Egg doesn't hurry the true face
+  assert.deepEqual(D.roomWon({ ...D.emptyRecord(), cleared: [3] }, 3, [castleId("haunted-knight"), castleId("knighted-baker")]).unlock, ["agatha-knight"]);
 });
 
 test("castle: Level 4 — the song frees the princess; the climb only counts once she's free", () => {
