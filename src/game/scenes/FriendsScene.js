@@ -23,7 +23,7 @@ import { ownsPack } from "../../../BIRDSSEED/Owned.js";
 import { fullCollection, itemKey } from "../ui/PetArt.js";
 import { TIER_INFO, aviarySort } from "../logic/Collection.js";
 import { getWallet } from "../ui/Points.js";
-import { RACE_GAMES, joinFriend, raceFriend, watchAllowed, watchFriend } from "../ui/Live.js";
+import { RACE_GAMES, inviteFriend, joinFriend, raceFriend, watchAllowed, watchFriend } from "../ui/Live.js";
 import { setSetting } from "../ui/Settings.js";
 import { GAMES } from "./HomeScene.js";
 
@@ -294,7 +294,7 @@ export default class FriendsScene extends Phaser.Scene {
     // 🎮 live play: may friends watch you?
     card(y, 104);
     label(y + 22, "🎮 PLAY WITH FRIENDS");
-    add(this.text(W / 2, y + 48, "Friends can 👀 watch you play, ⚔️ race you and 🤝 join you. Tap a friend to start.", { fontSize: "13px", color: SOFT, align: "center", wordWrap: { width: W - 70 } }));
+    add(this.text(W / 2, y + 48, "Friends can 👀 watch you, ⚔️ race you, and 🤝 play in the same game with you. Tap a friend to start.", { fontSize: "13px", color: SOFT, align: "center", wordWrap: { width: W - 70 } }));
     add(this.smallButton(W / 2, y + 82, 240, 32, watchAllowed() ? "👀 Friends can watch me: On" : "👀 Friends can watch me: Off", () => {
       setSetting("liveWatch", !watchAllowed()); this.render();
     }, { fill: watchAllowed() ? YELLOW : 0xefe2c4, size: 13 }));
@@ -537,14 +537,15 @@ export default class FriendsScene extends Phaser.Scene {
     });
     const area = { x: L + 12, y: ty + 30, w: BW - 24, bottom: top + bh - 116 };
     // 🎮 live: watch, race, join (they need to be online)
-    const ly = top + bh - 84, lw = (BW - 36) / 3;
+    const ly = top + bh - 84, lw = (BW - 42) / 4;
     const live = (i, label, fn) => box.add(this.smallButton(L + 12 + lw / 2 + i * (lw + 6), ly, lw, 40, label, () => {
       if (!online) return this.toast(`${p.name} isn't online right now. When they are, you'll see 🟢.`);
       this.profileBox?.destroy(); this.profileBox = null; fn();
-    }, { fill: online ? 0xc8e8c0 : 0xe6dcc8, size: 15 }));
+    }, { fill: online ? 0xc8e8c0 : 0xe6dcc8, size: 14 }));
     live(0, "👀 Watch", () => watchFriend(p));
     live(1, "⚔️ Race", () => this.pickRaceGame(p));
-    live(2, "🤝 Join", () => joinFriend(p));
+    live(2, "🤝 Join", () => joinFriend(p)); // (their game: play on it together)
+    live(3, "🎮 Invite", () => inviteFriend(p)); // (your game: they play on it with you)
     if (tab === "compare") this.drawCompare(box, p, area);
     else this.drawFriendBirds(box, p, area, filter, page);
     const by = top + bh - 34, bw = (BW - 36) / 3;
