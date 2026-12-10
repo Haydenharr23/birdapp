@@ -5,7 +5,7 @@
 import Phaser from "phaser";
 import { COLORS as UI, GAME_WIDTH } from "../config.js";
 import {
-  BIRDMANTHA_COLORS, COLORS, GRID, NIGHT_COLORS, STARRY_COLORS, STORM_SIZE, WAVES_TO_WIN, createGame, inStorm, pickBolt, pickStorm, setMoveTarget, step, strikeTile,
+  BIRDMANTHA_COLORS, CASTLE_COLORS, COLORS, GRID, MUSIC_COLORS, NIGHT_COLORS, STARRY_COLORS, STORM_SIZE, WAVES_TO_WIN, createGame, inStorm, pickBolt, pickStorm, setMoveTarget, step, strikeTile,
 } from "../logic/ColorFlock.js";
 import { FONT, addHomeButton, confirmLeave, showDialog } from "../ui/Common.js";
 import { feedbackCorrect } from "../ui/Feedback.js";
@@ -18,7 +18,7 @@ import { chime, chirp, tock, whoosh } from "../ui/Sfx.js";
 import { earnPoints, payoutText } from "../ui/Points.js";
 import { fitPiece, pieceKey } from "../ui/Pieces.js";
 import { addPlayers } from "../ui/Players.js";
-import { mapFor } from "../ui/Maps.js";
+import { mapFor, onCastleMap, onMusicMap } from "../ui/Maps.js";
 import { Hearts, feedbackWrong } from "../ui/Feedback.js";
 import { titleHeatherKey } from "../ui/HomeBirds.js";
 import { miniBirdKey, secretLost, secretWon } from "../ui/SecretGames.js";
@@ -120,8 +120,12 @@ export default class ColorFlockScene extends Phaser.Scene {
     // the map (ui/Maps.js): Starry Night has its own colours and a night sky.
     // The secret mini-games have their own: BirdMantha's dark greens, reds and purples; ElectTrunks' night colours.
     this.map = this.secret ? "night" : mapFor("colorflock");
-    this.palette = this.secret === "birdmantha" ? BIRDMANTHA_COLORS : this.secret ? NIGHT_COLORS : this.map === "starry" ? STARRY_COLORS : COLORS;
-    this.tilePrefix = this.secret === "birdmantha" ? "cf-bm-" : this.secret ? "cf-night-" : this.map === "starry" ? "cf-star-" : "cf-tile-";
+    // every map has its own tile colours: the 🎵 Music Hall and 🏰 Castle (which play on the Sky look) too
+    const hall = this.secret ? null : onMusicMap("colorflock") ? "music" : onCastleMap("colorflock") ? "castle" : null;
+    this.palette = this.secret === "birdmantha" ? BIRDMANTHA_COLORS : this.secret ? NIGHT_COLORS : this.map === "starry" ? STARRY_COLORS
+      : hall === "music" ? MUSIC_COLORS : hall === "castle" ? CASTLE_COLORS : COLORS;
+    this.tilePrefix = this.secret === "birdmantha" ? "cf-bm-" : this.secret ? "cf-night-" : this.map === "starry" ? "cf-star-"
+      : hall === "music" ? "cf-music-" : hall === "castle" ? "cf-castle-" : "cf-tile-";
     buildColorFlockTextures(this, this.palette, this.tilePrefix);
     // (the secret storms play on Hard timing: storms, bolts, rain and wind on top made Hardcore near impossible;
     // ElectTrunks' night storm is gentler still, on Normal timing)

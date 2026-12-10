@@ -387,3 +387,23 @@ test("swap eggs: 3 copies of a BIRDSSEED bird → the BIRDSSEED Swap Egg, which 
     assert.ok(rest.some((s) => s.id === res.id) && !res.repeat);
   }
 });
+
+test("pieces: a DLC pack's birds only play on that pack's own map of each game", async () => {
+  const P = await import("../src/game/ui/Pieces.js");
+  const { setSetting } = await import("../src/game/ui/Settings.js");
+  setSetting("packs", { birdsseed: { code: true }, castle: { code: true } });
+  const bs = { id: "pack:bs:x", pack: "birdsseed", bird: "Birda", tier: "rare", url: "x" };
+  const castle = { id: "pack:castle:x", pack: "castle", bird: "Canariana", tier: "rare", url: "x" };
+  setSetting("maps", {});
+  assert.equal(P.onPackMap("nest", bs), false); // the classic map: no pack birds
+  assert.equal(P.onPackMap("nest", castle), false);
+  assert.equal(P.onPackMap("nest", { id: "pet:x", bird: "Heather" }), true); // (not a pack bird: always)
+  setSetting("maps", { nest: "music", birddoku: "castle" });
+  assert.equal(P.onPackMap("nest", bs), true); // 🎵 Music Hall: BIRDSSEED's birds
+  assert.equal(P.onPackMap("nest", castle), false);
+  assert.equal(P.onPackMap("nest-watcher", bs), true); // (Nesting's watcher: Nesting's map)
+  assert.equal(P.onPackMap("birddoku", castle), true); // 🏰 Castle: Once Upon a Seed...'s birds
+  assert.equal(P.onPackMap("birddoku", bs), false);
+  assert.ok(P.gamesFor(bs).length > 0); // (the Aviary still lists every game it can play in)
+  setSetting("maps", {}); setSetting("packs", {});
+});

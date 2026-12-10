@@ -27,6 +27,23 @@ import { dailyWon } from "./Daily.js";
 import { titleHeatherKey } from "./HomeBirds.js";
 import { secretGameWanted, triggerSecretGame } from "./SecretHook.js";
 
+/**
+ * The DLC packs' main games (not their secret mini-games): their losses count
+ * toward the 5-in-a-row that angers Hateful Heather, and a win resets it
+ * (recordPackWin). Kept apart from SCENE_GAMES, which also drives ↻ replay, dev
+ * mode and the base games' own secrets.
+ */
+export const PACK_GAMES = {
+  GrandBirdanoScene: "birdano",
+  CastleHallScene: "castle", CastleForgeScene: "castle", CastleDragonScene: "castle", CastleGreenhouseScene: "castle",
+  CastlePantryScene: "castle", CastleSongScene: "castle", CastleWitchScene: "castle", CastleClimbScene: "castle",
+};
+/** A DLC game won: the run of losses that angers Hateful Heather starts over. */
+export function recordPackWin(scene) {
+  if (!PACK_GAMES[scene?.scene?.key] || scene.secretGame) return;
+  setSetting("lossStreak", 0);
+}
+
 export const SCENE_GAMES = {
   NestBuildingScene: "nest", BubbleBirdPopScene: "bubble", SeedRushScene: "seedrush", RetreatScene: "retreat",
   ColorFlockScene: "colorflock", HouseTourScene: "housetour", BirddokuScene: "birddoku", PreeningScene: "preening",
@@ -50,7 +67,8 @@ function playedAsWitch(scene) {
 
 export function recordWin(scene, tier) {
   const game = SCENE_GAMES[scene.scene.key];
-  if (!game || scene.divination || scene.secretGame) return; // (secret mini-games played in a main game's scene don't count)
+  if (!game) return recordPackWin(scene); // (a DLC game: Grand Birdano's earnPoints lands here)
+  if (scene.divination || scene.secretGame) return; // (secret mini-games played in a main game's scene don't count)
   dailyWon(scene, game); // today's daily puzzle → a bird egg
   setSetting("lossStreak", 0);
   setSetting("gameWins", { ...(getSettings().gameWins || {}), [game]: (getSettings().gameWins?.[game] || 0) + 1 }); // (the 👥 friends leaderboard)
@@ -80,7 +98,7 @@ export function recordWin(scene, tier) {
  * "Try again".
  */
 export function recordLoss(scene) {
-  const game = SCENE_GAMES[scene.scene.key];
+  const game = SCENE_GAMES[scene.scene.key] ?? PACK_GAMES[scene.scene.key];
   if (!game || scene.__pointsPaid || scene.secretGame) return false; // (an Endless Retreat past 1,500 m already counted as a win)
   const lost = (getSettings().lossStreak || 0) + 1;
   setSetting("lossStreak", lost >= ANGER_TO_UNLOCK ? 0 : lost);

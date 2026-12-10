@@ -10,7 +10,6 @@
 import { getSettings, setSetting } from "../src/game/ui/Settings.js";
 import { getWallet, saveWallet } from "../src/game/ui/Points.js";
 import { giveEggs, magicEgg } from "../src/game/logic/Wallet.js";
-import { MAGIC_EGG_SECRET } from "../src/game/logic/Collection.js";
 import { rollPrize } from "./GrandBirdano.js";
 import { unlockSecret } from "../src/game/ui/Secrets.js";
 import { fullCollection } from "../src/game/ui/PetArt.js";
@@ -62,14 +61,13 @@ export function recordBirdano(scene, { won, mode, as = null, song = null }) {
     next.newTrack = song.id;
   }
   if (won) {
-    // the mode's prize: BIRDSSEED Eggs and/or a Magic Egg (a random bird egg, and the "Egg" secret 1 in 5)
+    // the mode's prize: BIRDSSEED Eggs and/or a Magic Egg (a random bird egg; a free one is never the "Egg" secret)
     const prize = rollPrize(mode);
     if (prize.eggs) giveBirdsseedEggs(prize.eggs);
     if (prize.magic) {
       const res = magicEgg(getWallet());
       saveWallet(res.wallet);
       prize.birdEgg = res.egg;
-      if (res.secret) { unlockSecret(MAGIC_EGG_SECRET); prize.secret = true; }
     }
     next.prize = prize;
     saveRecord({ wins: r.wins + 1 });

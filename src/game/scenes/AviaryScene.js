@@ -8,7 +8,7 @@
 //     earned by doing things — no hints, ever.
 //   • Three eggs at the bottom, each with its own price and odds
 //     (logic/Collection.js EGGS), plus the 25,000 ★ Magic Egg (a random bird
-//     egg, and a 1 in 5 chance of the "Egg" secret), bought in packs of 1, 3 or 5 into
+//     egg, and a 1 in 4 chance of the "Egg" secret), bought in packs of 1, 3 or 5 into
 //     🥚 The Incubator (the last tab), along with any bird eggs won in daily
 //     puzzles. Hatch them one at a time or all back to back; every 3rd copy
 //     of a bird (3, 6, 9…) gives 150 ★ back. Tap the egg while it hatches to hurry it along.
@@ -722,7 +722,7 @@ export default class AviaryScene extends Phaser.Scene {
     box.add(addButton(this, cx, 430 + EGG_PACKS.length * 62 + 6, "Not now", close, { fontSize: 17, armDelay: POPUP_ARM_MS }));
   }
 
-  /** The Magic Egg: a random bird egg into the Incubator, and a 1 in 5 chance of the "Egg" secret. */
+  /** The Magic Egg: a random bird egg into the Incubator, and a 1 in 4 chance of the "Egg" secret. */
   askBuyMagic() {
     if (this.dialog) return;
     const egg = MAGIC_EGG;

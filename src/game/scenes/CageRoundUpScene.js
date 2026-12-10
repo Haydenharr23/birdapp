@@ -16,7 +16,7 @@ import { getSettings, setSetting } from "../ui/Settings.js";
 import { startQuickGame } from "../ui/QuickGame.js";
 import { earnPoints, payoutText } from "../ui/Points.js";
 import { fitPiece, pieceKey } from "../ui/Pieces.js";
-import { mapFor } from "../ui/Maps.js";
+import { mapFor, onMusicMap } from "../ui/Maps.js";
 import { miniBirdKey, secretLost, secretWon } from "../ui/SecretGames.js";
 
 const BIRD_SIZE = 84; // Heather's picture, px
@@ -34,6 +34,78 @@ const WOOD_OUTLINE = 0x5a3a1e;
 const NIGHT_WOOD = { WOOD: 0xe8e4dc, WOOD_LIGHT: 0xffffff, WOOD_DARK: 0x6a6670, WOOD_OUTLINE: 0x2a2838 };
 
 /** …under a moonlit sky: a 1500×844 background drawn in code (the same shape as the daytime picture). */
+/** 🎵 The Music Hall map (BIRDSSEED): a concert hall, lit for a show: velvet curtains, stage lights, music staffs with notes, and a wooden stage to run along. */
+function buildMusicBackground(scene) {
+  const key = "cage-round-up-music";
+  if (scene.textures.exists(key)) return key;
+  const W = 1500, H = 844, G = T.groundY;
+  const tex = scene.textures.createCanvas(key, W, H);
+  const ctx = tex.getContext();
+  // the hall: deep plum, warmer towards the stage
+  const wall = ctx.createLinearGradient(0, 0, 0, G);
+  wall.addColorStop(0, "#2a1440"); wall.addColorStop(0.7, "#5a2a5a"); wall.addColorStop(1, "#8a3a5a");
+  ctx.fillStyle = wall; ctx.fillRect(0, 0, W, H);
+  // stage lights: beams fanning down from spotlights along the top
+  const lights = [140, 430, 750, 1070, 1360];
+  lights.forEach((x, k) => {
+    const tilt = (k - 2) * -70;
+    const beam = ctx.createLinearGradient(0, 0, 0, G);
+    beam.addColorStop(0, "rgba(255,240,200,0.32)"); beam.addColorStop(1, "rgba(255,240,200,0.04)");
+    ctx.fillStyle = beam; ctx.beginPath(); ctx.moveTo(x - 14, 30); ctx.lineTo(x + tilt - 150, G); ctx.lineTo(x + tilt + 150, G); ctx.lineTo(x + 14, 30); ctx.closePath(); ctx.fill();
+  });
+  // the lighting rig
+  ctx.fillStyle = "#1a0e26"; ctx.fillRect(0, 18, W, 10);
+  for (const x of lights) { ctx.fillStyle = "#3a3048"; ctx.beginPath(); ctx.arc(x, 34, 16, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = "#fff2c0"; ctx.beginPath(); ctx.arc(x, 40, 8, 0, Math.PI * 2); ctx.fill(); }
+  // music staffs with notes, in the colours of the band (BIRDSSEED/PackData.js MEMBERS)
+  const NOTE_COLORS = ["#ff5a7a", "#4aa8ff", "#f2a93b", "#8a5cff", "#3cdc5a"];
+  const glyphs = ["♪", "♫", "♩", "♬"];
+  let seed = 11;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  for (const [top, n] of [[150, 18], [330, 18]]) {
+    ctx.strokeStyle = "rgba(255,230,240,0.35)"; ctx.lineWidth = 2;
+    for (let k = 0; k < 5; k++) { ctx.beginPath(); ctx.moveTo(0, top + k * 14); ctx.lineTo(W, top + k * 14); ctx.stroke(); }
+    ctx.font = "64px serif"; ctx.fillStyle = "rgba(255,230,240,0.45)"; ctx.fillText("𝄞", 18, top + 54);
+    for (let k = 0; k < n; k++) {
+      ctx.font = `${30 + Math.floor(rnd() * 14)}px serif`;
+      ctx.fillStyle = NOTE_COLORS[k % NOTE_COLORS.length];
+      ctx.globalAlpha = 0.75;
+      ctx.fillText(glyphs[k % 4], 90 + k * ((W - 120) / n) + rnd() * 20, top + 10 + rnd() * 50);
+      ctx.globalAlpha = 1;
+    }
+  }
+  // velvet curtains at both sides, with gold tie-backs, and a pelmet along the top
+  // (slim: the run starts at the left edge, so a wide curtain would hide the first perches)
+  const curtain = (x0, dir) => {
+    for (let k = 0; k < 3; k++) {
+      const x = x0 + dir * k * 16;
+      const g = ctx.createLinearGradient(x - 9, 0, x + 9, 0);
+      g.addColorStop(0, "#6a0c1e"); g.addColorStop(0.5, "#c8203a"); g.addColorStop(1, "#6a0c1e");
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.moveTo(x - 10, 0); ctx.lineTo(x + 10, 0);
+      ctx.quadraticCurveTo(x + 10 + dir * k * 6, G * 0.55, x + 8, G); ctx.lineTo(x - 8, G);
+      ctx.quadraticCurveTo(x - 10 + dir * k * 6, G * 0.55, x - 10, 0); ctx.fill();
+    }
+    ctx.fillStyle = "#f2c84a"; ctx.fillRect(x0 - 10, G * 0.56, 48 * dir, 6); // gold tie-back cord
+  };
+  curtain(10, 1); curtain(W - 10, -1);
+  ctx.fillStyle = "#a8142c"; ctx.fillRect(0, 0, W, 22);
+  for (let x = 0; x < W; x += 60) { ctx.fillStyle = "#c8203a"; ctx.beginPath(); ctx.arc(x + 30, 22, 30, 0, Math.PI); ctx.fill(); }
+  ctx.fillStyle = "#f2c84a"; ctx.fillRect(0, 20, W, 4);
+  // the stage: polished boards, a gold lip, footlights
+  ctx.fillStyle = "#8a5228"; ctx.fillRect(0, G, W, H - G);
+  ctx.strokeStyle = "rgba(60,30,10,0.45)"; ctx.lineWidth = 2;
+  for (let y = G + 16; y < H; y += 18) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+  for (let x = 40; x < W; x += 120) for (let y = G; y < H; y += 36) { ctx.beginPath(); ctx.moveTo(x + (y % 72 ? 60 : 0), y); ctx.lineTo(x + (y % 72 ? 60 : 0), y + 18); ctx.stroke(); }
+  ctx.fillStyle = "#f2c84a"; ctx.fillRect(0, G, W, 6);
+  for (let x = 30; x < W; x += 70) {
+    const f = ctx.createRadialGradient(x, G + 2, 0, x, G + 2, 22);
+    f.addColorStop(0, "rgba(255,244,190,0.9)"); f.addColorStop(1, "rgba(255,244,190,0)");
+    ctx.fillStyle = f; ctx.fillRect(x - 22, G - 20, 44, 44);
+  }
+  tex.refresh();
+  return key;
+}
+
 /** 🏰 The Castle map (Once Upon a Seed...): a dusky sky over the queen's castle, its walls and towers, pennants flying. */
 function buildCastleBackground(scene) {
   const key = "cage-round-up-castle";
@@ -153,7 +225,9 @@ export default class CageRoundUpScene extends Phaser.Scene {
     // Background picture: fills the screen's height and pans sideways with progress
     this.map = mapFor("roundup");
     this.wood = this.map === "night" ? NIGHT_WOOD : { WOOD, WOOD_LIGHT, WOOD_DARK, WOOD_OUTLINE };
-    this.bg = this.add.image(0, 0, this.map === "night" ? buildNightBackground(this) : this.map === "castle" ? buildCastleBackground(this) : "cage-round-up-bg").setOrigin(0, 0);
+    // (the 🎵 Music Hall plays on the daytime look, but its scenery would hide the stage: it has its own hall)
+    this.music = !this.secretGame && onMusicMap("roundup");
+    this.bg = this.add.image(0, 0, this.map === "night" ? buildNightBackground(this) : this.map === "castle" ? buildCastleBackground(this) : this.music ? buildMusicBackground(this) : "cage-round-up-bg").setOrigin(0, 0);
     this.bg.setDisplaySize(this.bg.width * (GAME_HEIGHT / this.bg.height), GAME_HEIGHT);
     this.run = createRun(this.levelId);
     this.level = this.run.settings;
@@ -207,7 +281,7 @@ export default class CageRoundUpScene extends Phaser.Scene {
     this.countText = this.add.text(GAME_WIDTH / 2, 134, "", {
       fontFamily: FONT, fontSize: "14px", color: COLORS.inkSoft,
     }).setOrigin(0.5).setDepth(10);
-    if (this.map === "night") { // light HUD text over the night sky
+    if (this.map === "night" || this.music) { // light HUD text over the night sky (or the dark concert hall)
       for (const o of this.children.list) if (o.type === "Text" && o.depth === 10) o.setColor("#f6ecd2");
     }
     this.message = this.add.text(GAME_WIDTH / 2, 300, this.secretGame ? "Tap to fly Birdrielle\naway from that job" : "Tap to round Heather up\nand fly her home", {

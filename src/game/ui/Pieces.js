@@ -34,6 +34,8 @@
 //     they're paired with (BIRDSSEED/PackData.js packCompanionOf: Birdyella →
 //     Canariana, Birda → Herbie…; other packs: their own pet bird, so Princess
 //     Canariana watches Nesting). Never secrets on the any-games' boards.
+//     They only play on their own pack's map of each game (onPackMap): BIRDSSEED
+//     birds on 🎵 Music Hall, Once Upon a Seed... birds on 🏰 Castle.
 //   In those games you pick on the game's home page: one exact picture, or
 //   🔀 Shuffle (a random one of the allowed birds you own, every game).
 //   Pick nothing and it's 🔀 Shuffle as soon as there are 2 to shuffle (a
@@ -45,7 +47,8 @@ import { defaultFirst, fullCollection, secretArtBorrowed } from "./PetArt.js";
 import { PET_BIRDS, isWitchLook } from "../logic/Collection.js";
 import { BIRDS } from "../logic/Birdination.js";
 import { getSettings, setSetting } from "./Settings.js";
-import { packCompanionOf } from "../../../BIRDSSEED/PackData.js";
+import { PACK, packCompanionOf } from "../../../BIRDSSEED/PackData.js";
+import { MAPS, chosenMap } from "./Maps.js";
 import { getWallet } from "./Points.js";
 import { defaultHeather, titleHeatherKey } from "./HomeBirds.js";
 import { cosmeticRandom } from "./CosmeticRandom.js"; // (looks and sounds: never the seeded randomness of a race or daily puzzle)
@@ -94,12 +97,26 @@ const ownBird = (game) => {
   return Array.isArray(rule) && rule.length === 1 && rule[0] !== "Heather" ? rule[0] : null;
 };
 
-const allowed = (game, item) => {
+/**
+ * DLC pack birds are only playable on their own pack's map of that game (a
+ * BIRDSSEED bird on 🎵 Music Hall, a Once Upon a Seed... bird on 🏰 Castle).
+ * game: a piece id ("nest-watcher" is Nesting's page).
+ */
+export function onPackMap(game, item) {
+  if (!item?.pack) return true;
+  const page = PIECE_PAGE[game] ?? game;
+  const map = (MAPS[page] ?? []).find((m) => m.pack && !m.play && (m.pack === true ? item.pack === PACK : m.pack === item.pack));
+  return !!map && chosenMap(page) === map.id;
+}
+
+/** anyMap: ignore the pack-map rule (which games a bird could ever be played in). */
+const allowed = (game, item, anyMap = false) => {
   const rule = PIECE_GAMES[game];
   // common birds are never playable (not even for supporters); secrets only with their own picture, and not on the any-games' boards
   if (!rule || item.tier === "common" || !item.url || !item.bird) return false;
   if (item.pack) {
-    // every DLC pack's birds: the bird you play as anywhere; a watcher/buddy only for the pet bird it's paired with
+    if (!anyMap && !onPackMap(game, item)) return false; // (only on that pack's own map)
+    // every DLC pack's birds: the bird you play as in every game; a watcher/buddy only for the pet bird it's paired with
     if (isCompanion(game)) return rule.includes(packCompanionOf(item) ?? (PET_BIRDS.includes(item.bird) ? item.bird : null));
     return rule !== "any" || item.tier !== "secret";
   }
@@ -109,7 +126,7 @@ const allowed = (game, item) => {
 };
 
 /** The games you could play as this item in. */
-export const gamesFor = (item) => [...new Set(Object.keys(PIECE_GAMES).filter((g) => allowed(g, item)).map((g) => PIECE_PAGE[g] ?? g))];
+export const gamesFor = (item) => [...new Set(Object.keys(PIECE_GAMES).filter((g) => allowed(g, item, true)).map((g) => PIECE_PAGE[g] ?? g))];
 
 /** The allowed pet birds you own for this game. */
 export function ownedPieces(game) {
@@ -134,7 +151,7 @@ export function toggleBoardPick(item) {
 /** The birds an any-game shuffles: your pets (+ commons if that's on), only your picks if that's on and you've picked any. */
 export function boardPool(game = "birddoku") {
   const wallet = getWallet();
-  const pool = fullCollection().filter((i) => wallet.birds.includes(i.id) && boardEligible(i) && !ANY_EXCLUDE[game]?.includes(i.bird));
+  const pool = fullCollection().filter((i) => wallet.birds.includes(i.id) && boardEligible(i) && !ANY_EXCLUDE[game]?.includes(i.bird) && onPackMap(game, i));
   if (!getSettings().shufflePicksOnly) return pool;
   const picks = boardPicks();
   const picked = pool.filter((i) => picks.includes(i.id));
@@ -174,8 +191,11 @@ export function buildOptions(game, owned, def, heather = null) {
   return [...base, ...(owned.length >= 2 ? [shuffle] : []), ...owned];
 }
 
+/** Your default Heather from the Aviary, if she may play here (a pack Heather only on her pack's map). */
+export const heatherHere = (game) => { const h = defaultHeather(); return h && onPackMap(game, h) ? h : null; };
+
 export function pieceOptions(game) {
-  return buildOptions(game, ownedPieces(game), defaultPiece(game), isHeatherPiece(game) ? defaultHeather() : null);
+  return buildOptions(game, ownedPieces(game), defaultPiece(game), isHeatherPiece(game) ? heatherHere(game) : null);
 }
 
 /**
@@ -239,7 +259,7 @@ function runKeys(scene, game, fallback) {
  * n: which bird on the board (in the "any" games different n get different birds).
  */
 export function pieceKey(scene, game, fallback = "heather", n = 0) {
-  if (fallback === "heather") fallback = titleHeatherKey(scene); // (your default Heather)
+  if (fallback === "heather") fallback = heatherHere(game) ? titleHeatherKey(scene) : "heather"; // (your default Heather; a pack one only on her pack's map)
   const keys = runKeys(scene, game, fallback);
   return keys[Math.abs(n) % keys.length];
 }

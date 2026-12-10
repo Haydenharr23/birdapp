@@ -110,8 +110,10 @@ handleDonationReturn(); // the website: back from Stripe Checkout with ?session_
 // takes the background colour too, so the game blends into the edges.
 let edge = null;
 game.events.on("poststep", () => {
-  const c = currentBackdropColor();
-  if (c !== edge) { edge = c; document.body.style.background = `#${c.toString(16).padStart(6, "0")}`; }
+  // the page around the game: the backdrop's colour, unless the scene on screen paints its own (edgeCss, e.g. Grand Birdano's sky)
+  const own = game.scene.getScenes(true).find((sc) => sc.edgeCss)?.edgeCss;
+  const c = own ?? `#${currentBackdropColor().toString(16).padStart(6, "0")}`;
+  if (c !== edge) { edge = c; document.body.style.background = c; }
 });
 installDevMode(game); // dev codes + the dev mode badge (ui/DevMode.js)
 installReplay(game); // ↻ on every game and mini-game screen (ui/Replay.js)

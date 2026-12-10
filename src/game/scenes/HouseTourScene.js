@@ -24,7 +24,7 @@ import { earnPoints, getWallet, payoutText } from "../ui/Points.js";
 import { fullCollection } from "../ui/PetArt.js";
 import { addPlayers } from "../ui/Players.js";
 import { takeCoffeeNext, takeGraveNext } from "../ui/DevMode.js";
-import { mapFor } from "../ui/Maps.js";
+import { onCastleMap, mapFor } from "../ui/Maps.js";
 import { buildBirdinationTextures } from "../ui/BirdArt.js";
 import { secretLost, secretWon, showSecretPopup } from "../ui/SecretGames.js";
 import { triggerSecretGame } from "../ui/SecretHook.js";
@@ -113,6 +113,58 @@ function drawHouse(g, winter = false) {
   // house body
   g.fillStyle(0xfff6ee, 1); g.fillRect(10, 150, 340, 420);
   g.lineStyle(3, OUT, 1); g.strokeRect(10, 150, 340, 420);
+}
+
+/**
+ * 🏰 The Castle map (Once Upon a Seed...): the house is the storybook's castle
+ * (ONCEUPONASEED/CastleScenery.js drawCastle, same stone, red roofs and gold
+ * flags): stone walls with battlements, the attic is the keep under the very
+ * tall tower, and a round tower with a pointed roof stands at each side. The
+ * rooms inside are the same.
+ */
+const CASTLE_STONE = 0xb8b0a0, CASTLE_DARK = 0x8a8274, CASTLE_ROOF = 0xb8384a, CASTLE_FLAG = 0xf2d16b, CASTLE_LIT = 0xffe680;
+function drawCastleHouse(g) {
+  const bricks = (x, y, w, h) => {
+    g.lineStyle(1, CASTLE_DARK, 0.55);
+    for (let row = 0, yy = y + 10; yy < y + h; row++, yy += 10) {
+      g.lineBetween(x, yy, x + w, yy);
+      for (let xx = x + (row % 2) * 9; xx < x + w; xx += 18) g.lineBetween(xx, yy - 10, xx, yy);
+    }
+  };
+  const crenels = (x, y, w, c = CASTLE_STONE) => {
+    for (let k = 0; k + 8 <= w; k += 14) { g.fillStyle(c, 1).fillRect(x + k, y - 8, 9, 8); g.lineStyle(2, OUT, 1).strokeRect(x + k, y - 8, 9, 8); }
+  };
+  const roof = (x, base, w, h) => {
+    g.fillStyle(CASTLE_ROOF, 1).fillTriangle(x - 4, base, x + w + 4, base, x + w / 2, base - h);
+    g.lineStyle(3, OUT, 1).strokeTriangle(x - 4, base, x + w + 4, base, x + w / 2, base - h);
+  };
+  const flag = (x, top) => {
+    g.lineStyle(2, 0x3a2a1a, 1).lineBetween(x, top, x, top + 20);
+    g.fillStyle(CASTLE_FLAG, 1).fillTriangle(x, top, x + 16, top + 5, x, top + 10);
+  };
+  const slit = (x, y) => { g.fillStyle(CASTLE_LIT, 1).fillRoundedRect(x - 3, y, 6, 14, 3); g.lineStyle(1.5, OUT, 1).strokeRoundedRect(x - 3, y, 6, 14, 3); };
+  // the lawn and a stone path up to the castle
+  g.fillStyle(0x9fd88a, 1); g.fillRoundedRect(-20, 566, HOUSE_W + 40, 40, 14);
+  g.fillStyle(0xd8d0c0, 1); g.fillRect(150, 566, 60, 34);
+  g.lineStyle(1, CASTLE_DARK, 0.6); for (let y = 574; y < 600; y += 9) g.lineBetween(150, y, 210, y);
+  // the very tall tower, behind the keep (where the princess is kept)
+  g.fillStyle(CASTLE_DARK, 1).fillRect(156, 14, 48, 40); g.lineStyle(3, OUT, 1).strokeRect(156, 14, 48, 40);
+  g.fillStyle(CASTLE_LIT, 1).fillRect(173, 24, 14, 18); g.lineStyle(2, OUT, 1).strokeRect(173, 24, 14, 18);
+  roof(156, 14, 48, 34);
+  // the keep (the attic sits inside it), with battlements
+  g.fillStyle(CASTLE_STONE, 1).fillRect(56, 50, 248, 104); bricks(56, 50, 248, 104); g.lineStyle(3, OUT, 1).strokeRect(56, 50, 248, 104);
+  crenels(56, 50, 248);
+  // the side towers, standing a little proud of the walls, each with a pointed roof and a flag
+  for (const x of [-16, 344]) {
+    g.fillStyle(CASTLE_DARK, 1).fillRect(x, 108, 32, 462); bricks(x, 108, 32, 462); g.lineStyle(3, OUT, 1).strokeRect(x, 108, 32, 462);
+    for (const y of [150, 290, 430]) slit(x + 16, y);
+    roof(x, 108, 32, 44);
+    flag(x + 16, 46);
+  }
+  // the castle wall around the rooms, with battlements all along the top
+  g.fillStyle(CASTLE_STONE, 1).fillRect(10, 150, 340, 420); bricks(10, 150, 340, 420);
+  g.lineStyle(3, OUT, 1).strokeRect(10, 150, 340, 420);
+  crenels(14, 150, 40); crenels(306, 150, 40);
 }
 
 /** Winter (a supporter map, ui/Maps.js): snow on the roof and chimney, and icicles. Drawn over the house (the snowman: drawSnowman). */
@@ -531,7 +583,8 @@ export default class HouseTourScene extends Phaser.Scene {
     const house = this.add.graphics();
     const front = this.add.graphics();
     this.objects = []; // furniture boxes, for "that's not the bird" taps
-    if (this.loriHouse) drawCatHouse(house); else drawHouse(house, this.map === "winter");
+    this.castle = !this.secret && !this.loriHouse && onCastleMap("housetour"); // (🏰 the house is the storybook's castle)
+    if (this.loriHouse) drawCatHouse(house); else if (this.castle) drawCastleHouse(house); else drawHouse(house, this.map === "winter");
     this.rooms.forEach((room) => ROOM_ART[room.id](house, front, room, this.objects));
     if (this.map === "winter") drawWinter(house); // (on the house layer: behind the bird and furniture)
     // room outlines (walls between rooms), over everything

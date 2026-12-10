@@ -159,7 +159,8 @@ export function addPastelBackdrop(scene) {
   const game = MAP_SCENES[scene.scene.key];
   if (game && !scene.sys.settings.data?.secret && onMusicMap(game)) addMusicStage(scene);
   // 🏰 …and on Once Upon a Seed...'s Castle map, the castle hall (ui/CastleMap.js)
-  if (game && !scene.sys.settings.data?.secret && onCastleMap(game)) addCastleHall(scene);
+  // (not House Tour: there the house itself becomes the castle, out on its lawn, so a hall behind it would make no sense)
+  if (game && !scene.sys.settings.data?.secret && onCastleMap(game) && !OWN_CASTLE.has(scene.scene.key)) addCastleHall(scene);
 }
 
 // ---------- dark buttons follow the backdrop ----------
@@ -167,6 +168,8 @@ export function addPastelBackdrop(scene) {
 // fixing each one, Text objects with that background are re-coloured to the
 // backdrop's colour darkened to SHADES.chip (like the home page chips), and
 // keep following it as it rotates. (Installed once from main.js.)
+/** Scenes that draw their own castle on the 🏰 Castle map (no castle hall behind them). */
+const OWN_CASTLE = new Set(["HouseTourScene"]);
 export const DARK = 0x3a3226;
 const DARK_CSS = "#3a3226";
 export const darkTone = () => tone(currentBackdropColor(), SHADES.chip);

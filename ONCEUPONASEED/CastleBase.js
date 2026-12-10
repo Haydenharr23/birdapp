@@ -12,6 +12,8 @@ import { castleItem, castleLevelInfo, levelInfo, levelStart, partyFor } from "./
 import { coopFriend, isGuestPointer } from "../src/game/ui/Live.js";
 import { getSettings } from "../src/game/ui/Settings.js";
 import { advance, goTo } from "./Castle.js";
+import { playJumpscare } from "../src/game/ui/Jumpscare.js";
+import { recordPackWin } from "../src/game/ui/Secrets.js";
 
 export const STORY_FONT = "Cinzel, Georgia, serif"; // (storybook capitals: easy to read, still a fairy tale)
 /** Story text as it shows (it used to space out "W itch" for the old blackletter font; Cinzel needs nothing). */
@@ -161,6 +163,7 @@ export default class CastleBase extends Phaser.Scene {
   victory(text = "Huzzah!", opts = {}) {
     if (this.ended) return;
     this.ended = true;
+    recordPackWin(this); // (a win: the losses that anger Hateful Heather start over)
     trill();
     this.banner(text, { color: "#ffe680", size: 40, ms: 1100 });
     this.time.delayedCall(1500, () => advance(this, this.run, opts));
@@ -178,14 +181,21 @@ export default class CastleBase extends Phaser.Scene {
       ? (this.run?.only ? { label: "⚔️ Try again", onPress: () => this.scene.restart({ ...this.startData, run: { ...this.run, hearts: 3 }, resume: null }) }
         : { label: `⚔️ Start Level ${this.level} again`, onPress: () => goTo(this, { step: levelStart(this.level), hearts: 3 }) })
       : null;
-    this.time.delayedCall(700, () => {
+    // (a hall / room with waves picks up where you fell: resumePoint() → { at, label }, read back in create() from this.resume)
+    const retry = again?.onPress ?? (() => this.scene.restart({ ...this.startData, resume: resume?.at ?? null }));
+    const leave = () => this.scene.start("CastleScene");
+    // the room's own words first, then "you've angered her…" and Hateful Heather, like every base game
+    // (the 5th loss in a row → her battle). Its Try again picks up where the Alas! card would have.
+    this.banner(message, { color: "#ff9a8a", size: 22, ms: 1200 });
+    this.time.delayedCall(1300, () => {
+      if (!this.scene.isActive()) return;
       this.dialog = showDialog(this, {
         title: "Alas!", message, replay: false, depth: 9000,
         titleStyle: { fontFamily: STORY_FONT, fontSize: "40px" },
-        // (a hall / room with waves picks up where you fell: resumePoint() → { at, label }, read back in create() from this.resume)
-        primary: again ?? { label: resume?.label ? `⚔️ Try again from ${resume.label}` : "⚔️ Try again", onPress: () => this.scene.restart({ ...this.startData, resume: resume?.at ?? null }) },
-        secondary: { label: "Leave the castle", onPress: () => this.scene.start("CastleScene") },
+        primary: again ?? { label: resume?.label ? `⚔️ Try again from ${resume.label}` : "⚔️ Try again", onPress: retry },
+        secondary: { label: "Leave the castle", onPress: leave },
       });
+      playJumpscare(this, { onRetry: retry, onHome: leave });
     });
   }
 

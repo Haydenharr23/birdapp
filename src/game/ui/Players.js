@@ -8,7 +8,7 @@
 import { GAME_BIRDS, birdName } from "../logic/Collection.js";
 import { defaultFirst, fullCollection } from "./PetArt.js";
 import { getWallet } from "./Points.js";
-import { PIECE_GAMES, pieceKey } from "./Pieces.js";
+import { heatherHere, PIECE_GAMES, pieceKey } from "./Pieces.js";
 import { titleHeatherKey } from "./HomeBirds.js";
 
 function fit(img, size) {
@@ -59,7 +59,7 @@ export function addPlayers(scene, game, { heather, watcher, buddy } = {}) {
   if (heather) {
     const [x, y, size, o = {}] = heather;
     // the Heather picked (or shuffled) on the game's page (ui/Pieces.js "<game>-heather"); your default Heather if there's one
-    const key = o.key ?? (PIECE_GAMES[`${game}-heather`] ? pieceKey(scene, `${game}-heather`) : titleHeatherKey(scene));
+    const key = o.key ?? (PIECE_GAMES[`${game}-heather`] ? pieceKey(scene, `${game}-heather`) : heatherHere(game) ? titleHeatherKey(scene) : "heather"); // (a pack default Heather: only on her pack's map)
     out.heather = fit(scene.add.image(x, y, key).setOrigin(0.5, 1), size).setFlipX(!!o.flip).setDepth(o.depth ?? 2);
     const s = out.heather.scaleY;
     scene.tweens.add({ targets: out.heather, scaleY: s * 1.04, duration: 1100, yoyo: true, repeat: -1, ease: "Sine.easeInOut" }); // breathing

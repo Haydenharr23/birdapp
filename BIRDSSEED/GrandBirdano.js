@@ -20,7 +20,7 @@ export const LANES = 4;
  * fall; lapBoost: how much faster each lap gets; lives: misses allowed;
  * holds / doubles: long tiles and two-at-once tiles; prize: what a win gives
  * (eggChance: the chance of eggs BIRDSSEED Eggs; magicChance: the chance of a
- * Magic Egg, i.e. a random pet bird's egg and a shot at the "Egg" secret).
+ * Magic Egg, i.e. a random pet bird's egg; a free one is never the "Egg" secret).
  */
 export const MODES = [
   { id: "parakeet", name: "Parakeet", color: 0x8cc66d, speed: 0.7, lapBoost: 0.1, lives: 3, holds: false, doubles: false, prize: { eggs: 1, eggChance: 0.5, magicChance: 0 } },
