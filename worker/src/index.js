@@ -28,7 +28,7 @@
 // stay up whatever happens to the GitHub Pages site.
 import SUPPORT_PAGE from "../../public/support.html";
 import PRIVACY_PAGE from "../../public/privacy.html";
-import { handleFriends } from "./friends.js";
+import { handleFriends, handleLive } from "./friends.js";
 const PAGES = { "/support": SUPPORT_PAGE, "/support.html": SUPPORT_PAGE, "/privacy": PRIVACY_PAGE, "/privacy.html": PRIVACY_PAGE };
 // AdMob's app-ads.txt (the App Store "Marketing URL" is this Worker's address, so this is its root)
 const APP_ADS_TXT = "google.com, pub-2772785582546830, DIRECT, f08c47fec0942fa0\n";
@@ -209,6 +209,7 @@ export default {
       if (request.method === "GET" && pathname === "/verify") return await verify(request, env, headers);
       if (request.method === "POST" && pathname === "/restore/start") return await restoreStart(request, env, headers);
       if (request.method === "POST" && pathname === "/restore/finish") return await restoreFinish(request, env, headers);
+      if (pathname === "/live") return await handleLive(request, env, headers); // 🎮 watch / race / join a friend (WebSocket)
       if (pathname.startsWith("/friends/")) { const res = await handleFriends(request, env, headers, pathname); if (res) return res; }
       return json({ error: "Not found." }, 404, headers);
     } catch (err) {

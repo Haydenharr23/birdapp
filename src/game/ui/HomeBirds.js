@@ -11,6 +11,7 @@ import { TIERS } from "../logic/Collection.js";
 import { fullCollection } from "./PetArt.js";
 import { getSettings, setSetting } from "./Settings.js";
 import { getWallet } from "./Points.js";
+import { cosmeticRandom } from "./CosmeticRandom.js"; // (looks and sounds: never the seeded randomness of a race or daily puzzle)
 
 const RARITY = [...TIERS, "secret"]; // rarest last
 
@@ -61,7 +62,7 @@ export function titleHeatherKey(scene) {
 
 const shuffled = (list) => {
   const a = [...list];
-  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(cosmeticRandom() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
   return a;
 };
 
@@ -92,15 +93,15 @@ export function addHomeBirds(scene, { width, left = 0, items = null, lanes = TIT
     return order.pop();
   };
   const pickLane = () => {
-    if (Array.isArray(lanes)) return lanes[Math.floor(Math.random() * lanes.length)];
-    return [lanes.top + Math.random() * (lanes.bottom - lanes.top), lanes.size * (0.85 + Math.random() * 0.3)];
+    if (Array.isArray(lanes)) return lanes[Math.floor(cosmeticRandom() * lanes.length)];
+    return [lanes.top + cosmeticRandom() * (lanes.bottom - lanes.top), lanes.size * (0.85 + cosmeticRandom() * 0.3)];
   };
   const launch = () => {
     if (!alive || !scene.sys.isActive() || flying >= Math.min(max, flock.length)) return;
     const item = next();
     flying++;
     const [y, size] = pickLane();
-    const fromLeft = Math.random() < 0.5;
+    const fromLeft = cosmeticRandom() < 0.5;
     const drift = Array.isArray(lanes) ? 8 : 40; // (lanes are narrow: barely any up and down)
     const img = scene.add.image(left + (fromLeft ? -60 : width + 60), y, item.key).setDepth(depth).setFlipX(!fromLeft);
     live.add(img);
@@ -108,23 +109,23 @@ export function addHomeBirds(scene, { width, left = 0, items = null, lanes = TIT
     if (below?.scene) scene.children.moveBelow(img, below);
     img.setScale(Math.min(size / img.width, size / img.height));
     const base = img.scale;
-    const mid = { x: left + width * (0.3 + Math.random() * 0.4), y: y + (Math.random() - 0.5) * drift };
-    const end = { x: left + (fromLeft ? width + 70 : -70), y: y + (Math.random() - 0.5) * drift };
+    const mid = { x: left + width * (0.3 + cosmeticRandom() * 0.4), y: y + (cosmeticRandom() - 0.5) * drift };
+    const end = { x: left + (fromLeft ? width + 70 : -70), y: y + (cosmeticRandom() - 0.5) * drift };
     const bob = scene.tweens.add({ targets: img, angle: { from: -7, to: 7 }, duration: 380, yoyo: true, repeat: -1, ease: "Sine.easeInOut" }); // flapping wobble
     scene.tweens.chain({
       targets: img,
       tweens: [
-        { x: mid.x, y: mid.y, duration: 2600 + Math.random() * 900, ease: "Sine.easeOut" },
+        { x: mid.x, y: mid.y, duration: 2600 + cosmeticRandom() * 900, ease: "Sine.easeOut" },
         { y: mid.y - 6, scale: base * 1.05, duration: 700, yoyo: true, ease: "Sine.easeInOut" }, // a little hover
-        { x: end.x, y: end.y, duration: 2600 + Math.random() * 900, ease: "Sine.easeIn" },
+        { x: end.x, y: end.y, duration: 2600 + cosmeticRandom() * 900, ease: "Sine.easeIn" },
       ],
       onComplete: () => {
         bob.remove(); live.delete(img); img.destroy(); flying--;
-        scene.time.delayedCall(gap[0] * 0.6 + Math.random() * gap[1] * 0.6, launch);
+        scene.time.delayedCall(gap[0] * 0.6 + cosmeticRandom() * gap[1] * 0.6, launch);
       },
     });
     // the next one follows a little later
-    scene.time.delayedCall(gap[0] + Math.random() * (gap[1] - gap[0]), launch);
+    scene.time.delayedCall(gap[0] + cosmeticRandom() * (gap[1] - gap[0]), launch);
   };
   scene.time.delayedCall(600, launch);
   return handle;

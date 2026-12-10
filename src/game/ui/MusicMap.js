@@ -5,6 +5,7 @@
 // dark text stays readable over it.
 
 import { GAME_WIDTH, GAME_HEIGHT } from "../config.js";
+import { cosmeticRandom } from "./CosmeticRandom.js"; // (looks and sounds: never the seeded randomness of a race or daily puzzle)
 
 const NOTE_GLYPHS = ["♪", "♫", "♩", "♬"];
 // the members' colours (BIRDSSEED/PackData.js MEMBERS), for the notes
@@ -41,10 +42,10 @@ export function addMusicStage(scene) {
   const notes = [];
   for (let i = 0; i < 15; i++) {
     const staff = staffTops[i % 3];
-    const t = scene.add.text(Math.random() * W, staff + 20, NOTE_GLYPHS[i % 4], {
+    const t = scene.add.text(cosmeticRandom() * W, staff + 20, NOTE_GLYPHS[i % 4], {
       fontFamily: "serif", fontSize: `${28 + (i % 3) * 8}px`, color: NOTE_COLORS[i % NOTE_COLORS.length],
     }).setOrigin(0.5).setAlpha(0.6).setDepth(DEPTH).setScrollFactor(0);
-    notes.push({ t, staff, speed: 14 + Math.random() * 16, phase: Math.random() * Math.PI * 2 });
+    notes.push({ t, staff, speed: 14 + cosmeticRandom() * 16, phase: cosmeticRandom() * Math.PI * 2 });
   }
   const tick = (time, delta) => {
     for (const n of notes) {

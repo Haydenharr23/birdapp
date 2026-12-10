@@ -57,7 +57,8 @@ export default class BirditaireScene extends Phaser.Scene {
     deck = mapFor("birditaire") === "starlight" ? "sl-" : "";
     this.drawCount = getSettings().birditaireDraw === 3 ? 3 : 1;
     // Now and then a joker hides in the deck (JokerFly): placing it opens Butterfly's pinball
-    this.state = createGame({ drawCount: this.drawCount, joker: secretGameWanted("butterfly") && Math.random() < JOKER_CHANCE }); // (no joker once JokerFly is yours)
+    const jokerRoll = Math.random(); // (always rolled, so a ⚔️ race's or daily's seeded deck is the same for everyone)
+    this.state = createGame({ drawCount: this.drawCount, joker: secretGameWanted("butterfly") && jokerRoll < JOKER_CHANCE }); // (no joker once JokerFly is yours)
     this.sprites = new Map(); // card id → image
     this.drag = null;
     this.busy = false; // auto-complete running

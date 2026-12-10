@@ -23,6 +23,9 @@ import { ownsPack } from "../../../BIRDSSEED/Owned.js";
 import { fullCollection, itemKey } from "../ui/PetArt.js";
 import { TIER_INFO, aviarySort } from "../logic/Collection.js";
 import { getWallet } from "../ui/Points.js";
+import { RACE_GAMES, joinFriend, raceFriend, watchAllowed, watchFriend } from "../ui/Live.js";
+import { setSetting } from "../ui/Settings.js";
+import { GAMES } from "./HomeScene.js";
 
 const TABS = [["me", "👤 Me"], ["friends", "👥 Friends"], ["gifts", "🎁 Gifts"], ["board", "🏆 Board"]];
 const TOP = 112; // where a tab's content starts
@@ -249,7 +252,7 @@ export default class FriendsScene extends Phaser.Scene {
 
   drawMe() {
     const me = this.flock.me, st = myStats(), vip = isSupporter();
-    const c = this.scrollArea(TOP, vip ? 1010 : 1150);
+    const c = this.scrollArea(TOP, vip ? 1130 : 1270);
     const add = (...o) => c.add(o.flat());
     const card = (y, h) => add(this.box(PAD, y, W - PAD * 2, h, CREAM, { alpha: 1, lineW: 3, r: 20 }));
     const label = (y, text) => add(this.text(W / 2, y, text, { fontSize: "11px", fontStyle: "bold", color: SOFT, letterSpacing: 1.5 }));
@@ -287,6 +290,15 @@ export default class FriendsScene extends Phaser.Scene {
     add(this.smallButton(W / 2 - 64, y + 102, 116, 34, "📋 Copy", () => this.copy(me.code, "Friend code copied!")));
     add(this.smallButton(W / 2 + 64, y + 102, 116, 34, "📤 Share", () => this.share(me.code), { fill: 0xefe2c4 }));
     y += 128 + 16;
+
+    // 🎮 live play: may friends watch you?
+    card(y, 104);
+    label(y + 22, "🎮 PLAY WITH FRIENDS");
+    add(this.text(W / 2, y + 48, "Friends can 👀 watch you play, ⚔️ race you and 🤝 join you. Tap a friend to start.", { fontSize: "13px", color: SOFT, align: "center", wordWrap: { width: W - 70 } }));
+    add(this.smallButton(W / 2, y + 82, 240, 32, watchAllowed() ? "👀 Friends can watch me: On" : "👀 Friends can watch me: Off", () => {
+      setSetting("liveWatch", !watchAllowed()); this.render();
+    }, { fill: watchAllowed() ? YELLOW : 0xefe2c4, size: 13 }));
+    y += 104 + 16;
 
     // ☁️ cloud save
     const cloud = me.cloud ?? {};
@@ -523,7 +535,16 @@ export default class FriendsScene extends Phaser.Scene {
     [["compare", "📊 Compare"], ["birds", "🐦 Birds"]].forEach(([k, label], i) => {
       box.add(this.smallButton(L + 12 + i * tw + tw / 2, ty, tw - 6, 40, label, () => { if (tab !== k) this.profile(p, { tab: k }); }, { fill: tab === k ? YELLOW : 0xefe2c4, size: 16 }));
     });
-    const area = { x: L + 12, y: ty + 30, w: BW - 24, bottom: top + bh - 66 };
+    const area = { x: L + 12, y: ty + 30, w: BW - 24, bottom: top + bh - 116 };
+    // 🎮 live: watch, race, join (they need to be online)
+    const ly = top + bh - 84, lw = (BW - 36) / 3;
+    const live = (i, label, fn) => box.add(this.smallButton(L + 12 + lw / 2 + i * (lw + 6), ly, lw, 40, label, () => {
+      if (!online) return this.toast(`${p.name} isn't online right now. When they are, you'll see 🟢.`);
+      this.profileBox?.destroy(); this.profileBox = null; fn();
+    }, { fill: online ? 0xc8e8c0 : 0xe6dcc8, size: 15 }));
+    live(0, "👀 Watch", () => watchFriend(p));
+    live(1, "⚔️ Race", () => this.pickRaceGame(p));
+    live(2, "🤝 Join", () => joinFriend(p));
     if (tab === "compare") this.drawCompare(box, p, area);
     else this.drawFriendBirds(box, p, area, filter, page);
     const by = top + bh - 34, bw = (BW - 36) / 3;
@@ -531,6 +552,17 @@ export default class FriendsScene extends Phaser.Scene {
     box.add(this.smallButton(L + 12 + bw / 2, by, bw, 42, "🎁 Gift", () => { close(); this.openGift(p); }, { size: 16 }));
     box.add(this.smallButton(L + 18 + bw * 1.5, by, bw, 42, "⋯ More", () => { close(); this.moreMenu(p); }, { fill: 0xefe2c4, size: 16 }));
     box.add(this.smallButton(L + 24 + bw * 2.5, by, bw, 42, "Close", close, { fill: 0x3a3226, color: "#f3ead8", size: 16 }));
+  }
+
+  /** ⚔️ Which game to race a friend in. */
+  pickRaceGame(p) {
+    const games = RACE_GAMES.map((id) => GAMES.find((g) => g.id === id)).filter(Boolean);
+    this.openGrid({
+      title: `⚔️ Race ${p.name}`,
+      subtitle: "Same game, same board: first to win gets the bonus. Your level/size is used.",
+      options: games.map((g) => ({ id: g.id, name: g.title, key: this.textures.exists(g.icon) ? g.icon : null, emoji: "🎮" })),
+      pick: (o) => raceFriend(p, o.id),
+    });
   }
 
   /** 📊 You vs them: ★, birds, and every game either of you has played (the better number in yellow). */

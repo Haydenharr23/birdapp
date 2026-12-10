@@ -21,6 +21,7 @@
 import { getSettings, setSetting } from "./Settings.js";
 import { chordAt, chordNotes, noteFreq, parseSong, songById } from "../../../BIRDSSEED/GrandBirdano.js";
 import { ownsPack } from "../../../BIRDSSEED/Owned.js";
+import { cosmeticRandom } from "./CosmeticRandom.js"; // (looks and sounds: never the seeded randomness of a race or daily puzzle)
 
 const BPM = 80;
 const STEP = 60 / BPM / 2; // one eighth note, seconds
@@ -76,8 +77,8 @@ function scheduleStep(i, t) {
   // Arpeggio: chord tones, bell-like
   if (ARPEGGIO[s]) note(chord[ARPEGGIO[s] - 1] + 12, t, STEP * 3, "sine", 0.035);
   // Melody: an occasional note that wanders up or down the scale
-  if (s % 4 === 2 && Math.random() < 0.55) {
-    melodyIndex = Math.max(0, Math.min(MELODY.length - 1, melodyIndex + (Math.random() < 0.5 ? -1 : 1)));
+  if (s % 4 === 2 && cosmeticRandom() < 0.55) {
+    melodyIndex = Math.max(0, Math.min(MELODY.length - 1, melodyIndex + (cosmeticRandom() < 0.5 ? -1 : 1)));
     note(MELODY[melodyIndex], t, STEP * 4, "sine", 0.03, 0.04);
   }
 }
@@ -247,7 +248,7 @@ function thump(out, t, strength) {
 
 /** Two high notes a half-step apart, swelling in and out — an eerie clash. */
 function sting(out, t) {
-  const base = 880 + Math.random() * 260;
+  const base = 880 + cosmeticRandom() * 260;
   for (const f of [base, base * 1.06]) {
     const osc = ctx.createOscillator();
     const env = ctx.createGain();
@@ -335,7 +336,7 @@ function setScary(on) {
 
     // Heartbeat + the occasional eerie sting
     let nextBeat = now + 0.2;
-    let nextSting = now + 1 + Math.random();
+    let nextSting = now + 1 + cosmeticRandom();
     const timer = setInterval(() => {
       while (nextBeat < ctx.currentTime + 0.4) {
         thump(gain, nextBeat, 0.9);
@@ -344,7 +345,7 @@ function setScary(on) {
       }
       if (nextSting < ctx.currentTime + 0.4) {
         sting(gain, nextSting);
-        nextSting += 1.6 + Math.random() * 2.2;
+        nextSting += 1.6 + cosmeticRandom() * 2.2;
       }
     }, 100);
 
