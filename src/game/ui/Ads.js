@@ -1,7 +1,8 @@
 // Google AdMob ads between games (App Store build, iPhone app only).
 //
-// On launch: Google's consent form where the law needs one (EU/UK), then
-// Apple's "Allow tracking?" question, then an ad is loaded in the background.
+// On launch, once the app is on screen: Apple's "Allow tracking?" question first
+// (before any ad code runs), then Google's consent form where the law needs one
+// (EU/UK), then an ad is loaded in the background.
 // When a finished game's dialog button is pressed, afterGame() counts the game
 // and, if one is due (logic/Ads.js), plays the ad before carrying on.
 // Supporters never see ads. Without an ad ready, nothing waits.
@@ -43,17 +44,55 @@ async function load() {
   } catch { /* no ad this time */ }
 }
 
-/** At start-up: consent, the tracking question, then load the first ad. */
+/** Resolves once the app is on screen and active: iOS quietly drops the tracking question if it's asked during launch. */
+function whenActive() {
+  return new Promise((resolve) => {
+    const go = () => setTimeout(resolve, 1000);
+    if (document.visibilityState === "visible") return go();
+    const onShow = () => {
+      if (document.visibilityState !== "visible") return;
+      document.removeEventListener("visibilitychange", onShow);
+      go();
+    };
+    document.addEventListener("visibilitychange", onShow);
+  });
+}
+
+const trackingUndecided = async () => (await AdMob.trackingAuthorizationStatus()).status === "notDetermined";
+
+/**
+ * Apple's "Allow tracking?" question, asked first, before anything ads-related starts, and
+ * on its own so a failing ad step can never skip it. If iOS still didn't show it (the app
+ * wasn't quite active), it's asked again the next time the app comes to the front.
+ */
+async function askTracking() {
+  try {
+    await whenActive();
+    if (!(await trackingUndecided())) return;
+    await AdMob.requestTrackingAuthorization();
+    if (!(await trackingUndecided())) return;
+    const retry = async () => {
+      if (document.visibilityState !== "visible") return;
+      document.removeEventListener("visibilitychange", retry);
+      try {
+        await whenActive();
+        if (await trackingUndecided()) await AdMob.requestTrackingAuthorization();
+      } catch { /* asked as best we can */ }
+    };
+    document.addEventListener("visibilitychange", retry);
+  } catch { /* no tracking question on this device */ }
+}
+
+/** At start-up: the tracking question, then Google's consent form where needed, then load the first ad. */
 export async function startAds() {
   if (!adsAvailable() || started || isSupporter()) return;
   started = true;
+  await askTracking();
   try {
     await pickAdUnit();
     await AdMob.initialize({ maxAdContentRating: MaxAdContentRating.General });
     const consent = await AdMob.requestConsentInfo();
     if (consent.isConsentFormAvailable && consent.status === AdmobConsentStatus.REQUIRED) await AdMob.showConsentForm();
-    const { status } = await AdMob.trackingAuthorizationStatus();
-    if (status === "notDetermined") await AdMob.requestTrackingAuthorization();
     await load();
   } catch { /* ads just won't show */ }
 }

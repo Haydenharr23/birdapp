@@ -104,7 +104,7 @@ The ads come from Google AdMob, so the answer is no longer "Data Not Collected".
   - Purposes: **Third-Party Advertising** and **Analytics** (Device ID and Advertising Data: Third-Party Advertising)
   - Linked to the user's identity? **No**
   - Used for tracking? **Yes** for Device ID, Advertising Data and Product Interaction; **No** for the rest.
-- The app asks Apple's "Allow tracking?" question at launch (the text is NSUserTrackingUsageDescription in Info.plist).
+- The app asks Apple's "Allow tracking?" question about a second after launch, once the app is on screen and before any ad code starts (the text is NSUserTrackingUsageDescription in Info.plist).
 
 ## Age rating questionnaire
 
