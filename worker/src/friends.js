@@ -67,8 +67,8 @@ function card(row, { full = true } = {}) {
 const self = (row) => ({ ...card(row), cloud: { savedAt: row.save_at ?? null, pin: !!row.pin_hash } });
 const pinHash = (code, pin) => sha256(`pin:${code}:${String(pin).trim()}`);
 
-async function me(request, env) {
-  const key = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "").toUpperCase();
+async function me(request, env, keyText = null) {
+  const key = (keyText ?? (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "")).toUpperCase();
   if (key.length !== KEY_LENGTH) throw new Oops("Not signed in.", 401);
   const hash = await sha256(key);
   const row = await env.DB.prepare(`SELECT ${COLS} FROM players WHERE key_hash = ? OR id = (SELECT player_id FROM keys WHERE key_hash = ?)`).bind(hash, hash).first();
@@ -313,6 +313,35 @@ export async function handleFriends(request, env, headers, pathname) {
     const now = Date.now();
     if (!row.seen || now - row.seen > ONLINE_TOUCH_MS) await env.DB.prepare("UPDATE players SET seen = ? WHERE id = ?").bind(now, row.id).run();
     return json(await ROUTES[route](env, { ...row, seen: now }, body));
+  } catch (err) {
+    if (err instanceof Oops) return json({ error: err.message }, err.status);
+    throw err;
+  }
+}
+
+/**
+ * 🎮 Live play (watch / race / join a friend): GET /live?room=<friend code>&key=<your key>&mode=own|watch|race|join,
+ * a WebSocket into that player's live room (a Durable Object, live.js). Your own room any time;
+ * someone else's only if you're friends (and neither has blocked the other).
+ */
+export async function handleLive(request, env, headers) {
+  const url = new URL(request.url);
+  const json = (body, status) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", ...headers } });
+  if (request.headers.get("Upgrade") !== "websocket") return json({ error: "Live play needs a WebSocket." }, 426);
+  if (!env.DB || !env.LIVE) return json({ error: "Live play isn't set up on the server yet." }, 503);
+  try {
+    const row = await me(request, env, url.searchParams.get("key") || "");
+    const room = parseCode(url.searchParams.get("room") || "");
+    if (!room) throw new Oops("Which room?");
+    const owner = room === row.code;
+    if (!owner) {
+      const other = await playerByCode(env, room);
+      const l = await link(env, row.id, other.id);
+      if (!l?.accepted || (await blocked(env, other.id, row.id)) || (await blocked(env, row.id, other.id))) throw new Oops("You can only join a friend.", 403);
+    }
+    const mode = ["watch", "race", "join"].includes(url.searchParams.get("mode")) && !owner ? url.searchParams.get("mode") : owner ? "own" : "watch";
+    const fwd = new Request(`https://live/${room}`, { headers: { Upgrade: "websocket", "X-Who": JSON.stringify({ code: row.code, name: row.name, avatar: row.avatar, owner, mode }) } });
+    return env.LIVE.get(env.LIVE.idFromName(room)).fetch(fwd);
   } catch (err) {
     if (err instanceof Oops) return json({ error: err.message }, err.status);
     throw err;

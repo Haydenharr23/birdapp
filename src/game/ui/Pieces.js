@@ -48,6 +48,7 @@ import { getSettings, setSetting } from "./Settings.js";
 import { packCompanionOf } from "../../../BIRDSSEED/PackData.js";
 import { getWallet } from "./Points.js";
 import { defaultHeather, titleHeatherKey } from "./HomeBirds.js";
+import { cosmeticRandom } from "./CosmeticRandom.js"; // (looks and sounds: never the seeded randomness of a race or daily puzzle)
 
 /** "any", or the list of birds allowed. */
 export const PIECE_GAMES = {
@@ -202,7 +203,7 @@ export function choosePiece(game, id) {
   setSetting("pieces", { ...(getSettings().pieces || {}), [game]: id });
 }
 
-export function shuffled(list, random = Math.random) {
+export function shuffled(list, random = cosmeticRandom) {
   const a = [...list];
   for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
   return a;
@@ -223,7 +224,7 @@ function runKeys(scene, game, fallback) {
     const classic = isHeatherPiece(game) ? "heather" : fallback; // (classic Heather's picture; the bird's plain one)
     const keyOf = (o) => o.key ?? classic;
     const pool = pick.shuffle ? shufflePool(game, options).map(keyOf).filter(has) : [];
-    keys = [pick.shuffle ? pool[Math.floor(Math.random() * pool.length)] : keyOf(pick)].filter(has);
+    keys = [pick.shuffle ? pool[Math.floor(cosmeticRandom() * pool.length)] : keyOf(pick)].filter(has);
   }
   if (!keys.length) keys = [fallback];
   if (!scene.__pieceKeys) {

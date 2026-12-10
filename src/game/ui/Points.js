@@ -218,7 +218,12 @@ export function saveWallet(wallet) {
  * shows the amount (pass `payout: payoutText(scene)`); `toast: true` adds a
  * pop-up instead, for an ending with no dialog. Returns the points earned.
  */
+/** Told about every win (ui/Live.js: a race's finish). */
+let winHook = null;
+export const setWinHook = (fn) => { winHook = fn; };
+
 export function earnPoints(scene, outcome, { toast = false } = {}) {
+  if (outcome.won && !scene.__pointsPaid) { try { winHook?.(scene); } catch { /* (live play never breaks a win) */ } }
   if (!outcome.won || scene.__pointsPaid) return 0;
   scene.__pointsPaid = true;
   scene.events.once("shutdown", () => { scene.__pointsPaid = false; scene.__payout = null; });

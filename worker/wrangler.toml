@@ -1,6 +1,6 @@
 # Falling Feathers payments (Cloudflare Worker). Deploy: see worker/README.md
 name = "birdapp"
-main = "src/index.js"
+main = "src/worker.js"
 compatibility_date = "2026-12-01"
 
 # public/support.html and privacy.html are bundled in as text
@@ -25,3 +25,12 @@ binding = "DB"
 database_name = "birdapp-friends"
 database_id = "ba8350f5-740a-40a6-8860-fd7d76b9c45b"
 migrations_dir = "migrations"
+
+# 🎮 Live play: one room per player (src/live.js), for watching, racing and joining friends
+[[durable_objects.bindings]]
+name = "LIVE"
+class_name = "LiveRoom"
+
+[[migrations]]
+tag = "live-v1"
+new_sqlite_classes = ["LiveRoom"]
