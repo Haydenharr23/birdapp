@@ -60,6 +60,7 @@ import { handleDonationReturn } from "./game/ui/WebPayments.js";
 import { installViewportGuard } from "./game/ui/Viewport.js";
 import { installAudioKeeper } from "./game/ui/AudioKeeper.js";
 import { installCloudSync } from "./game/ui/CloudSync.js";
+import { startPresence } from "./game/ui/Friends.js";
 import { currentBackdropColor } from "./game/ui/Backdrop.js";
 import { installReplay } from "./game/ui/Replay.js";
 
@@ -98,6 +99,7 @@ const game = new Phaser.Game({
 installHiDpiInput(game);
 installAudioKeeper(game); // the sound comes back after the background, a phone call or sitting idle (ui/AudioKeeper.js)
 installViewportGuard(game); // phones' browsers: no stray zoom or scroll, and re-fit when the visible area changes (ui/Viewport.js)
+startPresence(); // 🟢 friends see you online while the game is open (ui/Friends.js)
 installCloudSync(game); // ☁️ signed-in devices share one game: changes go up and come down by themselves (ui/CloudSync.js)
 checkPurchasesOnLaunch(); // the iPhone app: re-check App Store purchases (ui/Store.js)
 handleDonationReturn(); // the website: back from Stripe Checkout with ?session_id= (ui/WebPayments.js)
