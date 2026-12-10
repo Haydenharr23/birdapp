@@ -9,19 +9,11 @@
 // Uses the game's own Web Audio context, so it starts as soon as the browser
 // allows sound (after the first tap) and respects the Music setting.
 //
-// Tracks: besides that tune ("default"), every Grand Birdano song you've won on
-// Macaw (the BIRDSSEED pack) can be the background music: its melody on a soft
-// bell, with its chords in the left hand, looping. Chosen in ⚙ Settings, or
-// from the song's win screen (setting "musicTrack").
-//
 // scaryMusic(true) swaps the tune for something unsettling while hateful
 // Heather is on screen: a low detuned drone on a tritone, a trembling,
 // slowly-sweeping filter, a heartbeat, and the odd high clashing note.
 
 import { getSettings, setSetting } from "./Settings.js";
-import { chordAt, chordNotes, noteFreq, parseSong, songById } from "../../../BIRDSSEED/GrandBirdano.js";
-import { ownsPack } from "../../../BIRDSSEED/Owned.js";
-import { cosmeticRandom } from "./CosmeticRandom.js"; // (looks and sounds: never the seeded randomness of a race or daily puzzle)
 
 const BPM = 80;
 const STEP = 60 / BPM / 2; // one eighth note, seconds
@@ -77,106 +69,24 @@ function scheduleStep(i, t) {
   // Arpeggio: chord tones, bell-like
   if (ARPEGGIO[s]) note(chord[ARPEGGIO[s] - 1] + 12, t, STEP * 3, "sine", 0.035);
   // Melody: an occasional note that wanders up or down the scale
-  if (s % 4 === 2 && cosmeticRandom() < 0.55) {
-    melodyIndex = Math.max(0, Math.min(MELODY.length - 1, melodyIndex + (cosmeticRandom() < 0.5 ? -1 : 1)));
+  if (s % 4 === 2 && Math.random() < 0.55) {
+    melodyIndex = Math.max(0, Math.min(MELODY.length - 1, melodyIndex + (Math.random() < 0.5 ? -1 : 1)));
     note(MELODY[melodyIndex], t, STEP * 4, "sine", 0.03, 0.04);
   }
 }
 
-// ---------- tracks (Grand Birdano songs won on Macaw) ----------
-
-/** The songs you've won on Macaw (with the pack): each one a track. */
-export const unlockedTracks = () => (ownsPack() ? (getSettings().birdsseed?.macaw ?? []).filter((id) => songById(id).id === id) : []);
-/** The track playing: "default" or a song id. */
-export const currentTrack = () => {
-  const t = getSettings().musicTrack;
-  return t && unlockedTracks().includes(t) ? t : "default";
-};
-/** Every track you can choose, with its name. */
-export const trackOptions = () => [{ id: "default", name: "Falling Feathers" }, ...unlockedTracks().map((id) => ({ id, name: `${songById(id).title} by ${songById(id).by}` }))];
-
-let playing = null; // { id, song, steps: { step → events }, length } while a song track plays
-
-/** Change the background music (remembered); it starts over on the new track. */
-export function setMusicTrack(id) {
-  setSetting("musicTrack", id);
-  if (!ctx || !timer) return;
-  stop(true);
-  start();
-}
-
-function loadTrack() {
-  const id = currentTrack();
-  if (id === "default") { playing = null; return; }
-  if (playing?.id === id) return;
-  const song = songById(id);
-  const { events, length } = parseSong(song.notes);
-  const steps = {};
-  for (const ev of events) (steps[ev.step] ??= []).push(ev);
-  playing = { id, song, steps, length };
-}
-
-/** A note by frequency (the song tracks), soft and bell-like. */
-function bell(hz, start, duration, gain, type = "sine") {
-  if (!hz) return;
-  const osc = ctx.createOscillator();
-  const env = ctx.createGain();
-  osc.type = type;
-  osc.frequency.setValueAtTime(hz, start);
-  env.gain.setValueAtTime(0.0001, start);
-  env.gain.linearRampToValueAtTime(gain, start + 0.015);
-  env.gain.exponentialRampToValueAtTime(0.0001, start + duration);
-  osc.connect(env).connect(master);
-  osc.start(start);
-  osc.stop(start + duration + 0.05);
-}
-
-/** One step of a song track: its melody, and its chords as the left hand (as in Grand Birdano). */
-function scheduleSongStep(i, t) {
-  const { song, steps, length } = playing;
-  const pos = i % length;
-  const stepSecs = 60 / song.bpm / 2;
-  for (const ev of steps[pos] ?? []) for (const n of ev.notes) {
-    const hz = noteFreq(n);
-    bell(hz, t, stepSecs * ev.len + 0.5, 0.07, "triangle");
-    bell(hz * 2, t, stepSecs * ev.len * 0.6 + 0.2, 0.015); // (a little shimmer)
-  }
-  const inBar = pos % song.bar;
-  if (inBar % 2) return;
-  const name = chordAt(song, pos);
-  if (!name) return;
-  const low = chordNotes(name, 2), mid = chordNotes(name, 4);
-  if (song.bar === 6) {
-    if (inBar === 0) bell(noteFreq(low[0]), t, stepSecs * 5.5, 0.12);
-    else for (const n of mid) bell(noteFreq(n), t, stepSecs * 1.8, 0.025, "triangle");
-  } else if (inBar === 0 || inBar === 4) {
-    bell(noteFreq(inBar === 0 ? low[0] : low[2]), t, stepSecs * 3.8, 0.12);
-    if (inBar === 0) for (const n of mid) bell(noteFreq(n), t, stepSecs * 3.5, 0.02, "triangle");
-  } else for (const n of mid) bell(noteFreq(n), t, stepSecs * 1.6, 0.025, "triangle");
-}
-
 function tick() {
   if (!ctx) return;
-  // Back from the background (timers slow right down there, but the audio clock doesn't): skip the
-  // notes that were missed, never play them all at once (that pile-up could choke the sound for good)
-  if (nextTime < ctx.currentTime - 0.05) nextTime = ctx.currentTime + 0.05;
   // Schedule a little ahead so timing stays smooth
   while (nextTime < ctx.currentTime + 0.4) {
-    if (playing) {
-      scheduleSongStep(step, nextTime);
-      nextTime += 60 / playing.song.bpm / 2;
-    } else {
-      scheduleStep(step, nextTime);
-      nextTime += STEP;
-    }
+    scheduleStep(step, nextTime);
+    nextTime += STEP;
     step += 1;
   }
 }
 
 function start() {
   if (!ctx || timer) return;
-  loadTrack();
-  step = 0;
   master.gain.cancelScheduledValues(ctx.currentTime);
   master.gain.setValueAtTime(0.0001, ctx.currentTime);
   master.gain.linearRampToValueAtTime(ducked ? 0.0001 : VOLUME, ctx.currentTime + 1.5);
@@ -185,13 +95,13 @@ function start() {
   tick();
 }
 
-function stop(quick = false) {
+function stop() {
   if (!ctx || !timer) return;
   clearInterval(timer);
   timer = null;
   master.gain.cancelScheduledValues(ctx.currentTime);
   master.gain.setValueAtTime(master.gain.value, ctx.currentTime);
-  master.gain.linearRampToValueAtTime(0.0001, ctx.currentTime + (quick ? 0.05 : 0.4));
+  master.gain.linearRampToValueAtTime(0.0001, ctx.currentTime + 0.4);
 }
 
 /** Set up the music on the game's Web Audio context (call once, from BootScene). */
@@ -248,7 +158,7 @@ function thump(out, t, strength) {
 
 /** Two high notes a half-step apart, swelling in and out — an eerie clash. */
 function sting(out, t) {
-  const base = 880 + cosmeticRandom() * 260;
+  const base = 880 + Math.random() * 260;
   for (const f of [base, base * 1.06]) {
     const osc = ctx.createOscillator();
     const env = ctx.createGain();
@@ -336,7 +246,7 @@ function setScary(on) {
 
     // Heartbeat + the occasional eerie sting
     let nextBeat = now + 0.2;
-    let nextSting = now + 1 + cosmeticRandom();
+    let nextSting = now + 1 + Math.random();
     const timer = setInterval(() => {
       while (nextBeat < ctx.currentTime + 0.4) {
         thump(gain, nextBeat, 0.9);
@@ -345,7 +255,7 @@ function setScary(on) {
       }
       if (nextSting < ctx.currentTime + 0.4) {
         sting(gain, nextSting);
-        nextSting += 1.6 + cosmeticRandom() * 2.2;
+        nextSting += 1.6 + Math.random() * 2.2;
       }
     }, 100);
 

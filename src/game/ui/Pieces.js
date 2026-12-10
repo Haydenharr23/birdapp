@@ -28,12 +28,6 @@
 //   • Secrets you've unlocked (with their own picture) are choices too, in
 //     their bird's games ("Heather and Puffin" is a Heather; Big Mama a Herbie).
 //     Never on the any-games' boards.
-//   • DLC pack birds (BIRDSSEED, Once Upon a Seed... and every pack after, once
-//     owned): any of them can be the bird you play as in every game (and
-//     Heather's spot at the bottom), and they watch only for the pet bird
-//     they're paired with (BIRDSSEED/PackData.js packCompanionOf: Birdyella →
-//     Canariana, Birda → Herbie…; other packs: their own pet bird, so Princess
-//     Canariana watches Nesting). Never secrets on the any-games' boards.
 //   In those games you pick on the game's home page: one exact picture, or
 //   🔀 Shuffle (a random one of the allowed birds you own, every game).
 //   Pick nothing and it's 🔀 Shuffle as soon as there are 2 to shuffle (a
@@ -42,13 +36,11 @@
 // Within one run of a game the choice stays put (cached on the scene until it shuts down).
 
 import { defaultFirst, fullCollection, secretArtBorrowed } from "./PetArt.js";
-import { PET_BIRDS, isWitchLook } from "../logic/Collection.js";
+import { isWitchLook } from "../logic/Collection.js";
 import { BIRDS } from "../logic/Birdination.js";
 import { getSettings, setSetting } from "./Settings.js";
-import { packCompanionOf } from "../../../BIRDSSEED/PackData.js";
 import { getWallet } from "./Points.js";
 import { defaultHeather, titleHeatherKey } from "./HomeBirds.js";
-import { cosmeticRandom } from "./CosmeticRandom.js"; // (looks and sounds: never the seeded randomness of a race or daily puzzle)
 
 /** "any", or the list of birds allowed. */
 export const PIECE_GAMES = {
@@ -98,11 +90,6 @@ const allowed = (game, item) => {
   const rule = PIECE_GAMES[game];
   // common birds are never playable (not even for supporters); secrets only with their own picture, and not on the any-games' boards
   if (!rule || item.tier === "common" || !item.url || !item.bird) return false;
-  if (item.pack) {
-    // every DLC pack's birds: the bird you play as anywhere; a watcher/buddy only for the pet bird it's paired with
-    if (isCompanion(game)) return rule.includes(packCompanionOf(item) ?? (PET_BIRDS.includes(item.bird) ? item.bird : null));
-    return rule !== "any" || item.tier !== "secret";
-  }
   if (item.tier === "secret" && (rule === "any" || secretArtBorrowed(item.id))) return false;
   if (rule === "any" && ANY_EXCLUDE[game]?.includes(item.bird)) return false;
   return rule === "any" || rule.includes(item.bird) || !!PIECE_EXTRAS[game]?.(item);
@@ -170,7 +157,7 @@ export function buildOptions(game, owned, def, heather = null) {
   }
   const base = isCompanion(game)
     ? (owned.some((o) => o.key === def.key) ? [] : [def]) // (a watcher's plain picture you own is already in the list)
-    : ownBird(game) && owned.some((o) => o.bird === ownBird(game)) ? [] : [def]; // (the plain picture stays until you own one of that bird itself)
+    : ownBird(game) && owned.length ? [] : [def];
   return [...base, ...(owned.length >= 2 ? [shuffle] : []), ...owned];
 }
 
@@ -203,7 +190,7 @@ export function choosePiece(game, id) {
   setSetting("pieces", { ...(getSettings().pieces || {}), [game]: id });
 }
 
-export function shuffled(list, random = cosmeticRandom) {
+export function shuffled(list, random = Math.random) {
   const a = [...list];
   for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
   return a;
@@ -224,7 +211,7 @@ function runKeys(scene, game, fallback) {
     const classic = isHeatherPiece(game) ? "heather" : fallback; // (classic Heather's picture; the bird's plain one)
     const keyOf = (o) => o.key ?? classic;
     const pool = pick.shuffle ? shufflePool(game, options).map(keyOf).filter(has) : [];
-    keys = [pick.shuffle ? pool[Math.floor(cosmeticRandom() * pool.length)] : keyOf(pick)].filter(has);
+    keys = [pick.shuffle ? pool[Math.floor(Math.random() * pool.length)] : keyOf(pick)].filter(has);
   }
   if (!keys.length) keys = [fallback];
   if (!scene.__pieceKeys) {

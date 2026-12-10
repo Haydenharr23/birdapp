@@ -23,7 +23,7 @@ import { earnPoints, payoutText } from "../ui/Points.js";
 import { addPlayers, swoopStarBird } from "../ui/Players.js";
 import { mapFor } from "../ui/Maps.js";
 import { setPieceSet } from "../ui/PieceArt.js";
-import { secretGameWanted, triggerSecretGame } from "../ui/SecretHook.js";
+import { triggerSecretGame } from "../ui/SecretHook.js";
 
 const DEFAULT_HINT = "Drag a piece to move it (or tap it, then an arrow). Drag a combo onto matching pieces.";
 const LIFT = 50; // dragged combos float above the finger so you can see them
@@ -58,7 +58,6 @@ export default class NestBuildingScene extends Phaser.Scene {
     const boardSize = getDifficulty(this.difficultyId).boardSize;
     const board = createRandomBoard(boardSize);
     this.state = createGameState(board, generateCombos(board), Math.random, this.difficultyId);
-    this.state.berryTrigger = secretGameWanted("canariana"); // (Baldnary: only until you've won her)
     // Test toggles survive "Play again"
     this.state.moveMode = this.registry.get("moveMode") ?? this.state.moveMode;
     // Birds without the wind toggle (Macaw) always play with wind on
@@ -402,33 +401,31 @@ export default class NestBuildingScene extends Phaser.Scene {
       this.tray.replace(item, result.replacement, result.slot);
       this.renderer.removePieces(result.removed);
       const bonus = result.tBonus ? ` (${result.tBonus} strawberry bonus)` : "";
-      const seeds = result.seeds ? ` 🌱 Canariana left you ${result.seeds} seeds: +${result.seeds}!` : "";
       this.updateHud(this.state.status === "won"
         ? `You reached ${this.state.difficulty.target} points!`
-        : `Match! +${result.points} point${result.points > 1 ? "s" : ""}${bonus}.${seeds || " The wind calms down."}`);
-      this.stopShaking();
+        : `Match! +${result.points} point${result.points > 1 ? "s" : ""}${bonus}. The wind calms down.`);
       if (result.berryEaten) {
-        // A combo used the strawberry: Canariana swoops in for it (Baldnary). The game sleeps underneath and picks
-        // up right where it was afterwards (same board, same score), or carries straight on with "Skip"
+        // A combo used the strawberry: Canariana swoops in for it (Baldnary), even if you already have her secret
         this.cancelInteractions();
-        this.state.berryTrigger = false; // (once a game)
-        const status = this.state.status;
-        this.state.status = "paused"; // no moves, no wind while she's here
+        this.stopShaking();
+        setWindEnabled(this.state, false);
+        this.state.status = "lost"; // stop the game underneath
         this.updateHud("Canariana Grande wants that strawberry…");
-        let back = false;
-        const carryOn = () => {
-          if (back) return;
-          back = true;
-          this.events.off("wake", carryOn);
-          this.state.status = status;
-          this.updateHud(status === "won" ? `You reached ${this.state.difficulty.target} points!` : "Back to your nest! The wind calms down.");
-          this.finishCombo(result);
-        };
-        this.events.once("wake", carryOn);
-        this.time.delayedCall(900, () => { if (!triggerSecretGame("canariana", this, { keep: true, onSkip: carryOn })) carryOn(); });
+        this.time.delayedCall(900, () => triggerSecretGame("canariana", this));
         return;
       }
-      this.finishCombo(result);
+      this.stopShaking();
+
+      this.time.delayedCall(200, () => {
+        this.renderer.spawnPieces(result.spawned);
+        this.renderer.settle(this.state.board, () => {
+          this.locked = false;
+          if (this.state.status === "won") {
+            earnPoints(this, { won: true, tier: ["parakeet", "conure", "cockatiel", "macaw"].indexOf(this.state.difficulty.id) + 1, mistakes: this.mistakes });
+            this.time.delayedCall(400, () => this.showEnd("Nest complete!", `You reached ${this.state.score} points in ${this.state.turn} moves.`));
+          }
+        });
+      });
     } else {
       this.tray.returnHome(item);
       if (!anchor) return this.updateHud(DEFAULT_HINT);
@@ -455,20 +452,6 @@ export default class NestBuildingScene extends Phaser.Scene {
         this.updateHud("Those pieces don't match that combo — move some pieces and try again.");
       }
     }
-  }
-
-  /** After a combo: the new pieces fall in, and a win ends the game. */
-  finishCombo(result) {
-    this.time.delayedCall(200, () => {
-      this.renderer.spawnPieces(result.spawned);
-      this.renderer.settle(this.state.board, () => {
-        this.locked = false;
-        if (this.state.status === "won") {
-          earnPoints(this, { won: true, tier: ["parakeet", "conure", "cockatiel", "macaw"].indexOf(this.state.difficulty.id) + 1, mistakes: this.mistakes });
-          this.time.delayedCall(400, () => this.showEnd("Nest complete!", `You reached ${this.state.score} points in ${this.state.turn} moves.`));
-        }
-      });
-    });
   }
 
   // ---------- HUD / end ----------

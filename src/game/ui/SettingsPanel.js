@@ -10,7 +10,7 @@ import { MAX_BOARD_PICKS, boardPicks } from "./Pieces.js";
 import { getWallet, saveWallet } from "./Points.js";
 import { emptyWallet } from "../logic/Wallet.js";
 import { getSettings, setSetting } from "./Settings.js";
-import { isMusicOn, setMusicOn, currentTrack, setMusicTrack, trackOptions } from "./Music.js";
+import { isMusicOn, setMusicOn } from "./Music.js";
 import { BACKDROP_COLORS, SUPPORTER_COLORS, currentBackdropColor, getBackdropChoice, isCustomColor, isSupporterColor, previewBackdrop, setBackdropChoice } from "./Backdrop.js";
 import { openColorPicker } from "./ColorPicker.js";
 import { isSupporter } from "./Supporter.js";
@@ -43,21 +43,6 @@ export function openSettingsPanel(scene) {
   // Sound switches
   addSwitch(scene, box, "Sound effects", panelTop + 92, () => getSettings().sfx, (on) => setSetting("sfx", on));
   addSwitch(scene, box, "Music", panelTop + 140, isMusicOn, setMusicOn);
-  // 🎵 which track (once a Grand Birdano song has been won on Macaw): tap to go to the next one
-  if (trackOptions().length > 1) {
-    const chip = scene.add.text(170, panelTop + 140, "", {
-      fontFamily: FONT, fontSize: "13px", fontStyle: "bold", color: "#1d1a14", backgroundColor: "#f2d16b", padding: { x: 8, y: 7 }, align: "center",
-    }).setOrigin(0.5).setInteractive({ useHandCursor: true });
-    const show = () => { chip.setFontSize(13).setText(`🎵 ${trackOptions().find((o) => o.id === currentTrack())?.name ?? "Falling Feathers"} ›`); fitText(chip, 124, 30, 8); };
-    chip.onTap(() => {
-      const opts = trackOptions();
-      const i = opts.findIndex((o) => o.id === currentTrack());
-      setMusicTrack(opts[(i + 1) % opts.length].id);
-      show();
-    });
-    show();
-    box.add(chip);
-  }
   // The any-bird boards' shuffle (Birddoku, Preening, Flocking)
   addSwitch(scene, box, "Common birds in shuffles", panelTop + 188, () => !!getSettings().shuffleCommons, (on) => setSetting("shuffleCommons", on));
   addSwitch(scene, box, `Shuffle only my picks (${boardPicks().length}/${MAX_BOARD_PICKS})`, panelTop + 236, () => !!getSettings().shufflePicksOnly, (on) => setSetting("shufflePicksOnly", on));

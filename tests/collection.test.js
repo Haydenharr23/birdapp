@@ -202,13 +202,6 @@ test("pieces: each star bird's game is that bird only, Round Up is Heather only,
   assert.deepEqual(P.gamesFor({ id: "secret:egg", tier: "secret", bird: "Egg", url: "x.png" }), []); // (not a pet bird's)
   assert.deepEqual(P.gamesFor({ id: "robin", tier: "common", url: "x.png" }), []); // drawn birds are never pieces
   assert.ok(P.isAnyGame("birddoku") && !P.isAnyGame("retreat"));
-  // every DLC pack works like the first: play as its birds in any game; they watch only for their own pet bird
-  const ALL = ["birddoku", "birdination", "birditaire", "bubble", "colorflock", "flocking", "housetour", "nest", "preening", "retreat", "roundup", "seedrush"];
-  const pack = (bird, packId = "castle", tier = "rare") => P.gamesFor({ id: `pet:x-${bird}`, tier, bird, url: "x.png", pack: packId }).sort();
-  assert.deepEqual(pack("Doom Knight"), ALL);
-  assert.deepEqual(pack("Canariana", "castle", "legendary"), ALL); // (and Nesting's watcher)
-  assert.ok(P.ownedPieces && !P.gamesFor({ id: "pet:x", tier: "secret", bird: "Doom Knight", url: "x.png", pack: "castle" }).includes("birddoku")); // (pack secrets: never on the any-boards)
-  assert.deepEqual(pack("Some Bird", "a-future-pack"), ALL);
   // a shuffle keeps every bird exactly once
   const list = ["a", "b", "c", "d", "e"];
   assert.deepEqual([...P.shuffled(list, seeded(7))].sort(), list);
@@ -365,25 +358,4 @@ test("swap eggs: 3 copies of a pet picture → that bird's swap egg (one copy ke
   const all = { ...next, birds: ["pet:herbie:a", "pet:herbie:b", "pet:herbie:c"] };
   assert.equal(C.freshFor("Herbie", items, { owned: all.birds }).length, 0);
   assert.equal(W.openEgg(all, Math.random, egg.id, items).repeat, true);
-});
-
-test("swap eggs: 3 copies of a BIRDSSEED bird → the BIRDSSEED Swap Egg, which hatches a pack skin you don't have", async () => {
-  const { PACK_SKINS, BIRDSSEED_SWAP_EGG } = await import("../BIRDSSEED/PackData.js");
-  const F = await import("../src/game/logic/Friends.js");
-  const [first, ...rest] = PACK_SKINS;
-  assert.ok(C.isSwappable(first));
-  assert.equal(C.swapEggOf(first), BIRDSSEED_SWAP_EGG);
-  assert.equal(C.eggById(BIRDSSEED_SWAP_EGG.id), BIRDSSEED_SWAP_EGG);
-  assert.ok(F.isPackGift("egg", BIRDSSEED_SWAP_EGG.id)); // (only to friends with the pack)
-  let w = { ...W.emptyWallet(), birds: [first.id], counts: { [first.id]: 2 } };
-  assert.equal(W.swapForEgg(w, first), null); // only 2
-  const next = W.swapForEgg({ ...w, counts: { [first.id]: 3 } }, first);
-  assert.equal(W.countOf(next, first.id), 1);
-  assert.equal(W.eggCount(next, BIRDSSEED_SWAP_EGG.id), 1);
-  const items = [...PACK_SKINS, { id: "pet:herbie:a", tier: "rare", bird: "Herbie" }];
-  assert.equal(C.freshForItem(first, items, { owned: next.birds }).length, rest.length);
-  for (let k = 0; k < 30; k++) {
-    const res = W.openEgg(next, Math.random, BIRDSSEED_SWAP_EGG.id, items);
-    assert.ok(rest.some((s) => s.id === res.id) && !res.repeat);
-  }
 });

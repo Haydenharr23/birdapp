@@ -1,4 +1,4 @@
-# Falling Feathers server (Cloudflare Worker): payments and 👥 Friends
+# Falling Feathers payments (Cloudflare Worker)
 
 A tiny server between the website and Stripe. It creates a Stripe Checkout page for exactly the amount the player typed (from $3), and verifies the payment when they come back. The Stripe secret key lives only here, never in the game.
 
@@ -56,20 +56,10 @@ How it stays safe without a database: the code is never stored. `/restore/start`
 - `ALLOWED_ORIGINS`: which websites may use this Worker (the live site and the local dev server).
 - `RESTORE_FROM`: who restore-code emails come from (an address on your Resend-verified domain).
 
-## Why payments need no webhook or database
+## Why there's no webhook or database
 
 Stripe's guides often add a webhook and a database of orders. This Worker asks Stripe directly instead: when the player comes back, `/verify` looks the checkout up with the secret key, so the answer comes from Stripe itself and can't be faked by the player. It also marks the payment as claimed on Stripe's side. Every payment is still listed in your Stripe dashboard. A webhook would only be needed to do something when the player never comes back, like emailing a receipt (Stripe can send receipts itself: Settings → Emails).
 
 ## How a payment is checked
 
 `GET /verify` asks Stripe about the checkout. It only says paid if Stripe says the payment went through. The first time it's checked, it marks the payment as claimed (on the Stripe payment itself), so each payment unlocks perks once.
-
-## 👥 Friends, gifts, leaderboard and ☁️ cloud save (`src/friends.js`)
-
-Accounts, friend codes, gifts, the friends leaderboard and cloud saves live in a Cloudflare **D1** database, `birdapp-friends` (bound as `DB` in `wrangler.toml`). The rules shared with the game are in `src/game/logic/Friends.js`; the tests in `tests/friends.test.js` run every route on a real SQLite database.
-
-- **No sign-in:** each account has a secret 20-character backup code (its login). Only a SHA-256 of it is stored. A cloud save loaded with friend code + PIN gives that device its own key (table `keys`).
-- **Cloud save PIN:** 4 digits, stored hashed; 5 wrong tries lock loading for an hour.
-- **Changing the tables:** add a new numbered file to `migrations/`, then run `npx wrangler d1 migrations apply birdapp-friends --remote` before `npx wrangler deploy`.
-- **Reported names:** `npx wrangler d1 execute birdapp-friends --remote --command "SELECT * FROM reports ORDER BY created DESC"`
-- **Removing a bad account:** `npx wrangler d1 execute birdapp-friends --remote --command "UPDATE players SET name = 'Player' WHERE code = 'ABC123'"` (or delete its rows).

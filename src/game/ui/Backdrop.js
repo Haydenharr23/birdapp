@@ -5,9 +5,6 @@
 
 import { getSettings, setSetting } from "./Settings.js";
 import { isSupporter } from "./Supporter.js";
-import { MAP_SCENES, onCastleMap, onMusicMap } from "./Maps.js";
-import { addMusicStage } from "./MusicMap.js";
-import { addCastleHall } from "./CastleMap.js";
 
 // 20 light pastels — all light enough that dark text stays readable on them
 // (Some are named after the pet birds. Saves keep a colour by its place in the list, so renaming one changes nothing.)
@@ -155,11 +152,6 @@ export function addPastelBackdrop(scene) {
   apply();
   scene.events.on("update", apply);
   scene.events.once("shutdown", () => scene.events.off("update", apply));
-  // 🎵 a game on the BIRDSSEED Music Hall map gets the concert stage behind it (ui/MusicMap.js)
-  const game = MAP_SCENES[scene.scene.key];
-  if (game && !scene.sys.settings.data?.secret && onMusicMap(game)) addMusicStage(scene);
-  // 🏰 …and on Once Upon a Seed...'s Castle map, the castle hall (ui/CastleMap.js)
-  if (game && !scene.sys.settings.data?.secret && onCastleMap(game)) addCastleHall(scene);
 }
 
 // ---------- dark buttons follow the backdrop ----------

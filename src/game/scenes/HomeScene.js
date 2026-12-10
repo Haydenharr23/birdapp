@@ -1,6 +1,5 @@
 // The home screen (game menu). A tab for every game sits along the top in two
-// rows of seven (the last tab, ✨ Mini-games, lists the secret mini-games
-// you've unlocked, to play again any time); the selected game gets a page underneath with:
+// rows of six; the selected game gets a page underneath with:
 //   - a big logo and the game's name
 //   - "Birdscription": what the game is about
 //   - Modes & options: that game's settings (board size, level, bird, draw…)
@@ -26,15 +25,8 @@ import { getWallet } from "../ui/Points.js";
 import { BIRDINATION_UNLOCK, birdinationUnlocked } from "../logic/Wallet.js";
 import { LEVELS, LEVEL_NAMES, numberedName } from "../logic/Difficulty.js";
 import { SHADES, addPastelBackdrop, currentBackdropColor, tone } from "../ui/Backdrop.js";
-import { MAPS, chooseMap, chosenMap, mapLocked, mapMiniGame, visibleMaps } from "../ui/Maps.js";
+import { MAPS, chooseMap, mapFor, mapLocked, visibleMaps } from "../ui/Maps.js";
 import { dailyPrize, dailyTried, dailyWonToday, startDaily } from "../ui/Daily.js";
-import { ownsPack } from "../../../BIRDSSEED/Owned.js";
-import { CASTLE, CASTLE_LEVELS } from "../../../ONCEUPONASEED/PackData.js";
-import { record as castleRecord } from "../../../ONCEUPONASEED/Castle.js";
-import { drawCastle } from "../../../ONCEUPONASEED/CastleScenery.js";
-import { MODES, modeById, prizeText } from "../../../BIRDSSEED/GrandBirdano.js";
-import { playableBirds, record, saveRecord } from "../../../BIRDSSEED/Pack.js";
-import { MINIGAME_TITLES, startSecretGame, unlockedMiniGames } from "../ui/SecretGames.js";
 import { ANY_EXCLUDE, PIECE_EXTRAS, PIECE_GAMES, PIECE_PAGE, isWatcher, choosePiece, chosenPiece, fitPiece, isAnyGame, ownedPieces, pieceOptions } from "../ui/Pieces.js";
 
 const PAGE_SHADE = SHADES.card;
@@ -44,19 +36,10 @@ const ON_CARD = "#ffffff";
 const ON_CARD_SOFT = "#f1ece2";
 const YELLOW = 0xf2d16b;
 
-// (two rows of tabs: seven to a row, or more, narrower, once packs add games)
-let TAB_COLS = 7;
-let TAB_W = 50;
+const TAB_W = 58;
 const TAB_H = 70; // tall enough for a big, easy-to-see icon
-const TAB_GAP = 3;
-let TAB_ICON = 42;
-let TABS_LEFT = (GAME_WIDTH - (TAB_COLS * TAB_W + (TAB_COLS - 1) * TAB_GAP)) / 2;
-function layoutTabs(count) {
-  TAB_COLS = Math.max(7, Math.ceil(count / 2));
-  TAB_W = Math.min(50, Math.floor((GAME_WIDTH - 16 - (TAB_COLS - 1) * TAB_GAP) / TAB_COLS));
-  TAB_ICON = Math.min(42, TAB_W - 8);
-  TABS_LEFT = (GAME_WIDTH - (TAB_COLS * TAB_W + (TAB_COLS - 1) * TAB_GAP)) / 2;
-}
+const TAB_GAP = 4;
+const TABS_LEFT = (GAME_WIDTH - (6 * TAB_W + 5 * TAB_GAP)) / 2;
 const TABS_TOP = 62;
 const PAGE = { x: 12, y: TABS_TOP + 2 * TAB_H + TAB_GAP + 10, w: GAME_WIDTH - 24 };
 PAGE.h = 780 - PAGE.y;
@@ -230,58 +213,6 @@ export const GAMES = [
       "Tap the stock to draw. Tap a card to auto-move it, or drag it.",
     ],
   },
-  {
-    // 🎹 the BIRDSSEED pack's game (BIRDSSEED/GrandBirdanoScene.js): its tile only shows once the pack is yours
-    id: "birdano", tab: "Birdano", icon: "icon-grand-birdano", scene: "GrandBirdanoScene", title: "Grand Birdano", pack: true, noQuick: true,
-    story: "Play the piano with BIRDSSEED.",
-    blurb: "Seven songs by BIRDSSEED. Tap the black tiles in time, hold the long ones, and win BIRDSSEED Eggs to hatch the members.",
-    chips: {
-      label: "Mode", values: MODES.map((m) => m.id), text: (id) => modeById(id).name,
-      get: () => modeById(record().mode).id, set: (id) => saveRecord({ mode: id }),
-    },
-    playData: () => ({ back: "HomeScene", screen: "songs" }),
-    info: () => {
-      const m = modeById(record().mode), r = record();
-      return `${"♥".repeat(m.lives)} · ${m.holds ? "long tiles" : "taps only"}${m.doubles ? " · doubles" : ""} · win ${prizeText(m, { short: true })} · ${r.wins ?? 0}W ${r.losses ?? 0}L`;
-    },
-    rules: [
-      "Pick a mode, then a song. Tiles fall down four lanes: tap each black tile as it reaches the line.",
-      "Hold the long tiles until they end, and tap both tiles of a double together (Cockatiel and Macaw).",
-      "Tapping an empty lane or missing a tile costs a life. Get through all 3 laps of the song to win.",
-      "A Parakeet win has a 50% chance of a BIRDSSEED Egg; Conure gives 1; Cockatiel gives 1 plus a 50% chance of a Magic Egg; Macaw gives 1 plus a Magic Egg. Hatch them in the Aviary's Incubator.",
-      "Play as any BIRDSSEED member you've hatched: pick them on the Bird row.",
-    ],
-  },
-  {
-    // 🏰 the Once Upon a Seed... pack's game (ONCEUPONASEED/CastleScene.js): its tile only shows once that pack is yours
-    id: "castle", tab: "Castle", icon: "icon-castle-crawl", scene: "CastleScene", title: "CastleCrawl", pack: CASTLE, noQuick: true,
-    story: "Save Princess Canariana from Dragonspresso.",
-    blurb: "Once upon a seed… Heather starts as a prisoner in the castle dungeon. Fight up five floors of monsters, free the friends trapped in each room, and climb the tower to face Dragonspresso.",
-    chips: { label: "Level", key: "castleLevel", values: CASTLE_LEVELS.map((l) => l.id), text: (id) => CASTLE_LEVELS.find((l) => l.id === id).bird },
-    info: () => {
-      const r = castleRecord();
-      return r.cleared.includes(5) ? "👑 The kingdom is saved! Replay rooms for more skins" : `Floors beaten: ${r.cleared.length} / 5`;
-    },
-    rules: [
-      "Each floor has a hall and a room. In the hall, drag to move Heather: her sword swings by itself at monsters that come near.",
-      "Beat every wave, then the floor's boss, to reach the room. Each room is a mini-game that frees a friend.",
-      "Friends join your party and fight beside you (not very hard, but it helps). Each floor is harder than the last.",
-      "Win skins as you go: each floor's friend and a monster. Replay a beaten floor's room to win the rest.",
-      "Some secrets are hidden in the castle… and not every choice is a good one.",
-      "Parakeet is the gentlest level. Each bird after it is a little harder: tougher, faster monsters, harder hits, less time in the rooms and a fiercer Dragonspresso.",
-      "Macaw: just 3 hearts for the whole tower, carried from room to room with no refills. Lose them all and the floor starts again. Friends who get hit freeze for 3 seconds.",
-    ],
-  },
-  {
-    id: "minigames", tab: "Mini-games", icon: "icon-mini-games", title: "Mini-games", minigames: true,
-    story: "Play your secret mini-games again.",
-    blurb: "Every secret mini-game you've beaten lives here, ready for a rematch. Find more secrets to fill it up.",
-    rules: [
-      "A mini-game shows up here once you've won its secret bird.",
-      "Beat one again any time, just for fun: its secret bird is already yours.",
-      "Locked ones stay hidden. You'll have to find them yourself!",
-    ],
-  },
 ];
 
 /** A black outline that hugs an icon's rounded corners (icons are cut with a
@@ -305,19 +236,16 @@ export default class HomeScene extends Phaser.Scene {
       fontFamily: FONT, fontSize: "24px", fontStyle: "bold", color: COLORS.text,
       backgroundColor: "#3a3226", padding: { x: 0, top: 6, bottom: 0 }, fixedWidth: 46, fixedHeight: 39, align: "center", // (same height as ‹ Title and 💛; fixed sizes include padding)
     }).setOrigin(1, 0).setDepth(10).setInteractive({ useHandCursor: true }).onTap(() => openSettingsPanel(this));
-    // (💛 Supporter lives in the 🛒 Shop now: title screen → Shop → 💛 Supporter)
-    // 👥 Friends (scenes/FriendsScene.js), with a red dot when requests or gifts were waiting last time
-    this.add.text(GAME_WIDTH - 68, 14, "👥", {
-      fontFamily: FONT, fontSize: "21px", color: COLORS.text,
+    // 💛 support the game
+    this.add.text(GAME_WIDTH - 66, 14, "💛", {
+      fontFamily: FONT, fontSize: "22px", color: COLORS.text,
       backgroundColor: "#3a3226", padding: { x: 0, top: 7, bottom: 0 }, fixedWidth: 46, fixedHeight: 39, align: "center",
-    }).setOrigin(1, 0).setDepth(10).setInteractive({ useHandCursor: true }).onTap(() => this.scene.start("FriendsScene", { back: "HomeScene" }));
-    if (getSettings().account?.waiting > 0) this.add.circle(GAME_WIDTH - 72, 16, 7, 0xe0442f).setStrokeStyle(2, 0xffffff).setDepth(11);
-    const titleX = cx;
-    fitText(this.add.text(titleX, 26, "Falling Feathers", {
+    }).setOrigin(1, 0).setDepth(10).setInteractive({ useHandCursor: true }).onTap(() => this.scene.start("DonateScene", { back: "HomeScene" }));
+    fitText(this.add.text(cx - 12, 26, "Falling Feathers", {
       fontFamily: FONT, fontSize: "20px", fontStyle: "bold", color: COLORS.ink,
     }).setOrigin(0.5), 150, 26, 14);
     // your ★, under the title (the Aviary button just says Aviary)
-    this.starsText = this.add.text(titleX, 47, "", {
+    this.starsText = this.add.text(cx - 12, 47, "", {
       fontFamily: FONT, fontSize: "14px", fontStyle: "bold", color: COLORS.ink,
     }).setOrigin(0.5);
 
@@ -327,12 +255,9 @@ export default class HomeScene extends Phaser.Scene {
     this.buildLogos();
 
     const saved = getSettings().homeTab;
-    // (🎹 Grand Birdano only once the BIRDSSEED pack is yours; 🏰 CastleCrawl once Once Upon a Seed... is)
-    this.games = GAMES.filter((g) => !g.pack || ownsPack(g.pack === true ? undefined : g.pack));
-    layoutTabs(this.games.length);
-    this.selected = this.games.some((g) => g.id === saved) ? saved : this.games[0].id;
+    this.selected = GAMES.some((g) => g.id === saved) ? saved : GAMES[0].id;
     this.lockBadges = []; // updaters for locked tabs (fresh each visit)
-    this.tabs = this.games.map((g, i) => this.addTab(g, i));
+    this.tabs = GAMES.map((g, i) => this.addTab(g, i));
 
     // Bottom: Quick game across everything, and the Aviary
     const qy = 812;
@@ -387,9 +312,8 @@ export default class HomeScene extends Phaser.Scene {
 
   /** Next (+1) or previous (−1) game, wrapping around. */
   flip(step) {
-    const games = this.games;
-    const i = games.findIndex((g) => g.id === this.selected);
-    const next = games[(i + step + games.length) % games.length];
+    const i = GAMES.findIndex((g) => g.id === this.selected);
+    const next = GAMES[(i + step + GAMES.length) % GAMES.length];
     this.selected = next.id;
     setSetting("homeTab", next.id);
     this.tabs.forEach((p) => p());
@@ -413,17 +337,6 @@ export default class HomeScene extends Phaser.Scene {
   /** Big logos need crisp art: icons are loaded at 256 px. If Birditaire's
    *  icon ever fails to load, one is composed from the photo Aces instead. */
   buildLogos() {
-    // CastleCrawl's icon is its logo (assets/images/icons/castle-crawl.png); if that ever fails to load, a storybook castle drawn in code
-    if (!this.textures.exists("icon-castle-crawl")) {
-      const g = this.add.graphics();
-      g.fillGradientStyle(0x141a3a, 0x141a3a, 0x5a2a6a, 0x5a2a6a, 1).fillRoundedRect(0, 0, 256, 256, 40);
-      g.fillStyle(0xfff6d0, 1).fillCircle(200, 52, 18);
-      const castle = drawCastle(this, 128, 236, 0.62, { night: true });
-      const rt = this.make.renderTexture({ x: 0, y: 0, width: 256, height: 256 }, false);
-      rt.draw(g).draw(castle);
-      rt.saveTexture("icon-castle-crawl");
-      g.destroy(); castle.destroy();
-    }
     const key = "home-logo-birditaire";
     if (this.textures.exists("icon-birditaire") || this.textures.exists(key)) return;
     const tex = this.textures.createCanvas(key, 256, 256);
@@ -453,14 +366,15 @@ export default class HomeScene extends Phaser.Scene {
   // ---------- tabs ----------
 
   addTab(game, i) {
-    const x = TABS_LEFT + (i % TAB_COLS) * (TAB_W + TAB_GAP);
-    const y = TABS_TOP + Math.floor(i / TAB_COLS) * (TAB_H + TAB_GAP);
+    const x = TABS_LEFT + (i % 6) * (TAB_W + TAB_GAP);
+    const y = TABS_TOP + Math.floor(i / 6) * (TAB_H + TAB_GAP);
     const g = this.add.graphics();
-    this.add.image(x + TAB_W / 2, y + 27, this.logoKey(game)).setDisplaySize(TAB_ICON, TAB_ICON);
-    iconBorder(this.add.graphics(), x + TAB_W / 2, y + 27, TAB_ICON, 1.5);
-    const label = fitText(this.add.text(x + TAB_W / 2, y + 60, game.tab, {
+    this.add.image(x + TAB_W / 2, y + 27, this.logoKey(game)).setDisplaySize(46, 46);
+    iconBorder(this.add.graphics(), x + TAB_W / 2, y + 27, 46, 1.5);
+    const label = this.add.text(x + TAB_W / 2, y + 60, game.tab, {
       fontFamily: FONT, fontSize: "10px", fontStyle: "bold", color: ON_CARD,
-    }).setOrigin(0.5), TAB_W - 12, 14, 7); // (inside the tile's border, even the thicker one when it's picked: "CastleCrawl" ran over it)
+    }).setOrigin(0.5);
+    if (label.width > TAB_W - 4) label.setFontSize(9);
     if (game.locked) {
       const badge = this.add.text(x + TAB_W - 4, y + 4, "🔒", { fontFamily: FONT, fontSize: "13px" }).setOrigin(1, 0);
       this.lockBadges.push(() => badge.setVisible(game.locked()));
@@ -554,48 +468,25 @@ export default class HomeScene extends Phaser.Scene {
     }));
     y += blurb.height + 14;
 
-    // ✨ Mini-games: a button for each one you've unlocked (instead of options and ▶ Play)
-    if (game.minigames) {
-      const list = unlockedMiniGames(getWallet().birds);
-      heading(`Unlocked · ${list.length}`);
-      if (!list.length) {
-        const none = add(this.add.text(left, y, "None yet. Secret birds are hiding in every game…", { fontFamily: FONT, fontSize: "14px", fontStyle: "bold", color: ON_CARD_SOFT, wordWrap: { width: INNER_W } }));
-        y += none.height + 16;
-      }
-      const half = (INNER_W - 10) / 2;
-      list.forEach((name, k) => {
-        this.pageButton(add, left + (k % 2) * (half + 10), y, half, 44, MINIGAME_TITLES[name] ?? name, k % 2 ? 0x3a3226 : YELLOW, k % 2 ? ON_CARD : "#1d1a14",
-          () => startSecretGame(name, this), { fontSize: 13 });
-        if (k % 2 || k === list.length - 1) y += 52;
-      });
-      y += 10;
-    } else {
     // Modes & options
     // Modes & options: one or more rows of chips (mode, difficulty…) and/or a details line
     heading(game.chips || game.birds ? "Modes & options" : "Details");
     if (game.birds) { this.addBirdChips(game, y + 15, add); y += 40; }
     for (const row of [].concat(game.chips ?? [])) { this.addChoiceChips(row, y + 15, add); y += 40; }
     // 🗺 maps (ui/Maps.js): the classic one, plus supporter maps and earned secret maps
-    if (MAPS[game.id] && visibleMaps(game.id).length > 1) { // (just the classic one: nothing to choose)
+    if (MAPS[game.id]) {
       const maps = visibleMaps(game.id); // (a secret map, like Lori's House, only once you've earned it)
-      // (more than 4: rows of 3, so the names stay readable; a tap repaints every row)
-      const perRow = maps.length > 4 ? 3 : 4;
-      for (let k = 0; k < maps.length; k += perRow) {
-        const row = maps.slice(k, k + perRow);
-        this.addChoiceChips({
-          label: k ? "" : game.id === "birditaire" ? "Deck" : "Map", values: row.map((m) => m.id), wide: true,
-          text: (id) => maps.find((m) => m.id === id).name.replace(" deck", ""),
-          get: () => chosenMap(game.id), locked: (id) => mapLocked(maps.find((m) => m.id === id)),
-          set: (id) => { chooseMap(game.id, id); for (const paint of this.pageRepaints) paint(currentBackdropColor()); },
-        }, y + 15, add);
-        y += 40;
-      }
+      this.addChoiceChips({
+        label: game.id === "birditaire" ? "Deck" : "Map", values: maps.map((m) => m.id), wide: true,
+        text: (id) => maps.find((m) => m.id === id).name.replace(" deck", ""),
+        get: () => mapFor(game.id), set: (id) => chooseMap(game.id, id), locked: (id) => mapLocked(maps.find((m) => m.id === id)),
+      }, y + 15, add);
+      y += 40;
     }
     // which bird you play as, and who watches
     for (const id of Object.keys(PIECE_GAMES).filter((p) => p === game.id || PIECE_PAGE[p] === game.id)) {
       this.addPieceRow(game, y + 15, add, id); y += 40;
     }
-    if (game.id === "birdano") { this.addBirdanoBirdRow(y + 15, add); y += 40; }
     if (game.info) {
       add(fitText(this.add.text(left, y + 10, game.info(), { fontFamily: FONT, fontSize: "13px", fontStyle: "bold", color: ON_CARD_SOFT }).setOrigin(0, 0.5), INNER_W, 30));
       y += 22;
@@ -607,11 +498,8 @@ export default class HomeScene extends Phaser.Scene {
     const playW = INNER_W - 110;
     if (game.locked?.()) {
       this.pageButton(add, left, y, INNER_W, btnH, "🔒 Collect birds in the Aviary", 0x3a3226, ON_CARD, () => this.scene.start("AviaryScene"));
-    } else if (game.noQuick) {
-      // (Grand Birdano: no Quick game or daily puzzle, just ▶ Play)
-      this.pageButton(add, left, y, INNER_W, btnH, "▶ Play", YELLOW, "#1d1a14", () => this.playGame(game));
     } else {
-      this.pageButton(add, left, y, playW, btnH, "▶ Play", YELLOW, "#1d1a14", () => this.playGame(game));
+      this.pageButton(add, left, y, playW, btnH, "▶ Play", YELLOW, "#1d1a14", () => this.scene.start(game.scene, game.playData?.() ?? {}));
       this.pageButton(add, left + playW + 10, y, 100, btnH, "⚡ Quick", 0x3a3226, ON_CARD, () => startQuickGame(this, game.id));
       // 📅 today's daily puzzle (ui/Daily.js): one try a day; finish it (mistakes are fine) for a bird egg
       y += btnH + 8;
@@ -623,7 +511,6 @@ export default class HomeScene extends Phaser.Scene {
       y += 40 - btnH;
     }
     y += btnH + 16;
-    } // (end of a regular game's options and ▶ Play)
 
     // Rules
     heading("Rules");
@@ -676,13 +563,6 @@ export default class HomeScene extends Phaser.Scene {
     add(this.add.zone(x + w / 2, y + h / 2, w, h).setInteractive({ useHandCursor: true }).onTap(onPress));
   }
 
-  /** ▶ Play: the game, or on a mini-game map (ui/Maps.js) that mini-game. */
-  playGame(game) {
-    const mini = mapMiniGame(game.id);
-    if (mini && startSecretGame(mini, this)) return;
-    this.scene.start(game.scene, game.playData?.() ?? {});
-  }
-
   /** A labelled row of chips (board sizes, levels…); tapping one saves it. */
   addChoiceChips({ label, key, values, text, wide = false, get = () => getSettings()[key], set = (v) => setSetting(key, v), locked = () => false }, y, add) {
     const left = PAGE.x + PAD;
@@ -717,35 +597,6 @@ export default class HomeScene extends Phaser.Scene {
       set(c.v); paint();
     }));
     this.pageRepaints.push(paint);
-  }
-
-  /**
-   * Grand Birdano's "Bird: [picture] Birda ›" row: which BIRDSSEED member you
-   * play as (tap to go to the next one you've hatched). Before you've hatched
-   * any, it says how to get them.
-   */
-  addBirdanoBirdRow(y, add) {
-    // (looks and works like every other game's "Bird" row: tap it for a grid of your BIRDSSEED birds)
-    const left = PAGE.x + PAD;
-    add(this.add.text(left, y, "Bird", { fontFamily: FONT, fontSize: "13px", fontStyle: "bold", color: ON_CARD_SOFT }).setOrigin(0, 0.5));
-    const birds = playableBirds();
-    const x0 = left + 48, w = PAGE.x + PAGE.w - PAD - x0;
-    const g = add(this.add.graphics());
-    this.pageRepaints.push((bg) => {
-      g.clear().fillStyle(tone(bg, CHIP_SHADE), 1).fillRoundedRect(x0, y - 17, w, 34, 10);
-      g.lineStyle(1.5, 0x000000, 0.5).strokeRoundedRect(x0, y - 17, w, 34, 10);
-    });
-    const text = (x, label) => add(fitText(this.add.text(x, y, label, { fontFamily: FONT, fontSize: "12px", fontStyle: "bold", color: ON_CARD }).setOrigin(0, 0.5), x0 + w - x - 8, 30));
-    if (!birds.length) { text(x0 + 12, "Hatch BIRDSSEED Eggs to play as the members"); return; }
-    const as = birds.find((b) => b.id === record().as) ?? birds[0];
-    add(this.pieceThumb(as, x0 + 20, y, 30));
-    const more = birds.length - 1;
-    text(x0 + 40, `${as.name}${more ? `  ·  ${more} more ›` : "  ·  hatch more from BIRDSSEED Eggs"}`);
-    add(this.add.zone(x0 + w / 2, y, w, 42).setInteractive({ useHandCursor: true })).onTap(() => this.openBirdGrid({
-      title: "Play Grand Birdano as…", subtitle: "Any BIRDSSEED bird you've hatched",
-      options: birds, current: as.id,
-      pick: (o) => { saveRecord({ as: o.id }); this.showPage("birdano"); },
-    }));
   }
 
   /** A small picture of a piece (🔀 for Shuffle, Heather's picture when it has none). */
@@ -788,38 +639,26 @@ export default class HomeScene extends Phaser.Scene {
 
   /** A grid of the birds you could play as in this game. */
   openPiecePicker(game, pieceId = game.id) {
-    const options = pieceOptions(pieceId);
-    const rule = PIECE_GAMES[pieceId];
-    this.openBirdGrid({
-      title: isWatcher(pieceId) ? `${birdName(PIECE_GAMES[pieceId][0])} watching` : PIECE_PAGE[pieceId] ? `Your ${birdName(PIECE_GAMES[pieceId][0])} in ${game.title}` : `Play ${game.title} as…`,
-      subtitle: options[0]?.isDefault ? `Your default Heather from the Aviary${options.length > 1 ? ", or a witch look" : ""}` : options.length === 1 && (isWatcher(pieceId) || options[0].name !== "Heather") ? `Collect more ${birdName(rule[0])} looks in the Aviary` : options.length === 1 && rule[0] !== "Heather" ? `Heather until you unlock a ${birdName(rule[0])}` : `${birdName(rule[0])}${PIECE_EXTRAS[pieceId] ? " or any witch look" : options.some((o) => o.pack) ? " or a pack bird" : " only"}${options.some((o) => o.shuffle) ? " · 🔀 picks a new one each game" : ""}`,
-      options, current: chosenPiece(pieceId).id,
-      pick: (o) => { choosePiece(pieceId, o.id); this.showPage(game.id); },
-    });
-  }
-
-  /** The bird picker box (a grid of birds; tap one to choose it), shared by every game's "Bird" row. */
-  openBirdGrid({ title, subtitle, options, current, pick, page = null }) {
     if (this.__pieceBox?.scene) return;
+    const options = pieceOptions(pieceId);
+    const current = chosenPiece(pieceId).id;
     const box = (this.__pieceBox = this.add.container(0, 0).setDepth(50));
     box.add(this.add.rectangle(GAME_WIDTH / 2, 422, GAME_WIDTH, 844, 0x0d0b08, 0.85).setInteractive());
-    const W = GAME_WIDTH - 40, cols = 4, cell = (W - 20) / cols, perPage = cols * 5;
-    // more than 20 choices (DLC pack birds): pages, opening on the page with the current choice
-    const pages = Math.max(1, Math.ceil(options.length / perPage));
-    if (page === null) page = Math.max(0, Math.floor(options.findIndex((o) => o.id === current) / perPage));
-    page = Math.min(Math.max(0, page), pages - 1);
-    const shown = options.slice(page * perPage, page * perPage + perPage);
-    const rows = Math.ceil(shown.length / cols);
-    const H = Math.min(760, 150 + rows * (cell + 20) + (pages > 1 ? 60 : 0)); // (room for Done under the last row)
+    const W = GAME_WIDTH - 40, cols = 4, cell = (W - 20) / cols;
+    const rows = Math.ceil(options.length / cols);
+    const H = Math.min(700, 120 + rows * (cell + 20));
     const top = 422 - H / 2;
     const g = this.add.graphics();
     g.fillStyle(0xfdf3dc, 1).fillRoundedRect(20, top, W, H, 18).lineStyle(3, 0x000000, 1).strokeRoundedRect(20, top, W, H, 18);
     box.add(g);
-    box.add(this.add.text(GAME_WIDTH / 2, top + 28, title, { fontFamily: FONT, fontSize: "20px", fontStyle: "bold", color: "#1d1a14" }).setOrigin(0.5));
+    box.add(this.add.text(GAME_WIDTH / 2, top + 28, isWatcher(pieceId) ? `${birdName(PIECE_GAMES[pieceId][0])} watching` : PIECE_PAGE[pieceId] ? `Your ${birdName(PIECE_GAMES[pieceId][0])} in ${game.title}` : `Play ${game.title} as…`, { fontFamily: FONT, fontSize: "20px", fontStyle: "bold", color: "#1d1a14" }).setOrigin(0.5));
     fitText(box.last, W - 24, 28);
-    box.add(this.add.text(GAME_WIDTH / 2, top + 52, subtitle, { fontFamily: FONT, fontSize: "13px", color: "#6a5a44" }).setOrigin(0.5));
+    const rule = PIECE_GAMES[pieceId];
+    box.add(this.add.text(GAME_WIDTH / 2, top + 52, options[0]?.isDefault ? `Your default Heather from the Aviary${options.length > 1 ? ", or a witch look" : ""}` : options.length === 1 && (isWatcher(pieceId) || options[0].name !== "Heather") ? `Collect more ${birdName(rule[0])} looks in the Aviary` : options.length === 1 && rule[0] !== "Heather" ? `Heather until you unlock a ${birdName(rule[0])}` : `${birdName(rule[0])}${PIECE_EXTRAS[pieceId] ? " or any witch look" : " only"}${options.some((o) => o.shuffle) ? " · 🔀 picks a new one each game" : ""}`, {
+      fontFamily: FONT, fontSize: "13px", color: "#6a5a44",
+    }).setOrigin(0.5));
     fitText(box.last, W - 24, 20);
-    shown.forEach((o, i) => {
+    options.slice(0, cols * 5).forEach((o, i) => {
       const x = 30 + (i % cols) * cell + cell / 2, y = top + 80 + Math.floor(i / cols) * (cell + 20) + cell / 2;
       const on = o.id === current;
       const c = this.add.graphics();
@@ -828,14 +667,10 @@ export default class HomeScene extends Phaser.Scene {
       box.add(c);
       box.add(this.pieceThumb(o, x, y - 6, cell - 30));
       box.add(fitText(this.add.text(x, y + cell / 2 - 4, o.name, { fontFamily: FONT, fontSize: "11px", fontStyle: "bold", color: "#1d1a14", align: "center", wordWrap: { width: cell - 14 } }).setOrigin(0.5, 0.5), cell - 14, 24, 8));
-      box.add(this.add.zone(x, y + 7, cell - 8, cell + 14).setInteractive({ useHandCursor: true }).onTap(() => { box.destroy(); pick(o); }));
+      box.add(this.add.zone(x, y + 7, cell - 8, cell + 14).setInteractive({ useHandCursor: true }).onTap(() => {
+        choosePiece(pieceId, o.id); box.destroy(); this.showPage(game.id);
+      }));
     });
-    if (pages > 1) {
-      const py = top + 80 + rows * (cell + 20) + 22;
-      const go = (d) => { box.destroy(); this.openBirdGrid({ title, subtitle, options, current, pick, page: (page + d + pages) % pages }); };
-      box.add(this.add.text(GAME_WIDTH / 2, py, `${page + 1} / ${pages}`, { fontFamily: FONT, fontSize: "14px", fontStyle: "bold", color: "#6a5a44" }).setOrigin(0.5));
-      [[-1, "‹"], [1, "›"]].forEach(([d, label]) => box.add(addButton(this, GAME_WIDTH / 2 + d * 80, py, label, () => go(d), { fontSize: 20, padY: 4, width: 56, armDelay: 150 })));
-    }
     box.add(addButton(this, GAME_WIDTH / 2, top + H - 32, "Done", () => box.destroy(), { armDelay: 250 }));
   }
 
@@ -856,7 +691,6 @@ export default class HomeScene extends Phaser.Scene {
       });
       add(fitText(this.add.text(x, y, d.bird, { fontFamily: FONT, fontSize: "12px", fontStyle: "bold", color: ON_CARD }).setOrigin(0.5), chipW - 8, 30));
       add(this.add.zone(x, y, chipW + 4, 42).setInteractive({ useHandCursor: true }).onTap(() => {
-        if (game.id === "roundup" && mapMiniGame("roundup") && startSecretGame(mapMiniGame("roundup"), this)) return; // (a mini-game map)
         if (game.id === "nest") {
           this.registry.set("difficulty", d.id);
           this.scene.start("NestBuildingScene", { difficulty: d.id });

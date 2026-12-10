@@ -14,8 +14,6 @@
 // and its share spread over the others.
 
 import { BARN_BIRDS, BIRDS, VARIANTS } from "./Birdination.js";
-import { BIRDSSEED_EGG, BIRDSSEED_SWAP_EGG, PACK, PACK_SECRETS } from "../../../BIRDSSEED/PackData.js";
-import { CASTLE_SECRETS } from "../../../ONCEUPONASEED/PackData.js";
 
 export const TIERS = ["common", "uncommon", "rare", "legendary"];
 export const TIER_INFO = {
@@ -80,13 +78,9 @@ export const SWAP_EGGS = PET_BIRDS.map((bird) => ({
   odds: { common: 0, uncommon: 55, rare: 33, legendary: 12 },
 }));
 export const swapEggFor = (bird) => SWAP_EGGS.find((e) => e.bird === bird) ?? null;
-/** The swap egg a card trades for: its pet bird's Swap Egg, or for a pack's bird that pack's Swap Egg. */
-export const swapEggOf = (item) => (item?.pack === PACK ? BIRDSSEED_SWAP_EGG : item?.pack ? null : swapEggFor(item?.bird)); // (Once Upon a Seed...: no eggs)
-/** Can this card be swapped (with enough copies)? Pet bird pictures and the packs' birds: no common birds, no secrets. */
-export const isSwappable = (item) => !!item && (item.pack ? item.pack === PACK : PET_BIRDS.includes(item.bird)) && item.tier !== "secret" && item.tier !== "common";
-// The pack egg: the BIRDSSEED Egg (BIRDSSEED/PackData.js, won in Grand Birdano) hatches only that pack's skins.
-// (Once Upon a Seed... has no egg: its skins are all won in CastleCrawl.)
-export const ALL_EGGS = [...EGGS, ...BIRD_EGGS, ...SWAP_EGGS, BIRDSSEED_EGG, BIRDSSEED_SWAP_EGG];
+/** Can this card be swapped (with enough copies)? Pet bird pictures only: no common birds, no secrets. */
+export const isSwappable = (item) => !!item && PET_BIRDS.includes(item.bird) && item.tier !== "secret" && item.tier !== "common";
+export const ALL_EGGS = [...EGGS, ...BIRD_EGGS, ...SWAP_EGGS];
 
 /**
  * The Magic Egg: the 4th egg in the Aviary. It never sits in the Incubator
@@ -107,8 +101,7 @@ export const eggById = (id) => ALL_EGGS.find((e) => e.id === id) ?? EGGS[0];
 export const eggPool = (egg, items, { supporter = false, owned = [] } = {}) => {
   const pool = items.filter((i) => i.tier !== "secret" && (supporter || !i.supporterOnly)
     && (!i.needsSecret || owned.includes(i.needsSecret)) // (Sad Puffin hatches only once you have Lovin)
-    && (egg.pack ? i.pack === egg.pack && !i.noEgg // (a pack's egg: only that pack's skins, and no other egg hatches them)
-      : !i.pack && (egg.bird ? i.bird === egg.bird && i.tier !== "common" : !i.eggOnly)));
+    && (egg.bird ? i.bird === egg.bird && i.tier !== "common" : !i.eggOnly));
   if (!egg.fresh) return pool;
   // a swap egg: only birds you don't have (if you've since got them all, it hatches like a plain bird egg)
   const fresh = pool.filter((i) => !owned.includes(i.id));
@@ -116,8 +109,6 @@ export const eggPool = (egg, items, { supporter = false, owned = [] } = {}) => {
 };
 /** The pictures of a pet bird a swap egg could still give you (none: don't offer the swap). */
 export const freshFor = (bird, items, opts = {}) => eggPool({ bird }, items, opts).filter((i) => !(opts.owned ?? []).includes(i.id));
-/** The birds a card's swap egg could still hatch (ones you don't have). */
-export const freshForItem = (item, items, opts = {}) => (item?.pack ? eggPool({ pack: item.pack }, items, opts).filter((i) => !(opts.owned ?? []).includes(i.id)) : freshFor(item?.bird, items, opts));
 export const GAME_BIRDS = {
   nest: "Canariana",
   bubble: "Wednesday",
@@ -208,10 +199,6 @@ export const SECRETS = [
     id: `secret:streak-${game}`, name: `Heather and ${bird}`, bird: "Heather", art: `Heather Secret ${bird}`, game, fixed: true,
     found: `Won ${GAME_NAMES[game]} ${STREAK_TO_UNLOCK} times in a row.`,
   })),
-  // the BIRDSSEED pack's secrets (BIRDSSEED/PackData.js): only shown once the pack is owned
-  ...PACK_SECRETS,
-  // Once Upon a Seed...'s secrets (ONCEUPONASEED/PackData.js): only shown once that pack is owned
-  ...CASTLE_SECRETS,
 ];
 export const secretById = (id) => SECRETS.find((s) => s.id === id);
 

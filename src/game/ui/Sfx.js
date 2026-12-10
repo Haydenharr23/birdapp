@@ -3,7 +3,6 @@
 // (Settings, or the in-game mute toggle).
 
 import { getSettings } from "./Settings.js";
-import { cosmeticRandom } from "./CosmeticRandom.js"; // (looks and sounds: never the seeded randomness of a race or daily puzzle)
 
 let ctx = null;
 let out = null;
@@ -40,7 +39,7 @@ function noise({ start = 0, dur = 0.12, gain = 0.2, freq = 1800, q = 1, type = "
   const t = ctx.currentTime + start;
   const buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * dur), ctx.sampleRate);
   const data = buffer.getChannelData(0);
-  for (let i = 0; i < data.length; i++) data[i] = (cosmeticRandom() * 2 - 1) * (1 - i / data.length);
+  for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length);
   const src = ctx.createBufferSource();
   src.buffer = buffer;
   const filter = ctx.createBiquadFilter();

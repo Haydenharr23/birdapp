@@ -5,35 +5,20 @@
 //   lorikeet  → Lori the Lorikeet's pop-up, then the cat House Tour
 //   ginger    → Birdrielle's pop-up, then her Cage Round Up
 //   rock      → HH24's pop-up, then the mall game
-//   HIATUS    → the BIRDSSEED pack (website only: BIRDSSEED/Owned.js)
-//   EGG       → one of every egg into the Incubator: Speckled, Golden, Rainbow,
-//               each pet bird's, and each pack's egg once that pack is owned (website only)
-//   QUEEN     → the Once Upon a Seed... pack (website only: ONCEUPONASEED/PackData.js CASTLE_CODE)
-//   brooke    → Birdie Brooke's pop-up, then the microphone hoops (BIRDSSEED pack owners only)
 //   the supporter code (website only) → every supporter perk (ui/Supporter.js)
 //   the dev password (website only) → dev mode (ui/DevMode.js); the box then
 //     also shows the dev buttons (+★, reset ★, unlock all birds)
-// In dev mode: WILD → 5 BIRDSSEED Eggs (pack or not, for testing). Also "secret", "rip" and "bean" (ui/DevMode.js devCode), and a bird's name
+// In dev mode: "secret", "rip" and "bean" (ui/DevMode.js devCode), and a bird's name
 // sets off that bird's secret mini-game as if its hidden task had just been
-// done (e.g. "herbie" → Big Mama), for testing. The BIRDSSEED pack's work in dev
-// mode even without the pack: "debut" / "birdphia" → BIRDSSEED, DEBUT!, "brooke" /
-// "hoops" → Birdie Brooke's Hoops, "birdly" → Everything Birdly, "birdriella" /
-// "station" → Hiatus Station, and "birdano" / "birdsseed" → Grand Birdano.
+// done (e.g. "herbie" → Big Mama), for testing.
 // On a computer keyboard, typing "twin", "lorikeet" or "ginger" anywhere works too.
 
-import { MINIGAME_TITLES, SECRET_GAMES, secretGameFor, startSecretGame } from "./SecretGames.js";
-import { getWallet, isDevMode, saveWallet } from "./Points.js";
-import { BIRD_EGGS, EGGS } from "../logic/Collection.js";
-import { giveEggs } from "../logic/Wallet.js";
-import { BIRDSSEED_EGG } from "../../../BIRDSSEED/PackData.js";
+import { SECRET_GAMES, secretGameFor, startSecretGame } from "./SecretGames.js";
+import { isDevMode } from "./Points.js";
 import { devCode, devCommandRows, tryDevPassword } from "./DevMode.js";
 import { isSupportCode, redeemSupportCode } from "./Supporter.js";
 import { APP_STORE } from "../Release.js";
-import { isPackCode, ownsPack, unlockPack } from "../../../BIRDSSEED/Owned.js";
-import { CASTLE, CASTLE_CODE } from "../../../ONCEUPONASEED/PackData.js";
-import { devCastle, resetCastleProgress } from "../../../ONCEUPONASEED/Castle.js";
 
-const DEV_BIRDANO = ["grand birdano", "grandbirdano", "birdano", "birdsseed"];
 let game = null; // the Phaser game (for a scene to switch screens with)
 let onChange = null; // the screen to refresh after ★ or birds change (from Settings)
 // The easter-egg codes: for everyone, no dev mode needed (each one also answers to its bird's name)
@@ -43,8 +28,6 @@ const CODES = {
   ginger: "birdrielle", birdrielle: "birdrielle",
   rock: "hh24", hh24: "hh24",
 };
-// The BIRDSSEED pack's codes: they only do something once the pack is owned
-const PACK_CODES = { brooke: "brooke", "birdie brooke": "brooke" };
 
 /** Call once at start-up (with the Phaser game). */
 export function installCodes(phaserGame) {
@@ -69,96 +52,15 @@ export function runCode(text) {
   // (the phone keyboard can add a full stop, quotes or a capital: ignore everything but letters and spaces)
   const egg = CODES[code] ?? CODES[code.replace(/[^a-z ]/g, "").trim()];
   if (egg) return startSecretGame(egg, scene) ? "" : "Try again in a moment.";
-  const packEgg = PACK_CODES[code.replace(/[^a-z ]/g, "").trim()];
-  if (packEgg && ownsPack()) return startSecretGame(packEgg, scene) ? "" : "Try again in a moment.";
-  // EGG (website only): one of every egg into the Incubator (each pack's egg too, once that pack is yours)
-  if (code.replace(/[^a-z]/g, "") === "egg" && !APP_STORE) {
-    const eggs = [...EGGS, ...BIRD_EGGS, ...(ownsPack() ? [BIRDSSEED_EGG] : [])];
-    saveWallet(eggs.reduce((w, e) => giveEggs(w, e.id), getWallet()));
-    onChange?.();
-    return `🥚 ${eggs.length} eggs are in the Aviary's Incubator: one of every kind!${ownsPack() ? "" : " (Get the BIRDSSEED pack for its egg too.)"}`;
-  }
-  if (isPackCode(code)) {
-    if (ownsPack()) return "🎤 You already have the BIRDSSEED pack!";
-    unlockPack("code"); onChange?.();
-    return "🎤 The BIRDSSEED pack is unlocked! Reloading the game…";
-  }
-  // QUEEN (website only): the Once Upon a Seed... pack
-  if (!APP_STORE && code.replace(/[^a-z]/g, "") === CASTLE_CODE) {
-    if (ownsPack(CASTLE)) return "🏰 You already have the Once Upon a Seed... pack!";
-    unlockPack("code", CASTLE); onChange?.();
-    return "🏰 The Once Upon a Seed... pack is unlocked! Reloading the game…";
-  }
   if (isSupportCode(code)) { redeemSupportCode(); onChange?.(); return "💛 Every supporter perk is unlocked. Thank you!"; }
-  if (tryDevPassword(code)) { onChange?.(); return "🛠 Dev mode is on."; }
+  if (tryDevPassword(code)) { onChange?.(); return "🛠 Dev mode is on. +100,000 ★ added!"; }
   if (isDevMode() && !APP_STORE) {
-    if (code.replace(/[^a-z]/g, "") === "wild") { // 5 BIRDSSEED Eggs, for testing the pack
-      saveWallet(giveEggs(getWallet(), BIRDSSEED_EGG.id, 5));
-      onChange?.();
-      return `🥚 5 BIRDSSEED Eggs are in the Aviary's Incubator!${ownsPack() ? "" : " (They hatch once you have the BIRDSSEED pack.)"}`;
-    }
-    if (["reset castle", "castle reset", "reset pack"].includes(code.replace(/[^a-z ]/g, "").trim())) { // CastleCrawl from scratch (testing)
-      resetCastleProgress(); onChange?.();
-      return "🏰 CastleCrawl is reset: back to the storybook, with no pack skins or secrets. (The pack stays unlocked.)";
-    }
     const dev = devCode(code);
     if (dev != null) return dev; // ("" = it opened something)
     const name = secretGameFor(code);
-    if (name) return startSecretGame(name, scene, { dev: true }) ? "" : "Try again in a moment.";
-    // the BIRDSSEED pack's Grand Birdano itself (its mini-games answer to the words above, owned or not)
-    // Once Upon a Seed...'s CastleCrawl (owned or not)
-    if (devCastle(scene, code)) return ""; // (a CastleCrawl room or hall, straight away: forge, pantry, song, dragon, witch fight, hall 1-5…)
-    if (["castlecrawl", "castle crawl", "castle"].includes(code.replace(/[^a-z ]/g, "").trim())) { if (!scene?.scene) return "Try again in a moment."; scene.scene.start("CastleScene"); return ""; }
-    if (DEV_BIRDANO.includes(code.replace(/[^a-z ]/g, "").trim())) { if (!scene?.scene) return "Try again in a moment."; scene.scene.start("GrandBirdanoScene", { dev: true, back: scene.scene.key }); return ""; }
+    if (name) return startSecretGame(name, scene) ? "" : "Try again in a moment.";
   }
   return "Nothing happened… 🤔";
-}
-
-/**
- * Dev mode's list of codes, in groups; each one a chip that runs it.
- * [word, label] — label is what it does (left out when the word says it).
- */
-function devCodeGroups() {
-  const mini = (filter) => Object.entries(SECRET_GAMES).filter(([, g]) => filter(g)).map(([name, g]) => [g.words[0], MINIGAME_TITLES[name] ?? name]);
-  return [
-    ["🥚 Eggs & testing", [
-      ["egg", "one of every egg"], ["wild", "5 BIRDSSEED Eggs"],
-      ["secret", "in a bird's game: its secret"], ["rip", "on home: the gravestone"], ["bean", "Espresso behind the coffee"],
-    ]],
-    ["✨ Secret mini-games", mini((g) => !g.pack)],
-    ["🎤 BIRDSSEED", [["birdano", "Grand Birdano"], ...mini((g) => g.pack === "birdsseed")]],
-    ["🏰 CastleCrawl", [
-      ["castle", "level picker"], ["reset castle", "start the pack over"], ...mini((g) => g.pack === CASTLE),
-      ["forge", "L1 room"], ["pantry", "L2 room"], ["garden", "L3 room"], ["climb", "L4 climb"], ["climb 2", "L4 climb, part 2"], ["song", "L4 song"],
-      ["dragon", "L5 Dragonspresso"], ["final battle", "after Dragonspresso"],
-      ["hall 1"], ["hall 2"], ["hall 3"], ["hall 4"], ["hall 5"],
-    ]],
-    ["🔑 Everyone's codes", [["twin", "Birdmantha"], ["lorikeet", "Lori's cats"], ["ginger", "Birdrielle"], ["rock", "HH24"], ["brooke", "Birdie Brooke (BIRDSSEED)"], ["hiatus", "BIRDSSEED pack"], ["queen", "castle pack"]]],
-  ];
-}
-function devCodeList(run) {
-  const list = document.createElement("div");
-  Object.assign(list.style, { textAlign: "left", marginTop: "12px", borderTop: "2px solid #e4dccb", paddingTop: "8px" });
-  for (const [title, codes] of devCodeGroups()) {
-    const h = document.createElement("div");
-    h.textContent = title;
-    Object.assign(h.style, { fontSize: "13px", fontWeight: "bold", margin: "8px 0 5px", color: "#3d3529" });
-    const grid = document.createElement("div");
-    Object.assign(grid.style, { display: "flex", flexWrap: "wrap", gap: "5px" });
-    for (const [word, label] of codes) {
-      const chip = document.createElement("button");
-      chip.innerHTML = `<b>${word}</b>${label ? `<span style="display:block;font-size:10px;font-weight:normal;color:#6a5f50">${label}</span>` : ""}`;
-      Object.assign(chip.style, { fontSize: "12px", padding: "5px 8px", borderRadius: "9px", border: "1.5px solid #3d3529", background: "#f6ecd2", color: "#1d1a14", textAlign: "left", lineHeight: "1.2" });
-      chip.addEventListener("click", () => run(word));
-      grid.append(chip);
-    }
-    list.append(h, grid);
-  }
-  const tip = document.createElement("div");
-  tip.textContent = "🐦 In the Aviary, double-tap a bird (or a tier) to unlock it until you reload.";
-  Object.assign(tip.style, { fontSize: "11px", color: "#6a5f50", marginTop: "10px" });
-  list.append(tip);
-  return list;
 }
 
 /** The 🔑 Codes box. refresh() (optional) runs after ★ or birds change. */
@@ -173,8 +75,7 @@ export function openCodesBox(message = "", refresh = undefined) {
   Object.assign(box.style, { background: "#fbf8f2", border: "3px solid #000", borderRadius: "18px", padding: "20px 18px 16px", width: "300px", textAlign: "center", color: "#3d3529" });
   box.innerHTML = `<div style="font-size:22px;font-weight:bold;margin-bottom:4px">🔑 Codes</div>
     <div style="font-size:14px;margin-bottom:12px">Know a secret word? Type it here.</div>`
-    + (dev ? `<div style="font-size:12px;margin:-6px 0 8px;color:#8a3ab8;font-weight:bold">🛠 Dev mode · tap a code to use it</div>` : "");
-  if (dev) Object.assign(box.style, { maxHeight: "92vh", overflowY: "auto", width: "320px" });
+    + (dev ? `<div style="font-size:12px;line-height:1.35;margin:-6px 0 10px;color:#8a3ab8">🛠 Dev mode: <b>secret</b> during a bird's game, <b>RIP</b> on the home screen, or a bird's name to start its secret (${Object.values(SECRET_GAMES).map((g) => g.words[0]).join(", ")}), and <b>bean</b> to put Espresso behind House Tour's coffee machine next round. In the Aviary, double-tap a bird (or a tier) to unlock it until you reload.</div>` : "");
   const input = document.createElement("input");
   Object.assign(input, { type: "text", placeholder: "Secret word", autocomplete: "off", autocapitalize: "off", spellcheck: false });
   input.setAttribute("autocorrect", "off");
@@ -206,10 +107,7 @@ export function openCodesBox(message = "", refresh = undefined) {
   Object.assign(row.style, { display: "flex", gap: "10px", marginTop: "10px" });
   row.append(cancel, ok);
   box.append(input, msg, row);
-  if (dev) {
-    box.append(...devCommandRows((t) => { msg.textContent = t; }, () => onChange?.(), close));
-    box.append(devCodeList((word) => { input.value = word; go(); }));
-  }
+  if (dev) box.append(...devCommandRows((t) => { msg.textContent = t; }, () => onChange?.(), close));
   wrap.append(box);
   document.body.append(wrap);
   setTimeout(() => input.focus(), 50);

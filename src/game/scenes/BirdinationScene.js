@@ -10,7 +10,7 @@ import {
 } from "../logic/Birdination.js";
 import { buildAxeTexture, buildBarnTextures } from "../ui/BirdArtBarn.js";
 import { secretLost, secretWon } from "../ui/SecretGames.js";
-import { secretGameWanted, triggerSecretGame } from "../ui/SecretHook.js";
+import { triggerSecretGame } from "../ui/SecretHook.js";
 import { FONT, NAME_FONTS, addHomeButton, confirmLeave, showDialog } from "../ui/Common.js";
 import { Hearts, feedbackCorrect, feedbackWrong } from "../ui/Feedback.js";
 import { playJumpscare } from "../ui/Jumpscare.js";
@@ -80,7 +80,7 @@ export default class BirdinationScene extends Phaser.Scene {
       const order = Phaser.Utils.Array.Shuffle([...quizBirds(owned, BIRDS.map((b) => b.id), TOTAL_ROUNDS - petOrder.length), ...petOrder]);
       this.state = createGame({ order, level: this.level, extra: pets });
       // Now and then an axe turns up between two birds (the Pearl secret)
-      if (secretGameWanted("pearl") && Math.random() < AXE_CHANCE) this.axeAfter = Phaser.Math.Between(2, TOTAL_ROUNDS - 2);
+      if (Math.random() < AXE_CHANCE) this.axeAfter = Phaser.Math.Between(2, TOTAL_ROUNDS - 2);
     }
     this.startLives = this.state.lives;
     this.ended = false;

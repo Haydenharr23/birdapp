@@ -19,7 +19,6 @@ import { scaryMusic } from "./Music.js";
 import { resetTouch } from "./Tap.js";
 import { recordLoss } from "./Secrets.js";
 import { triggerSecretGame } from "./SecretHook.js";
-import { cosmeticRandom } from "./CosmeticRandom.js"; // (looks and sounds: never the seeded randomness of a race or daily puzzle)
 
 // Phones get the tall version made for a phone screen ("phone HH version.mp4",
 // shrunk to 720×1280); everything else gets the original square one.
@@ -239,9 +238,9 @@ function startEggShake(video, redTint) {
   const frame = (now) => {
     const seconds = (now - t0) / 1000;
     const amp = Math.min(SHAKE_MAX, SHAKE_START + SHAKE_GROWTH * seconds);
-    const x = (cosmeticRandom() * 2 - 1) * amp;
-    const y = (cosmeticRandom() * 2 - 1) * amp;
-    const turn = (cosmeticRandom() * 2 - 1) * amp * 0.08; // a little rotation too, degrees
+    const x = (Math.random() * 2 - 1) * amp;
+    const y = (Math.random() * 2 - 1) * amp;
+    const turn = (Math.random() * 2 - 1) * amp * 0.08; // a little rotation too, degrees
     const transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${turn.toFixed(2)}deg) scale(${1 + amp / 400})`;
     video.style.transform = transform;
     redTint.style.transform = transform;

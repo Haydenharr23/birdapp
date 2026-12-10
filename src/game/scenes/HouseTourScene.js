@@ -503,12 +503,10 @@ export default class HouseTourScene extends Phaser.Scene {
     addPlayers(this, "housetour", { heather: [56, 846, 110, { depth: 12 }] }); // Heather playing along (no watcher: Espresso is the one hiding in the house)
     if (this.secret === "dark") this.cameras.main.setBackgroundColor(0x0a0c1a); else addPastelBackdrop(this);
     this.map = this.secret ? "classic" : mapFor("housetour");
-    this.loriHouse = this.secret === "cats" || this.map === "lori";
-    // Lori's six cats hide (not Espresso): in her secret game, and on the Lori's House map (at your level)
-    this.cats = this.loriHouse;
+    this.loriHouse = this.secret === "cats" || this.map === "lori"; // (Lori's House map: her house, Espresso hiding as usual)
     this.rooms = this.loriHouse ? CAT_ROOMS : ROOMS;
     this.level = this.secret === "dark" ? "hard" : this.secret ? "normal" : levelOf(getSettings().houseTourLevel);
-    if (this.cats) {
+    if (this.secret === "cats") {
       // Lori's six cats, one a round, in a random order; Noodle, Spooky and Toast only hide downstairs
       this.catOrder = Phaser.Utils.Array.Shuffle([...CATS]);
       const down = this.rooms.map((r, i) => (r.basement ? i : -1)).filter((i) => i >= 0);
@@ -566,7 +564,7 @@ export default class HouseTourScene extends Phaser.Scene {
     }).setOrigin(1, 0).setDepth(10).setInteractive({ useHandCursor: true })
       .onTap(() => { setSetting("sfx", !getSettings().sfx); this.updateMute(); });
     this.updateMute();
-    this.add.text(GAME_WIDTH / 2, 50, this.secret === "dark" ? "MiEspresso" : this.cats ? "Lori's Cats" : "House Tour", {
+    this.add.text(GAME_WIDTH / 2, 50, this.secret === "dark" ? "MiEspresso" : this.secret ? "Lori's Cats" : "House Tour", {
       fontFamily: FONT, fontSize: "28px", fontStyle: "bold", color: this.secret === "dark" ? "#c8d4ff" : COLORS.ink,
     }).setOrigin(0.5);
     const hud = { fontFamily: FONT, fontSize: "15px", fontStyle: "bold", color: COLORS.ink };
@@ -606,7 +604,7 @@ export default class HouseTourScene extends Phaser.Scene {
 
   /** Who's hiding this round: Espresso, or one of Lori's cats. */
   hiderName() {
-    return this.cats ? this.catOrder[this.state.round - 1]?.name ?? "the cat" : "Espresso";
+    return this.secret === "cats" ? this.catOrder[this.state.round - 1]?.name ?? "the cat" : "Espresso";
   }
 
   /** MiEspresso: lights out. The house is dim, and the flashlight shows only what's under your finger up close. */
@@ -632,7 +630,7 @@ export default class HouseTourScene extends Phaser.Scene {
     const look = BIRD_LOOKS[(st.round - 1) % BIRD_LOOKS.length];
     makeBirdTexture(this, "ht-bird", lerpColor(look[0], room.color, st.cfg.blend), lerpColor(look[1], room.color, st.cfg.blend * 0.8));
     this.placeBird();
-    this.prompt.setText(this.cats ? `Round ${st.round}: find ${this.hiderName()}!` : this.secret === "dark" ? `Round ${st.round}: one look per room. Find her.` : `Round ${st.round}: Espresso is hiding — tap a room to look!`);
+    this.prompt.setText(this.secret === "cats" ? `Round ${st.round}: find ${this.hiderName()}!` : this.secret === "dark" ? `Round ${st.round}: one look per room. Find her.` : `Round ${st.round}: Espresso is hiding — tap a room to look!`);
     this.updateHearts();
     this.updateHud();
   }
@@ -648,9 +646,9 @@ export default class HouseTourScene extends Phaser.Scene {
     const [dx, dy] = INTO[b.spot.into] ?? [0, 0];
     const shift = size * (st.cfg.cover - 0.5);
     // Espresso hides here (Heather's picture until you unlock an Espresso); Lori's house: this round's cat
-    const piece = this.cats ? makeCatTexture(this, this.catOrder[st.round - 1].id) : pieceKey(this, "housetour");
+    const piece = this.secret === "cats" ? makeCatTexture(this, this.catOrder[st.round - 1].id) : pieceKey(this, "housetour");
     this.bird.setTexture(piece);
-    if (piece === "ht-bird") this.bird.setDisplaySize(size, size); else fitPiece(this.bird, size * (this.cats ? 1.35 : 1), size * (this.cats ? 1.35 : 1));
+    if (piece === "ht-bird") this.bird.setDisplaySize(size, size); else fitPiece(this.bird, size * (this.secret === "cats" ? 1.35 : 1), size * (this.secret === "cats" ? 1.35 : 1));
     this.bird
       .setPosition(b.x + dx * shift, b.y + dy * shift).setVisible(true).setAlpha(1).setAngle(0);
     this.bird.setFlipX(b.spot.into === "right" || (b.spot.into === "down" && b.spot.x > 0.5));
@@ -969,9 +967,7 @@ export default class HouseTourScene extends Phaser.Scene {
     this.time.delayedCall(700, () => showDialog(this, {
       payout: payoutText(this),
       title: "Tour Complete!",
-      message: this.cats
-        ? `You found all ${CATS.length} of Lori's cats.\n${this.state.score.toLocaleString()} points`
-        : `You found Espresso in all ${ROUNDS_TO_WIN} rounds.\n${this.state.score.toLocaleString()} points`,
+      message: `You found Espresso in all ${ROUNDS_TO_WIN} rounds.\n${this.state.score.toLocaleString()} points`,
       primary: this.quick
         ? { label: "Next game ⚡", onPress: () => startQuickGame(this, this.quick) }
         : { label: "Play Again", onPress: () => this.scene.restart() },

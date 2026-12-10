@@ -11,7 +11,7 @@
 // knocks 0.3× off, down to a floor of 0.3×. Losing pays nothing.
 
 import { BIRDS } from "./Birdination.js";
-import { BIRD_EGGS, MAGIC_EGG, MAGIC_EGG_SECRET_CHANCE, SWAP_COPIES, eggById, isSwappable, rollEgg, swapEggOf } from "./Collection.js";
+import { BIRD_EGGS, MAGIC_EGG, MAGIC_EGG_SECRET_CHANCE, SWAP_COPIES, eggById, isSwappable, rollEgg, swapEggFor } from "./Collection.js";
 
 export const REWARD = {
   WIN_BASE: 50,
@@ -66,13 +66,8 @@ export function giveEggs(wallet, id, n = 1) {
  */
 export function buyMagicEgg(wallet, random = Math.random) {
   if (wallet.points < MAGIC_EGG.cost) return null;
-  return magicEgg({ ...wallet, points: wallet.points - MAGIC_EGG.cost }, random);
-}
-
-/** A Magic Egg, free (a prize): a random bird egg into the Incubator, and the 1 in 5 "Egg" secret chance. Returns { wallet, egg, secret }. */
-export function magicEgg(wallet, random = Math.random) {
   const egg = BIRD_EGGS[Math.floor(random() * BIRD_EGGS.length) % BIRD_EGGS.length];
-  return { wallet: giveEggs(wallet, egg.id), egg, secret: random() < MAGIC_EGG_SECRET_CHANCE };
+  return { wallet: giveEggs({ ...wallet, points: wallet.points - MAGIC_EGG.cost }, egg.id), egg, secret: random() < MAGIC_EGG_SECRET_CHANCE };
 }
 
 /** Buy a pack of n standard eggs. Returns the new wallet, or null if you can't afford it. */
@@ -127,7 +122,7 @@ export function openEgg(wallet, random, id, items, opts) {
  */
 export function swapForEgg(wallet, item) {
   const n = countOf(wallet, item?.id);
-  const egg = isSwappable(item) && swapEggOf(item);
+  const egg = isSwappable(item) && swapEggFor(item.bird);
   if (!egg || n < SWAP_COPIES) return null;
   return giveEggs({ ...wallet, counts: { ...(wallet.counts || {}), [item.id]: n - (SWAP_COPIES - 1) } }, egg.id);
 }
@@ -153,7 +148,7 @@ export function isUnlocked(wallet, id) {
 // is reloaded, lets you double-tap any bird in the Aviary to unlock it
 // (secrets too). Those cheated birds vanish again on reload (ui/Points.js).
 export const DEV_GRANT = 100000;
-export const DEV_PASSWORD = "canegress"; // (also lets a dev-mode gift be a secret bird: worker/src/friends.js)
+const DEV_PASSWORD = "canegress";
 export const isDevPassword = (text) => String(text ?? "").trim().toLowerCase() === DEV_PASSWORD;
 
 // ---------- the two ways to get a bird ----------

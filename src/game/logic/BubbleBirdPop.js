@@ -28,7 +28,7 @@ export const ROW_H = (D * Math.sqrt(3)) / 2; // vertical distance between rows
 export const FIELD_WIDTH = COLS * D;
 export const LAUNCH = { x: FIELD_WIDTH / 2, y: 600 }; // where shots start
 export const DANGER_Y = 540; // a fruit whose bottom crosses this line loses the game
-export const SHOTS = 35; // Parakeet; each harder bird gets a few more (LEVELS extraShots)
+export const SHOTS = 35;
 export const MISSES_BEFORE_DROP = 6; // shots without a pop before the ceiling drops
 export const POINTS_POP = 10; // per popped fruit
 export const POINTS_DROP = 20; // per fallen fruit (double)
@@ -38,12 +38,11 @@ export const MAX_ANGLE = Math.PI - MIN_ANGLE;
 // Tuned with a simulated player that aims for pops and sets up future ones:
 // it clears Level 1 every time, Level 2 about 70%, Level 3 about 40% (losses
 // were always from running out of shots).
-// extraShots: added to SHOTS, one more for each harder bird (Conure +1, Cockatiel +2, Macaw +3).
 export const LEVELS = [
-  { level: 1, rows: 5, fruits: 4, extraShots: 0 },
-  { level: 2, rows: 6, fruits: 5, extraShots: 1 },
-  { level: 3, rows: 6, fruits: 6, extraShots: 2 },
-  { level: 4, rows: 7, fruits: 6, extraShots: 3, hardcore: true }, // Macaw: no aim line, and the first branch drop ends it
+  { level: 1, rows: 5, fruits: 4 },
+  { level: 2, rows: 6, fruits: 5 },
+  { level: 3, rows: 6, fruits: 6 },
+  { level: 4, rows: 7, fruits: 6, hardcore: true }, // Macaw: no aim line, and the first branch drop ends it
 ];
 
 export function getLevel(n) {
@@ -88,7 +87,7 @@ export function createGame({ level = 1, random = Math.random } = {}) {
   const lv = getLevel(level);
   const state = {
     level: lv.level, fruitCount: lv.fruits, grid: new Map(), ceiling: 0,
-    shots: SHOTS + (lv.extraShots ?? 0), shotsLeft: SHOTS + (lv.extraShots ?? 0), misses: 0, score: 0, status: "playing", random, nextId: 1,
+    shotsLeft: SHOTS, misses: 0, score: 0, status: "playing", random, nextId: 1,
     current: 0, next: 0,
   };
   for (let r = 0; r < lv.rows; r++) {

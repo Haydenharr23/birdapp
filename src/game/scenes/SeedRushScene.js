@@ -16,7 +16,7 @@ import { earnPoints, payoutText } from "../ui/Points.js";
 import { numberedName } from "../logic/Difficulty.js";
 import { addPlayers, swoopStarBird } from "../ui/Players.js";
 import { miniBirdKey, secretLost, secretWon } from "../ui/SecretGames.js";
-import { secretGameWanted, triggerSecretGame } from "../ui/SecretHook.js";
+import { triggerSecretGame } from "../ui/SecretHook.js";
 
 // Big Mama (Herbie's secret mini-game, ui/SecretGames.js): Seed Rush inside
 // Herbie's stomach. The hardest board, no move limit, but timed.
@@ -329,7 +329,7 @@ export default class SeedRushScene extends Phaser.Scene {
     this.updateHud();
     this.busy = false;
 
-    if (result.orbTrio && !this.secret && !this.ended && secretGameWanted("herbie")) return this.herbieEatsEverything();
+    if (result.orbTrio && !this.secret && !this.ended) return this.herbieEatsEverything();
     if (this.state.status === "won") this.win();
     else if (this.state.status === "lost") this.lose();
   }

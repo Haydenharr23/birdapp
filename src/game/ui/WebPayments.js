@@ -14,17 +14,6 @@
 import { APP_STORE } from "../Release.js";
 import { getSettings, setSetting } from "./Settings.js";
 import { recordDonation } from "./Supporter.js";
-import { PACK_WEB_PRICE, unlockPack } from "../../../BIRDSSEED/Owned.js";
-import { PACK } from "../../../BIRDSSEED/PackData.js";
-import { CASTLE, CASTLE_WEB_PRICE } from "../../../ONCEUPONASEED/PackData.js";
-
-// The packs sold here: what each costs and what to say once it's yours
-const PACKS = {
-  [PACK]: { price: PACK_WEB_PRICE, icon: "🎤", name: "BIRDSSEED", done: "The BIRDSSEED pack is yours! Play Grand Birdano from the Shop on the title screen." },
-  [CASTLE]: { price: CASTLE_WEB_PRICE, icon: "🏰", name: "Once Upon a Seed...", done: "The Once Upon a Seed... pack is yours! Play CastleCrawl from the home screen." },
-};
-// (older saves noted a pack purchase as just `true`: that was BIRDSSEED)
-const packOf = (p) => (p === true ? PACK : PACKS[p] ? p : null);
 
 export const PAYMENTS_API = "https://birdapp.haydenharr.workers.dev"; // the Cloudflare Worker (worker/)
 
@@ -41,16 +30,6 @@ export async function payOnWeb(amount) {
   const data = await res.json().catch(() => ({}));
   if (!res.ok || !data.url) throw new Error(data.error || "Couldn't reach the payment page.");
   location.href = data.url;
-}
-
-/**
- * Buy a pack on the website (BIRDSSEED, or Once Upon a Seed...): the same
- * Stripe Checkout, for that pack's price. A note is left so the payment
- * unlocks the pack on the way back instead of counting as a donation.
- */
-export async function buyPackOnWeb(pack = PACK) {
-  setSetting("pendingPack", { at: Date.now(), pack });
-  try { await payOnWeb(PACKS[pack].price); } catch (err) { setSetting("pendingPack", null); throw err; }
 }
 
 /** Restore, step 1: email a code to whoever paid with this email. Returns the token for step 2. */
@@ -73,64 +52,26 @@ export async function restoreFinish(token, code) {
   return data.amount;
 }
 
-// A bank payment (or Klarna) can still be going through when Stripe sends the
-// player back: it's kept in settings.pendingPayments [{ id, pack, at }] and
-// checked again at every start-up until it's paid (then unlocked) or failed.
-const PENDING_DAYS = 14;
-const pendingPayments = () => getSettings().pendingPayments || [];
-const setPending = (list) => setSetting("pendingPayments", list);
-
-/** Ask the Worker about one payment and unlock what it paid for. Returns "paid" | "pending" | "failed" | "claimed". */
-async function settle(id, pack) {
-  const res = await fetch(`${PAYMENTS_API}/verify?session_id=${encodeURIComponent(id)}`);
-  const data = await res.json();
-  if (data.pending) return "pending";
-  if (!data.paid) return "failed";
-  if (data.claimed) return "claimed";
-  const s = getSettings().support || {};
-  setSetting("support", { ...s, sessions: [...(s.sessions || []), id].slice(-50) });
-  const p = packOf(pack);
-  if (p && data.amount >= PACKS[p].price) {
-    unlockPack("web", p);
-    notice(`${PACKS[p].icon} ${PACKS[p].name}`, PACKS[p].done, "Let's go!");
-  } else {
-    recordDonation(data.amount);
-    notice("💛 Thank you!", "Your supporter perks are unlocked. Heather says thanks (loudly).", "Yay!");
-  }
-  return "paid";
-}
-
-/** Call once at start-up: if Stripe just sent the player back, verify the payment and add it (and re-check any still going through). */
+/** Call once at start-up: if Stripe just sent the player back, verify the payment and add it. */
 export async function handleDonationReturn() {
   if (!webPaymentsReady()) return;
-  // payments still going through from before
-  const waiting = pendingPayments().filter((p) => Date.now() - p.at < PENDING_DAYS * 86400000);
-  if (waiting.length !== pendingPayments().length) setPending(waiting);
-  for (const p of waiting) {
-    try {
-      const r = await settle(p.id, p.pack);
-      if (r !== "pending") setPending(pendingPayments().filter((q) => q.id !== p.id));
-    } catch { /* offline: try again next time */ }
-  }
   const url = new URL(location.href);
   const id = url.searchParams.get("session_id");
-  const pack = getSettings().pendingPack;
-  if (pack) setSetting("pendingPack", null);
-  if (!id) return; // (a cancelled checkout comes back without one)
+  if (!id) return;
   url.searchParams.delete("session_id");
   history.replaceState(null, "", url.pathname + url.search + url.hash);
   const claimed = getSettings().support?.sessions || [];
-  if (claimed.includes(id) || pendingPayments().some((p) => p.id === id)) return; // (already handled on this device)
-  const isPack = !!pack && Date.now() - pack.at < 86400000 ? (pack.pack ?? PACK) : false; // (a pack bought in the last day: its id)
+  if (claimed.includes(id)) return; // (already added on this device)
   try {
-    const r = await settle(id, isPack);
-    if (r === "pending") {
-      setPending([...pendingPayments(), { id, pack: isPack, at: Date.now() }]);
-      notice(isPack ? `${PACKS[isPack].icon} ${PACKS[isPack].name}` : "💛 Support us", `Thank you! Your payment is still going through (bank payments can take a few days). ${isPack ? "The pack will unlock by itself" : "Your perks will unlock by themselves"} the next time you open the game after it clears.`);
-    } else if (r === "failed") notice("💛 Support us", "That payment didn't go through, so nothing was charged.");
-    else if (r === "claimed") notice("💛 Support us", "That payment has already been used to unlock perks.");
+    const res = await fetch(`${PAYMENTS_API}/verify?session_id=${encodeURIComponent(id)}`);
+    const data = await res.json();
+    if (!data.paid) return notice("💛 Support us", "That payment didn't go through, so nothing was charged.");
+    if (data.claimed) return notice("💛 Support us", "That payment has already been used to unlock perks.");
+    recordDonation(data.amount);
+    const s = getSettings().support || {};
+    setSetting("support", { ...s, sessions: [...(s.sessions || []), id].slice(-50) });
+    notice("💛 Thank you!", "Your supporter perks are unlocked. Heather says thanks (loudly).", "Yay!");
   } catch {
-    setPending([...pendingPayments(), { id, pack: isPack, at: Date.now() }]); // (check it again next time)
     notice("💛 Support us", "We couldn't check your payment just now. Reload the page to try again, and it'll unlock as soon as it can be checked.");
   }
 }

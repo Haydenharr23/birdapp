@@ -26,11 +26,9 @@ export const TIERS = [
       "A new Cage Round Up map: Night Flight",
       "A new Flocking map: Pumpkin Patch",
       "A new Birditaire card deck: Starlight",
-      "👥 VBP (Very Birdportant Person) badge on your Friends profile",
-      "👥 Any bird you own as your Friends picture",
-      "👥 Your display name in any color, with a ⭐",
       "+25% ★ from every win",
       "No ads, ever",
+      "A chance to get your pet bird added to the game",
     ],
   },
 ];
@@ -48,8 +46,8 @@ export const validAmount = (amount) => Number.isFinite(amount) && amount >= MIN_
 export const tiersReached = (total = 0) => TIERS.filter((t) => total >= t.min);
 export const isSupporterTotal = (total = 0) => total >= TIERS[0].min;
 
-/** Add a donation to the record. support = { total, count, last, ... } (anything else in it, like Apple purchases or claimed payments, is kept) */
+/** Add a donation to the record. support = { total, count, last } */
 export function addDonation(support, amount) {
   const s = support || { total: 0, count: 0 };
-  return { ...s, total: Math.round(((s.total || 0) + amount) * 100) / 100, count: (s.count || 0) + 1, last: amount };
+  return { total: Math.round(((s.total || 0) + amount) * 100) / 100, count: (s.count || 0) + 1, last: amount };
 }

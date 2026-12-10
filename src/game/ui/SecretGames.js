@@ -11,18 +11,13 @@
 // Nothing here gives a secret until the mini-game is beaten. Every mini-game
 // can be tried again straight away after a loss.
 
-import { GAME_NAMES, secretById } from "../logic/Collection.js";
-import { SCENE_GAMES } from "./Secrets.js";
+import { secretById } from "../logic/Collection.js";
 import { PETS, fullCollection } from "./PetArt.js";
 import { unlockSecret } from "./Secrets.js";
 import { showDialog } from "./Common.js";
 import { showHatefulHeatherEgg, hideHatefulHeatherEgg } from "./Jumpscare.js";
 import { birdPicture } from "./Players.js";
-import { setSecretStarter, setSecretWanted } from "./SecretHook.js";
-import { getWallet } from "./Points.js";
-import { DEBUT_HEROES, PACK_SECRET_GAMES, debutSecretId } from "../../../BIRDSSEED/PackData.js";
-import { ownsPack } from "../../../BIRDSSEED/Owned.js";
-import { CASTLE_SECRET_GAMES } from "../../../ONCEUPONASEED/PackData.js";
+import { setSecretStarter } from "./SecretHook.js";
 
 const SCARY = "'Creepster','Chiller',fantasy";
 
@@ -102,33 +97,7 @@ export const SECRET_GAMES = {
     scene: "HouseTourScene", data: { secret: "cats" },
     intro: { secretPic: "secret:lorikeet", line: "Sounds like great quality programming", sub: "Lori's cats are loose in the house. Find all six, one at a time." },
   },
-  // the BIRDSSEED pack's mini-games (BIRDSSEED/PackData.js): only while the pack is owned
-  ...PACK_SECRET_GAMES,
-  // Once Upon a Seed...'s (ONCEUPONASEED/PackData.js)
-  ...CASTLE_SECRET_GAMES,
 };
-
-/** What the home screen's ✨ Mini-games tab calls each one. */
-export const MINIGAME_TITLES = {
-  espresso: "MiEspresso's House", heather: "SCP: H1128 Battle", birdmantha: "Birdmantha's Storm", wednesday: "La Bruja's Duel",
-  herbie: "Big Mama", treetrunks: "ElectTrunks' Storm", canariana: "Baldnary's Berries", maysilee: "Maysisourus Hide & Seek",
-  butterfly: "JokerFly Pinball", puffin: "Lovin's Lights", pearl: "Pearl's Barn", birdrielle: "Birdrielle's Flight",
-  hh24: "HH24's Mall", lorikeet: "Lori's Cats", debut: "BIRDSSEED, DEBUT!", brooke: "Birdie Brooke's Hoops",
-  birdly: "Everything Birdly", birdriella: "Hiatus Station", jungle: "Prehistoric Jungle",
-};
-
-/**
- * The mini-games you've unlocked (won its secret bird; BIRDSSEED, DEBUT!: any
- * of its skins), in SECRET_GAMES order. The pack's only while you own it.
- */
-export function unlockedMiniGames(owned = []) {
-  const debut = [...DEBUT_HEROES, "Birdphia"].map(debutSecretId);
-  return Object.keys(SECRET_GAMES).filter((name) => {
-    const g = SECRET_GAMES[name];
-    if (g.pack && !ownsPack(g.pack)) return false;
-    return name === "debut" ? debut.some((id) => owned.includes(id)) : owned.includes(g.secret);
-  });
-}
 
 /** The mini-game a word sets off in dev mode (a bird's name), or null. */
 export const secretGameFor = (word) => {
@@ -150,45 +119,16 @@ function petUrl(scene, bird) {
  * Set off a mini-game: its pop-up, then its scene. scene = any running scene
  * (used to switch screens). Returns false if there's no such mini-game.
  */
-// ↩ The main game a mini-game was set off from (so its end screens can go back to it):
-// { key, data, title }, or null when it started from the home screen, the Codes box…
-let cameFrom = null;
-const MAIN_GAMES = { ...Object.fromEntries(Object.entries(SCENE_GAMES).map(([key, id]) => [key, GAME_NAMES[id]])), GrandBirdanoScene: "Grand Birdano" };
-/** Where "↩ Back to …" goes after the mini-game now running: { key, data, title } or null. */
-export const secretCameFrom = () => cameFrom;
-/** Back to the game the mini-game interrupted (or home). */
-export function backToGame(scene) {
-  const from = cameFrom;
-  cameFrom = null;
-  // a game that was kept asleep underneath (Nesting): wake it right where it was, score and board and all
-  if (from?.kept && scene.scene.isSleeping(from.key)) { scene.scene.wake(from.key); scene.scene.stop(); return; }
-  if (from) scene.scene.start(from.key, from.data); else scene.scene.start("HomeScene");
-}
-
-/**
- * keep: the main game sleeps underneath and wakes as it was afterwards (instead of starting over).
- * onSkip: the pop-up gets a "Skip" button; skipping calls it and the mini-game never starts.
- */
-export function startSecretGame(name, scene, { dev = false, keep = false, onSkip = null } = {}) {
+export function startSecretGame(name, scene) {
   const game = SECRET_GAMES[name];
-  if (!game || !scene?.scene || (game.pack && !ownsPack(game.pack) && !dev)) return false; // (dev mode: the pack's games without owning it)
-  const key = scene.scene.key;
-  if (MAIN_GAMES[key] && !scene.sys.settings.data?.secretGame) {
-    const { secretGame, ...data } = scene.sys.settings.data ?? {};
-    cameFrom = { key, data, title: MAIN_GAMES[key], kept: keep };
-  } else if (!Object.values(SECRET_GAMES).some((g) => g.scene === key)) cameFrom = null; // (a mini-game's own "play again" keeps it)
-  const data = { ...(game.data ?? {}), secretGame: name };
-  const go = () => {
-    if (keep && cameFrom?.kept && cameFrom.key === key) { scene.scene.launch(game.scene, data); scene.scene.sleep(); }
-    else scene.scene.start(game.scene, data);
-  };
-  const skip = onSkip && (() => { if (cameFrom?.key === key) cameFrom = null; onSkip(); });
+  if (!game || !scene?.scene) return false;
+  const go = () => scene.scene.start(game.scene, { ...(game.data ?? {}), secretGame: name });
   const { intro } = game;
   // the pop-up shows the secret you're playing for (Big Mama, La Bruja, Baldnary…); the bird's own picture only as a fallback
   // (Lovin's pop-up shows Sad Puffin instead: the flock has just left him)
   const lookUrl = intro.pic === "sad-puffin" ? PETS.find((p) => p.bird === "Puffin" && /^sad puffin$/i.test(p.skin ?? ""))?.url : null;
   const url = lookUrl ?? secretUrl(intro.secretPic ?? game.secret) ?? (intro.bird ? petUrl(scene, intro.bird) : null);
-  const popup = () => showSecretPopup({ ...intro, url, onDone: go, onSkip: skip });
+  const popup = () => showSecretPopup({ ...intro, url, onDone: go });
   if (game.jumpscare && showHatefulHeatherEgg(scene)) {
     // her face first (the title screen's easter egg), then the challenge
     setTimeout(() => { hideHatefulHeatherEgg(); popup(); }, 2600);
@@ -197,13 +137,6 @@ export function startSecretGame(name, scene, { dev = false, keep = false, onSkip
 }
 
 setSecretStarter(startSecretGame); // (so ui/Secrets.js and the jumpscare can set one off)
-// a main game's hidden task only interrupts it until you own that mini-game's secret (ui/SecretHook.js)
-setSecretWanted((name) => {
-  const game = SECRET_GAMES[name];
-  if (!game?.secret || game.pack) return true; // (the BIRDSSEED pack's triggers: always, as designed)
-  const w = getWallet();
-  return !w.birds.includes(game.secret) || (w.cheated || []).includes(game.secret);
-});
 
 let popupOpen = false;
 /**
@@ -213,7 +146,7 @@ let popupOpen = false;
  * pearl: the line is in Pearl's red script. grow: the picture swells up.
  * sad: the picture droops, blue. storm: lightning flashes behind.
  */
-export function showSecretPopup({ line, sub = "", url = null, scary = false, witch = false, pearl = false, grow = false, sad = false, storm = false, onDone, onSkip = null }) {
+export function showSecretPopup({ line, sub = "", url = null, scary = false, witch = false, pearl = false, grow = false, sad = false, storm = false, onDone }) {
   if (popupOpen && document.getElementById("secret-popup")) return;
   document.getElementById("secret-popup")?.remove(); // (a pop-up that never closed properly can't block the next one)
   popupOpen = true;
@@ -239,8 +172,7 @@ export function showSecretPopup({ line, sub = "", url = null, scary = false, wit
   wrap.innerHTML = `${pic}
     <div style="${lineStyle};line-height:1.15;max-width:360px;overflow-wrap:anywhere">${line}</div>
     ${sub ? `<div style="color:#e8e0d4;font-size:16px;max-width:330px;line-height:1.35">${sub}</div>` : ""}
-    <div style="color:#a8a094;font-size:13px;margin-top:6px">tap to begin</div>
-    ${onSkip ? `<button data-skip style="margin-top:10px;font:700 17px system-ui,sans-serif;padding:10px 26px;border-radius:12px;border:2px solid #000;background:#4a4136;color:#fff">Skip ›</button>` : ""}`;
+    <div style="color:#a8a094;font-size:13px;margin-top:6px">tap to begin</div>`;
   if (storm) {
     const flash = document.createElement("div");
     flash.style.cssText = "position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none";
@@ -255,13 +187,6 @@ export function showSecretPopup({ line, sub = "", url = null, scary = false, wit
     if (img) img.style.transform = grow ? "scale(1.25)" : sad ? "scale(1) rotate(-8deg) translateY(10px)" : "scale(1)";
   }));
   const opened = Date.now();
-  // Skip: back to the game, no mini-game (only where the game offers it)
-  wrap.querySelector("[data-skip]")?.addEventListener("pointerup", (e) => {
-    e.stopPropagation();
-    if (Date.now() - opened < 400) return;
-    wrap.style.opacity = "0";
-    setTimeout(() => { wrap.remove(); popupOpen = false; onSkip?.(); }, 250);
-  });
   wrap.addEventListener("pointerup", () => {
     if (Date.now() - opened < 900) return;
     wrap.style.opacity = "0";
@@ -271,15 +196,13 @@ export function showSecretPopup({ line, sub = "", url = null, scary = false, wit
 
 /**
  * A mini-game was beaten: give its secret and show the reveal, with an
- * optional closing line from the bird. Then home (or `then`). secretId: a
- * different secret than the game's own (BIRDSSEED, DEBUT! gives a new one each win).
+ * optional closing line from the bird. Then home (or `then`).
  */
-export function secretWon(scene, name, closing = "", then = null, secretId = null) {
+export function secretWon(scene, name, closing = "", then = null) {
   const game = SECRET_GAMES[name];
-  const id = secretId ?? game?.secret;
-  const secret = secretById(id);
-  const isNew = !!unlockSecret(id, { banner: false });
-  const url = secretUrl(id);
+  const secret = secretById(game?.secret);
+  const isNew = !!unlockSecret(game?.secret, { banner: false });
+  const url = secretUrl(game?.secret);
   const style = secret?.nameFont === "pearl" ? "font-family:Pacifico,cursive;font-style:italic;font-size:44px;color:#e8342a;text-shadow:2px 2px 0 #3a0a06" : "font-weight:700;font-size:28px;color:#fff";
   const wrap = document.createElement("div");
   wrap.style.cssText = "position:fixed;inset:0;z-index:100001;background:rgba(0,0,0,.84);display:flex;flex-direction:column;"
@@ -294,10 +217,7 @@ export function secretWon(scene, name, closing = "", then = null, secretId = nul
     <div style="color:#e8c8ff;font-weight:700;font-size:17px">${isNew ? "✨ Secret bird unlocked! ✨" : "✨ You beat it again! ✨"}</div>
     <div style="${style};margin-top:-4px">${secret?.name ?? ""}</div>
     ${isNew ? `<div style="color:#d8d0c4;font-size:14px">find ${secret?.descriptionOnly ? "it" : "them"} in the Aviary</div>` : ""}
-    <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:8px">
-      <button data-again style="font:700 16px system-ui,sans-serif;padding:11px 22px;border-radius:12px;border:2px solid #000;background:#3a3226;color:#f3ead8">↻ Play again</button>
-      ${cameFrom ? `<button data-back style="font:700 16px system-ui,sans-serif;padding:11px 22px;border-radius:12px;border:2px solid #000;background:#f2d16b;color:#1d1a14">↩ Back to ${cameFrom.title}</button>` : ""}
-    </div>
+    <button data-again style="margin-top:8px;font:700 16px system-ui,sans-serif;padding:11px 22px;border-radius:12px;border:2px solid #000;background:#3a3226;color:#f3ead8">↻ Play again</button>
     <div style="color:#a8a094;font-size:13px;margin-top:6px">tap anywhere else to keep going</div>`;
   document.body.appendChild(wrap);
   // ↻ Play again: the same mini-game from the start
@@ -313,13 +233,6 @@ export function secretWon(scene, name, closing = "", then = null, secretId = nul
     if (pic) pic.style.transform = "scale(1)";
   }));
   const opened = Date.now();
-  // ↩ Back to the game it interrupted
-  wrap.querySelector("[data-back]")?.addEventListener("pointerup", (e) => {
-    e.stopPropagation();
-    if (Date.now() - opened < 900) return;
-    wrap.style.opacity = "0";
-    setTimeout(() => { wrap.remove(); backToGame(scene); }, 250);
-  });
   wrap.addEventListener("pointerup", () => {
     if (Date.now() - opened < 900) return;
     wrap.style.opacity = "0";
@@ -335,7 +248,7 @@ export function secretLost(scene, name, message = "") {
     title: "So close!",
     message: message || "The secret slipped away… this time.",
     primary: { label: "Try again", onPress: () => scene.scene.start(game.scene, { ...(game.data ?? {}), secretGame: name }) },
-    secondary: cameFrom ? { label: `↩ Back to ${cameFrom.title}`, onPress: () => backToGame(scene) } : { label: "Home", onPress: () => scene.scene.start("HomeScene") },
+    secondary: { label: "Home", onPress: () => scene.scene.start("HomeScene") },
     depth: 9000,
   });
 }

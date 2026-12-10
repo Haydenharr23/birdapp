@@ -379,7 +379,7 @@ export default class BubbleBirdPopScene extends Phaser.Scene {
   }
 
   started() {
-    return this.state.shotsLeft < this.state.shots;
+    return this.state.shotsLeft < SHOTS;
   }
 
   askRestart(level) {

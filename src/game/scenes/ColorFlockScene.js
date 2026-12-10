@@ -22,7 +22,7 @@ import { mapFor } from "../ui/Maps.js";
 import { Hearts, feedbackWrong } from "../ui/Feedback.js";
 import { titleHeatherKey } from "../ui/HomeBirds.js";
 import { miniBirdKey, secretLost, secretWon } from "../ui/SecretGames.js";
-import { secretGameWanted, triggerSecretGame } from "../ui/SecretHook.js";
+import { triggerSecretGame } from "../ui/SecretHook.js";
 import { boom, zap } from "../ui/Sfx.js";
 
 // Storms (Cockatiel, Macaw, and both secret mini-games): a cloud gathers over a 3×3 patch, then strikes.
@@ -319,7 +319,7 @@ export default class ColorFlockScene extends Phaser.Scene {
     this.stormHearts -= 1;
     this.hearts.set(this.stormHearts);
     // Cockatiel or Macaw: zapped 3 storms in a row → ElectTrunks' secret mini-game
-    if (!this.secret && this.zapsInARow >= ZAPS_FOR_ELECTTRUNKS && secretGameWanted("treetrunks")) {
+    if (!this.secret && this.zapsInARow >= ZAPS_FOR_ELECTTRUNKS) {
       this.ended = true;
       this.time.delayedCall(700, () => triggerSecretGame("treetrunks", this));
       return;

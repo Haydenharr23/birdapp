@@ -33,37 +33,11 @@ import HideSeekScene from "./game/scenes/secret/HideSeekScene.js";
 import PinballScene from "./game/scenes/secret/PinballScene.js";
 import MallScene from "./game/scenes/secret/MallScene.js";
 import SimonScene from "./game/scenes/secret/SimonScene.js";
-// the BIRDSSEED pack (everything in BIRDSSEED/): the Shop, Grand Birdano and its secret mini-games
-import ShopScene from "../BIRDSSEED/ShopScene.js";
-import GrandBirdanoScene from "../BIRDSSEED/GrandBirdanoScene.js";
-import BirdlyBlocksScene from "../BIRDSSEED/BirdlyBlocksScene.js";
-import FriendsScene from "./game/scenes/FriendsScene.js";
-import DebutScene from "../BIRDSSEED/DebutScene.js";
-import BrookeHoopsScene from "../BIRDSSEED/BrookeHoopsScene.js";
-import HiatusStationScene from "../BIRDSSEED/HiatusStationScene.js";
-// the Once Upon a Seed... pack (everything in ONCEUPONASEED/): CastleCrawl, its rooms and its secret mini-game
-import CastleScene from "../ONCEUPONASEED/CastleScene.js";
-import CastleShopScene from "../ONCEUPONASEED/CastleShopScene.js";
-import CastleTaleScene from "../ONCEUPONASEED/CastleTaleScene.js";
-import CastleHallScene from "../ONCEUPONASEED/CastleHallScene.js";
-import CastleForgeScene from "../ONCEUPONASEED/CastleForgeScene.js";
-import CastlePantryScene from "../ONCEUPONASEED/CastlePantryScene.js";
-import CastleGreenhouseScene from "../ONCEUPONASEED/CastleGreenhouseScene.js";
-import CastleClimbScene from "../ONCEUPONASEED/CastleClimbScene.js";
-import CastleSongScene from "../ONCEUPONASEED/CastleSongScene.js";
-import CastleDragonScene from "../ONCEUPONASEED/CastleDragonScene.js";
-import CastleWitchScene from "../ONCEUPONASEED/CastleWitchScene.js";
-import CastleJungleScene from "../ONCEUPONASEED/CastleJungleScene.js";
 import { restoreNativeCopy } from "./game/ui/SaveBackup.js";
 import { checkPurchasesOnLaunch } from "./game/ui/Store.js";
 import { afterGame, startAds } from "./game/ui/Ads.js";
 import { setGameEndHook } from "./game/ui/Common.js";
 import { handleDonationReturn } from "./game/ui/WebPayments.js";
-import { installViewportGuard } from "./game/ui/Viewport.js";
-import { installAudioKeeper } from "./game/ui/AudioKeeper.js";
-import { installCloudSync } from "./game/ui/CloudSync.js";
-import { startPresence } from "./game/ui/Friends.js";
-import { installLive } from "./game/ui/Live.js";
 import { currentBackdropColor } from "./game/ui/Backdrop.js";
 import { installReplay } from "./game/ui/Replay.js";
 
@@ -95,16 +69,10 @@ const game = new Phaser.Game({
     autoCenter: Phaser.Scale.CENTER_BOTH,
   },
   // The first scene listed starts first. TitleScene is the start-up screen; HomeScene is the game menu.
-  scene: [BootScene, TitleScene, HomeScene, AviaryScene, NestBuildingMenuScene, NestBuildingScene, BirddokuScene, PreeningScene, CageRoundUpScene, SeedRushScene, BubbleBirdPopScene, RetreatScene, FlockingScene, ColorFlockScene, HouseTourScene, BirdinationScene, BirditaireScene, DonateScene, BattleScene, WitchDuelScene, BerryScene, HideSeekScene, PinballScene, SimonScene, MallScene, ShopScene, GrandBirdanoScene, DebutScene, BrookeHoopsScene, HiatusStationScene, BirdlyBlocksScene, FriendsScene,
-    CastleScene, CastleShopScene, CastleTaleScene, CastleHallScene, CastleForgeScene, CastlePantryScene, CastleGreenhouseScene, CastleClimbScene, CastleSongScene, CastleDragonScene, CastleWitchScene, CastleJungleScene],
+  scene: [BootScene, TitleScene, HomeScene, AviaryScene, NestBuildingMenuScene, NestBuildingScene, BirddokuScene, PreeningScene, CageRoundUpScene, SeedRushScene, BubbleBirdPopScene, RetreatScene, FlockingScene, ColorFlockScene, HouseTourScene, BirdinationScene, BirditaireScene, DonateScene, BattleScene, WitchDuelScene, BerryScene, HideSeekScene, PinballScene, SimonScene, MallScene],
 });
 
 installHiDpiInput(game);
-installAudioKeeper(game); // the sound comes back after the background, a phone call or sitting idle (ui/AudioKeeper.js)
-installViewportGuard(game); // phones' browsers: no stray zoom or scroll, and re-fit when the visible area changes (ui/Viewport.js)
-installLive(game); // 🎮 friends can watch you, race you and join you (ui/Live.js)
-startPresence(); // 🟢 friends see you online while the game is open (ui/Friends.js)
-installCloudSync(game); // ☁️ signed-in devices share one game: changes go up and come down by themselves (ui/CloudSync.js)
 checkPurchasesOnLaunch(); // the iPhone app: re-check App Store purchases (ui/Store.js)
 startAds(); // the iPhone app: an ad between games now and then, never for supporters (ui/Ads.js)
 setGameEndHook(afterGame);

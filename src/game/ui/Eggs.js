@@ -24,7 +24,6 @@ const PAINT = {
   "bird-pearl": { base: "#ffffff", spots: ["#d83a3a"] }, // pure white, red spots
   "bird-canariana": { base: "#f7d82a" }, // yellow
   "bird-heather": { base: "#9a9a9e", crest: "#f5d23a", dot: "#f28a2a" }, // grey, cockatiel crest, one orange spot
-  birdsseed: { base: "#ff2fa8", paw: "#000000" }, // the BIRDSSEED Egg: bright pink with a black paw print
 };
 
 /** A pet bird's colour, from its bird egg (white eggs use their spots; Heather her crest): the witch duel's magic. */
@@ -68,14 +67,6 @@ export function eggTexture(scene, egg) {
     if (p.top) { ctx.fillStyle = p.top; ctx.fillRect(-RX, -RY, RX * 2, RY); }
     (p.spots ? SPOTS : []).forEach(([x, y, r], i) => { ctx.fillStyle = p.spots[i % p.spots.length]; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); });
     if (p.dot) { ctx.fillStyle = p.dot; ctx.beginPath(); ctx.arc(0, 4, 13, 0, Math.PI * 2); ctx.fill(); }
-    if (p.paw) {
-      // a paw print: a big pad and four toes
-      ctx.fillStyle = p.paw;
-      ctx.beginPath(); ctx.ellipse(0, 18, 21, 17, 0, 0, Math.PI * 2); ctx.fill();
-      [[-25, -6, 8, 10, -0.35], [-9, -20, 8, 11, -0.1], [9, -20, 8, 11, 0.1], [25, -6, 8, 10, 0.35]].forEach(([x, y, rx, ry, rot]) => {
-        ctx.beginPath(); ctx.ellipse(x, y, rx, ry, rot, 0, Math.PI * 2); ctx.fill();
-      });
-    }
   }
   // a soft shine
   ctx.fillStyle = "rgba(255,255,255,0.28)";

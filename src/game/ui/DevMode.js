@@ -1,6 +1,6 @@
 // Dev mode, entered from Settings → 🔑 Codes (ui/Codes.js: one box for every
-// code). The dev password turns on dev mode until the app is reloaded (no ★
-// are added: use the +★ button for those). Then the Codes box also shows the dev commands:
+// code). The dev password adds DEV_GRANT ★ and turns on dev mode until the
+// app is reloaded. Then the Codes box also shows the dev commands:
 //   • +100,000 ★
 //   • Reset ★ to 0
 //   • Unlock all birds
@@ -119,11 +119,13 @@ const row = (...items) => {
   return r;
 };
 
-/** The dev password (website only): turns dev mode on (no ★ added). Returns true if it was the password. */
+/** The dev password (website only): turns dev mode on and adds DEV_GRANT ★. Returns true if it was the password. */
 export function tryDevPassword(text) {
   if (APP_STORE || isDevMode() || !isDevPassword(text)) return false;
   startDevMode();
   showBadge();
+  const w = getWallet();
+  saveWallet({ ...w, points: w.points + DEV_GRANT });
   return true;
 }
 

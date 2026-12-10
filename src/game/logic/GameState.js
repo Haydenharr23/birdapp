@@ -8,10 +8,6 @@ import { BERRIES_PER_GAME, BERRY_DROP_BY, DEFAULT_MOVE_MODE, WIND_ENABLED, getDi
 
 /** Combos on a strawberry (in total) before Canariana comes for one (Baldnary). */
 export const BERRY_USES = 3;
-/** …and even then she only comes this often (each strawberry combo from then on): she used to come every time. */
-export const BERRY_CALL_CHANCE = 0.4;
-/** A strawberry combo she doesn't come for: she drops you some seeds instead (bonus points). */
-export const SEED_BONUS = 2;
 /**
  * Strawberries are the board's unmovable wildcards, used up by one combo each.
  * Every game gets 3 or 4 (BERRIES_PER_GAME): the board starts with a few, and
@@ -88,7 +84,7 @@ export function makeMove(state, x, y, direction) {
  *  - reaching the difficulty's target score wins the game
  *
  * Returns null if it didn't match, otherwise
- * { cells, points, tBonus, seeds, removed, spawned, slot, replacement, onBerry, berryUses, berryEaten }
+ * { cells, points, tBonus, removed, spawned, slot, replacement, onBerry, berryUses, berryEaten }
  * describing what changed.
  */
 export function placeCombo(state, comboId, x, y) {
@@ -105,8 +101,7 @@ export function placeCombo(state, comboId, x, y) {
   // berryTrigger is on, the BERRY_USES-th combo on one (in total) calls Canariana (berryEaten)
   const onBerry = cells.some((c) => state.board.cells[c.y][c.x].type === BERRY_TYPE);
   if (onBerry && state.berryTrigger) state.berryUses += 1;
-  const berryEaten = onBerry && state.berryTrigger && state.berryUses >= BERRY_USES && state.random() < BERRY_CALL_CHANCE;
-  const seeds = onBerry && !berryEaten ? SEED_BONUS : 0; // (Canariana's seeds instead)
+  const berryEaten = onBerry && state.berryTrigger && state.berryUses >= BERRY_USES;
   state.placed += 1;
 
   const makePiece = () => ({ id: `n${++state.spawnCount}`, type: PIECE_TYPES[Math.floor(state.random() * PIECE_TYPES.length)] });
@@ -121,14 +116,14 @@ export function placeCombo(state, comboId, x, y) {
 
   state.board = board;
   state.selected = null;
-  state.score += points + seeds;
+  state.score += points;
   windOnCombo(state.wind);
   if (state.score >= state.difficulty.target) state.status = "won";
 
   const replacement = { id: `c${++state.comboCount}`, ...generateBuildCombo(board, { random: state.random }) };
   state.combos[slot] = replacement;
 
-  return { cells, points, tBonus, seeds, removed, spawned, slot, replacement, onBerry, berryUses: state.berryUses, berryEaten };
+  return { cells, points, tBonus, removed, spawned, slot, replacement, onBerry, berryUses: state.berryUses, berryEaten };
 }
 
 /**

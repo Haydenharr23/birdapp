@@ -8,7 +8,6 @@
 
 import { BACKDROP_COLORS, currentBackdropColor } from "./Backdrop.js";
 import { resetTouch } from "./Tap.js";
-import { cosmeticRandom } from "./CosmeticRandom.js"; // (looks and sounds: never the seeded randomness of a race or daily puzzle)
 
 const DURATION = 1100; // ms, whole transition
 const SWAP_AT = 480; // ms, when the screen actually changes (feathers are thickest)
@@ -77,15 +76,15 @@ export function featherTransition(swap) {
   const palette = [...BACKDROP_COLORS.map((c) => hex(c.color)), "#ffffff", "#ffffff"];
   const fall = H * 1.9; // how far each feather travels during the transition
   const feathers = Array.from({ length: FEATHERS }, () => ({
-    x: cosmeticRandom() * W,
-    y0: -40 - cosmeticRandom() * H * 0.95, // staggered above the screen
-    speed: (fall / DURATION) * (0.85 + cosmeticRandom() * 0.4), // px per ms
-    sway: cosmeticRandom() * Math.PI * 2,
-    swayAmp: 12 + cosmeticRandom() * 22,
-    spin: (cosmeticRandom() - 0.5) * 0.012,
-    rot0: (cosmeticRandom() - 0.5) * 1.4,
-    size: 26 + cosmeticRandom() * 26,
-    color: palette[Math.floor(cosmeticRandom() * palette.length)],
+    x: Math.random() * W,
+    y0: -40 - Math.random() * H * 0.95, // staggered above the screen
+    speed: (fall / DURATION) * (0.85 + Math.random() * 0.4), // px per ms
+    sway: Math.random() * Math.PI * 2,
+    swayAmp: 12 + Math.random() * 22,
+    spin: (Math.random() - 0.5) * 0.012,
+    rot0: (Math.random() - 0.5) * 1.4,
+    size: 26 + Math.random() * 26,
+    color: palette[Math.floor(Math.random() * palette.length)],
   }));
   const veil = hex(currentBackdropColor());
 

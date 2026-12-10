@@ -20,7 +20,7 @@ import { SHADES, addPastelBackdrop, followBackdrop, tone } from "../ui/Backdrop.
 import { earnPoints, payoutText } from "../ui/Points.js";
 import { addPlayers } from "../ui/Players.js";
 import { mapFor } from "../ui/Maps.js";
-import { secretGameWanted, triggerSecretGame } from "../ui/SecretHook.js";
+import { triggerSecretGame } from "../ui/SecretHook.js";
 
 const CW = 50;
 const CH = Math.round((CW * 16) / 9); // the photo cards are 9:16
@@ -57,8 +57,7 @@ export default class BirditaireScene extends Phaser.Scene {
     deck = mapFor("birditaire") === "starlight" ? "sl-" : "";
     this.drawCount = getSettings().birditaireDraw === 3 ? 3 : 1;
     // Now and then a joker hides in the deck (JokerFly): placing it opens Butterfly's pinball
-    const jokerRoll = Math.random(); // (always rolled, so a ⚔️ race's or daily's seeded deck is the same for everyone)
-    this.state = createGame({ drawCount: this.drawCount, joker: secretGameWanted("butterfly") && jokerRoll < JOKER_CHANCE }); // (no joker once JokerFly is yours)
+    this.state = createGame({ drawCount: this.drawCount, joker: Math.random() < JOKER_CHANCE });
     this.sprites = new Map(); // card id → image
     this.drag = null;
     this.busy = false; // auto-complete running

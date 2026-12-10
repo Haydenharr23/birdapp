@@ -73,7 +73,7 @@ function berryState() {
 
 const oCombo = (st) => { st.combos[0] = { id: st.combos[0].id, cells: [{ dx: 0, dy: 0, type: "O" }] }; return st.combos[0].id; };
 
-test("strawberry: one combo uses it up; from the third combo on a strawberry Canariana may come (else seeds)", () => {
+test("strawberry: one combo uses it up; the third combo on a strawberry calls Canariana", () => {
   const st = berryState();
   st.berryDrops = [];
   const berryAt = (x, y) => { st.board.cells.flat().forEach((p) => { if (p.type === BERRY_TYPE) p.type = "X"; }); st.board.cells[y][x].type = BERRY_TYPE; };
@@ -87,17 +87,9 @@ test("strawberry: one combo uses it up; from the third combo on a strawberry Can
   // a combo somewhere else in between doesn't reset the count
   st.combos[0] = { id: st.combos[0].id, cells: [{ dx: 0, dy: 0, type: st.board.cells[0][0].type }] };
   assert.ok(GS.placeCombo(st, st.combos[0].id, 0, 0));
-  // from the third on she only sometimes comes: otherwise she leaves seeds (bonus points)
-  st.random = () => 0.99;
   berryAt(2, 2);
-  const before = st.score;
-  let res = GS.placeCombo(st, oCombo(st), 2, 2);
-  assert.ok(res.onBerry && !res.berryEaten && res.seeds === GS.SEED_BONUS);
-  assert.equal(st.score, before + res.points + GS.SEED_BONUS);
-  st.random = () => 0;
-  berryAt(2, 2);
-  res = GS.placeCombo(st, oCombo(st), 2, 2);
-  assert.ok(res.onBerry && res.berryEaten && !res.seeds);
+  const res = GS.placeCombo(st, oCombo(st), 2, 2);
+  assert.ok(res.onBerry && res.berryEaten);
   assert.ok(!st.board.cells.flat().some((p) => p.type === BERRY_TYPE));
 });
 
@@ -325,16 +317,3 @@ test("strawberry: 3 or 4 a game: 1 on the board, the rest fall from the top with
   assert.deepEqual([...totals].sort(), [3, 4]);
 });
 
-
-test("dino statues: once the Maysisourus is yours (dinoTrigger off), 3 bumps don't stop the run", () => {
-  const st = RT.createRun({ dinos: true, level: "hard" });
-  st.dinoTrigger = false;
-  for (let k = 1; k <= 4; k++) {
-    st.obstacles = [{ id: k, ...RT.OBSTACLES.dino, x: RT.TUNING.birdX - 10 }];
-    st.nextSpawn = 1e9;
-    const ev = RT.step(st, 1 / 60);
-    assert.ok(ev.dino);
-    assert.ok(!ev.dinoTrio);
-  }
-  assert.equal(st.status, "running");
-});

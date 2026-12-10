@@ -34,54 +34,6 @@ const WOOD_OUTLINE = 0x5a3a1e;
 const NIGHT_WOOD = { WOOD: 0xe8e4dc, WOOD_LIGHT: 0xffffff, WOOD_DARK: 0x6a6670, WOOD_OUTLINE: 0x2a2838 };
 
 /** …under a moonlit sky: a 1500×844 background drawn in code (the same shape as the daytime picture). */
-/** 🏰 The Castle map (Once Upon a Seed...): a dusky sky over the queen's castle, its walls and towers, pennants flying. */
-function buildCastleBackground(scene) {
-  const key = "cage-round-up-castle";
-  if (scene.textures.exists(key)) return key;
-  const W = 1500, H = 844, G = T.groundY;
-  const tex = scene.textures.createCanvas(key, W, H);
-  const ctx = tex.getContext();
-  const sky = ctx.createLinearGradient(0, 0, 0, G);
-  sky.addColorStop(0, "#b9a8e0"); sky.addColorStop(0.6, "#f0c8d8"); sky.addColorStop(1, "#ffe4c0");
-  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
-  // a low sun and a few soft clouds
-  const sun = ctx.createRadialGradient(260, G - 210, 10, 260, G - 210, 160);
-  sun.addColorStop(0, "rgba(255,240,190,0.9)"); sun.addColorStop(1, "rgba(255,240,190,0)");
-  ctx.fillStyle = sun; ctx.fillRect(100, G - 370, 320, 320);
-  ctx.fillStyle = "rgba(255,255,255,0.55)";
-  for (const [x, y] of [[180, 120], [620, 80], [1040, 140], [1360, 96]]) {
-    for (const [dx, dy, r] of [[0, 0, 26], [26, -10, 32], [58, 0, 24], [30, 10, 24]]) { ctx.beginPath(); ctx.arc(x + dx, y + dy, r, 0, Math.PI * 2); ctx.fill(); }
-  }
-  // the castle, far off: towers with pointed roofs and pennants
-  const stone = "#8c84a8", dark = "#6e6690", roof = "#6a3fb0";
-  const tower = (x, w, h) => {
-    ctx.fillStyle = stone; ctx.fillRect(x, G - h, w, h);
-    for (let k = 0; k < w; k += 14) if ((k / 14) % 2 === 0) ctx.fillRect(x + k, G - h - 10, 10, 10); // battlements
-    ctx.fillStyle = roof; ctx.beginPath(); ctx.moveTo(x - 6, G - h - 10); ctx.lineTo(x + w / 2, G - h - 10 - w * 1.1); ctx.lineTo(x + w + 6, G - h - 10); ctx.closePath(); ctx.fill();
-    const top = G - h - 10 - w * 1.1;
-    ctx.strokeStyle = "#3a3448"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x + w / 2, top); ctx.lineTo(x + w / 2, top - 26); ctx.stroke();
-    ctx.fillStyle = "#f5d23a"; ctx.beginPath(); ctx.moveTo(x + w / 2, top - 26); ctx.lineTo(x + w / 2 + 22, top - 20); ctx.lineTo(x + w / 2, top - 14); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = "#2a2440"; for (let y = G - h + 24; y < G - 40; y += 46) { ctx.beginPath(); ctx.arc(x + w / 2, y, 6, Math.PI, 0); ctx.fill(); ctx.fillRect(x + w / 2 - 6, y, 12, 14); }
-  };
-  for (const [x0, scale] of [[120, 0.8], [760, 1]]) {
-    const wallTop = G - 150 * scale;
-    ctx.fillStyle = dark; ctx.fillRect(x0, wallTop, 560 * scale, G - wallTop);
-    for (let k = 0; k < 560 * scale; k += 18) if ((k / 18) % 2 === 0) ctx.fillRect(x0 + k, wallTop - 12, 12, 12);
-    ctx.fillStyle = "#3a3050"; ctx.beginPath(); ctx.arc(x0 + 280 * scale, G - 50 * scale, 40 * scale, Math.PI, 0); ctx.fill(); ctx.fillRect(x0 + 240 * scale, G - 50 * scale, 80 * scale, 50 * scale); // the gate
-    tower(x0 - 30 * scale, 70 * scale, 260 * scale);
-    tower(x0 + 220 * scale, 120 * scale, 360 * scale);
-    tower(x0 + 520 * scale, 70 * scale, 240 * scale);
-  }
-  // the ground: castle lawn with a dirt path
-  ctx.fillStyle = "#5aa04a"; ctx.fillRect(0, G, W, H - G);
-  ctx.fillStyle = "#7ac05a"; ctx.fillRect(0, G, W, 5);
-  ctx.fillStyle = "rgba(200,170,120,0.6)"; ctx.fillRect(0, G + 30, W, 20);
-  ctx.strokeStyle = "#4a8a3c"; ctx.lineWidth = 2;
-  for (let x = 4; x < W; x += 9) { ctx.beginPath(); ctx.moveTo(x, G + 4); ctx.lineTo(x + 2, G - 6 - (x % 5)); ctx.stroke(); }
-  tex.refresh();
-  return key;
-}
-
 function buildNightBackground(scene) {
   const key = "cage-round-up-night";
   if (scene.textures.exists(key)) return key;
@@ -153,7 +105,7 @@ export default class CageRoundUpScene extends Phaser.Scene {
     // Background picture: fills the screen's height and pans sideways with progress
     this.map = mapFor("roundup");
     this.wood = this.map === "night" ? NIGHT_WOOD : { WOOD, WOOD_LIGHT, WOOD_DARK, WOOD_OUTLINE };
-    this.bg = this.add.image(0, 0, this.map === "night" ? buildNightBackground(this) : this.map === "castle" ? buildCastleBackground(this) : "cage-round-up-bg").setOrigin(0, 0);
+    this.bg = this.add.image(0, 0, this.map === "night" ? buildNightBackground(this) : "cage-round-up-bg").setOrigin(0, 0);
     this.bg.setDisplaySize(this.bg.width * (GAME_HEIGHT / this.bg.height), GAME_HEIGHT);
     this.run = createRun(this.levelId);
     this.level = this.run.settings;

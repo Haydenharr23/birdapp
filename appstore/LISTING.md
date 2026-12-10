@@ -72,7 +72,7 @@ Heather's first flight. Have fun!
 
 ---
 
-## In-app purchases
+## In-app purchase
 
 Supporter is **pay what you want**: the player picks $2.99, $4.99, $9.99 or $19.99 on the Supporter card. Apple only allows fixed prices, so create **four Non-Consumable** in-app purchases, one per amount. Any one of them unlocks Supporter. The product IDs have to match `src/game/ui/Store.js` exactly.
 
@@ -82,13 +82,11 @@ Supporter is **pay what you want**: the player picks $2.99, $4.99, $9.99 or $19.
 | Supporter $4.99 | com.fallingfeathers.game.supporter | $4.99 | Supporter | Extra maps, colors, a card deck and more stars |
 | Supporter $9.99 | com.fallingfeathers.game.supporter10 | $9.99 | Supporter | Extra maps, colors, a card deck and more stars |
 | Supporter $19.99 | com.fallingfeathers.game.supporter20 | $19.99 | Supporter | Extra maps, colors, a card deck and more stars |
-| BIRDSSEED | com.fallingfeathers.game.birdsseed | $3.00 | BIRDSSEED Pack | Grand Birdano, 11 new birds and 12 secrets |
 
 - The amount buttons show Apple's real price (in the player's currency).
 - Review notes: "Supporter is pay-what-you-want: all four products unlock the same perks; the player chooses how much to give."
 - Review screenshot: `appstore/screenshots/iap-review-support-screen.png`.
-- BIRDSSEED is a fifth Non-Consumable, sold in the 🛒 Shop on the title screen (it shows Apple's real price).
-- Restore Purchases is the ↺ Restore button on the Support screen (and "Restore purchases" in the 🛒 Shop for BIRDSSEED).
+- Restore Purchases is the ↺ Restore button on the Support screen.
 
 ---
 
