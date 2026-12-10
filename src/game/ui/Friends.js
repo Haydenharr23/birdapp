@@ -63,8 +63,23 @@ export function myStats() {
   const wins = { ...(s.gameWins || {}), birdano: bs.wins || 0 };
   const games = {};
   for (const b of GAME_BOARDS) games[b.id] = { wins: wins[b.id] || 0, best: best[b.id] || 0 };
-  return { stars: w.earned || 0, birds: w.birds.length, pack: ownsPack(), supporter: isSupporter(), games };
+  const cheated = new Set(w.cheated || []); // (dev-mode cheats aren't really yours)
+  return { stars: w.earned || 0, birds: w.birds.length, pack: ownsPack(), supporter: isSupporter(), games, owned: w.birds.filter((id) => !cheated.has(id)) };
 }
+
+/** 🟢 Let friends see you're online: a tiny check-in every minute while the game is open (and when it comes back). */
+let presenceOn = false;
+export function startPresence() {
+  if (presenceOn || typeof document === "undefined") return;
+  presenceOn = true;
+  const ping = () => { if (account() && !document.hidden) api("ping").catch(() => {}); };
+  setInterval(ping, 60000);
+  document.addEventListener("visibilitychange", ping);
+  setTimeout(ping, 3000);
+}
+
+/** A friend's whole Aviary: { owned: [bird ids] | null (an older version that doesn't share them), stats }. */
+export const friendBirds = (code) => api("birds", { code });
 
 function remember(me, key) {
   saveAccount({

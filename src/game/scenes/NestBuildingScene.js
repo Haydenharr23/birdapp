@@ -402,31 +402,33 @@ export default class NestBuildingScene extends Phaser.Scene {
       this.tray.replace(item, result.replacement, result.slot);
       this.renderer.removePieces(result.removed);
       const bonus = result.tBonus ? ` (${result.tBonus} strawberry bonus)` : "";
+      const seeds = result.seeds ? ` 🌱 Canariana left you ${result.seeds} seeds: +${result.seeds}!` : "";
       this.updateHud(this.state.status === "won"
         ? `You reached ${this.state.difficulty.target} points!`
-        : `Match! +${result.points} point${result.points > 1 ? "s" : ""}${bonus}. The wind calms down.`);
+        : `Match! +${result.points} point${result.points > 1 ? "s" : ""}${bonus}.${seeds || " The wind calms down."}`);
+      this.stopShaking();
       if (result.berryEaten) {
-        // A combo used the strawberry: Canariana swoops in for it (Baldnary), even if you already have her secret
+        // A combo used the strawberry: Canariana swoops in for it (Baldnary). The game sleeps underneath and picks
+        // up right where it was afterwards (same board, same score), or carries straight on with "Skip"
         this.cancelInteractions();
-        this.stopShaking();
-        setWindEnabled(this.state, false);
-        this.state.status = "lost"; // stop the game underneath
+        this.state.berryTrigger = false; // (once a game)
+        const status = this.state.status;
+        this.state.status = "paused"; // no moves, no wind while she's here
         this.updateHud("Canariana Grande wants that strawberry…");
-        this.time.delayedCall(900, () => triggerSecretGame("canariana", this));
+        let back = false;
+        const carryOn = () => {
+          if (back) return;
+          back = true;
+          this.events.off("wake", carryOn);
+          this.state.status = status;
+          this.updateHud(status === "won" ? `You reached ${this.state.difficulty.target} points!` : "Back to your nest! The wind calms down.");
+          this.finishCombo(result);
+        };
+        this.events.once("wake", carryOn);
+        this.time.delayedCall(900, () => { if (!triggerSecretGame("canariana", this, { keep: true, onSkip: carryOn })) carryOn(); });
         return;
       }
-      this.stopShaking();
-
-      this.time.delayedCall(200, () => {
-        this.renderer.spawnPieces(result.spawned);
-        this.renderer.settle(this.state.board, () => {
-          this.locked = false;
-          if (this.state.status === "won") {
-            earnPoints(this, { won: true, tier: ["parakeet", "conure", "cockatiel", "macaw"].indexOf(this.state.difficulty.id) + 1, mistakes: this.mistakes });
-            this.time.delayedCall(400, () => this.showEnd("Nest complete!", `You reached ${this.state.score} points in ${this.state.turn} moves.`));
-          }
-        });
-      });
+      this.finishCombo(result);
     } else {
       this.tray.returnHome(item);
       if (!anchor) return this.updateHud(DEFAULT_HINT);
@@ -453,6 +455,20 @@ export default class NestBuildingScene extends Phaser.Scene {
         this.updateHud("Those pieces don't match that combo — move some pieces and try again.");
       }
     }
+  }
+
+  /** After a combo: the new pieces fall in, and a win ends the game. */
+  finishCombo(result) {
+    this.time.delayedCall(200, () => {
+      this.renderer.spawnPieces(result.spawned);
+      this.renderer.settle(this.state.board, () => {
+        this.locked = false;
+        if (this.state.status === "won") {
+          earnPoints(this, { won: true, tier: ["parakeet", "conure", "cockatiel", "macaw"].indexOf(this.state.difficulty.id) + 1, mistakes: this.mistakes });
+          this.time.delayedCall(400, () => this.showEnd("Nest complete!", `You reached ${this.state.score} points in ${this.state.turn} moves.`));
+        }
+      });
+    });
   }
 
   // ---------- HUD / end ----------

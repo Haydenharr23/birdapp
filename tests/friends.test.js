@@ -95,6 +95,51 @@ test("friends: stats are cleaned, and boards rank them (ties share a place)", ()
   assert.equal(F.boardValue(players[0], "nest"), 0);
 });
 
+test("friends: a shared bird list keeps only unique, id-shaped strings", () => {
+  assert.deepEqual(F.cleanStats({ owned: ["pet:heather:batther:rare", "pet:heather:batther:rare", "secret:ca-doin-time", 5, "<script>", "x".repeat(81)] }).owned,
+    ["pet:heather:batther:rare", "secret:ca-doin-time"]);
+  assert.equal(F.cleanBirdList("nope"), null);
+  assert.equal(F.cleanBirdList(Array.from({ length: F.MAX_SHARED_BIRDS + 50 }, (_, i) => `b${i}`)).length, F.MAX_SHARED_BIRDS);
+});
+
+test("friends server: a friend's birds go only to friends, never in the friends list", async () => {
+  const { call } = server();
+  const a = await player(call, "Ann", { stars: 5, owned: ["robin", "pet:heather:batther:rare"] });
+  const b = await player(call, "Bo", { stars: 9 });
+  const c = await player(call, "Cy");
+  assert.equal((await call("birds", { code: a.code }, b.key)).status, 403); // (not friends yet)
+  await befriend(call, a, b);
+  const seen = await call("birds", { code: a.code }, b.key);
+  assert.equal(seen.status, 200);
+  assert.deepEqual(seen.owned, ["robin", "pet:heather:batther:rare"]);
+  assert.equal(seen.stats.stars, 5);
+  assert.equal((await call("birds", { code: b.code }, a.key)).owned, null); // (Bo's version doesn't share them)
+  const list = await call("list", {}, b.key);
+  assert.ok(!("owned" in list.friends[0].stats)); // (the list stays small)
+  assert.equal((await call("birds", { code: a.code }, c.key)).status, 403);
+});
+
+test("friends: 🟢 online within 3 minutes, then how long ago", () => {
+  const now = 1_000_000_000_000, m = 60000;
+  assert.ok(F.isOnline(now - 2 * m, now) && !F.isOnline(now - 4 * m, now) && !F.isOnline(null, now));
+  assert.equal(F.lastOnline(now - m, now), "Online now");
+  assert.equal(F.lastOnline(now - 5 * m, now), "Online 5 minutes ago");
+  assert.equal(F.lastOnline(now - 61 * m, now), "Online 1 hour ago");
+  assert.equal(F.lastOnline(now - 30 * 60 * m, now), "Online yesterday");
+  assert.equal(F.lastOnline(now - 4 * 24 * 60 * m, now), "Online 4 days ago");
+  assert.equal(F.lastOnline(null, now), "Not online yet");
+});
+
+test("friends server: any signed-in call (or a ping) marks you seen", async () => {
+  const { call, env } = server();
+  const a = await player(call, "Ann"), b = await player(call, "Bo");
+  await befriend(call, a, b);
+  env.DB.db.prepare("UPDATE players SET seen = 5 WHERE code = ?").run(a.code);
+  assert.equal((await call("ping", {}, a.key)).ok, true);
+  const seen = (await call("list", {}, b.key)).friends[0].seen;
+  assert.ok(Date.now() - seen < 5000);
+});
+
 test("friends: gifts are a bird or 1–10 eggs, never a secret; pack gifts are spotted", () => {
   assert.deepEqual(F.cleanGift({ kind: "egg", item: "golden", n: 3 }), { kind: "egg", item: "golden", n: 3 });
   assert.ok(F.cleanGift({ kind: "egg", item: "golden", n: 11 }).error);

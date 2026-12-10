@@ -160,24 +160,35 @@ export const secretCameFrom = () => cameFrom;
 export function backToGame(scene) {
   const from = cameFrom;
   cameFrom = null;
+  // a game that was kept asleep underneath (Nesting): wake it right where it was, score and board and all
+  if (from?.kept && scene.scene.isSleeping(from.key)) { scene.scene.wake(from.key); scene.scene.stop(); return; }
   if (from) scene.scene.start(from.key, from.data); else scene.scene.start("HomeScene");
 }
 
-export function startSecretGame(name, scene, { dev = false } = {}) {
+/**
+ * keep: the main game sleeps underneath and wakes as it was afterwards (instead of starting over).
+ * onSkip: the pop-up gets a "Skip" button; skipping calls it and the mini-game never starts.
+ */
+export function startSecretGame(name, scene, { dev = false, keep = false, onSkip = null } = {}) {
   const game = SECRET_GAMES[name];
   if (!game || !scene?.scene || (game.pack && !ownsPack(game.pack) && !dev)) return false; // (dev mode: the pack's games without owning it)
   const key = scene.scene.key;
   if (MAIN_GAMES[key] && !scene.sys.settings.data?.secretGame) {
     const { secretGame, ...data } = scene.sys.settings.data ?? {};
-    cameFrom = { key, data, title: MAIN_GAMES[key] };
+    cameFrom = { key, data, title: MAIN_GAMES[key], kept: keep };
   } else if (!Object.values(SECRET_GAMES).some((g) => g.scene === key)) cameFrom = null; // (a mini-game's own "play again" keeps it)
-  const go = () => scene.scene.start(game.scene, { ...(game.data ?? {}), secretGame: name });
+  const data = { ...(game.data ?? {}), secretGame: name };
+  const go = () => {
+    if (keep && cameFrom?.kept && cameFrom.key === key) { scene.scene.launch(game.scene, data); scene.scene.sleep(); }
+    else scene.scene.start(game.scene, data);
+  };
+  const skip = onSkip && (() => { if (cameFrom?.key === key) cameFrom = null; onSkip(); });
   const { intro } = game;
   // the pop-up shows the secret you're playing for (Big Mama, La Bruja, Baldnary…); the bird's own picture only as a fallback
   // (Lovin's pop-up shows Sad Puffin instead: the flock has just left him)
   const lookUrl = intro.pic === "sad-puffin" ? PETS.find((p) => p.bird === "Puffin" && /^sad puffin$/i.test(p.skin ?? ""))?.url : null;
   const url = lookUrl ?? secretUrl(intro.secretPic ?? game.secret) ?? (intro.bird ? petUrl(scene, intro.bird) : null);
-  const popup = () => showSecretPopup({ ...intro, url, onDone: go });
+  const popup = () => showSecretPopup({ ...intro, url, onDone: go, onSkip: skip });
   if (game.jumpscare && showHatefulHeatherEgg(scene)) {
     // her face first (the title screen's easter egg), then the challenge
     setTimeout(() => { hideHatefulHeatherEgg(); popup(); }, 2600);
@@ -202,7 +213,7 @@ let popupOpen = false;
  * pearl: the line is in Pearl's red script. grow: the picture swells up.
  * sad: the picture droops, blue. storm: lightning flashes behind.
  */
-export function showSecretPopup({ line, sub = "", url = null, scary = false, witch = false, pearl = false, grow = false, sad = false, storm = false, onDone }) {
+export function showSecretPopup({ line, sub = "", url = null, scary = false, witch = false, pearl = false, grow = false, sad = false, storm = false, onDone, onSkip = null }) {
   if (popupOpen && document.getElementById("secret-popup")) return;
   document.getElementById("secret-popup")?.remove(); // (a pop-up that never closed properly can't block the next one)
   popupOpen = true;
@@ -228,7 +239,8 @@ export function showSecretPopup({ line, sub = "", url = null, scary = false, wit
   wrap.innerHTML = `${pic}
     <div style="${lineStyle};line-height:1.15;max-width:360px;overflow-wrap:anywhere">${line}</div>
     ${sub ? `<div style="color:#e8e0d4;font-size:16px;max-width:330px;line-height:1.35">${sub}</div>` : ""}
-    <div style="color:#a8a094;font-size:13px;margin-top:6px">tap to begin</div>`;
+    <div style="color:#a8a094;font-size:13px;margin-top:6px">tap to begin</div>
+    ${onSkip ? `<button data-skip style="margin-top:10px;font:700 17px system-ui,sans-serif;padding:10px 26px;border-radius:12px;border:2px solid #000;background:#4a4136;color:#fff">Skip ›</button>` : ""}`;
   if (storm) {
     const flash = document.createElement("div");
     flash.style.cssText = "position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none";
@@ -243,6 +255,13 @@ export function showSecretPopup({ line, sub = "", url = null, scary = false, wit
     if (img) img.style.transform = grow ? "scale(1.25)" : sad ? "scale(1) rotate(-8deg) translateY(10px)" : "scale(1)";
   }));
   const opened = Date.now();
+  // Skip: back to the game, no mini-game (only where the game offers it)
+  wrap.querySelector("[data-skip]")?.addEventListener("pointerup", (e) => {
+    e.stopPropagation();
+    if (Date.now() - opened < 400) return;
+    wrap.style.opacity = "0";
+    setTimeout(() => { wrap.remove(); popupOpen = false; onSkip?.(); }, 250);
+  });
   wrap.addEventListener("pointerup", () => {
     if (Date.now() - opened < 900) return;
     wrap.style.opacity = "0";

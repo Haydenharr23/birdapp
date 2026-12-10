@@ -14,13 +14,15 @@ import { askText } from "../ui/TextPrompt.js";
 import { tick, chime } from "../ui/Sfx.js";
 import {
   account, addFriend, answerFriend, avatarKey, devGifts, avatarOptions, birdInfo, claimGift, cloudSave, deleteAccount, eggInfo,
-  giftableBirds, giftableEggs, joinFriends, loadCloudSave, loadFriends, myStats, removeFriend, reportFriend, restoreAccount, sendGift, updateProfile,
+  friendBirds, giftableBirds, giftableEggs, joinFriends, loadCloudSave, loadFriends, myStats, removeFriend, reportFriend, restoreAccount, sendGift, updateProfile,
 } from "../ui/Friends.js";
-import { GAME_BOARDS, GIFTS_PER_DAY, VBP, cleanName, formatKey, isPin, parseCode, parseKey, rankPlayers } from "../logic/Friends.js";
+import { GAME_BOARDS, GIFTS_PER_DAY, VBP, cleanName, isOnline, lastOnline, formatKey, isPin, parseCode, parseKey, rankPlayers } from "../logic/Friends.js";
 import { isSupporter } from "../ui/Supporter.js";
 import { openColorPicker } from "../ui/ColorPicker.js";
 import { ownsPack } from "../../../BIRDSSEED/Owned.js";
-import { itemKey } from "../ui/PetArt.js";
+import { fullCollection, itemKey } from "../ui/PetArt.js";
+import { TIER_INFO, aviarySort } from "../logic/Collection.js";
+import { getWallet } from "../ui/Points.js";
 
 const TABS = [["me", "👤 Me"], ["friends", "👥 Friends"], ["gifts", "🎁 Gifts"], ["board", "🏆 Board"]];
 const TOP = 112; // where a tab's content starts
@@ -91,9 +93,9 @@ export default class FriendsScene extends Phaser.Scene {
 
   toast(message) {
     this.toastText?.destroy();
-    const t = (this.toastText = this.text(W / 2, H - 70, message, {
+    const t = (this.toastText = this.text(W / 2, this.profileBox?.scene ? H - 128 : H - 70, message, {
       fontSize: "15px", fontStyle: "bold", color: "#1d1a14", backgroundColor: "#f2d16b", padding: { x: 14, y: 9 }, align: "center", wordWrap: { width: W - 60 },
-    }).setDepth(60));
+    }).setDepth(90)); // (above a friend's profile too)
     this.tweens.add({ targets: t, alpha: 0, delay: 2600, duration: 400, onComplete: () => t.destroy() });
   }
 
@@ -322,6 +324,11 @@ export default class FriendsScene extends Phaser.Scene {
     }, origin);
   }
 
+  /** 🟢 The online dot (on a friend's picture). */
+  onlineDot(x, y, r) {
+    return this.add.circle(x, y, r, 0x3cc04a).setStrokeStyle(2.5, 0xffffff, 1);
+  }
+
   /** The 💛 VBP badge every friend sees on a supporter. */
   vbpBadge(x, y) {
     return this.text(x, y, `💛 ${VBP}`, {
@@ -426,12 +433,14 @@ export default class FriendsScene extends Phaser.Scene {
     const row = (p, sub, buttons) => {
       add(this.box(PAD, y, W - PAD * 2, rowH, ROW));
       add(this.avatar(PAD + 34, y + rowH / 2, 48, p.avatar));
+      if (p.stats && isOnline(p.seen)) add(this.onlineDot(PAD + 52, y + rowH / 2 + 18, 7)); // 🟢 online now
       const right = buttons.length ? W - PAD - 12 - buttons.reduce((s, b) => s + b.w + 6, 0) : W - PAD - 12;
       add(this.add.zone((PAD + right) / 2, y + rowH / 2, right - PAD, rowH).setInteractive({ useHandCursor: true }).onTap(() => {
         const sc = this.scroller;
         if (sc && (sc.dragged || this.input.activePointer.y < sc.top)) return;
-        tick(); this.moreMenu(p, { request: !p.stats });
-      })); // (tap a friend for their profile)
+        tick();
+        if (p.stats) this.profile(p); else this.moreMenu(p, { request: true });
+      })); // (tap a friend for their profile: 📊 compare, 🐦 their birds)
       add(fitText(this.playerName(PAD + 66, y + (sub ? 22 : rowH / 2), p, 17), right - PAD - 70, 24, 11));
       if (sub) add(fitText(this.text(PAD + 66, y + 44, sub, { fontSize: "12px", color: SOFT }, [0, 0.5]), right - PAD - 70, 18, 9));
       let x = W - PAD - 12;
@@ -456,7 +465,7 @@ export default class FriendsScene extends Phaser.Scene {
     if (!friends.length) {
       add(this.text(W / 2, y + 30, `No friends yet. Share your code ${this.flock.me.code} and add theirs!`, { fontSize: "14px", fontStyle: "bold", color: COLORS.ink, align: "center", wordWrap: { width: W - 60 } }));
     }
-    for (const p of friends) row(p, `★ ${p.stats.stars.toLocaleString()}  ·  🐦 ${p.stats.birds}`, [
+    for (const p of friends) row(p, `${isOnline(p.seen) ? "🟢 Online" : lastOnline(p.seen).replace(/^Online /, "Seen ")}  ·  ★ ${p.stats.stars.toLocaleString()}  ·  🐦 ${p.stats.birds}`, [
       { w: 40, label: "⋯", press: () => this.moreMenu(p), style: { fill: 0xefe2c4 } },
       { w: 54, label: "🎁", press: () => this.openGift(p), style: { size: 20 } },
     ]);
@@ -493,6 +502,129 @@ export default class FriendsScene extends Phaser.Scene {
     btn("🚫 Block", 0xefe2c4, INK, () => this.busy(() => removeFriend(p.code, true), { done: `${p.name} is blocked. They can't send you requests.` }));
     btn("⚑ Report name", 0xf3d0c8, "#9a2a1e", () => this.busy(() => reportFriend(p.code), { done: "Thanks. We'll look at it, and they're blocked." }));
     btn("Close", 0x3a3226, "#f3ead8", () => {});
+  }
+
+  // ---------- a friend's profile: 📊 compare and 🐦 their birds ----------
+
+  /** A friend's profile: you and them side by side (📊), and their whole Aviary (🐦), fetched once per visit. */
+  profile(p, { tab = "compare", filter = "all", page = 0 } = {}) {
+    this.profileBox?.destroy();
+    const box = (this.profileBox = this.add.container(0, 0).setDepth(70));
+    const top = 40, bh = H - 80, L = 20, BW = W - 40;
+    box.add(this.add.rectangle(W / 2, H / 2, W, H, 0x0d0b08, 0.85).setInteractive());
+    box.add(this.box(L, top, BW, bh, CREAM, { alpha: 1, lineW: 3, r: 20 }));
+    box.add(this.avatar(L + 50, top + 52, 76, p.avatar));
+    const online = isOnline(p.seen);
+    if (online) box.add(this.onlineDot(L + 78, top + 80, 10));
+    box.add(fitText(this.playerName(L + 98, top + 30, p, 21), BW - 112, 28, 12));
+    box.add(fitText(this.text(L + 98, top + 58, `${online ? "🟢 " : ""}${lastOnline(p.seen)}`, { fontSize: "14px", fontStyle: "bold", color: online ? "#2f8a3a" : SOFT }, [0, 0.5]), BW - 112, 20, 9));
+    box.add(fitText(this.text(L + 98, top + 80, p.vip ? `💛 VBP  ·  ${p.code}` : `Friend code ${p.code}`, { fontSize: "12px", fontStyle: "bold", color: SOFT }, [0, 0.5]), BW - 112, 18, 9));
+    const tw = (BW - 24) / 2, ty = top + 118;
+    [["compare", "📊 Compare"], ["birds", "🐦 Birds"]].forEach(([k, label], i) => {
+      box.add(this.smallButton(L + 12 + i * tw + tw / 2, ty, tw - 6, 40, label, () => { if (tab !== k) this.profile(p, { tab: k }); }, { fill: tab === k ? YELLOW : 0xefe2c4, size: 16 }));
+    });
+    const area = { x: L + 12, y: ty + 30, w: BW - 24, bottom: top + bh - 66 };
+    if (tab === "compare") this.drawCompare(box, p, area);
+    else this.drawFriendBirds(box, p, area, filter, page);
+    const by = top + bh - 34, bw = (BW - 36) / 3;
+    const close = () => { box.destroy(); this.profileBox = null; };
+    box.add(this.smallButton(L + 12 + bw / 2, by, bw, 42, "🎁 Gift", () => { close(); this.openGift(p); }, { size: 16 }));
+    box.add(this.smallButton(L + 18 + bw * 1.5, by, bw, 42, "⋯ More", () => { close(); this.moreMenu(p); }, { fill: 0xefe2c4, size: 16 }));
+    box.add(this.smallButton(L + 24 + bw * 2.5, by, bw, 42, "Close", close, { fill: 0x3a3226, color: "#f3ead8", size: 16 }));
+  }
+
+  /** 📊 You vs them: ★, birds, and every game either of you has played (the better number in yellow). */
+  drawCompare(box, p, { x, y, w, bottom }) {
+    const mine = myStats(), theirs = p.stats;
+    const games = GAME_BOARDS.filter((b) => (!b.pack || ownsPack() || theirs.pack))
+      .filter((b) => (mine.games?.[b.id]?.[b.stat] || 0) + (theirs.games?.[b.id]?.[b.stat] || 0) > 0);
+    const rows = [
+      { label: "★ Stars earned", a: mine.stars, b: theirs.stars },
+      { label: "🐦 Birds", a: mine.birds, b: theirs.birds },
+      ...games.map((g) => ({ label: g.stat === "best" ? `${g.title} best` : `${g.title} wins`, a: mine.games?.[g.id]?.[g.stat] || 0, b: theirs.games?.[g.id]?.[g.stat] || 0 })),
+    ];
+    const cA = x + w - 150, cB = x + w - 54; // (you · them columns)
+    box.add(this.text(cA, y + 6, "You", { fontSize: "13px", fontStyle: "bold", color: SOFT }));
+    box.add(fitText(this.text(cB, y + 6, p.name, { fontSize: "13px", fontStyle: "bold", color: SOFT }), 90, 18, 9));
+    const rowH = Math.max(24, Math.min(34, (bottom - y - 24) / rows.length));
+    rows.forEach((r, i) => {
+      const ry = y + 24 + i * rowH;
+      if (i % 2 === 0) box.add(this.box(x, ry, w, rowH - 2, ROW, { alpha: 0, r: 8 }));
+      const mid = ry + (rowH - 2) / 2;
+      box.add(fitText(this.text(x + 10, mid, r.label, { fontSize: "13px", fontStyle: "bold" }, [0, 0.5]), cA - x - 60, rowH - 4, 9));
+      const cell = (cx, v, win) => {
+        const t = this.text(cx, mid, v.toLocaleString(), { fontSize: "14px", fontStyle: "bold", ...(win && { backgroundColor: "#f2d16b", padding: { x: 6, y: 1 } }) });
+        box.add(fitText(t, 88, rowH - 2, 9));
+      };
+      cell(cA, r.a, r.a > r.b); cell(cB, r.b, r.b > r.a);
+    });
+    const wins = rows.filter((r) => r.a > r.b).length, losses = rows.filter((r) => r.b > r.a).length;
+    if (rows.length * rowH + 40 < bottom - y) {
+      box.add(this.text(x + w / 2, y + 40 + rows.length * rowH, wins > losses ? `You're ahead on ${wins} of ${rows.length}! 🏆` : losses > wins ? `${p.name} is ahead on ${losses} of ${rows.length}.` : "Neck and neck!", { fontSize: "14px", fontStyle: "bold", color: SOFT }));
+    }
+  }
+
+  /** 🐦 Their birds: all of them, the ones only they have, or the ones only you have (tap one for its name). */
+  async drawFriendBirds(box, p, { x, y, w, bottom }, filter, page) {
+    this.friendBirdCache = this.friendBirdCache ?? {};
+    let owned = this.friendBirdCache[p.code];
+    if (owned === undefined) {
+      const wait = this.text(x + w / 2, y + 80, "Looking in their Aviary…", { fontSize: "15px", fontStyle: "bold", color: SOFT });
+      box.add(wait);
+      try { owned = this.friendBirdCache[p.code] = (await friendBirds(p.code)).owned ?? null; } catch (err) { wait.setText(err.message); return; }
+      if (!box.scene || this.profileBox !== box) return; // (closed while loading)
+      return this.profile(p, { tab: "birds", filter, page });
+    }
+    if (!owned) {
+      box.add(this.text(x + w / 2, y + 90, `${p.name} needs the newest version of the game to show their birds.`, { fontSize: "15px", fontStyle: "bold", color: SOFT, align: "center", wordWrap: { width: w - 30 } }));
+      return;
+    }
+    const all = fullCollection({ all: true });
+    const byId = new Map(all.map((i) => [i.id, i]));
+    const mineSet = new Set(getWallet().birds), theirSet = new Set(owned);
+    const order = ["secret", "legendary", "rare", "uncommon", "common"];
+    const sortList = (ids) => order.flatMap((t) => aviarySort(ids.map((id) => byId.get(id)).filter((i) => i && i.tier === t)));
+    const lists = {
+      all: sortList(owned),
+      them: sortList(owned.filter((id) => !mineSet.has(id))),
+      you: sortList([...mineSet].filter((id) => !theirSet.has(id))),
+    };
+    const fw = (w - 12) / 3;
+    [["all", `Theirs · ${lists.all.length}`], ["them", `Only them · ${lists.them.length}`], ["you", `Only you · ${lists.you.length}`]].forEach(([k, label], i) => {
+      box.add(this.smallButton(x + i * (fw + 6) + fw / 2, y + 12, fw, 34, label, () => { if (filter !== k) this.profile(p, { tab: "birds", filter: k }); }, { fill: filter === k ? YELLOW : 0xefe2c4, size: 13 }));
+    });
+    const list = lists[filter];
+    const cols = 4, cell = w / cols, tileH = cell + 12, gy = y + 40;
+    const perPage = cols * Math.max(1, Math.floor((bottom - gy - 40) / (tileH + 6)));
+    const pages = Math.max(1, Math.ceil(list.length / perPage));
+    page = Math.min(page, pages - 1);
+    if (!list.length) {
+      box.add(this.text(x + w / 2, gy + 70, filter === "them" ? `You have every bird ${p.name} has!` : filter === "you" ? `${p.name} has every bird you have!` : `${p.name} hasn't collected any birds yet.`, { fontSize: "14px", fontStyle: "bold", color: SOFT, align: "center", wordWrap: { width: w - 30 } }));
+    }
+    list.slice(page * perPage, page * perPage + perPage).forEach((item, i) => {
+      const cx = x + (i % cols) * cell + cell / 2, cy = gy + Math.floor(i / cols) * (tileH + 6) + tileH / 2;
+      const tier = TIER_INFO[item.tier];
+      const g = this.add.graphics().fillStyle(0xefe2c4, 1).fillRoundedRect(cx - cell / 2 + 3, cy - tileH / 2, cell - 6, tileH, 10)
+        .lineStyle(2.5, tier?.color ?? 0x000000, 1).strokeRoundedRect(cx - cell / 2 + 3, cy - tileH / 2, cell - 6, tileH, 10);
+      box.add(g);
+      const img = this.add.image(cx, cy - 8, itemKey(this, item));
+      img.setScale(Math.min((cell - 26) / img.width, (cell - 26) / img.height));
+      box.add(img);
+      if (filter === "all" && mineSet.has(item.id)) box.add(this.text(cx + cell / 2 - 8, cy - tileH / 2 + 4, "✓", { fontSize: "12px", fontStyle: "bold", color: "#ffffff", backgroundColor: "#4a8a3a", padding: { x: 4, y: 1 } }, [1, 0]));
+      box.add(fitText(this.text(cx, cy + tileH / 2 - 11, item.name, { fontSize: "11px", fontStyle: "bold", align: "center" }), cell - 12, 16, 7));
+      box.add(this.add.zone(cx, cy, cell - 6, tileH).setInteractive({ useHandCursor: true }).onTap(() => {
+        tick();
+        const both = mineSet.has(item.id) && theirSet.has(item.id);
+        this.toast(`${item.name} · ${tier?.name ?? ""}${both ? " · you both have it" : theirSet.has(item.id) ? " · you don't have it yet" : ` · ${p.name} doesn't have it`}`);
+      }));
+    });
+    if (pages > 1) {
+      const py = bottom - 14;
+      box.add(this.text(x + w / 2, py, `${page + 1} / ${pages}`, { fontSize: "14px", fontStyle: "bold", color: SOFT }));
+      const go = (d) => this.profile(p, { tab: "birds", filter, page: (page + d + pages) % pages });
+      box.add(this.smallButton(x + w / 2 - 80, py, 56, 34, "‹", () => go(-1), { fill: 0xefe2c4, size: 20 }));
+      box.add(this.smallButton(x + w / 2 + 80, py, 56, 34, "›", () => go(1), { fill: 0xefe2c4, size: 20 }));
+    }
   }
 
   // ---------- sending a gift ----------

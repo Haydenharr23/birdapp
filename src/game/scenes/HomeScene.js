@@ -254,7 +254,7 @@ export const GAMES = [
   },
   {
     // 🏰 the Once Upon a Seed... pack's game (ONCEUPONASEED/CastleScene.js): its tile only shows once that pack is yours
-    id: "castle", tab: "CastleCrawl", icon: "icon-castle-crawl", scene: "CastleScene", title: "CastleCrawl", pack: CASTLE, noQuick: true,
+    id: "castle", tab: "Castle", icon: "icon-castle-crawl", scene: "CastleScene", title: "CastleCrawl", pack: CASTLE, noQuick: true,
     story: "Save Princess Canariana from Dragonspresso.",
     blurb: "Once upon a seed… Heather starts as a prisoner in the castle dungeon. Fight up five floors of monsters, free the friends trapped in each room, and climb the tower to face Dragonspresso.",
     chips: { label: "Level", key: "castleLevel", values: CASTLE_LEVELS.map((l) => l.id), text: (id) => CASTLE_LEVELS.find((l) => l.id === id).bird },
@@ -460,7 +460,7 @@ export default class HomeScene extends Phaser.Scene {
     iconBorder(this.add.graphics(), x + TAB_W / 2, y + 27, TAB_ICON, 1.5);
     const label = fitText(this.add.text(x + TAB_W / 2, y + 60, game.tab, {
       fontFamily: FONT, fontSize: "10px", fontStyle: "bold", color: ON_CARD,
-    }).setOrigin(0.5), TAB_W - 3, 14, 7);
+    }).setOrigin(0.5), TAB_W - 12, 14, 7); // (inside the tile's border, even the thicker one when it's picked: "CastleCrawl" ran over it)
     if (game.locked) {
       const badge = this.add.text(x + TAB_W - 4, y + 4, "🔒", { fontFamily: FONT, fontSize: "13px" }).setOrigin(1, 0);
       this.lockBadges.push(() => badge.setVisible(game.locked()));
@@ -792,20 +792,25 @@ export default class HomeScene extends Phaser.Scene {
     const rule = PIECE_GAMES[pieceId];
     this.openBirdGrid({
       title: isWatcher(pieceId) ? `${birdName(PIECE_GAMES[pieceId][0])} watching` : PIECE_PAGE[pieceId] ? `Your ${birdName(PIECE_GAMES[pieceId][0])} in ${game.title}` : `Play ${game.title} as…`,
-      subtitle: options[0]?.isDefault ? `Your default Heather from the Aviary${options.length > 1 ? ", or a witch look" : ""}` : options.length === 1 && (isWatcher(pieceId) || options[0].name !== "Heather") ? `Collect more ${birdName(rule[0])} looks in the Aviary` : options.length === 1 && rule[0] !== "Heather" ? `Heather until you unlock a ${birdName(rule[0])}` : `${birdName(rule[0])}${PIECE_EXTRAS[pieceId] ? " or any witch look" : " only"}${options.some((o) => o.shuffle) ? " · 🔀 picks a new one each game" : ""}`,
+      subtitle: options[0]?.isDefault ? `Your default Heather from the Aviary${options.length > 1 ? ", or a witch look" : ""}` : options.length === 1 && (isWatcher(pieceId) || options[0].name !== "Heather") ? `Collect more ${birdName(rule[0])} looks in the Aviary` : options.length === 1 && rule[0] !== "Heather" ? `Heather until you unlock a ${birdName(rule[0])}` : `${birdName(rule[0])}${PIECE_EXTRAS[pieceId] ? " or any witch look" : options.some((o) => o.pack) ? " or a pack bird" : " only"}${options.some((o) => o.shuffle) ? " · 🔀 picks a new one each game" : ""}`,
       options, current: chosenPiece(pieceId).id,
       pick: (o) => { choosePiece(pieceId, o.id); this.showPage(game.id); },
     });
   }
 
   /** The bird picker box (a grid of birds; tap one to choose it), shared by every game's "Bird" row. */
-  openBirdGrid({ title, subtitle, options, current, pick }) {
+  openBirdGrid({ title, subtitle, options, current, pick, page = null }) {
     if (this.__pieceBox?.scene) return;
     const box = (this.__pieceBox = this.add.container(0, 0).setDepth(50));
     box.add(this.add.rectangle(GAME_WIDTH / 2, 422, GAME_WIDTH, 844, 0x0d0b08, 0.85).setInteractive());
-    const W = GAME_WIDTH - 40, cols = 4, cell = (W - 20) / cols;
-    const rows = Math.ceil(options.length / cols);
-    const H = Math.min(700, 150 + rows * (cell + 20)); // (room for Done under the last row)
+    const W = GAME_WIDTH - 40, cols = 4, cell = (W - 20) / cols, perPage = cols * 5;
+    // more than 20 choices (DLC pack birds): pages, opening on the page with the current choice
+    const pages = Math.max(1, Math.ceil(options.length / perPage));
+    if (page === null) page = Math.max(0, Math.floor(options.findIndex((o) => o.id === current) / perPage));
+    page = Math.min(Math.max(0, page), pages - 1);
+    const shown = options.slice(page * perPage, page * perPage + perPage);
+    const rows = Math.ceil(shown.length / cols);
+    const H = Math.min(760, 150 + rows * (cell + 20) + (pages > 1 ? 60 : 0)); // (room for Done under the last row)
     const top = 422 - H / 2;
     const g = this.add.graphics();
     g.fillStyle(0xfdf3dc, 1).fillRoundedRect(20, top, W, H, 18).lineStyle(3, 0x000000, 1).strokeRoundedRect(20, top, W, H, 18);
@@ -814,7 +819,7 @@ export default class HomeScene extends Phaser.Scene {
     fitText(box.last, W - 24, 28);
     box.add(this.add.text(GAME_WIDTH / 2, top + 52, subtitle, { fontFamily: FONT, fontSize: "13px", color: "#6a5a44" }).setOrigin(0.5));
     fitText(box.last, W - 24, 20);
-    options.slice(0, cols * 5).forEach((o, i) => {
+    shown.forEach((o, i) => {
       const x = 30 + (i % cols) * cell + cell / 2, y = top + 80 + Math.floor(i / cols) * (cell + 20) + cell / 2;
       const on = o.id === current;
       const c = this.add.graphics();
@@ -825,6 +830,12 @@ export default class HomeScene extends Phaser.Scene {
       box.add(fitText(this.add.text(x, y + cell / 2 - 4, o.name, { fontFamily: FONT, fontSize: "11px", fontStyle: "bold", color: "#1d1a14", align: "center", wordWrap: { width: cell - 14 } }).setOrigin(0.5, 0.5), cell - 14, 24, 8));
       box.add(this.add.zone(x, y + 7, cell - 8, cell + 14).setInteractive({ useHandCursor: true }).onTap(() => { box.destroy(); pick(o); }));
     });
+    if (pages > 1) {
+      const py = top + 80 + rows * (cell + 20) + 22;
+      const go = (d) => { box.destroy(); this.openBirdGrid({ title, subtitle, options, current, pick, page: (page + d + pages) % pages }); };
+      box.add(this.add.text(GAME_WIDTH / 2, py, `${page + 1} / ${pages}`, { fontFamily: FONT, fontSize: "14px", fontStyle: "bold", color: "#6a5a44" }).setOrigin(0.5));
+      [[-1, "‹"], [1, "›"]].forEach(([d, label]) => box.add(addButton(this, GAME_WIDTH / 2 + d * 80, py, label, () => go(d), { fontSize: 20, padY: 4, width: 56, armDelay: 150 })));
+    }
     box.add(addButton(this, GAME_WIDTH / 2, top + H - 32, "Done", () => box.destroy(), { armDelay: 250 }));
   }
 

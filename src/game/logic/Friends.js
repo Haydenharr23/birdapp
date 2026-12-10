@@ -107,14 +107,24 @@ export const GAME_BOARDS = [
 const BOARD_IDS = new Set(GAME_BOARDS.map((b) => b.id));
 const count = (n) => Math.max(0, Math.min(1e9, Math.floor(Number(n) || 0)));
 
-/** The stats a player shares with friends, cleaned (anything unknown is dropped). */
+/** The most bird ids a player shares (their whole Aviary, for a friend's 🐦 Birds). */
+export const MAX_SHARED_BIRDS = 5000;
+const BIRD_ID = /^[\w:.'\-]{1,80}$/;
+/** A shared bird list, cleaned: unique ids that look like ids (null: none was sent). */
+export function cleanBirdList(list) {
+  if (!Array.isArray(list)) return null;
+  return [...new Set(list.filter((id) => typeof id === "string" && BIRD_ID.test(id)))].slice(0, MAX_SHARED_BIRDS);
+}
+
+/** The stats a player shares with friends, cleaned (anything unknown is dropped). owned: their bird ids, if sent. */
 export function cleanStats(stats) {
   const s = stats && typeof stats === "object" ? stats : {};
   const games = {};
   for (const [id, g] of Object.entries(s.games && typeof s.games === "object" ? s.games : {})) {
     if (BOARD_IDS.has(id) && g && typeof g === "object") games[id] = { wins: count(g.wins), best: count(g.best) };
   }
-  return { stars: count(s.stars), birds: count(s.birds), pack: !!s.pack, supporter: !!s.supporter, games };
+  const owned = cleanBirdList(s.owned);
+  return { stars: count(s.stars), birds: count(s.birds), pack: !!s.pack, supporter: !!s.supporter, games, ...(owned && { owned }) };
 }
 
 /** One player's number on a board ("stars", "birds" or a game's id). */
@@ -159,4 +169,22 @@ export function cleanGift({ kind, item, n = 1 } = {}, { dev = false } = {}) {
     return { kind, item: id, n: 1 };
   }
   return { error: "Gifts are birds or eggs." };
+}
+
+// ---------- 🟢 online ----------
+
+/** Seen this recently = online now (the game checks in every minute while it's open). */
+export const ONLINE_MS = 3 * 60 * 1000;
+export const isOnline = (seen, now = Date.now()) => !!seen && now - seen < ONLINE_MS;
+/** "Online now", "Online 5 minutes ago", "Online 3 hours ago", "Online yesterday", "Online 4 days ago"… */
+export function lastOnline(seen, now = Date.now()) {
+  if (!seen) return "Not online yet";
+  if (isOnline(seen, now)) return "Online now";
+  const min = Math.floor((now - seen) / 60000), hr = Math.floor(min / 60), day = Math.floor(hr / 24);
+  const ago = (n, unit) => `Online ${n} ${unit}${n === 1 ? "" : "s"} ago`;
+  if (min < 60) return ago(min, "minute");
+  if (hr < 24) return ago(hr, "hour");
+  if (day === 1) return "Online yesterday";
+  if (day < 30) return ago(day, "day");
+  return day < 365 ? ago(Math.floor(day / 30), "month") : "Online over a year ago";
 }

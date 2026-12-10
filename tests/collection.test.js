@@ -202,6 +202,13 @@ test("pieces: each star bird's game is that bird only, Round Up is Heather only,
   assert.deepEqual(P.gamesFor({ id: "secret:egg", tier: "secret", bird: "Egg", url: "x.png" }), []); // (not a pet bird's)
   assert.deepEqual(P.gamesFor({ id: "robin", tier: "common", url: "x.png" }), []); // drawn birds are never pieces
   assert.ok(P.isAnyGame("birddoku") && !P.isAnyGame("retreat"));
+  // every DLC pack works like the first: play as its birds in any game; they watch only for their own pet bird
+  const ALL = ["birddoku", "birdination", "birditaire", "bubble", "colorflock", "flocking", "housetour", "nest", "preening", "retreat", "roundup", "seedrush"];
+  const pack = (bird, packId = "castle", tier = "rare") => P.gamesFor({ id: `pet:x-${bird}`, tier, bird, url: "x.png", pack: packId }).sort();
+  assert.deepEqual(pack("Doom Knight"), ALL);
+  assert.deepEqual(pack("Canariana", "castle", "legendary"), ALL); // (and Nesting's watcher)
+  assert.ok(P.ownedPieces && !P.gamesFor({ id: "pet:x", tier: "secret", bird: "Doom Knight", url: "x.png", pack: "castle" }).includes("birddoku")); // (pack secrets: never on the any-boards)
+  assert.deepEqual(pack("Some Bird", "a-future-pack"), ALL);
   // a shuffle keeps every bird exactly once
   const list = ["a", "b", "c", "d", "e"];
   assert.deepEqual([...P.shuffled(list, seeded(7))].sort(), list);

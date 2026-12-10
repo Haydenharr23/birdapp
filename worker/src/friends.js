@@ -17,6 +17,8 @@
 //   POST /friends/report  { code }                  → { ok }       (a bad name: saved for review, and they're blocked)
 //   POST /friends/gift    { code, kind, item, n }   → { id }
 //   POST /friends/claim   { id }                    → { gift }
+//   POST /friends/ping                              → { ok }       (🟢 still here: every minute while the game is open)
+//   POST /friends/birds   { code }                  → { owned, stats }  (a friend's bird ids: null until they've a version that shares them)
 //   POST /friends/delete                            → { ok }       (the account and everything about it, gone)
 //   POST /friends/save    { save, pin? }            → { savedAt }  ☁️ cloud save (the first one needs a 4-digit PIN)
 //   POST /friends/load    { code, pin }             → { save, key, me }  (no sign-in: friend code + PIN; signs this device in)
@@ -34,6 +36,7 @@ import {
 import { isDevPassword } from "../../src/game/logic/Wallet.js";
 
 const DAY = 86400000;
+const ONLINE_TOUCH_MS = 50000;
 
 function randomCode(length) {
   const bytes = crypto.getRandomValues(new Uint8Array(length));
@@ -54,7 +57,7 @@ const PCOLS = COLS.split(", ").map((c) => `p.${c}`).join(", ");
 const stats = (row) => { try { return cleanStats(JSON.parse(row.stats || "{}")); } catch { return cleanStats({}); } };
 /** What a friend sees of a player (vip: a supporter, with their name colour). */
 function card(row, { full = true } = {}) {
-  const s = stats(row);
+  const { owned, ...s } = stats(row); // (the bird list only goes out one friend at a time: POST /friends/birds)
   return {
     code: row.code, name: row.name, avatar: row.avatar, vip: s.supporter, color: s.supporter ? row.color ?? null : null,
     ...(full && { stats: s, seen: row.seen }),
@@ -280,7 +283,19 @@ async function cloudPull(env, row, body) {
   return { save: cur.save, savedAt: cur.save_at };
 }
 
-const ROUTES = { pull: cloudPull, me: updateMe, list, add, answer, remove, report, gift, claim, delete: deleteAccount, save: cloudSave };
+/** One friend's whole Aviary (their bird ids) and stats, for their profile: accepted friends only. */
+async function birds(env, row, body) {
+  const other = await playerByCode(env, body.code);
+  const l = await link(env, row.id, other.id);
+  if (!l?.accepted) throw new Oops("You can only see a friend's birds.", 403);
+  const { owned = null, ...s } = stats(other);
+  return { owned, stats: s };
+}
+
+/** 🟢 Still here: the game calls this every minute while it's open (any signed-in call counts too). */
+const ping = async () => ({ ok: true });
+
+const ROUTES = { birds, ping, pull: cloudPull, me: updateMe, list, add, answer, remove, report, gift, claim, delete: deleteAccount, save: cloudSave };
 
 /** Handle a /friends/… request (null: not one of ours). */
 export async function handleFriends(request, env, headers, pathname) {
@@ -294,7 +309,10 @@ export async function handleFriends(request, env, headers, pathname) {
     if (route === "join") return json(await join(env, body));
     if (route === "load") return json(await cloudLoad(env, body));
     const row = await me(request, env);
-    return json(await ROUTES[route](env, row, body));
+    // 🟢 online: any signed-in call marks you seen (at most one write a minute)
+    const now = Date.now();
+    if (!row.seen || now - row.seen > ONLINE_TOUCH_MS) await env.DB.prepare("UPDATE players SET seen = ? WHERE id = ?").bind(now, row.id).run();
+    return json(await ROUTES[route](env, { ...row, seen: now }, body));
   } catch (err) {
     if (err instanceof Oops) return json({ error: err.message }, err.status);
     throw err;
