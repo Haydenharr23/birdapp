@@ -8,7 +8,8 @@ import { FONT, POPUP_ARM_MS, addButton, addHomeButton, confirmLeave, fitText, sh
 import { miniBirdKey } from "../src/game/ui/SecretGames.js";
 import { tick, trill } from "../src/game/ui/Sfx.js";
 import { castleKey } from "./CastleArt.js";
-import { castleItem, castleLevelInfo, levelInfo, levelStart } from "./PackData.js";
+import { castleItem, castleLevelInfo, levelInfo, levelStart, partyFor } from "./PackData.js";
+import { coopFriend, isGuestPointer } from "../src/game/ui/Live.js";
 import { getSettings } from "../src/game/ui/Settings.js";
 import { advance, goTo } from "./Castle.js";
 
@@ -60,6 +61,32 @@ export default class CastleBase extends Phaser.Scene {
     this.titleText = fitText(this.add.text(W / 2, 74, storyWords(title), { fontFamily: STORY_FONT, fontSize: "28px", color, stroke: "#000", strokeThickness: 4 }).setOrigin(0.5).setDepth(50), W - 30, 40, 16);
     this.subText = fitText(this.add.text(W / 2, 100, sub, { fontFamily: FONT, fontSize: "12px", color, align: "center" }).setOrigin(0.5).setAlpha(0.88).setDepth(50), W - 24, 18, 9);
     this.events.once("shutdown", () => { this.tweens.killAll(); this.time.removeAllEvents(); });
+    // 🤝 playing together: in the rooms your friend is the floor's friendly helper (the halls give them a Heather instead)
+    if (coopFriend() && !["CastleHallScene", "CastleTaleScene"].includes(this.scene.key)) this.addCoopHelper(coopFriend());
+  }
+
+  /**
+   * Your friend, playing in your game, as the floor's friend (Ye Olde Blacksmith, the Baker, the Haunted Knight…):
+   * they follow your friend's finger around the room and hop when they tap. Their taps play the room as usual.
+   */
+  addCoopHelper(friend) {
+    const slug = this.info.friend ?? partyFor(this.level).friends.at(-1) ?? "blacksmith";
+    const who = castleItem(slug)?.name ?? "a friend";
+    const helper = addChar(this, slug, W - 46, H - 110, 58).setDepth(70).setAlpha(0.95);
+    const tag = this.add.text(helper.x, helper.y + 36, friend.name, { fontFamily: FONT, fontSize: "12px", fontStyle: "bold", color: "#fff", backgroundColor: "#2f8a3acc", padding: { x: 5, y: 1 } }).setOrigin(0.5).setDepth(71);
+    const goTo = (x, y, hop) => {
+      // (beside the finger, never under it)
+      const tx = Phaser.Math.Clamp(x + (x > W / 2 ? -44 : 44), 30, W - 30), ty = Phaser.Math.Clamp(y - 40, 130, H - 40);
+      this.tweens.killTweensOf([helper, tag]);
+      this.tweens.add({ targets: helper, x: tx, y: ty, duration: 160, ease: "Quad.easeOut" });
+      this.tweens.add({ targets: tag, x: tx, y: ty + 36, duration: 160, ease: "Quad.easeOut" });
+      if (hop) this.tweens.add({ targets: helper, scaleX: helper.scaleX * 1.15, scaleY: helper.scaleY * 1.15, duration: 90, yoyo: true });
+      helper.setFlipX(tx > x);
+    };
+    this.input.on("pointerdown", (p) => { if (isGuestPointer(p)) goTo(p.x, p.y, true); });
+    this.input.on("pointermove", (p) => { if (isGuestPointer(p) && p.isDown) goTo(p.x, p.y, false); });
+    this.time.delayedCall(400, () => this.banner?.(`${friend.name} helpeth thee as ${who}!`, { size: 20, y: 300, ms: 1400, color: "#c8f0b8" }));
+    this.coopHelper = helper;
   }
 
   /** A row of hearts (returns an updater). */

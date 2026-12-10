@@ -27,7 +27,7 @@ import { chime } from "./Sfx.js";
 export const RACE_GAMES = ["nest", "birddoku", "preening", "roundup", "seedrush", "bubble", "colorflock", "flocking", "retreat", "housetour", "birditaire"];
 export const RACE_BONUS = 25;
 export const TOGETHER_BONUS = 25;
-const COOP_FRAME_MS = 160; // ~6 pictures a second while playing together
+const COOP_FRAME_MS = 110; // up to ~9 pictures a second while playing together (fewer on a slow connection: never a backlog)
 const COOP_W = 240; // (a bigger picture: they're playing on it)
 const FRAME_MS = 500; // a picture twice a second
 const FRAME_W = 180, FRAME_H = 390; // (the game is 390 × 844)
@@ -44,6 +44,8 @@ const trueRandom = Math.random;
 const gameById = (id) => GAMES.find((g) => g.id === id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const liveUrl = (room, mode) => `${FRIENDS_API.replace(/^http/, "ws")}/live?room=${encodeURIComponent(room)}&mode=${mode}&key=${encodeURIComponent(account()?.key ?? "")}`;
+/** A message: JSON text, or a screen picture's raw bytes. */
+const parse = (data) => { if (typeof data !== "string") return readFrame(data); try { return JSON.parse(data); } catch { return null; } };
 const send = (ws, msg) => { try { if (ws?.readyState === 1) ws.send(JSON.stringify(msg)); } catch { /* closed */ } };
 export const watchAllowed = () => getSettings().liveWatch !== false;
 
@@ -80,8 +82,9 @@ export function installLive(phaserGame) {
     let ws;
     try { ws = new WebSocket(liveUrl(account().code, "own")); } catch { return; }
     own = { ws, people: [] };
+    ws.binaryType = "arraybuffer";
     ws.onopen = () => { reconnectMs = 2000; };
-    ws.onmessage = (e) => { let m; try { m = JSON.parse(e.data); } catch { return; } onOwnMessage(m); };
+    ws.onmessage = (e) => { const m = parse(e.data); if (m) onOwnMessage(m); };
     ws.onclose = () => {
       if (own?.ws === ws) own = null;
       updateStreaming(); updateWatchPill();
@@ -122,34 +125,92 @@ function onOwnMessage(m) {
 
 // ---------- 👀 sending your screen (only while someone's watching, or in a race) ----------
 
-const shots = {};
-function captureFrame(done, w = FRAME_W, quality = 0.55) {
-  if (!game?.canvas) return;
+// Pictures are made off the game's thread where the browser can (a Worker with an OffscreenCanvas):
+// the canvas is copied as a bitmap right after a frame is drawn, shrunk and turned into a JPEG there,
+// and sent as raw bytes. One picture at a time, and none while the connection is still busy sending.
+let encoder = null, encodeId = 0;
+const encodes = new Map();
+function getEncoder() {
+  if (encoder !== null) return encoder;
+  try {
+    if (typeof OffscreenCanvas === "undefined" || typeof createImageBitmap === "undefined" || typeof Worker === "undefined") throw 0;
+    const src = `self.onmessage = async (e) => { const { id, bmp, w, h, q } = e.data;
+      try { const c = new OffscreenCanvas(w, h); c.getContext("2d").drawImage(bmp, 0, 0, w, h); bmp.close();
+        const buf = await (await c.convertToBlob({ type: "image/jpeg", quality: q })).arrayBuffer(); self.postMessage({ id, buf }, [buf]); }
+      catch (err) { self.postMessage({ id, err: String(err) }); } };`;
+    encoder = new Worker(URL.createObjectURL(new Blob([src], { type: "text/javascript" })));
+    encoder.onmessage = (e) => { const done = encodes.get(e.data.id); encodes.delete(e.data.id); done?.(e.data.buf ?? null); };
+    encoder.onerror = () => { encoder = false; };
+  } catch { encoder = false; }
+  return encoder;
+}
+
+/** A JPEG of the game (w wide) as an ArrayBuffer, made right after the next frame is drawn. */
+function captureJpeg(done, w = FRAME_W, quality = 0.55) {
+  if (!game?.canvas) return done(null);
   const h = Math.round(w * (game.canvas.height / game.canvas.width || FRAME_H / FRAME_W));
-  const shot = (shots[w] = shots[w] ?? document.createElement("canvas"));
-  if (shot.height !== h) Object.assign(shot, { width: w, height: h });
-  // (right after a frame is drawn, so a WebGL canvas still has its picture)
   game.events.once("postrender", () => {
+    const enc = getEncoder();
+    if (enc) {
+      // (a bitmap copy now, while the WebGL canvas still has its picture; the rest happens in the Worker)
+      createImageBitmap(game.canvas).then((bmp) => {
+        const id = ++encodeId;
+        encodes.set(id, done);
+        enc.postMessage({ id, bmp, w, h, q: quality }, [bmp]);
+      }).catch(() => done(null));
+      return;
+    }
     try {
-      shot.getContext("2d").drawImage(game.canvas, 0, 0, w, h);
-      done(shot.toDataURL("image/jpeg", quality));
-    } catch { /* (a tainted or lost canvas: skip this one) */ }
+      const c = (captureJpeg.c = captureJpeg.c ?? document.createElement("canvas"));
+      if (c.width !== w || c.height !== h) Object.assign(c, { width: w, height: h });
+      c.getContext("2d").drawImage(game.canvas, 0, 0, w, h);
+      c.toBlob((b) => (b ? b.arrayBuffer().then(done) : done(null)), "image/jpeg", quality);
+    } catch { done(null); }
   });
 }
 
+/** Send a picture as raw bytes: [1, flags, to (6), jpeg]. flags: 1 = a pop-up is covering it, 2 = playing together. */
+function sendFrame(ws, buf, { to = "", popup = false, coop = false } = {}) {
+  if (!buf || ws?.readyState !== 1) return;
+  const out = new Uint8Array(8 + buf.byteLength);
+  out[0] = 1; out[1] = (popup ? 1 : 0) | (coop ? 2 : 0);
+  for (let k = 0; k < 6; k++) out[2 + k] = k < to.length ? to.charCodeAt(k) : 0;
+  out.set(new Uint8Array(buf), 8);
+  try { ws.send(out.buffer); } catch { /* closed */ }
+}
+
+/** A picture that came in as raw bytes → { t: "frame", from, popup, coop, img: a blob: URL }. */
+function readFrame(data) {
+  const b = new Uint8Array(data);
+  if (b.length < 9 || b[0] !== 1) return null;
+  const from = String.fromCharCode(...b.slice(2, 8)).replace(/\0/g, "");
+  return { t: "frame", from, popup: !!(b[1] & 1), coop: !!(b[1] & 2), img: URL.createObjectURL(new Blob([b.slice(8)], { type: "image/jpeg" })) };
+}
+const isPicture = (src) => typeof src === "string" && (src.startsWith("blob:") || src.startsWith("data:image/"));
+/** Show a new picture in an <img>, freeing the last one. */
+function showPicture(img, src) {
+  const old = img.src;
+  img.src = src;
+  if (old?.startsWith("blob:")) setTimeout(() => URL.revokeObjectURL(old), 1000);
+}
+/** Is a connection free to take another picture (nothing still waiting to go out)? */
+const free = (ws) => ws?.readyState === 1 && ws.bufferedAmount < 64000;
+
+let framing = false; // (one picture at a time)
 function updateStreaming() {
   const toWatchers = own && watchAllowed() && watchers().length > 0;
   const toRace = race && !race.over;
   const on = toWatchers || toRace;
   if (on && !frameTimer) {
     frameTimer = setInterval(() => {
-      if (document.hidden) return;
-      captureFrame((img) => {
-        const msg = { t: "frame", img };
-        if (own && watchAllowed() && watchers().length) send(own.ws, msg); // (everyone in your room: watchers, and a racer visiting you)
-        else if (race?.via === "own") send(own?.ws, { ...msg, to: race.friend.code });
-        if (race?.via === "visit") send(visit?.ws, msg);
-      });
+      if (document.hidden || framing) return;
+      const targets = [];
+      if (own && watchAllowed() && watchers().length) targets.push([own.ws, {}]); // (everyone in your room: watchers, and a racer visiting you)
+      else if (race?.via === "own") targets.push([own?.ws, { to: race.friend.code }]);
+      if (race?.via === "visit") targets.push([visit?.ws, {}]);
+      if (!targets.some(([ws]) => free(ws))) return;
+      framing = true;
+      captureJpeg((buf) => { framing = false; for (const [ws, o] of targets) if (free(ws)) sendFrame(ws, buf, o); });
     }, FRAME_MS);
   } else if (!on && frameTimer) { clearInterval(frameTimer); frameTimer = null; }
 }
@@ -207,10 +268,16 @@ export function liveToast(text) {
 
 // ---------- 👀 watching a friend ----------
 
+/** While a friend's screen fills yours (👀 / 🤝), your own game rests underneath (it's hidden anyway). */
+function restGame(on) {
+  try { if (on) game?.loop?.sleep(); else game?.loop?.wake(); } catch { /* */ }
+}
+
 function leaveVisit() {
   if (!visit) return;
   const v = visit;
   visit = null;
+  if (v.overlay) restGame(false);
   clearTimeout(v.timer);
   v.overlay?.remove();
   v.waiting?.close();
@@ -223,11 +290,12 @@ function openVisit(friend, mode, onMessage, onOpen) {
   let ws;
   try { ws = new WebSocket(liveUrl(friend.code, mode)); } catch { liveToast("Couldn't connect. Try again."); return null; }
   const v = (visit = { ws, code: friend.code, name: friend.name, mode });
+  ws.binaryType = "arraybuffer";
   ws.onopen = () => onOpen?.(v);
   ws.onmessage = (e) => {
-    let m;
-    try { m = JSON.parse(e.data); } catch { return; }
-    if (visit !== v) return;
+    const m = parse(e.data);
+    if (!m) return;
+    if (visit !== v) { if (m.img?.startsWith?.("blob:")) URL.revokeObjectURL(m.img); return; }
     if (v.coop && (m.from === v.code || m.t === "people")) return v.coop(m); // 🤝 playing together in their game
     if (race?.via === "visit" && !race.over) {
       // racing in their room: their screen, their finish, them leaving
@@ -254,8 +322,8 @@ export function watchFriend(friend) {
       const here = (m.people || []).some((p) => p.owner);
       if (!here) v.setNote(`${friend.name} isn't in the game right now. You'll see them as soon as they open it.`);
       else if (!v.gotFrame) v.setNote(`Waiting for ${friend.name}'s screen…`);
-    } else if (m.t === "frame" && m.from === friend.code && typeof m.img === "string" && m.img.startsWith("data:image/")) {
-      v.gotFrame = true; v.img.src = m.img; v.img.style.opacity = "1"; v.setNote("");
+    } else if (m.t === "frame" && m.from === friend.code && isPicture(m.img)) {
+      v.gotFrame = true; showPicture(v.img, m.img); v.img.style.opacity = "1"; v.setNote("");
     } else if (m.t === "status" && m.from === friend.code) {
       v.title.textContent = `👀 ${friend.name}${m.game ? ` · ${m.game}` : ""}`;
     } else if (m.t === "nowatch") {
@@ -274,6 +342,7 @@ export function watchFriend(friend) {
       <div data-note style="position:absolute;left:20px;right:20px;text-align:center;font-weight:700;font-size:16px;line-height:1.4">Connecting…</div></div>`;
   document.body.append(overlay);
   v.overlay = overlay;
+  restGame(true);
   v.img = overlay.querySelector("[data-img]");
   v.title = overlay.querySelector("[data-title]");
   const note = overlay.querySelector("[data-note]");
@@ -389,18 +458,96 @@ function askTogetherInvite(m) {
   pending.from = m.from;
 }
 
+// ---------- 🤝 playing together: taking turns ----------
+
+/**
+ * The games where you take turns when playing together: how to tell a move was made
+ * (this changes after every real move). Anything else is played at the same time.
+ */
+const TURN_GAMES = {
+  NestBuildingScene: (s) => s.state && `${s.state.turn}:${s.state.placed}`, // (a move or a combo)
+  BirddokuScene: (s) => s.game_?.marks && s.game_.marks.filter((m) => m === 1 || m === 3).length, // (a bird tried: right or wrong; X notes are free)
+  PreeningScene: (s) => s.game_?.marks && s.game_.marks.filter((m) => m === 1 || m === 3).length,
+  BirditaireScene: (s) => s.state && s.state.moves,
+  BubbleBirdPopScene: (s) => s.state && `${s.state.shotsLeft}:${s.state.nextId}:${s.state.misses}`, // (a shot)
+};
+export const isTurnGame = (key) => key in TURN_GAMES;
+
+/** The turn game on screen now, or null. */
+function turnScene() {
+  if (!game) return null;
+  return game.scene.getScenes(true).find((sc) => TURN_GAMES[sc.scene.key]) ?? null;
+}
+
+/** Every quarter second while hosting: has whoever's turn it is made their move? Then it's the other's turn. */
+function checkTurn() {
+  if (!host) return;
+  const sc = turnScene();
+  const t = host.turns;
+  if (!sc) { if (t.key) { t.key = null; setTurn(null); } return; }
+  const ref = sc.state ?? sc.game_;
+  const fp = TURN_GAMES[sc.scene.key](sc);
+  if (t.key !== sc.scene.key || t.ref !== ref) { // (a new game: the host starts)
+    Object.assign(t, { key: sc.scene.key, ref, fp });
+    return setTurn("host");
+  }
+  if (fp !== t.fp && fp != null) {
+    t.fp = fp;
+    if (!host.down && !anyHostTouch()) setTurn(host.turn === "host" ? "guest" : "host");
+    else t.pendingSwap = true;
+  } else if (t.pendingSwap && !host.down && !anyHostTouch()) { t.pendingSwap = false; setTurn(host.turn === "host" ? "guest" : "host"); }
+}
+const anyHostTouch = () => !!game?.input?.manager?.pointers?.some((p) => p.isDown && !(p.id === 0 && guestMouse));
+
+/** "host" | "guest" | null (no turns: play at the same time). */
+function setTurn(turn) {
+  if (!host || host.turn === turn) return;
+  host.turn = turn;
+  send(own?.ws, { t: "turn", to: host.friend.code, turn: turn === null ? null : turn === "guest" ? "you" : "them" });
+  if (!host.turnPill) {
+    host.turnPill = document.createElement("div");
+    host.turnPill.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);bottom:calc(46px + env(safe-area-inset-bottom));z-index:99993;pointer-events:none;"
+      + "font:800 15px system-ui,sans-serif;padding:6px 14px;border-radius:999px;border:2px solid #000;transition:background .2s";
+    document.body.append(host.turnPill);
+  }
+  const p = host.turnPill;
+  p.style.display = turn ? "block" : "none";
+  if (turn === "host") { p.textContent = "🎯 Your turn"; p.style.background = "#f2d16b"; p.style.color = "#1d1a14"; chime(); }
+  else if (turn === "guest") { p.textContent = `⏳ ${host.friend.name}'s turn`; p.style.background = "#3a3226"; p.style.color = "#fff"; }
+}
+
+/** Your own taps on the game don't count while it's your friend's turn (pop-ups and buttons outside the game still work). */
+function blockHostInput(e) {
+  if (!host || host.turn !== "guest" || !e.isTrusted || e.target !== game?.canvas) return;
+  e.stopImmediatePropagation(); e.preventDefault();
+}
+let guestMouse = false; // the game's mouse is your friend's (their touches come in as the mouse)
+function realMouse(e) { if (e.isTrusted) guestMouse = false; }
+if (typeof window !== "undefined") {
+  for (const type of ["mousedown", "touchstart", "pointerdown"]) window.addEventListener(type, blockHostInput, { capture: true, passive: false });
+  for (const type of ["mousedown", "mousemove"]) window.addEventListener(type, realMouse, { capture: true });
+}
+
+/** 🤝 The friend playing in your game right now ({ code, name }), or null (CastleCrawl gives them a Heather of their own). */
+export const coopFriend = () => (host ? host.friend : null);
+/** Is this Phaser pointer your friend's finger (not yours)? */
+export const isGuestPointer = (p) => !!host && p?.id === 0 && guestMouse;
+
 // ---------- 🤝 playing together: the host ----------
 
-let host = null; // { friend, timer, marker, pill }
+let host = null; // { friend, timer, marker, pill, turns, turn }
 
 function startHosting(friend) {
   endHosting();
-  host = { friend };
+  host = { friend, turns: {}, turn: undefined };
+  host.turnTimer = setInterval(checkTurn, 250);
   send(own?.ws, { t: "together-ok", to: friend.code, game: currentGame()?.title ?? null });
   // their screen of your game, ~6 times a second, with whether a pop-up is covering it
   host.timer = setInterval(() => {
-    if (document.hidden || !host) return;
-    captureFrame((img) => send(own?.ws, { t: "frame", to: friend.code, img, popup: popupOpen(), coop: true }), COOP_W, 0.5);
+    if (document.hidden || !host || host.framing || !free(own?.ws)) return; // (one at a time, and only once the last has gone)
+    host.framing = true;
+    const popup = popupOpen();
+    captureJpeg((buf) => { if (host) { host.framing = false; sendFrame(own?.ws, buf, { to: friend.code, popup, coop: true }); } }, COOP_W, 0.5);
   }, COOP_FRAME_MS);
   // their finger, as a dot with their name
   const marker = document.createElement("div");
@@ -422,8 +569,9 @@ function endHosting({ told = false, note = null } = {}) {
   if (!host) return;
   const h = host;
   host = null;
-  clearInterval(h.timer);
-  h.marker?.remove(); h.pill?.remove();
+  clearInterval(h.timer); clearInterval(h.turnTimer);
+  h.marker?.remove(); h.pill?.remove(); h.turnPill?.remove();
+  guestMouse = false;
   if (h.down) fire("up", h.last ?? { x: 0, y: 0 }); // (never leave a finger "down")
   if (!told) send(own?.ws, { t: "together-end", to: h.friend.code });
   if (note) liveToast(note);
@@ -443,6 +591,7 @@ function inject(m) {
   if (!k || !host) return;
   const pt = { x: Math.min(1, Math.max(0, Number(m.x) || 0)), y: Math.min(1, Math.max(0, Number(m.y) || 0)) };
   if (k === "down" && popupOpen()) return; // (a pop-up of yours is up: it's yours to tap)
+  if (k === "down" && host.turn === "host") return send(own?.ws, { t: "turn", to: host.friend.code, turn: "them", nudge: true }); // (not their turn)
   if (k !== "down" && !host.down) return;
   fire(k, pt);
   host.down = k !== "up";
@@ -457,6 +606,7 @@ function fire(k, pt) {
   if (!c) return;
   const r = c.getBoundingClientRect();
   const opts = { clientX: r.left + pt.x * r.width, clientY: r.top + pt.y * r.height, bubbles: true, cancelable: true, button: 0, buttons: k === "up" ? 0 : 1, view: window };
+  guestMouse = true;
   c.dispatchEvent(new MouseEvent(k === "down" ? "mousedown" : k === "move" ? "mousemove" : "mouseup", opts));
 }
 
@@ -476,6 +626,7 @@ function startGuest(v, friend) {
   document.body.append(overlay);
   v.overlay?.remove();
   v.overlay = overlay;
+  restGame(true);
   const img = overlay.querySelector("[data-img]"), note = overlay.querySelector("[data-note]");
   const setNote = (t) => { note.textContent = t; note.style.background = t ? "rgba(13,11,8,.75)" : "none"; note.style.padding = t ? "10px" : "0"; note.style.borderRadius = "12px"; };
   overlay.querySelector("[data-leave]").addEventListener("click", (e) => { e.stopPropagation(); send(v.ws, { t: "together-end" }); leaveVisit(); });
@@ -489,7 +640,9 @@ function startGuest(v, friend) {
   img.addEventListener("pointerdown", (e) => {
     const p = toGame(e);
     if (p.x < 0 || p.x > 1 || p.y < 0 || p.y > 1) return;
-    e.preventDefault(); img.setPointerCapture?.(e.pointerId); down = true;
+    e.preventDefault();
+    if (!myTurn) { turnPill.animate?.([{ transform: "translateX(-6px)" }, { transform: "translateX(6px)" }, { transform: "none" }], { duration: 250 }); return; }
+    img.setPointerCapture?.(e.pointerId); down = true;
     send(v.ws, { t: "in", k: "down", ...p });
   });
   img.addEventListener("pointermove", (e) => {
@@ -502,9 +655,22 @@ function startGuest(v, friend) {
   const up = (e) => { if (!down) return; down = false; send(v.ws, { t: "in", k: "up", ...toGame(e) }); };
   img.addEventListener("pointerup", up);
   img.addEventListener("pointercancel", up);
+  const turnPill = document.createElement("div");
+  turnPill.style.cssText = "display:none;margin-top:6px;font:800 15px system-ui,sans-serif;padding:5px 14px;border-radius:999px;border:2px solid #000";
+  overlay.insertBefore(turnPill, overlay.querySelector("[data-stage]"));
+  let myTurn = true;
   v.coop = (m) => {
-    if (m.t === "frame" && typeof m.img === "string" && m.img.startsWith("data:image/")) {
-      img.src = m.img; img.style.opacity = "1";
+    if (m.t === "turn") {
+      myTurn = m.turn !== "them";
+      turnPill.style.display = m.turn ? "block" : "none";
+      turnPill.textContent = m.turn === "you" ? "🎯 Your turn" : `⏳ ${friend.name}'s turn`;
+      Object.assign(turnPill.style, m.turn === "you" ? { background: "#f2d16b", color: "#1d1a14" } : { background: "#3a3226", color: "#fff" });
+      if (m.turn === "you" && !m.nudge) chime();
+      if (m.nudge) { turnPill.animate?.([{ transform: "translateX(-6px)" }, { transform: "translateX(6px)" }, { transform: "none" }], { duration: 250 }); }
+      return;
+    }
+    if (m.t === "frame" && isPicture(m.img)) {
+      showPicture(img, m.img); img.style.opacity = "1";
       setNote(m.popup ? `${friend.name} has a pop-up open… one moment.` : "");
     } else if (m.t === "together-end") { leaveVisit(); liveToast(`${friend.name} ended the game together.`); }
     else if (m.t === "together-won") {
@@ -548,7 +714,7 @@ function startRace(r) {
 
 function raceMessage(m) {
   if (!race) return;
-  if (m.t === "frame" && typeof m.img === "string" && m.img.startsWith("data:image/")) { race.hud?.setFrame(m.img); return; }
+  if (m.t === "frame" && isPicture(m.img)) { race.hud?.setFrame(m.img); return; }
   if (m.t === "done" && race.theirMs === null) {
     race.theirMs = Math.max(0, Number(m.ms) || 0);
     if (race.myMs === null) { race.hud?.setStatus(`🏁 Finished in ${fmt(race.theirMs)}!`); liveToast(`${race.friend.name} finished first (${fmt(race.theirMs)}). Keep going!`); }
@@ -616,8 +782,8 @@ function showRaceHud() {
   size();
   box.addEventListener("click", (e) => { e.stopPropagation(); big = !big; size(); });
   document.body.append(box);
-  race.hud = { setFrame: (src) => { img.src = src; }, setStatus: (t) => { status.textContent = t; }, remove: () => box.remove() };
+  race.hud = { setFrame: (src) => showPicture(img, src), setStatus: (t) => { status.textContent = t; }, remove: () => box.remove() };
 }
 
 /** Testing hooks (scripts and tests). */
-export const liveState = () => ({ hosting: host?.friend.code ?? null, guest: !!visit?.playing, own: !!own, people: own?.people ?? [], visit: visit && { code: visit.code, mode: visit.mode }, race: race && { game: race.game, seed: race.seed, via: race.via, myMs: race.myMs, theirMs: race.theirMs } });
+export const liveState = () => ({ turn: host?.turn ?? null, hosting: host?.friend.code ?? null, guest: !!visit?.playing, own: !!own, people: own?.people ?? [], visit: visit && { code: visit.code, mode: visit.mode }, race: race && { game: race.game, seed: race.seed, via: race.via, myMs: race.myMs, theirMs: race.theirMs } });

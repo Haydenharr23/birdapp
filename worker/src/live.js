@@ -28,7 +28,8 @@ export class LiveRoom extends DurableObject {
   }
 
   webSocketMessage(ws, message) {
-    if (typeof message !== "string" || message.length > MAX_MESSAGE) return;
+    if (typeof message !== "string") return this.binary(ws, message);
+    if (message.length > MAX_MESSAGE) return;
     let m;
     try { m = JSON.parse(message); } catch { return; }
     if (!m || typeof m !== "object" || typeof m.t !== "string") return;
@@ -38,6 +39,25 @@ export class LiveRoom extends DurableObject {
       if (other === ws) continue;
       if (m.to && other.deserializeAttachment()?.code !== m.to) continue;
       try { other.send(out); } catch { /* gone */ }
+    }
+  }
+
+  /**
+   * A screen picture, as raw bytes (smaller and quicker than text): byte 0 = 1, byte 1 = flags,
+   * bytes 2–7 = who it's for (a friend code, or zeros for everyone), then the JPEG.
+   * Passed on with bytes 2–7 changed to who sent it.
+   */
+  binary(ws, data) {
+    if (!(data instanceof ArrayBuffer) || data.byteLength < 9 || data.byteLength > MAX_MESSAGE) return;
+    const bytes = new Uint8Array(data.slice(0));
+    if (bytes[0] !== 1) return;
+    const to = String.fromCharCode(...bytes.slice(2, 8)).replace(/\0/g, "");
+    const from = String((ws.deserializeAttachment() || {}).code || "").padEnd(6, "\0").slice(0, 6);
+    for (let k = 0; k < 6; k++) bytes[2 + k] = from.charCodeAt(k);
+    for (const other of this.state.getWebSockets()) {
+      if (other === ws) continue;
+      if (to && other.deserializeAttachment()?.code !== to) continue;
+      try { other.send(bytes.buffer); } catch { /* gone */ }
     }
   }
 

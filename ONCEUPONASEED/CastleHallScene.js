@@ -3,6 +3,8 @@
 //   • Her sword swings by itself at any monster within reach.
 //   • Friends she's freed follow her and attack too (small damage; more on the top floor).
 //   • Waves of the floor's monsters come in from the far end; then its boss.
+//   • 🤝 Playing together (ui/Live.js): two Heathers, one each. Your friend's
+//     finger drags theirs; the hearts are shared, and monsters go for the nearer one.
 // Every floor is harder than the last (PackData.js hallTuning): more and
 // tougher monsters. Running out of hearts means trying the hall again.
 
@@ -13,6 +15,8 @@ import { boom, chime, pop, step as footstep, whoosh, zap } from "../src/game/ui/
 import CastleBase, { addChar } from "./CastleBase.js";
 import { drawRoom } from "./CastleScenery.js";
 import { HELPERS, NEST_HELPER_BOOST, hallTuning, partyFor } from "./PackData.js";
+import { coopFriend, isGuestPointer } from "../src/game/ui/Live.js";
+import { account } from "../src/game/ui/Friends.js";
 
 const TOP = 132, BOTTOM = 800;
 const HERO = 60;
@@ -48,9 +52,20 @@ export default class CastleHallScene extends CastleBase {
     this.waveText = this.add.text(W / 2, BOTTOM + 22, "", { fontFamily: FONT, fontSize: "15px", fontStyle: "bold", color: "#f4e4c1" }).setOrigin(0.5).setDepth(41);
 
     const party = partyFor(this.level);
-    this.hero = { x: W / 2, y: BOTTOM - 90, tx: W / 2, ty: BOTTOM - 90, invuln: 0, swing: 0.3, face: -Math.PI / 2 };
-    this.heroImg = addChar(this, party.heather, this.hero.x, this.hero.y, HERO).setDepth(20);
-    this.heroShadow = this.add.ellipse(this.hero.x, this.hero.y + HERO / 2 - 4, 40, 10, 0x000000, 0.35).setDepth(19);
+    // 🤝 a friend playing in your game gets a Heather of their own
+    const partner = coopFriend();
+    const makeHero = (x, name = null) => {
+      const h = { x, y: BOTTOM - 90, tx: x, ty: BOTTOM - 90, invuln: 0, swing: 0.3, face: -Math.PI / 2 };
+      h.img = addChar(this, party.heather, h.x, h.y, HERO).setDepth(20);
+      h.shadow = this.add.ellipse(h.x, h.y + HERO / 2 - 4, 40, 10, 0x000000, 0.35).setDepth(19);
+      if (name) h.tag = this.add.text(h.x, h.y - HERO / 2 - 8, name, { fontFamily: FONT, fontSize: "12px", fontStyle: "bold", color: "#fff", backgroundColor: "#00000088", padding: { x: 4, y: 1 } }).setOrigin(0.5).setDepth(21);
+      return h;
+    };
+    this.hero = makeHero(partner ? W / 2 - 50 : W / 2, partner ? account()?.name ?? "You" : null);
+    this.heroes = [this.hero];
+    if (partner) { const h2 = makeHero(W / 2 + 50, partner.name); h2.img.setTint(0xd6ecff); h2.guest = true; this.heroes.push(h2); }
+    this.heroImg = this.hero.img;
+    this.heroShadow = this.hero.shadow;
     // friends follow along behind her
     const boost = this.level === 5 ? NEST_HELPER_BOOST : 1;
     this.helpers = party.friends.map((slug, k) => ({
@@ -65,14 +80,17 @@ export default class CastleHallScene extends CastleBase {
     this.bossDone = false;
     this.started = false;
 
-    // dragging moves her by as much as your finger moves
-    this.input.on("pointerdown", (p) => { if (p.y > TOP) this.drag = { px: p.x, py: p.y, hx: this.hero.tx, hy: this.hero.ty }; });
+    // dragging moves her by as much as your finger moves (playing together: each finger moves its own Heather)
+    this.drags = new Map();
+    const heroFor = (p) => (this.heroes.length > 1 && isGuestPointer(p) ? this.heroes[1] : this.hero);
+    this.input.on("pointerdown", (p) => { if (p.y > TOP) { const h = heroFor(p); this.drags.set(p.id, { px: p.x, py: p.y, hx: h.tx, hy: h.ty, h }); } });
     this.input.on("pointermove", (p) => {
-      if (!this.drag || !p.isDown) return;
-      this.hero.tx = Phaser.Math.Clamp(this.drag.hx + (p.x - this.drag.px) * 1.25, 34, W - 34);
-      this.hero.ty = Phaser.Math.Clamp(this.drag.hy + (p.y - this.drag.py) * 1.25, TOP + 30, BOTTOM - 30);
+      const d = this.drags.get(p.id);
+      if (!d || !p.isDown) return;
+      d.h.tx = Phaser.Math.Clamp(d.hx + (p.x - d.px) * 1.25, 34, W - 34);
+      d.h.ty = Phaser.Math.Clamp(d.hy + (p.y - d.py) * 1.25, TOP + 30, BOTTOM - 30);
     });
-    this.input.on("pointerup", () => { this.drag = null; });
+    this.input.on("pointerup", (p) => { this.drags.delete(p.id); });
 
     this.intro();
   }
@@ -144,8 +162,14 @@ export default class CastleHallScene extends CastleBase {
     return e;
   }
 
+  /** The Heather nearest a point (playing together there are two). */
+  nearestHero(x, y) {
+    return this.heroes.reduce((best, hh) => (Math.hypot(hh.x - x, hh.y - y) < Math.hypot(best.x - x, best.y - y) ? hh : best), this.hero);
+  }
+
   aimSwoop(e) {
-    const a = Phaser.Math.Angle.Between(e.x, e.y, this.hero.x, this.hero.y);
+    const t = this.nearestHero(e.x, e.y);
+    const a = Phaser.Math.Angle.Between(e.x, e.y, t.x, t.y);
     e.vx = Math.cos(a) * e.speed; e.vy = Math.sin(a) * e.speed;
   }
 
@@ -153,22 +177,24 @@ export default class CastleHallScene extends CastleBase {
     if (!this.started || this.ended || this.paused) return;
     const dt = Math.min(ms / 1000, 0.05);
     const h = this.hero;
-    // Heather moves toward where the finger has dragged her
-    const dx = h.tx - h.x, dy = h.ty - h.y, d = Math.hypot(dx, dy);
-    const sp = 360 * dt;
-    if (d > 1) { h.x += (dx / d) * Math.min(sp, d); h.y += (dy / d) * Math.min(sp, d); }
-    if (d > 2) { this.stepT = (this.stepT ?? 0) + dt; if (this.stepT > 0.28) { this.stepT = 0; footstep(this.stepAlt = !this.stepAlt); } }
-    this.heroImg.setPosition(h.x, h.y + Math.sin(this.time.now / 90) * (d > 2 ? 2 : 0));
-    this.heroShadow.setPosition(h.x, h.y + HERO / 2 - 4);
-    if (h.invuln > 0) { h.invuln -= dt; this.heroImg.setAlpha(Math.floor(h.invuln * 12) % 2 ? 0.35 : 1); } else this.heroImg.setAlpha(1);
-    this.trail.unshift({ x: h.x, y: h.y }); this.trail.length = 60;
-
-    // her sword
-    h.swing -= dt;
-    if (h.swing <= 0) {
-      const target = this.nearest(h.x, h.y, REACH + 20);
-      if (target) { this.swingAt(target); h.swing = SWING_EVERY; }
+    for (const hh of this.heroes) {
+      // Heather moves toward where the finger has dragged her
+      const dx = hh.tx - hh.x, dy = hh.ty - hh.y, d = Math.hypot(dx, dy);
+      const sp = 360 * dt;
+      if (d > 1) { hh.x += (dx / d) * Math.min(sp, d); hh.y += (dy / d) * Math.min(sp, d); }
+      if (d > 2 && hh === h) { this.stepT = (this.stepT ?? 0) + dt; if (this.stepT > 0.28) { this.stepT = 0; footstep(this.stepAlt = !this.stepAlt); } }
+      hh.img.setPosition(hh.x, hh.y + Math.sin(this.time.now / 90) * (d > 2 ? 2 : 0));
+      hh.shadow.setPosition(hh.x, hh.y + HERO / 2 - 4);
+      hh.tag?.setPosition(hh.x, hh.y - HERO / 2 - 8);
+      if (hh.invuln > 0) { hh.invuln -= dt; hh.img.setAlpha(Math.floor(hh.invuln * 12) % 2 ? 0.35 : 1); } else hh.img.setAlpha(1);
+      // her sword
+      hh.swing -= dt;
+      if (hh.swing <= 0) {
+        const target = this.nearest(hh.x, hh.y, REACH + 20);
+        if (target) { this.swingAt(target, hh); hh.swing = SWING_EVERY; }
+      }
     }
+    this.trail.unshift({ x: h.x, y: h.y }); this.trail.length = 60;
 
     // her friends follow and attack
     this.helpers.forEach((f, k) => {
@@ -206,7 +232,8 @@ export default class CastleHallScene extends CastleBase {
       s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt;
       s.obj.setPosition(s.x, s.y).setAngle(s.obj.angle + (s.spin ?? 0) * dt);
       if (s.enemy) {
-        if (Math.hypot(s.x - h.x, s.y - h.y) < HERO * 0.45) { s.life = 0; this.hurtHero(); }
+        const struck = this.heroes.find((hh) => Math.hypot(s.x - hh.x, s.y - hh.y) < HERO * 0.45);
+        if (struck) { s.life = 0; this.hurtHero(struck); }
         else if (this.diff.freeze) { const f = this.helpers.find((q) => !(q.frozen > 0) && Math.hypot(s.x - q.x, s.y - q.y) < 22); if (f) { s.life = 0; this.freezeHelper(f); } }
       } else {
         const hit = this.enemies.find((e) => !e.dead && Math.hypot(e.x - s.x, e.y - s.y) < e.size * 0.5);
@@ -232,8 +259,7 @@ export default class CastleHallScene extends CastleBase {
     return best;
   }
 
-  swingAt(target) {
-    const h = this.hero;
+  swingAt(target, h = this.hero) {
     const a = Phaser.Math.Angle.Between(h.x, h.y, target.x, target.y);
     h.face = a;
     whoosh();
@@ -272,7 +298,7 @@ export default class CastleHallScene extends CastleBase {
 
   moveEnemy(e, dt) {
     if (e.dead) return;
-    const h = this.hero;
+    const h = this.nearestHero(e.x, e.y); // (it goes for the nearer Heather)
     e.t += dt;
     e.cooldown -= dt;
     const a = Phaser.Math.Angle.Between(e.x, e.y, h.x, h.y);
@@ -334,7 +360,7 @@ export default class CastleHallScene extends CastleBase {
     e.img.y = e.y - (e.lift ?? 0) + Math.sin(e.t * 6) * 2;
     // touching Heather hurts (not mid-leap)
     if (!e.lift && dist < (e.size + HERO) * 0.36) {
-      if (this.hurtHero()) { e.vxK = -Math.cos(a) * 9; e.vyK = -Math.sin(a) * 9; }
+      if (this.hurtHero(h)) { e.vxK = -Math.cos(a) * 9; e.vyK = -Math.sin(a) * 9; }
     }
   }
 
@@ -345,14 +371,13 @@ export default class CastleHallScene extends CastleBase {
   }
 
   /** Heather takes a hit (unless she's still blinking from the last one). */
-  hurtHero() {
-    const h = this.hero;
+  hurtHero(h = this.hero) {
     if (h.invuln > 0 || this.ended) return false;
     h.invuln = 1.1;
     zap();
-    if (this.loseHeart(this.diff.hit)) { // (an enemy's hit: half a heart; a whole one from Cockatiel)
-      this.heroImg.setTint(0x777777);
-      this.tweens.add({ targets: this.heroImg, angle: 90, duration: 400 });
+    if (this.loseHeart(this.diff.hit)) { // (an enemy's hit: half a heart; a whole one from Cockatiel. Playing together: shared hearts)
+      h.img.setTint(0x777777);
+      this.tweens.add({ targets: h.img, angle: 90, duration: 400 });
       this.defeat("The monsters have overwhelmed thee! Rest thy wings, and try the hall again.");
     }
     return true;
