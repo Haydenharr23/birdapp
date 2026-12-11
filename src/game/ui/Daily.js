@@ -30,12 +30,13 @@ export const dailyPrize = (game) => (DAILY_EGGS[game] === "random" ? "a random b
 export function startDaily(scene, game, sceneKey, data = {}) {
   if (dailyTried(game)) return false;
   const rec = todaysDaily();
-  setSetting("daily", { ...rec, tried: [...rec.tried, game] }); // the first try is the only try
+  // The first try is the only try, but it only counts once it's over (you leave, play again, or win):
+  // if the game reloads or the phone closes the app part-way, the puzzle is still there to finish.
   active = { game, day: rec.day };
   setSettingsOverride(DAILY_SETTINGS[game]);
   Math.random = dailyRandom(game, rec.day);
   const target = scene.scene.get(sceneKey);
-  target.events.once("shutdown", endDaily);
+  target.events.once("shutdown", () => { markTried(game, rec.day); endDaily(); });
   // (seeded again as the scene starts, so the board is dealt the same however the last frame went)
   target.events.once("start", () => { Math.random = dailyRandom(game, rec.day); });
   target.events.once("create", () => {
@@ -45,6 +46,11 @@ export function startDaily(scene, game, sceneKey, data = {}) {
   });
   scene.scene.start(sceneKey, { ...data, ...(game === "nest" && { difficulty: DAILY_SETTINGS.nest.nestLevel }), daily: true });
   return true;
+}
+
+function markTried(game, day) {
+  const now = todaysDaily();
+  if (now.day === day && !now.tried.includes(game)) setSetting("daily", { ...now, tried: [...now.tried, game] });
 }
 
 function endDaily() {
@@ -60,7 +66,7 @@ export function dailyWon(scene, game) {
   const id = dailyEgg(game, realRandom);
   saveWallet(giveEggs(getWallet(), id));
   const rec = todaysDaily();
-  setSetting("daily", { ...rec, won: [...rec.won, game] });
+  setSetting("daily", { ...rec, tried: rec.tried.includes(game) ? rec.tried : [...rec.tried, game], won: [...rec.won, game] });
   const egg = eggById(id);
   let url = null;
   try { url = scene.textures.get(eggTexture(scene, egg)).getSourceImage().toDataURL(); } catch { /* no picture, just the words */ }

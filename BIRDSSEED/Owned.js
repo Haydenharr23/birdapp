@@ -35,7 +35,14 @@ const ownedPacks = () => Object.keys(PACK_NAMES).filter((p) => ownsPack(p));
 
 function reloadForPacks(packs) {
   try { sessionStorage.setItem(RELOAD_FLAG, packs.join(",")); } catch { /* private mode */ }
-  setTimeout(() => { try { window.location.reload(); } catch { /* not a browser (tests) */ } }, 1500); // (time to read the unlock message)
+  // (time to read the unlock message; and never in the middle of a game: it waits for a menu)
+  const MENUS = /^(TitleScene|HomeScene|AviaryScene|ShopScene|CastleShopScene|DonateScene|FriendsScene|CastleScene)$/;
+  const inGame = () => (globalThis.__ffGame?.scene?.getScenes(true) ?? []).some((sc) => !MENUS.test(sc.scene.key));
+  const tryReload = () => {
+    if (inGame()) { setTimeout(tryReload, 2000); return; }
+    try { window.location.reload(); } catch { /* not a browser (tests) */ }
+  };
+  setTimeout(tryReload, 1500);
 }
 
 /**

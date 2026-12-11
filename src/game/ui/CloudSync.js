@@ -54,7 +54,7 @@ const enabled = () => { const a = account(); return !!(a?.key && a.cloud); };
 // ---------- applying the other devices' changes ----------
 let applying = false;
 let game = null;
-const REFRESH = ["HomeScene", "AviaryScene", "TitleScene"];
+const REFRESH = ["HomeScene", "AviaryScene"]; // (not the title screen: nothing there shows your save, and redrawing it looked like the game restarting)
 function apply(merged) {
   let here = {};
   try { here = JSON.parse(rawSave() || "{}"); } catch { /* keep going */ }

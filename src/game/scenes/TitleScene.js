@@ -1,7 +1,7 @@
 // The start-up title screen: "Falling Feathers", Heather, ▶ Play (the game menu) and
 // ⚡ Quick shuffle (all games) in the middle, a row of tiles along the bottom —
-// 🐦 Aviary, 👥 Friends, 🛒 Shop (the packs: BIRDSSEED/ShopScene.js), ⚙ Settings —
-// and a small 👤 Account button beside Quick shuffle (scenes/FriendsScene.js).
+// 🐦 Aviary, 👥 Account (you and your friends: scenes/FriendsScene.js), 🛒 Shop (the packs:
+// BIRDSSEED/ShopScene.js), ⚙ Settings.
 // Easter egg: press and hold an empty part of the screen (or hold Space) for 5 seconds.
 // Every so often, Heather flashes into a red-filtered angry Heather for a moment.
 // Supporters also see "Happy" turn into a pretty pink "Grateful" now and then.
@@ -97,20 +97,12 @@ export default class TitleScene extends Phaser.Scene {
 
     // Buttons: the two ways to play, big and in the middle…
     addButton(this, cx, 560, "▶  Play", () => whenArtReady(this, () => this.scene.start("HomeScene")), { primary: true, fontSize: 30, padY: 16, width: 280 });
-    // ⚡ Quick shuffle, with a small 👤 Account button beside it (the two together span Play's width)
-    const rowL = cx - 140, accW = 52, qsW = 280 - accW - 8;
-    const qs = addButton(this, rowL + qsW / 2, 640, "⚡ Quick shuffle", () => whenArtReady(this, () => startQuickGame(this, "all")), { fontSize: 22, padY: 13, width: qsW, bold: true });
-    this.add.text(rowL + qsW / 2, 682, "All games, back to back", { fontFamily: FONT, fontSize: "13px", color: COLORS.inkSoft }).setOrigin(0.5);
-    // 👤 Account (scenes/FriendsScene.js, Me tab)
-    this.accountButton = this.add.text(cx + 140 - accW / 2, 640, "👤", {
-      fontFamily: FONT, fontSize: "24px", color: COLORS.text, backgroundColor: "#3a3226", fixedWidth: accW, fixedHeight: qs.height, align: "center",
-      padding: { y: Math.max(0, (qs.height - 30) / 2) },
-    }).setOrigin(0.5).setInteractive({ useHandCursor: true })
-      .onTap(() => whenArtReady(this, () => this.scene.start("FriendsScene", { back: "TitleScene", tab: "me" })));
+    addButton(this, cx, 640, "⚡ Quick shuffle", () => whenArtReady(this, () => startQuickGame(this, "all")), { fontSize: 22, padY: 13, width: 280, bold: true });
+    this.add.text(cx, 682, "All games, back to back", { fontFamily: FONT, fontSize: "13px", color: COLORS.inkSoft }).setOrigin(0.5);
     // …and everything else in one row of tiles along the bottom
     this.addTileRow(772, [
       ["🐦", "Aviary", () => whenArtReady(this, () => this.scene.start("AviaryScene", { back: "TitleScene" }))],
-      ["👥", "Friends", () => whenArtReady(this, () => this.scene.start("FriendsScene", { back: "TitleScene", tab: "friends" }))],
+      ["👥", "Account", () => whenArtReady(this, () => this.scene.start("FriendsScene", { back: "TitleScene", tab: "friends" }))], // (your account and your friends: scenes/FriendsScene.js)
       ["🛒", "Shop", () => whenArtReady(this, () => this.scene.start("ShopScene", { back: "TitleScene" }))], // (the packs: BIRDSSEED/ShopScene.js)
       ["⚙", "Settings", () => openSettingsPanel(this)],
     ]);

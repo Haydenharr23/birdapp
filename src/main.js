@@ -141,6 +141,8 @@ ScenePlugin.restart = function (data) {
   return this;
 };
 
+globalThis.__ffGame = game; // (BIRDSSEED/Owned.js: a pack reload waits until you're off a game)
+
 // Development only: lets automated tests look at the running game (stripped from real builds)
 if (import.meta.env.DEV) {
   window.__fallingFeathers = game;
