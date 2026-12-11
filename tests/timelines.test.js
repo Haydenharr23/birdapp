@@ -63,7 +63,7 @@ test("timelines: every tale the steps need exists, and every line is well formed
   }
   // it starts on the Castle pack's last words, and ends with THE END
   assert.equal(TALES.prologue.lines[0].text, "…or was she?");
-  assert.equal(TALES["f-3"].lines.at(-1).do, "theend");
+  assert.equal(TALES["f-4"].lines.at(-1).do, "theend");
   assert.ok(WHISPERS.includes("Hurry up, Heather. Even eternity is running out of time…"));
 });
 
@@ -123,4 +123,14 @@ test("timelines: each timeline is a little harder than the last", () => {
 test("timelines: the pack is wired into the collection", async () => {
   const C = await import("../src/game/logic/Collection.js");
   for (const s of D.TIMELINE_SECRETS) assert.ok(C.secretById(s.id), s.id);
+});
+
+test("timelines: the witch's ghost has a tip for every game, and only turns up after the end", async () => {
+  const H = await import("../TIMELINES/Hints.js");
+  const all = [...D.START_GAMES, ...D.WORLDS.flatMap((w) => D.gamesOf(w)), ...D.FINALE_GAMES];
+  for (const g of all) assert.ok(H.HINTS[g.title] || g.engine === "boss", `no tip for ${g.title}`);
+  for (const t of Object.keys(H.HINTS)) assert.ok(all.some((g) => g.title === t), `tip for a game that doesn't exist: ${t}`);
+  assert.ok(H.SPIRIT_CHANCE > 0 && H.SPIRIT_CHANCE <= 0.1);
+  assert.equal(D.FINALE_STEPS.at(-1).tale, "f-4");
+  assert.ok(TALES["f-4"].lines.some((l) => l.do === "ghost"));
 });

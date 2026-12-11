@@ -46,7 +46,7 @@ export default class RiftTaleScene extends Phaser.Scene {
     this.tale = TALES[this.taleId] ?? TALES.prologue;
     this.run = data?.run ?? null;
     this.worldN = worldOfTale(this.taleId);
-    Object.assign(this, { at: -1, busy: false, done: false, leaving: false, dialog: null, portraits: {}, layer: null, armedAt: 0, onNext: null, riftImg: null });
+    Object.assign(this, { ghost: false, at: -1, busy: false, done: false, leaving: false, dialog: null, portraits: {}, layer: null, armedAt: 0, onNext: null, riftImg: null });
   }
 
   create() {
@@ -260,7 +260,7 @@ export default class RiftTaleScene extends Phaser.Scene {
     for (const [k, img] of Object.entries(this.portraits)) {
       if (!img.active) continue;
       const on = k === who;
-      img.setTint(on || !who ? 0xffffff : 0x8a8098);
+      img.setTint(k === "witch" && this.ghost ? (on || !who ? 0xbfe8ff : 0x6a8098) : on || !who ? 0xffffff : 0x8a8098);
       if (on) this.tweens.add({ targets: img, scaleX: img.scaleX * 1.05, scaleY: img.scaleY * 1.05, duration: 110, yoyo: true });
     }
   }
@@ -340,6 +340,13 @@ export default class RiftTaleScene extends Phaser.Scene {
       case "home":
       case "featherhold":
       case "pedestal": {
+        // (going home through the rift that's already open: she flies into it)
+        if (what === "home" && this.riftImg?.active) {
+          const h = heather(), r = this.riftImg;
+          this.time.delayedCall(500, () => { whoosh(); this.tweens.add({ targets: h, x: r.x, y: r.y, scale: 0.01, angle: 360, duration: 800, ease: "Cubic.easeIn" }); });
+          hold(1500);
+          break;
+        }
         // (in Featherhold's great hall the rift opens above the feast, behind Heather's friends)
         const inHall = what === "rift" && this.place === "featherhold";
         const x = what === "pedestal" ? 26 : what === "arrive" ? 60 : what === "featherhold" || inHall ? W / 2 : 300;
@@ -376,6 +383,52 @@ export default class RiftTaleScene extends Phaser.Scene {
       }
       case "witch":
         this.portrait("witch"); break;
+      case "land": {
+        // home: a golden rift above the feast, and Heather tumbles out of it
+        const r = this.add.image(W / 2, 250, riftKey(this)).setTint(0xffd27a).setDepth(40).setScale(0.01);
+        this.tweens.add({ targets: r, scale: 200 / r.width, duration: 500, ease: "Back.easeOut" });
+        zap();
+        const h = heather();
+        this.tweens.killTweensOf(h);
+        const s = 150 / Math.max(h.width, h.height);
+        h.setPosition(W / 2, 250).setScale(0.01).setAlpha(1);
+        this.tweens.add({ targets: h, x: SPOT.heather.x, y: STAGE_Y, scale: s, angle: 720, duration: 800, delay: 500, ease: "Quad.easeIn", onComplete: () => { h.setAngle(0); boom(); this.cameras.main.shake(160, 0.006); } });
+        this.time.delayedCall(1500, () => this.tweens.add({ targets: r, scale: 0, duration: 400, onComplete: () => r.destroy() }));
+        hold(1600);
+        break;
+      }
+      case "night": {
+        // the feast winds down: her friends go off to bed, the hall goes dark
+        for (const who of Object.keys(FRIEND_ART)) {
+          const img = this.portraits[who];
+          if (img?.active) this.tweens.add({ targets: img, alpha: 0, duration: 900, onComplete: () => img.destroy() });
+          delete this.portraits[who];
+        }
+        const dark = this.add.rectangle(W / 2, H / 2, W, H, 0x0a0c24, 0).setDepth(30);
+        this.tweens.add({ targets: dark, fillAlpha: 0.62, duration: 1400 });
+        const ember = this.add.circle(W / 2, STAGE_Y + 40, 60, 0xff8a3a, 0.12).setDepth(31);
+        this.tweens.add({ targets: ember, alpha: 0.05, duration: 900, yoyo: true, repeat: -1 });
+        hold(1400);
+        break;
+      }
+      case "ghost": {
+        // BOO! the witch's ghost swoops in close, then settles back, see-through
+        this.ghost = true;
+        const w = this.portrait("witch");
+        this.tweens.killTweensOf(w);
+        const s = w.scale;
+        w.setScale(s * 2.4).setPosition(W / 2, 330).setAlpha(0).setTint(0xbfe8ff);
+        this.cameras.main.flash(160, 220, 240, 255);
+        this.cameras.main.shake(320, 0.014);
+        boom();
+        this.tweens.add({ targets: w, alpha: 0.9, duration: 120 });
+        this.tweens.add({ targets: w, scale: s, x: SPOT.witch.x, y: STAGE_Y - 20, alpha: 0.5, delay: 700, duration: 700, ease: "Back.easeOut",
+          onComplete: () => this.tweens.add({ targets: w, y: STAGE_Y - 32, duration: 1400, yoyo: true, repeat: -1, ease: "Sine.easeInOut" }) });
+        const h = this.portraits.heather;
+        if (h) this.tweens.add({ targets: h, y: h.y - 40, duration: 140, yoyo: true, ease: "Quad.easeOut" }); // (she jumps out of her feathers)
+        hold(1500);
+        break;
+      }
       case "illusion": {
         // visions of the end: worlds crumbling into static
         const vis = this.add.container(0, 0).setDepth(70);

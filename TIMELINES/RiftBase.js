@@ -16,7 +16,8 @@ import { Hearts } from "../src/game/ui/Feedback.js";
 import { isDevMode } from "../src/game/ui/Points.js";
 import { titleHeatherKey } from "../src/game/ui/HomeBirds.js";
 import { chime, tick, trill, warn } from "../src/game/ui/Sfx.js";
-import { advance } from "./Rift.js";
+import { advance, record } from "./Rift.js";
+import { SPIRIT_CHANCE, SPIRIT_HELLOS, hintFor } from "./Hints.js";
 import { charKey, emojiTex, outfitKey } from "./RiftArt.js";
 import { START_GAMES, START_WORLD, WORLDS, gamesOf, tuning, worldInfo } from "./PackData.js";
 
@@ -119,10 +120,44 @@ export default class RiftGame extends Phaser.Scene {
     box.add(addButton(this, W / 2, 566, "▶ Begin", () => {
       tick();
       box.destroy();
-      this.paused = false;
-      this.running = true;
-      this.start();
+      const go = () => { this.paused = false; this.running = true; this.start(); };
+      // after the end of the story: now and then, the witch's ghost drops by with a tip
+      if (record().finale && Math.random() < SPIRIT_CHANCE) this.spirit(go); else go();
     }, { primary: true, fontSize: 20, width: 200, armDelay: POPUP_ARM_MS }));
+  }
+
+  /** The witch's ghost, Heather's spirit guide: she pops in, whispers a tip for this game, then tap to carry on. */
+  spirit(then) {
+    this.paused = true;
+    const box = this.add.container(0, 0).setDepth(5000);
+    this.card = box;
+    const dim = this.add.rectangle(W / 2, H / 2, W, H, 0x0a1428, 0).setInteractive();
+    box.add(dim);
+    this.tweens.add({ targets: dim, fillAlpha: 0.6, duration: 400 });
+    const ghost = fit(this.add.image(W / 2, 330, charKey(this, "witch")), 150).setTint(0xbfe8ff).setAlpha(0).setFlipX(true);
+    box.add(ghost);
+    const s = ghost.scale;
+    // BOO! (she swoops in close, then settles back, see-through)
+    ghost.setScale(s * 2.2);
+    this.tweens.add({ targets: ghost, alpha: 0.65, scale: s, duration: 420, ease: "Back.easeOut", onComplete: () => this.tweens.add({ targets: ghost, y: 318, duration: 1300, yoyo: true, repeat: -1, ease: "Sine.easeInOut" }) });
+    this.cameras.main.shake(180, 0.006);
+    chime();
+    const g = this.add.graphics();
+    g.fillStyle(0x0e1a2e, 0.95).fillRoundedRect(28, 430, W - 56, 220, 18);
+    g.lineStyle(2, 0xbfe8ff, 0.9).strokeRoundedRect(28, 430, W - 56, 220, 18);
+    box.add(g);
+    box.add(this.add.text(W / 2, 456, "👻 Ye Ancient Witch", { fontFamily: STORY_FONT, fontSize: "16px", color: "#bfe8ff" }).setOrigin(0.5));
+    box.add(this.add.text(W / 2, 486, SPIRIT_HELLOS[Math.floor(Math.random() * SPIRIT_HELLOS.length)], { fontFamily: FONT, fontSize: "15px", fontStyle: "italic", color: "#d8f0ff", align: "center", wordWrap: { width: W - 90 } }).setOrigin(0.5, 0));
+    box.add(fitText(this.add.text(W / 2, 572, hintFor(this.def), { fontFamily: FONT, fontSize: "17px", color: "#ffffff", align: "center", wordWrap: { width: W - 90 }, lineSpacing: 3 }).setOrigin(0.5), W - 90, 72, 11));
+    const more = this.add.text(W / 2, 636, "tap to carry on", { fontFamily: FONT, fontSize: "12px", color: "#9ab8d8" }).setOrigin(0.5).setAlpha(0);
+    box.add(more);
+    this.tweens.add({ targets: more, alpha: 1, delay: POPUP_ARM_MS, duration: 300 });
+    const armAt = this.time.now + POPUP_ARM_MS;
+    dim.on("pointerdown", () => {
+      if (this.time.now < armAt || !box.active) return;
+      tick();
+      this.tweens.add({ targets: box, alpha: 0, duration: 250, onComplete: () => { box.destroy(); then(); } });
+    });
   }
 
   update(time, delta) {

@@ -669,8 +669,32 @@ export const TALES = {
     { who: "heather", text: "You saw this ending all along, didn't you? And you stayed anyway." },
     { who: "heather", text: "You really did keep your word. Even if you were a pain in the tail feathers." },
     { who: null, text: "A warm, familiar golden rift opens beside her. Through it lies the sunny courtyard of Featherhold, where Princess Canariana, the Blacksmith, the Baker and the Haunted Knight are still waiting, right where she was taken.", do: "featherhold" },
-    { who: null, text: "Heather tucks the glowing feather beneath her wing. She looks back one last time at the quiet castle at the end of all things, gives a deep, respectful knight's bow, and steps through the rift toward home." },
-    { who: "narrator", text: "And so the timelines were mended, the multiverse was saved, and the Ancient Witch's debt was paid in full, all thanks to Heather, the bravest little knight in every world." },
+    { who: null, text: "Heather tucks the glowing feather beneath her wing. She looks back one last time at the quiet castle at the end of all things, gives a deep, respectful knight's bow, and steps through the rift toward home.", do: "home" },
+  ] },
+  "f-4": { place: "featherhold", title: "Home", lines: [
+    { who: null, text: "A golden rift tears open above the feast in the great hall of Featherhold, and one small, dusty, very tired pigeon tumbles out of it… straight into the pudding.", do: "land" },
+    { who: "canariana", text: "HEATHER?! You're back! You vanished right in the middle of my toast!" },
+    { who: "heather", text: "I'm… home? I'm HOME! How long was I gone?! Months? Years?!" },
+    { who: "blacksmith", text: "About a minute. Your pudding's not even cold. Well. It was, before you sat in it." },
+    { who: "heather", text: "A MINUTE?! I saved ten timelines! I fought a sphinx! I wore a birdkini! I punched the end of everything right in its stupid face!" },
+    { who: "baker", text: "…Has somebody been at the cider?" },
+    { who: "knight", text: "Ooooh, I believe her. Nobody makes up a birdkini." },
+    { who: null, text: "Heather laughs until she cries, and then just cries a little, and her friends pile in around her in one big, warm, crumb-covered hug." },
+    { who: "heather", text: "I missed you all. Every single second of that very, very long minute." },
+    { who: null, text: "The feast goes on long into the night. One by one her friends drift off to bed, until only Heather is left in the great hall, watching the last embers of the fire, the glowing feather tucked beneath her wing.", do: "night" },
+    { who: "heather", text: "You'd have hated this party, you know. Far too much cheer. Not nearly enough cages." },
+    { who: null, text: "The candles gutter out. An icy wind sweeps through the hall, and the feather begins to glow brighter… and brighter… and BRIGHTER…" },
+    { who: "witch", text: "BOOOOOOOOO!", do: "ghost" },
+    { who: "heather", text: "AAAAAAAAAAH!!! W-WITCH?! You're… you're SEE-THROUGH!" },
+    { who: "witch", text: "Ha! Oh, that never gets old. You should have seen your face, little knight." },
+    { who: "heather", text: "You're DEAD! I cried! I did a whole respectful bow and everything!" },
+    { who: "witch", text: "It was a lovely bow. But did you truly think a little thing like the end of everything could get rid of me?" },
+    { who: "heather", text: "So… you're staying? For real?" },
+    { who: "witch", text: "I poured the last of my magic into that feather. Wherever it goes, I go. I'll always be with you, Heather. Every timeline. Every adventure. Every single silly game." },
+    { who: "witch", text: "And if you ever get stuck… well. Perhaps I'll pop in with a hint. Now and then. When I feel like it." },
+    { who: "heather", text: "Fine. But please don't do the BOO thing again." },
+    { who: "witch", text: "Oh, I am absolutely doing the BOO thing again." },
+    { who: "narrator", text: "And so the timelines were mended, the multiverse was saved, and the Ancient Witch's debt was paid in full, all thanks to Heather, the bravest little knight in every world. And she never flew alone again." },
     { who: null, text: "THE END", do: "theend" },
   ] },
 };
@@ -686,4 +710,4 @@ export const WHISPERS = [
 /** …and once every artifact is home. */
 export const WHISPERS_DONE = ["They're here. I can feel it.", "Stand by the pedestals, Heather. It's time."];
 /** …and after the end (the cloak and the feather, the window bright again). */
-export const WHISPERS_AFTER = ["(Only the wind, and a single glowing feather.)"];
+export const WHISPERS_AFTER = ["(Only the wind… and, somewhere, a cackle.)", "(The glowing feather flickers. Was that a wink?)", "(A cold breeze, a faint \"BOO\", and nothing there.)"];

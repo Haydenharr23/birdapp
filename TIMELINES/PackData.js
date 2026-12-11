@@ -237,7 +237,7 @@ export const CHARACTERS = {
  * A timeline's steps, in order: its opening tale, then each mini-game with the
  * tale that leads into it, then the tale that brings Heather home.
  *   { tale: "w3-0" } · { game: 0 } · { tale: "w3-1" } · { game: 1 } … { game: 4 } · { tale: "w3-b" } · { game: 5 (the boss) } · { tale: "w3-5" }
- * The finale: { tale: "f-0" } · { boss: 0 } · { tale: "f-1" } · { boss: 1 } · { tale: "f-2" } · { boss: 2 } · { tale: "f-3" }.
+ * The finale: { tale: "f-0" } · { boss: 0 } · { tale: "f-1" } · { boss: 1 } · { tale: "f-2" } · { boss: 2 } · { tale: "f-3" } · { tale: "f-4" } (home to Featherhold, and the witch's ghost).
  */
 export const worldSteps = (n) => [
   { tale: `w${n}-0` },
@@ -246,7 +246,7 @@ export const worldSteps = (n) => [
 ];
 export const FINALE_STEPS = [
   { tale: "f-0" }, { boss: 0 }, { tale: "f-1" }, { boss: 1 }, { tale: "f-1b" }, { boss: 2 },
-  { tale: "f-1c" }, { boss: 3 }, { tale: "f-2" }, { boss: 4 }, { tale: "f-3" },
+  { tale: "f-1c" }, { boss: 3 }, { tale: "f-2" }, { boss: 4 }, { tale: "f-3" }, { tale: "f-4" },
 ];
 
 /** A fresh record (settings.timelines). at: { [world]: the step you're on }, done: worlds finished. */
