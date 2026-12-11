@@ -7,6 +7,7 @@ import Phaser from "phaser";
 import { GAME_WIDTH as W, GAME_HEIGHT as H } from "../src/game/config.js";
 import { FONT, POPUP_ARM_MS, addButton } from "../src/game/ui/Common.js";
 import { rustle, tick, warn, zap, chime, boom } from "../src/game/ui/Sfx.js";
+import { duckMusic } from "../src/game/ui/Music.js";
 import CastleBase, { PARCHMENT, SERIF, STORY_FONT, addChar, charKey, storyWords } from "./CastleBase.js";
 import { astral, drawCastle, drawLandscape, drawRoom } from "./CastleScenery.js";
 import { abandonPrincess, advance } from "./Castle.js";
@@ -209,11 +210,11 @@ export const TALES = {
     ],
   },
   ending: {
-    book: "close",
+    book: "close", tease: "…or was she?", // (after "The End": a black screen, 3 s of silence, then the tease)
     pages: [
       { art: "witch-gone", text: "The witch let out one final shriek, and vanished in a puff of black feathers." },
       { art: "leaving", text: "Then the friends walked out of the castle together, into the morning sun: the blacksmith, the baker, the haunted knight, Princess Canariana… and Heather, the bravest knight of all." },
-      { art: "kingdom", text: "And so it was, the friends ended Dragonspresso and the witch, and saved the kingdom." },
+      { art: "kingdom", text: "And so it was, the witch was dead, and the heroes lived happily ever after." },
     ],
   },
   abandoned: {
@@ -523,10 +524,26 @@ export default class CastleTaleScene extends CastleBase {
       targets: cover, scaleX: 1, duration: 800, ease: "Cubic.easeOut",
       onComplete: () => {
         chime();
+        if (this.tale.tease) return this.time.delayedCall(1600, () => this.tease());
         this.time.delayedCall(600, () => {
           addButton(this, W / 2, 800, this.tale.secretEnding ? "Close the book" : "🏰 The End", () => this.finish(), { primary: true, fontSize: 18, width: 220, armDelay: 400 }).setDepth(300);
         });
       },
+    });
+  }
+
+  /** After "The End": cut to black, three seconds of silence, then the tease. */
+  tease() {
+    duckMusic(true);
+    this.events.once("shutdown", () => duckMusic(false));
+    const black = this.add.rectangle(W / 2, H / 2, W, H, 0x000000).setDepth(1000).setAlpha(0).setInteractive();
+    this.tweens.add({ targets: black, alpha: 1, duration: 250 });
+    this.time.delayedCall(250 + 3000, () => {
+      const t = this.add.text(W / 2, H / 2 - 20, this.tale.tease, { fontFamily: STORY_FONT, fontSize: "34px", color: PARCHMENT }).setOrigin(0.5).setDepth(1001).setAlpha(0);
+      this.tweens.add({ targets: t, alpha: 1, duration: 1400 });
+      this.time.delayedCall(2600, () => {
+        addButton(this, W / 2, 800, "🏰 The End", () => { duckMusic(false); this.finish(); }, { primary: true, fontSize: 18, width: 220, armDelay: 400 }).setDepth(1002);
+      });
     });
   }
 
