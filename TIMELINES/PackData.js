@@ -36,9 +36,9 @@ export const WORLDS = [
     sky: [0xffd27a, 0xffb347], ground: 0xe0b060, accent: "#ffe08a", dark: 0x3a2a10,
     games: [
       { engine: "run", title: "Sandstorm Run", how: "Tap to jump over fallen obelisks. Swipe down to duck. Don't let the sandstorm catch you!", obstacles: ["obelisk", "🪨", "🏺"], chaser: "🌪️", chaserName: "the sandstorm", goal: 900 },
-      { engine: "prompts", title: "Pyramid Door Lock", how: "Tap the glowing arrows in order before the stone tumblers slide back!", rounds: 6, glyph: "𓂀" },
-      { engine: "memory", title: "Hieroglyph Floor", how: "Watch the hieroglyphs light up on the wall, then tap the same floor tiles in the same order. One wrong step and the spikes come up!", symbols: ["𓂀", "𓆣", "𓃭", "𓅓", "𓋹", "𓇳", "𓆓", "𓁹", "𓃠"], rounds: 5 },
-      { engine: "pipes", title: "Sunbeam Mirrors", how: "Tap the brass mirrors to turn them. Bounce the sunbeam onto the golden scarab seal!", mode: "beam", source: "☀️", sink: "🪲" },
+      { engine: "tumbler", title: "Pyramid Door Lock", how: "The stone tumbler slides back and forth. Tap just as it lines up with the glowing notch to lock each one in place!", tumblers: 5 },
+      { engine: "pairs", title: "Hieroglyph Floor", how: "Tap two floor tiles to flip them. Find every matching pair of hieroglyphs. Flip a tile you've already seen into the wrong pair and the spikes come up!", symbols: ["𓂀", "𓆣", "𓃭", "𓅓", "𓋹", "𓇳", "𓆓", "𓁹", "𓃠"] },
+      { engine: "beam", title: "Sunbeam Mirrors", how: "Tap the brass mirrors to tilt them. Bounce the sunbeam around the stones and onto the golden scarab seal!", source: "☀️", sink: "🪲" },
       { engine: "maze", title: "Mummy Maze", how: "Swipe or use the arrows to move. Reach the Ankh at the center before the Mummy catches you!", chaser: "🧟", goalIcon: "☥", size: 9 },
     ],
   },
@@ -71,9 +71,9 @@ export const WORLDS = [
     artifact: "Laurel of Victory", artifactIcon: "🌿", skin: "gladiator-heather",
     sky: [0x8ad0ff, 0xd8f0ff], ground: 0xe8dcc8, accent: "#e0b8ff", dark: 0x2a1a3a,
     games: [
-      { engine: "pipes", title: "Aqueduct Repair", how: "Tap the stone channels to turn them. Get the water flowing all the way to the fountain!", mode: "water", source: "💧", sink: "⛲" },
-      { engine: "lanes", title: "Piazza Slalom", how: "Swipe or tap left and right to weave through the market. Don't knock over the pottery!", obstacles: ["🏺", "🛢️", "🧍"], goal: 60 },
-      { engine: "order", title: "Gladiator Gear", how: "Tap the parts in the order on the blueprint: shield plates, straps and plumes. Before the horn blows!", items: ["shield", "helmet", "feather", "bolt", "strap", "swords"], ticket: 4, orders: 5, customer: "📜" },
+      { engine: "pipes", title: "Aqueduct Repair", how: "The water is already flowing! Tap the stone channels to turn them and build a path to the fountain before the water runs out of channel and spills.", mode: "water", source: "💧", sink: "⛲" },
+      { engine: "steer", title: "Piazza Slalom", how: "Drag left and right to steer through the gap between the flags in each row of market stalls. Don't knock over the pottery!", obstacles: ["🏺", "🛢️", "🧍"], gates: 20 },
+      { engine: "assemble", title: "Gladiator Gear", how: "Drag each piece of armor onto the right spot on the stand. Suit up the gladiator before the horn blows!", items: ["shield", "helmet", "feather", "bolt", "strap", "swords"], orders: 2 },
       { engine: "lanes", title: "Chariot Race", how: "Steer left and right around the pillars. Grab the gold strips for a boost and beat the rival chariots!", mode: "race", obstacles: ["pillar", "🪨"], goal: 90 },
       { engine: "arena", title: "Clockwork Lion", how: "Drag to stand in front of a pillar. When the lion charges, dodge away at the last second so it crashes!", mode: "charge", boss: "🦁", bossName: "the clockwork lion", hits: 4 },
     ],
@@ -86,8 +86,8 @@ export const WORLDS = [
       { engine: "run", title: "Vine & Chomper Hop", how: "Tap to jump. Hop the gaps and the snapping flytraps through the jungle canopy!", obstacles: ["🪴", "🌵"], gaps: true, goal: 900 },
       { engine: "launch", title: "Tar Pit Stones", how: "Drag back and let go to throw a flat stone. Land one in each glowing spot to build a bridge!", mode: "stones", ammo: "🪨", targets: 5 },
       { engine: "hop", title: "Lava Leap", how: "The stones sink right after you land! Tap to leap to the next row; swipe to move sideways.", mode: "sink", rows: 10 },
-      { engine: "sneak", title: "Egg Heist", how: "Hold to ease the egg out of the nest. Let go whenever the Pterodactyl stirs, or the noise wakes it!", mode: "heist", guard: "🦅", goal: 10 },
-      { engine: "run", title: "T-Rex Escape", how: "Tap to jump the lava rocks, swipe down to duck. That T-Rex is right behind you!", obstacles: ["🌋", "🪨", "🔥"], chaser: "🦖", chaserName: "the T-Rex", goal: 1000 },
+      { engine: "wire", title: "Egg Heist", how: "Drag the egg along the winding path out of the nest. Don't touch the sides, or the noise wakes the Pterodactyl!", guard: "🦅" },
+      { engine: "sprint", title: "T-Rex Escape", how: "Tap the two feet one after the other to run. Tap JUMP to clear the lava rocks. That T-Rex is right behind you!", obstacles: ["🪨", "🔥"], chaser: "🦖", chaserName: "the T-Rex", goal: 300 },
     ],
   },
   {
@@ -95,9 +95,9 @@ export const WORLDS = [
     artifact: "Frostfire Core", artifactIcon: "💠", skin: "frost-bite-heather",
     sky: [0xc8e8ff, 0x7ab0d8], ground: 0xeaf6ff, accent: "#bfefff", dark: 0x0e2234,
     games: [
-      { engine: "hop", title: "Thin-Ice Crossing", how: "Each ice floe cracks after you step on it. Tap to hop forward, swipe to move sideways, and pick your path carefully!", mode: "crack", rows: 9 },
+      { engine: "iceslide", title: "Thin-Ice Crossing", how: "Swipe to slide. You can't stop on the ice until you hit a rock! Reach the crystal before the ice runs out of moves and cracks." },
       { engine: "lanes", title: "Avalanche Dodge", how: "Swipe or tap left and right to weave between the pine trees and snowbanks. Outrun the avalanche!", obstacles: ["🌲", "❄️", "⛄"], goal: 70 },
-      { engine: "memory", title: "Silent Icicles", how: "Listen to the frost-lock's tune, then tap the same icicles in order, gently. A wrong note is too loud!", symbols: ["icicle", "icicle", "icicle", "icicle", "icicle"], layout: "bars", rounds: 6 },
+      { engine: "rhythm", title: "Silent Icicles", how: "Tap each icicle as its falling snowflake reaches it, right on the line. Miss the beat and the noise wakes the frozen monsters!", notes: 22 },
       { engine: "chip", title: "Ice-Chip Puzzle", how: "Tap ice next to an open space to chip it. Clear a path to the Frostfire Core, but never chip the red cracked ice by the monster cages!" },
       { engine: "run", title: "Frostfire Escape", how: "Tap the ice walls ahead to melt them with the core's heat, tap the ground to jump. The Snow-Monster is coming!", mode: "melt", obstacles: ["🧊"], chaser: "👹", chaserName: "the Snow-Monster", goal: 900 },
     ],
@@ -108,10 +108,10 @@ export const WORLDS = [
     sky: [0x5ad0e8, 0x1a7ab0], ground: 0xf4e0a8, accent: "#9ff4ea", dark: 0x0a2a3a,
     games: [
       { engine: "lanes", title: "Coral Reef Swim", how: "Swipe or tap left and right to swim through the reef. Dodge the clams and jellyfish, and grab air bubbles to keep breathing!", mode: "swim", obstacles: ["🐚", "🪼", "🦀"], goal: 70 },
-      { engine: "lanes", title: "Wave Surf", how: "Lean left and right on the surfboard. Ride the wave crests (🌊) for tricks and stay away from the rocks!", mode: "surf", obstacles: ["🪨", "🪸"], goal: 70 },
-      { engine: "order", title: "Sandcastle Sculpt", how: "Tap the pieces in the order on the judges' blueprint before high tide!", items: ["bucket", "sand-tower", "shell", "starfish", "flag", "🦀"], ticket: 4, orders: 5, customer: "📋" },
+      { engine: "surf", title: "Wave Surf", how: "Hold to ride up the wave, let go to drop. Grab the wave crests (🌊) for tricks, dodge the rocks, and don't go over the top or into the whitewater!", obstacles: ["🪨", "🪸"], goal: 70 },
+      { engine: "stack", title: "Sandcastle Sculpt", how: "Each layer slides back and forth. Tap to drop it onto the tower. Line them up to build the tallest sandcastle before high tide!", layers: 12 },
       { engine: "clash", title: "Birdkini Volleyball", how: "Tap when the ball reaches the ring to bump, set and spike! First to 7 points wins.", mode: "volley", points: 7 },
-      { engine: "whack", title: "Coconut Toss", how: "Tap the giant hermit crab whenever he peeks out of his shell to bonk him with a coconut!", target: "🦀", hide: "shell", hits: 10 },
+      { engine: "throw", title: "Coconut Toss", how: "Swipe up to throw coconuts at the giant hermit crab. Bonks off his shell don't count, so wait for him to come out!", target: "🦀", hide: "shell", hits: 8, ammo: 18 },
     ],
   },
   {
@@ -120,10 +120,10 @@ export const WORLDS = [
     sky: [0x0a0a2a, 0x2a0a4a], ground: 0x1a1a3a, accent: "#ff7af0", dark: 0x06061a,
     games: [
       { engine: "hop", title: "Hover-Car Skyway", how: "Tap to hop across the sky-highway, swipe to move sideways. Don't get hit by the flying cars!", mode: "road", rows: 10 },
-      { engine: "sneak", title: "Laser Grid", how: "Hold to move, let go to stop. Only move through when the lasers ahead blink off!", mode: "lasers", goal: 10 },
+      { engine: "lasergrid", title: "Laser Grid", how: "Swipe or tap the arrows to step across the vault floor. Each laser blinks on and off: wait for it to switch off before you cross!" },
       { engine: "aim", title: "Drone Defense", how: "Drag around the elevator to aim the pulse turret. It fires by itself: shoot down every drone!", enemy: "🛸", kills: 24 },
-      { engine: "pipes", title: "Circuit Hack", how: "Tap the circuit tiles to turn them. Connect the power node to the firewall before the countdown ends!", mode: "circuit", source: "🔋", sink: "🧱" },
-      { engine: "clash", title: "Falcon Mech", how: "Tap when each plasma bolt reaches your wing-shield to bounce it back into the mech's core!", mode: "parry", foe: "🤖", hits: 10 },
+      { engine: "slide", title: "Circuit Hack", how: "Tap a tile next to the empty space to slide it. Put the circuit board back together before the countdown ends!" },
+      { engine: "deflect", title: "Falcon Mech", how: "Plasma bolts fly from three cannons. Swipe toward each one as it reaches your ring to bat it back into the mech!", foe: "🤖", hits: 10 },
     ],
   },
   {
@@ -144,19 +144,44 @@ export const WORLDS = [
     sky: [0x000000, 0x0a0614], ground: 0x1a1428, accent: "#d8c8ff", dark: 0x000000,
     games: [
       { engine: "hop", title: "Shattered Reality", how: "Hop across the fading shards of dead worlds. Tap to hop forward, swipe to move sideways. They dissolve fast!", mode: "shards", rows: 11 },
-      { engine: "aim", title: "Shadow Echoes", how: "Drag around Heather to shine your lantern. Banish every shadow before it reaches you!", enemy: "👤", kills: 28, mode: "lantern" },
+      { engine: "search", title: "Shadow Echoes", how: "It's pitch dark. Drag your light around to find the shadow echoes, and tap each one while it's in the light, before it reaches you!", enemy: "👤", kills: 16 },
       { engine: "rings", title: "Frequency Tuner", how: "Tap a ring to turn it. Line up every ring's gap with the beam to open the gate." },
-      { engine: "run", title: "Tendril Gauntlet", how: "Tap to jump the shadow tendrils, swipe down to duck under them. Sprint for the Heart!", obstacles: ["🌑", "🖤"], chaser: "🌑", chaserName: "the Void", goal: 1100, high: true },
+      { engine: "dash", title: "Tendril Gauntlet", how: "Tap to dash past the next tendril. Watch for the glow on the floor: that one's about to slam!" },
       { engine: "clash", title: "Heart Clash", how: "Tap as fast as you can to push the beam back, and tap right on each golden pulse for a big push!", mode: "mash", foe: "🌑" },
     ],
   },
 ];
+
+/**
+ * Each timeline's boss battle (after its fifth game): RiftBossScene (TIMELINES/games/Boss.js).
+ * boss: an emoji or texture ("dark-heather" = Heather's own picture, darkened); tint: optional colour;
+ * shots: what it throws; patterns: its attacks (rain, ring, beam, slam, chase, charge, sweep); hp: hits to win.
+ */
+const bossHow = (name) => `Drag to dodge everything ${name} throws at you. When it's dizzy (💫), tap it to strike!`;
+export const WORLD_BOSSES = [
+  { title: "The Great Sphinx", bossName: "the Great Sphinx", boss: "🦁", tint: 0xe8c25a, shots: ["🪲"], patterns: ["rain", "beam", "chase"], hp: 6 },
+  { title: "The Monster King", bossName: "the Monster King", boss: "🧌", shots: ["🦴"], patterns: ["slam", "rain", "charge"], hp: 6 },
+  { title: "Shattered Heather", bossName: "Shattered Heather", boss: "dark-heather", shots: ["shard-a", "shard-b"], patterns: ["beam", "ring", "sweep"], hp: 7 },
+  { title: "The War Elephant", bossName: "the war elephant", boss: "🐘", tint: 0xd8c0a0, shots: ["🪨", "🏺"], patterns: ["charge", "slam", "ring"], hp: 7 },
+  { title: "T-Rex Showdown", bossName: "the T-Rex", boss: "🦖", shots: ["🔥", "🪨"], patterns: ["charge", "rain", "slam", "ring"], hp: 7 },
+  { title: "The Abominable Snow-Monster", bossName: "the Snow-Monster", boss: "👹", tint: 0xcfefff, shots: ["❄️", "icicle"], patterns: ["beam", "rain", "chase", "slam"], hp: 8 },
+  { title: "The Kraken", bossName: "the Kraken", boss: "🦑", shots: ["⚫", "🫧"], patterns: ["sweep", "ring", "slam", "chase"], hp: 8 },
+  { title: "MAINFRAME", bossName: "MAINFRAME", boss: "🖥️", shots: ["⚡", "🛸"], patterns: ["beam", "chase", "ring", "sweep"], hp: 8 },
+  { title: "The Bandits' Dragon", bossName: "the dragon", boss: "🐉", shots: ["🔥"], patterns: ["rain", "charge", "beam", "ring"], hp: 9 },
+  { title: "The Shadow Avatar", bossName: "the Shadow Avatar", boss: "🌑", tint: 0x9a6aff, shots: ["🖤", "🌑"], patterns: ["chase", "beam", "ring", "slam", "sweep"], hp: 9 },
+].map((b) => ({ engine: "boss", how: bossHow(b.bossName), ...b }));
+WORLDS.forEach((w, k) => { w.boss = WORLD_BOSSES[k]; });
+/** A timeline's six games: its five, then its boss (game 5). */
+export const gamesOf = (w) => [...w.games, w.boss];
+
 export const worldInfo = (n) => WORLDS[Math.max(0, Math.min(WORLDS.length - 1, n - 1))];
 
-/** The finale's three boss games (after all ten artifacts). */
+/** The finale's five battles (after all ten artifacts), in the order they're fought. */
 export const FINALE_GAMES = [
   { engine: "arena", title: "Artifact Shield", how: "Drag to move. Your ten-artifact shield bounces the Entity's dark orbs back at him. Deflect them into his chest!", mode: "reflect", boss: "🌑", bossName: "the Entity", hits: 3 },
+  { engine: "seal", title: "Seal the Rifts", how: "Monsters from every timeline are climbing out of the rifts! Slash your finger straight across a rift to seal it before its monster gets through.", seals: 14, foes: ["🧟", "🧌", "🦹", "🦁", "🦖", "👹", "🦀", "🤖", "🗿", "🦝"] },
   { engine: "hop", title: "Multiverse Debris", how: "Leap up the spinning debris of all ten timelines! Tap to hop, swipe to move sideways. Reach his core at the top!", mode: "debris", rows: 12 },
+  { engine: "collide", title: "Ten Worlds Collide", how: "The Entity throws all ten timelines at you, one after another! Read each quick challenge at the top and do it fast: tap, swipe, mash or dodge." },
   { engine: "clash", title: "The Final Light", how: "Tap as fast as you can, and right on every golden pulse, to help the witch's barrier push the darkness back!", mode: "mash", foe: "🌑", hard: true },
 ];
 
@@ -191,17 +216,21 @@ export const CHARACTERS = {
 /**
  * A timeline's steps, in order: its opening tale, then each mini-game with the
  * tale that leads into it, then the tale that brings Heather home.
- *   { tale: "w3-0" } · { game: 0 } · { tale: "w3-1" } · { game: 1 } … { game: 4 } · { tale: "w3-5" }
+ *   { tale: "w3-0" } · { game: 0 } · { tale: "w3-1" } · { game: 1 } … { game: 4 } · { tale: "w3-b" } · { game: 5 (the boss) } · { tale: "w3-5" }
  * The finale: { tale: "f-0" } · { boss: 0 } · { tale: "f-1" } · { boss: 1 } · { tale: "f-2" } · { boss: 2 } · { tale: "f-3" }.
  */
 export const worldSteps = (n) => [
   { tale: `w${n}-0` },
-  ...[0, 1, 2, 3, 4].flatMap((k) => [{ game: k }, { tale: `w${n}-${k + 1}` }]),
+  ...[0, 1, 2, 3].flatMap((k) => [{ game: k }, { tale: `w${n}-${k + 1}` }]),
+  { game: 4 }, { tale: `w${n}-b` }, { game: 5 }, { tale: `w${n}-5` }, // (game 5: the boss battle)
 ];
-export const FINALE_STEPS = [{ tale: "f-0" }, { boss: 0 }, { tale: "f-1" }, { boss: 1 }, { tale: "f-2" }, { boss: 2 }, { tale: "f-3" }];
+export const FINALE_STEPS = [
+  { tale: "f-0" }, { boss: 0 }, { tale: "f-1" }, { boss: 1 }, { tale: "f-1b" }, { boss: 2 },
+  { tale: "f-1c" }, { boss: 3 }, { tale: "f-2" }, { boss: 4 }, { tale: "f-3" },
+];
 
 /** A fresh record (settings.timelines). at: { [world]: the step you're on }, done: worlds finished. */
-export const emptyRecord = () => ({ prologueSeen: false, at: {}, done: [], finaleAt: 0, finale: false, titleBg: true });
+export const emptyRecord = () => ({ prologueSeen: false, at: {}, done: [], finaleAt: 0, finale: false });
 export const withDefaults = (r) => ({ ...emptyRecord(), ...(r || {}), at: { ...(r?.at || {}) }, done: [...(r?.done || [])] });
 
 /** Which pedestals are open: the first, and each one after a finished timeline. */
@@ -221,7 +250,7 @@ export function worldFinished(record, n, owned = []) {
   return { record: r, unlock: owned.includes(timelineId(slug)) ? [] : [slug] };
 }
 
-/** The finale's last tale was read: the Guardian and the title screen's new view. */
+/** The finale's last tale was read: the Guardian. */
 export function finaleFinished(record, owned = []) {
   const r = withDefaults(record);
   r.finale = true;

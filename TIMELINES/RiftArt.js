@@ -96,16 +96,22 @@ export const assetUrl = (name) => real[slug(name)] ?? null;
  * A character's texture key (loading its real picture the first time, if there is one;
  * else a placeholder disc). who: a key of CHARACTERS ("witch", "entity", "bouncer").
  */
+// The witch: until her own Timelines picture (a plain, weary Ancient Witch) is added, she wears
+// her picture from Once Upon a Seed...
+const castleWitch = import.meta.env
+  ? Object.values(import.meta.glob("/ONCEUPONASEED/art/skins/Legendary/Ye Ancient Witch.png", { eager: true, query: "?url", import: "default" }))[0]
+  : null;
+const charImages = {}; // who → <img>, loading from the start so the first screen already has them
+const charUrl = (who) => { const c = CHARACTERS[who]; return (c?.art && assetUrl(c.art)) || (who === "witch" ? castleWitch : null); };
+if (typeof Image !== "undefined") for (const who of Object.keys(CHARACTERS)) { const url = charUrl(who); if (url) { const img = new Image(); img.src = url; charImages[who] = img; } }
+
 export function charKey(scene, who) {
   const c = CHARACTERS[who] ?? CHARACTERS.narrator;
   const key = `tl-char-${who}`;
   if (scene.textures.exists(key)) return key;
-  const url = (c.art && assetUrl(c.art)) || placeholderUrl(c.look);
-  if (url) {
-    const img = new Image();
-    img.onload = () => { if (!scene.textures.exists(key)) scene.textures.addImage(key, img); scene.events.emit("tl-art", key); };
-    img.src = url;
-  }
+  const img = charImages[who];
+  if (img?.complete && img.naturalWidth) { scene.textures.addImage(key, img); return key; }
+  if (img) img.addEventListener("load", () => { if (!scene.textures.exists(key)) scene.textures.addImage(key, img); scene.events.emit("tl-art", key); }, { once: true });
   return emojiDisc(scene, c.look[0], c.look[1]);
 }
 

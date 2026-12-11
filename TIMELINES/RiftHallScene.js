@@ -11,7 +11,7 @@ import { FONT, POPUP_ARM_MS, addButton, addHomeButton, fitText } from "../src/ga
 import { chime, step, tick, zap } from "../src/game/ui/Sfx.js";
 import { titleHeatherKey } from "../src/game/ui/HomeBirds.js";
 import { getWallet, isDevMode } from "../src/game/ui/Points.js";
-import { WORLDS, allArtifacts, finaleFinished, timelineItem, worldFinished, worldOpen } from "./PackData.js";
+import { WORLDS, allArtifacts, finaleFinished, gamesOf, timelineItem, worldFinished, worldOpen } from "./PackData.js";
 import { WHISPERS, WHISPERS_AFTER, WHISPERS_DONE } from "./Story.js";
 import { checkTimelinesOwed, enterWorld, grantTimelines, record, replayGame, replayWorld, saveRecord } from "./Rift.js";
 import { charKey, emojiTex, officialKey, riftKey } from "./RiftArt.js";
@@ -24,7 +24,7 @@ const FLOOR_TOP = 340;
 const pedestalAt = (k) => ({ x: k % 2 ? W - 66 : 66, y: 380 + Math.floor(k / 2) * 88 + (k % 2 ? 22 : 0) });
 const riftTint = (w) => (w.rift === 0x14101e ? 0x5a4a8a : w.rift);
 
-/** The restored multiverse, as the window shows it after the end (also the title screen's reward). */
+/** The restored multiverse, as the window shows it after the end. */
 export function drawMultiverse(g, x, y, w, h, t = 0) {
   g.fillGradientStyle(0xffd27a, 0xffd27a, 0xff9ad8, 0x9ad8ff, 1).fillRect(x, y, w, h);
   for (let k = 0; k < 10; k++) {
@@ -60,12 +60,6 @@ export default class RiftHallScene extends Phaser.Scene {
       if (this.hitSomething) { this.hitSomething = false; return; }
       this.walkTo(p.x, p.y);
     });
-    if (this.after) {
-      const label = () => `🪟 Title screen view: ${titleBgOn() ? "On" : "Off"}`;
-      const b = this.add.text(W / 2, H - 18, label(), { fontFamily: FONT, fontSize: "13px", fontStyle: "bold", color: "#ffe680", backgroundColor: "#2a2038", padding: { x: 10, y: 6 } })
-        .setOrigin(0.5, 1).setDepth(900).setInteractive({ useHandCursor: true });
-      b.on("pointerdown", () => { this.hitSomething = true; setTitleBg(!titleBgOn()); tick(); b.setText(label()); });
-    }
     if (isDevMode()) this.devButtons();
     this.whisperAt = this.time.now + 2200;
     this.events.on("tl-art", () => this.witch?.active && fit(this.witch.setTexture(charKey(this, "witch")), 96));
@@ -155,16 +149,17 @@ export default class RiftHallScene extends Phaser.Scene {
       this.tweens.add({ targets: glow, alpha: 0.12, scale: 1.2, duration: 1200, yoyo: true, repeat: -1 });
       parts.push(glow, icon);
     } else if (open) {
-      const r = this.add.image(x, y - 36, riftKey(this)).setTint(riftTint(w)).setDepth(20 + k);
-      fit(r, 62);
+      const r = this.add.image(x, y - 28, riftKey(this)).setTint(riftTint(w)).setDepth(20 + k);
+      fit(r, 54);
       this.tweens.add({ targets: r, angle: { from: -4, to: 4 }, scale: r.scale * 1.06, duration: 900, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
       parts.push(r);
     } else {
       parts.push(this.add.text(x, y - 22, "🔒", { fontSize: "22px" }).setOrigin(0.5).setDepth(20 + k).setAlpha(0.6));
     }
-    const name = fitText(this.add.text(x, y + 50, `${w.n}. ${w.name}${going ? " ▸" : ""}`, { fontFamily: FONT, fontSize: "11px", fontStyle: "bold", color: open ? "#f4eeff" : "#7a7088", stroke: "#000", strokeThickness: 3 }).setOrigin(0.5).setDepth(30), 120, 16, 8);
+    const name = fitText(this.add.text(x, y + 38, `${w.n}. ${w.name}${going ? " ▸" : ""}`, { fontFamily: FONT, fontSize: "11px", fontStyle: "bold", color: open ? "#f4eeff" : "#7a7088", stroke: "#000", strokeThickness: 3 }).setOrigin(0.5).setDepth(30), 120, 16, 8);
     parts.push(name);
-    const zone = this.add.zone(x, y - 10, 90, 100).setDepth(40).setInteractive({ useHandCursor: true });
+    // (the tap area: the pedestal, its rift and its name, never reaching the next pedestal down)
+    const zone = this.add.zone(x, y - 4, 110, 88).setDepth(40).setInteractive({ useHandCursor: true });
     zone.on("pointerdown", () => { this.hitSomething = true; this.tapPedestal(w, k); });
     return { parts, zone, x, y };
   }
@@ -206,14 +201,14 @@ export default class RiftHallScene extends Phaser.Scene {
   tapPedestal(w, k) {
     if (this.panel) return;
     const p = pedestalAt(k);
-    if (!worldOpen(this.rec, w.n) && !isDevMode()) { // (dev mode: every rift opens)
+    if (!worldOpen(this.rec, w.n)) { // (one at a time, in order: even in dev mode, where 🛠 Finish does the skipping)
       tick();
       return this.say(w.n === 1 ? "" : `That rift won't open until ${WORLDS[k - 1].artifact} is home, Heather.`);
     }
     this.walkTo(p.x + (k % 2 ? -50 : 50), p.y + 30, () => {
       if (this.rec.done.includes(w.n)) return this.replayPanel(w);
       zap();
-      this.goThrough(w.n, p.x, p.y - 36);
+      this.goThrough(w.n, p.x, p.y - 28);
     });
   }
 
@@ -239,8 +234,8 @@ export default class RiftHallScene extends Phaser.Scene {
     box.add(fitText(this.add.text(W / 2, 260, w.name, { fontFamily: STORY_FONT, fontSize: "26px", color: "#ffe680" }).setOrigin(0.5), W - 80, 36, 14));
     box.add(this.add.text(W / 2, 288, `${w.artifact} · ${timelineItem(w.skin)?.name ?? ""}`, { fontFamily: FONT, fontSize: "12px", color: "#c8b8e8" }).setOrigin(0.5));
     box.add(addButton(this, W / 2, 334, "📖 Play the whole story again", () => { close(); replayWorld(this, w.n); }, { primary: true, fontSize: 16, width: 290, armDelay: POPUP_ARM_MS }));
-    w.games.forEach((game, k) => box.add(addButton(this, W / 2, 396 + k * 52, `${k + 1}. ${game.title}`, () => { close(); replayGame(this, w.n, k); }, { fontSize: 15, width: 290, armDelay: POPUP_ARM_MS })));
-    box.add(addButton(this, W / 2, 656, "Close", close, { fontSize: 14, width: 120 }));
+    gamesOf(w).forEach((game, k) => box.add(addButton(this, W / 2, 392 + k * 45, k === 5 ? `👑 Boss: ${game.title}` : `${k + 1}. ${game.title}`, () => { close(); replayGame(this, w.n, k); }, { fontSize: 14, width: 290, armDelay: POPUP_ARM_MS })));
+    box.add(addButton(this, W / 2, 660, "Close", close, { fontSize: 14, width: 120 }));
   }
 
   /** 🛠 dev mode: finish the next timeline (its artifact and skin) without playing it, or the finale once all ten are home. */
@@ -313,6 +308,3 @@ export default class RiftHallScene extends Phaser.Scene {
   }
 }
 
-/** Stand-alone: show the restored-multiverse window on the title screen? (After the end; on by default.) */
-export const titleBgOn = () => { const r = record(); return r.finale && r.titleBg !== false; };
-export const setTitleBg = (on) => saveRecord({ ...record(), titleBg: !!on });

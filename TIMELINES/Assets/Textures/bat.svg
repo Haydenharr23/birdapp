@@ -1,5 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256"><defs></defs><path d="M128 112 C110 70 70 66 22 92 C44 100 50 116 46 132 C64 120 80 124 88 140 C100 126 116 124 128 136 C140 124 156 126 168 140 C176 124 192 120 210 132 C206 116 212 100 234 92 C186 66 146 70 128 112z" fill="#4a3a6a" stroke="#1d1a14" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256"><defs><filter id="fx" x="-8%" y="-8%" width="116%" height="122%" color-interpolation-filters="sRGB">
+    <feGaussianBlur in="SourceAlpha" stdDeviation="7" result="soft"/>
+    <feDiffuseLighting in="soft" surfaceScale="6" diffuseConstant="1" lighting-color="#fff" result="diff"><feDistantLight azimuth="225" elevation="52"/></feDiffuseLighting>
+    <feComposite in="SourceGraphic" in2="diff" operator="arithmetic" k1="0.78" k2="0.3" k3="0" k4="0" result="lit"/>
+    <feSpecularLighting in="soft" surfaceScale="5" specularConstant="0.75" specularExponent="22" lighting-color="#fff" result="spec"><feDistantLight azimuth="225" elevation="40"/></feSpecularLighting>
+    <feComposite in="spec" in2="SourceAlpha" operator="in" result="gloss"/>
+    <feComposite in="lit" in2="gloss" operator="arithmetic" k1="0" k2="1" k3="0.55" k4="0" result="shaded"/>
+    <feComposite in="shaded" in2="SourceAlpha" operator="in" result="body"/>
+    <feOffset in="SourceAlpha" dx="3" dy="7" result="off"/><feGaussianBlur in="off" stdDeviation="5" result="blurOff"/>
+    <feColorMatrix in="blurOff" type="matrix" values="0 0 0 0 0.08  0 0 0 0 0.05  0 0 0 0 0.12  0 0 0 0.42 0" result="shadow"/>
+    <feMerge><feMergeNode in="shadow"/><feMergeNode in="body"/></feMerge>
+  </filter></defs><g filter="url(#fx)"><path d="M128 112 C110 70 70 66 22 92 C44 100 50 116 46 132 C64 120 80 124 88 140 C100 126 116 124 128 136 C140 124 156 126 168 140 C176 124 192 120 210 132 C206 116 212 100 234 92 C186 66 146 70 128 112z" fill="#4a3a6a" stroke="#1d1a14" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>
   <ellipse cx="128" cy="124" rx="20" ry="26" fill="#3a2a52" stroke="#1d1a14" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
   <path d="M114 102 L110 82 L122 98 M142 102 L146 82 L134 98" fill="#3a2a52" stroke="#1d1a14" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
   <circle cx="120" cy="116" r="4" fill="#ff6a6a"/><circle cx="136" cy="116" r="4" fill="#ff6a6a"/>
-  <path d="M122 132 l3 6 3 -6 3 6 3 -6" stroke="#fff" stroke-width="3" fill="none"/></svg>
+  <path d="M122 132 l3 6 3 -6 3 6 3 -6" stroke="#fff" stroke-width="3" fill="none"/></g></svg>

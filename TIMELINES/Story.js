@@ -15,6 +15,29 @@
 // Mini-game instructions (touch only) live with each game in PackData.js `how`; the witch reads them out before each game.
 
 export const TALES = {
+  // ~ Story so far: Once Upon a Seed… (optional, offered before the prologue) ~
+  // pic: a picture from ONCEUPONASEED/art/skins (RiftTaleScene shows it in the middle).
+  recap: {
+    place: "storybook", title: "The Story So Far…",
+    lines: [
+      { who: "narrator", pic: "Princess Canariana", text: "Once upon a seed, in the Kingdom of Featherhold, there lived Princess Canariana, whose song was the sweetest in all the land." },
+      { who: "narrator", pic: "Dragonspresso", text: "One dark night, the dreaded Dragonspresso snatched her away to the top of the castle tower, and filled every floor with monsters." },
+      { who: "narrator", pic: "Doin Time", text: "Only one bird was brave enough to save her: Heather. There was just one problem… she was locked in the dungeon over a stolen seed bun." },
+      { who: "narrator", pic: "Ye Ancient Witch", text: "Then the astral projection of the Ancient Witch appeared, unlocked Heather's cell, and sent her off to rescue the princess." },
+      { who: "narrator", pic: "moss monster", text: "Heather fought through the Moss Monsters and Cement Monsters in the cellar…" },
+      { who: "narrator", pic: "Ye Old Blacksmith", text: "…freed the Blacksmith, who forged her a suit of armor…" },
+      { who: "narrator", pic: "Mcarthy", text: "…battled McCarthy, the greedy cook turned monster, and rescued the Baker from the jammed pantry…" },
+      { who: "narrator", pic: "Ye Old Haunted Knight", text: "…saved the princess's garden and freed the Haunted Knight, who dressed the whole flock in royal armor…" },
+      { who: "narrator", pic: "Gargoyle", text: "…and smashed her way up the tower, past Stone Pterodactyls and Gargoyles." },
+      { who: "narrator", pic: "Princess Canariana", text: "Halfway up, she heard the princess cry out, and saved her, shattering the enchanted glass with the secret song of the royal birds." },
+      { who: "narrator", pic: "Dragonspresso", text: "Together, the friends climbed to the Dragon's Nest and defeated Dragonspresso at last." },
+      { who: "narrator", pic: "Ye EVIL Witch", text: "But it was all a trick! The witch had only freed Heather to get rid of Dragonspresso, the one thing standing in her way. She threw the friends into cages and claimed the kingdom for herself." },
+      { who: "narrator", pic: "Knight Heather", text: "Heather broke free and fought the witch, who let out one final shriek and vanished in a puff of black feathers." },
+      { who: "narrator", pic: "Shielded Heather", text: "Then the friends walked out of the castle together, into the morning sun: the Blacksmith, the Baker, the Haunted Knight, Princess Canariana… and Heather, the bravest knight of all." },
+      { who: "narrator", text: "And so it was, the witch was dead and gone, and the heroes lived happily ever after." },
+    ],
+  },
+
   // ~ Prologue: The End of All Things ~ (straight after the Castle pack's "…or was she?")
   prologue: {
     place: "void", title: "Prologue: The End of All Things",
@@ -78,8 +101,14 @@ export const TALES = {
     { who: "heather", text: "Great, just what I needed: bandages with an attitude!" },
     { who: "witch", text: "The Ankh of Life is right at the center of the labyrinth! Navigate the maze and grab it before that Mummy catches you!" },
   ] },
+  "w1-b": { place: "egypt", lines: [
+    { who: null, text: "Heather reaches the center of the labyrinth just ahead of the Mummy, who trips over his own bandages and unravels into a heap." },
+    { who: null, text: "But as she reaches for the Ankh, the walls rumble, and a giant stone Sphinx rises out of the sand behind the pedestal, its eyes blazing gold.", do: "shake" },
+    { who: "heather", text: "Oh, come ON. It was RIGHT THERE!" },
+    { who: "witch", text: "The Great Sphinx guards the Ankh! Dodge its scarab swarms and eye beams, and strike whenever it gets dizzy!" },
+  ] },
   "w1-5": { place: "egypt", lines: [
-    { who: null, text: "Heather snatches the glowing Ankh of Life from the center pedestal.", do: "artifact" },
+    { who: null, text: "The Great Sphinx crumbles into a harmless pile of sand. Heather snatches the glowing Ankh of Life from the center pedestal.", do: "artifact" },
     { who: null, text: "Immediately, a sandish-yellow rift tears open beside her, pulling her back to the castle.", do: "home" },
   ] },
 
@@ -109,8 +138,13 @@ export const TALES = {
     { who: null, text: "With the Cyclops snoring on the sand, Heather hops up to the Monster King's royal podium, where the Fang of the Titan sits inside a glass case wired to a bone-xylophone lock." },
     { who: "witch", text: "Repeat the melody played by the bone-chimes to unlock the display case!" },
   ] },
+  "w2-b": { place: "monster", lines: [
+    { who: null, text: "The glass case slides open, but before Heather can grab the Fang, the whole coliseum quakes. The Monster King himself stomps onto the sand, crown askew and absolutely furious.", do: "shake" },
+    { who: "heather", text: "Let me guess. You're the king, and that's your fang." },
+    { who: "witch", text: "The Monster King! Dodge his stomps and flying bones, and hit him whenever he's dizzy!" },
+  ] },
   "w2-5": { place: "monster", lines: [
-    { who: null, text: "The glass case slides open. Heather grabs the Fang of the Titan.", do: "artifact" },
+    { who: null, text: "The Monster King topples over onto the sand, seeing stars. Heather grabs the Fang of the Titan.", do: "artifact" },
     { who: null, text: "A slime-green rift opens behind her, and pulls her home to the castle.", do: "home" },
   ] },
 
@@ -139,8 +173,13 @@ export const TALES = {
     { who: "heather", text: "Okay, that is not a good look for me." },
     { who: "witch", text: "Your dark counterpart! Mirror her movements in reverse to shatter her illusions and claim the shard!" },
   ] },
+  "w3-b": { place: "mirror", lines: [
+    { who: null, text: "Evil Heather shatters… but the pieces don't fall. A thousand mirror shards swirl back together into a towering, jagged giant with Heather's face: Shattered Heather.", do: "shake" },
+    { who: "heather", text: "Seriously?! Even my evil twin won't take a hint!" },
+    { who: "witch", text: "Every shard is still her! Dodge the flying glass and strike whenever she wobbles!" },
+  ] },
   "w3-5": { place: "mirror", lines: [
-    { who: null, text: "Evil Heather shatters into harmless light. Heather picks up the Shard of Truth.", do: "artifact" },
+    { who: null, text: "Shattered Heather bursts into harmless light. Heather picks up the Shard of Truth.", do: "artifact" },
     { who: null, text: "A crimson-silver rift pulls her home.", do: "home" },
   ] },
 
@@ -169,8 +208,13 @@ export const TALES = {
     { who: null, text: "Heather crosses the finish line first! The crowd cheers, and the Emperor holds up the golden Laurel of Victory… before signaling a mechanical marble lion into the arena for the final challenge.", do: "shake" },
     { who: "witch", text: "One last test! Lure the clockwork lion into crashing into the arena pillars!" },
   ] },
+  "w4-b": { place: "rome", lines: [
+    { who: null, text: "The lion breaks apart, but the Emperor isn't finished. He waves his hand, and the great gates swing open for his armored war elephant.", do: "shake" },
+    { who: "heather", text: "Is that an ELEPHANT wearing ARMOR?!" },
+    { who: "witch", text: "Dodge its charges and stomps! When it gets dizzy, strike!" },
+  ] },
   "w4-5": { place: "rome", lines: [
-    { who: null, text: "The lion breaks apart, and the Emperor awards Heather the golden Laurel of Victory.", do: "artifact" },
+    { who: null, text: "The war elephant sits down with a dizzy trumpet, and the crowd goes wild. The Emperor awards Heather the golden Laurel of Victory.", do: "artifact" },
     { who: null, text: "An imperial purple rift opens, back to the castle.", do: "home" },
   ] },
 
@@ -199,8 +243,13 @@ export const TALES = {
     { who: null, text: "Just as Heather lifts the egg free, the volcano erupts, sending a massive T-Rex charging up the ridge behind her!", do: "shake" },
     { who: "witch", text: "Run! Slide down the volcanic slope and outrun that T-Rex to the rift!" },
   ] },
+  "w5-b": { place: "prehistoric", lines: [
+    { who: null, text: "At the bottom of the slope, a jungle-amber rift flickers into view… but the T-Rex leaps clean over Heather and lands right in front of it with a ROAR.", do: "shake" },
+    { who: "heather", text: "Okay, big guy. Looks like it's you or me." },
+    { who: "witch", text: "Dodge its charges and stomps, and strike whenever it's dazed!" },
+  ] },
   "w5-5": { place: "prehistoric", lines: [
-    { who: null, text: "Heather launches off a ramp at the bottom of the slope with the Primal Amber Egg safely tucked under her wing.", do: "artifact" },
+    { who: null, text: "The T-Rex wobbles, sees stars and flops over into a very sleepy heap. Heather tucks the Primal Amber Egg safely under her wing.", do: "artifact" },
     { who: null, text: "Straight into a jungle-amber rift, and home.", do: "home" },
   ] },
 
@@ -229,8 +278,13 @@ export const TALES = {
     { who: "heather", text: "I knew it! I knew they wouldn't stay frozen!" },
     { who: "witch", text: "Use the heat of the Frostfire Core to melt snow walls in your path and escape to the rift!" },
   ] },
+  "w6-b": { place: "frozen", lines: [
+    { who: null, text: "The ice-blue rift glows at the edge of the glacier, but the Snow-Monster smashes through the last snow wall and plants itself in the way.", do: "shake" },
+    { who: "heather", text: "You again?! Fine. Let's settle this!" },
+    { who: "witch", text: "Dodge its icy breath and falling icicles! Strike when it gets dizzy!" },
+  ] },
   "w6-5": { place: "frozen", lines: [
-    { who: null, text: "Heather dives through the ice-blue rift with the Frostfire Core, just as the Snow-Monster's claw slams into the snow behind her.", do: "artifact" },
+    { who: null, text: "The Snow-Monster slumps into a snowdrift, snoring. Heather dives through the ice-blue rift with the Frostfire Core.", do: "artifact" },
     { who: null, text: "Back to the castle.", do: "home" },
   ] },
 
@@ -261,8 +315,13 @@ export const TALES = {
     { who: "heather", text: "Hey! Give that back, shell-head!" },
     { who: "witch", text: "Toss coconuts at his shell when he peeks out until he drops the pearl!" },
   ] },
+  "w7-b": { place: "beach", lines: [
+    { who: null, text: "The crab drops the Tidal Pearl and scuttles back into the surf… where something enormous stirs. A gigantic Kraken rises out of the sea, its tentacles reaching for the pearl.", do: "shake" },
+    { who: "heather", text: "Whatever happened to a nice, quiet beach day?!" },
+    { who: "witch", text: "The Kraken! Dodge its tentacles and ink, and strike when it's dizzy!" },
+  ] },
   "w7-5": { place: "beach", lines: [
-    { who: null, text: "The crab drops the Tidal Pearl and scuttles back into the ocean. Heather picks up the shimmering pearl.", do: "artifact" },
+    { who: null, text: "The Kraken sinks back beneath the waves, dizzy and defeated. Heather picks up the shimmering Tidal Pearl.", do: "artifact" },
     { who: null, text: "An ocean-turquoise rift opens on the beach, and carries her home.", do: "home" },
   ] },
 
@@ -290,8 +349,14 @@ export const TALES = {
     { who: null, text: "The firewall shuts down, revealing the floating Quantum Seed, guarded by a giant robotic Falcon Mech that drops from the ceiling.", do: "shake" },
     { who: "witch", text: "Overload its battery core! Reflect its plasma bolts back at it with your wing-shield!" },
   ] },
+  "w8-b": { place: "cyber", lines: [
+    { who: null, text: "The Falcon Mech powers down. Then every screen in the vault flashes red, and a giant digital face fills the room: the tower's AI security system, MAINFRAME.", do: "shake" },
+    { who: null, text: "\"INTRUDER DETECTED. INITIATING DELETION.\"" },
+    { who: "heather", text: "Rude." },
+    { who: "witch", text: "Dodge its lasers and drones, and hit its core whenever it glitches!" },
+  ] },
   "w8-5": { place: "cyber", lines: [
-    { who: null, text: "The Falcon Mech powers down. Heather grabs the glowing Quantum Seed.", do: "artifact" },
+    { who: null, text: "MAINFRAME glitches out in a shower of sparks. Heather grabs the glowing Quantum Seed.", do: "artifact" },
     { who: null, text: "A neon-magenta rift opens beside the server core, and pulls her home.", do: "home" },
   ] },
 
@@ -319,8 +384,13 @@ export const TALES = {
     { who: null, text: "The bandit leader surrenders, handing over the Crown of the Realm, just as the village's grumpy stone gargoyle statue animates to test if Heather is truly worthy of bearing it." },
     { who: "witch", text: "Answer the gargoyle's shield-parry challenge to prove your knightly honor!" },
   ] },
+  "w9-b": { place: "village", lines: [
+    { who: null, text: "The gargoyle bows and steps aside, but the bandit leader smirks and blows a whistle. The roof of the keep tears away, and the bandits' secret guard swoops down: a fire-breathing dragon!", do: "shake" },
+    { who: "heather", text: "You have GOT to be kidding me. Another dragon?!" },
+    { who: "witch", text: "Dodge its fire and its dives, and strike when it's dizzy!" },
+  ] },
   "w9-5": { place: "village", lines: [
-    { who: null, text: "The gargoyle bows and steps aside. Heather lifts the Crown of the Realm.", do: "artifact" },
+    { who: null, text: "The dragon crashes into the courtyard, dizzy, and the raccoon bandits scatter. Heather lifts the Crown of the Realm.", do: "artifact" },
     { who: null, text: "A rustic-gold rift opens in the center of the hall, and takes her home.", do: "home" },
   ] },
 
@@ -349,6 +419,11 @@ export const TALES = {
     { who: "heather", text: "Hands off! This belongs to Featherhold!" },
     { who: "witch", text: "Channel the power of all ten artifacts! Push back its darkness with everything you've got!" },
   ] },
+  "w10-b": { place: "void-world", lines: [
+    { who: null, text: "The shadowy avatar staggers back into the dark… then tears the darkness open and returns, bigger than before, blocking the only path back to the rift.", do: "entity" },
+    { who: "heather", text: "Not happening. I'm going home with this!" },
+    { who: "witch", text: "Dodge everything it throws at you! When it flickers, strike!" },
+  ] },
   "w10-5": { place: "void-world", lines: [
     { who: null, text: "With a blinding flash of light, Heather holds the Heart of the Multiverse high.", do: "artifact" },
     { who: null, text: "She blasts back through the pitch-black rift just as the Void collapses behind her.", do: "home" },
@@ -374,12 +449,23 @@ export const TALES = {
     { who: null, text: "Three deflected blasts slam into the Entity, forcing it back with a metallic roar. Furious, the Entity slams its massive clawed hands onto the castle floor, causing jagged rifts from all ten timelines to tear open randomly across the room.", do: "shake" },
     { who: "heather", text: "Whoa! Watch the floor! Egypt, Rome, the Void… everything's bleeding together!" },
     { who: "entity", text: "If I cannot have this universe… I will tear every timeline apart until nothing remains!" },
+    { who: null, text: "Out of every rift, the monsters of all ten timelines start clawing their way into the castle: mummies, kings, mechs, dragons and worse.", do: "rifts" },
+    { who: "heather", text: "Oh no you don't. I already beat all of you once!" },
+    { who: "witch", text: "Seal the rifts before they get through, Heather! Slash straight across each one!" },
+  ] },
+  "f-1b": { place: "finale", lines: [
+    { who: null, text: "Heather slashes the last rift shut. The Entity lets out a furious roar that shakes the whole castle.", do: "shake" },
     { who: null, text: "Gravity begins warping as chunks of pyramids, cyber-buildings, icebergs and coliseum stones whip through the air around the Entity's swirling vortex.", do: "rifts" },
     { who: "witch", text: "He's pulling the multiverse into himself! Leap across the floating debris and strike his core before the rift swallows the castle!" },
   ] },
-  "f-2": { place: "finale", lines: [
+  "f-1c": { place: "finale", lines: [
     { who: null, text: "Heather reaches the highest platform and strikes the Entity's glowing core with a powerful wing-slash, blasting it backward in a shower of dark sparks.", do: "flash" },
-    { who: null, text: "The Entity staggers, cracks of blinding white light spreading across its shadowy form, before suddenly swelling to twice its size, preparing one final, cataclysmic blast aimed straight at Heather.", do: "entity" },
+    { who: "entity", text: "You think one little bird can stand against EVERY world at once?" },
+    { who: null, text: "The Entity flings the ten timelines at Heather, one after another: sandstorms, slime, mirrors, chariots, lava, blizzards, waves, lasers, arrows and pure darkness, faster and faster.", do: "shake" },
+    { who: "witch", text: "Keep your head, Heather! Whatever each world throws at you, answer it!" },
+  ] },
+  "f-2": { place: "finale", lines: [
+    { who: null, text: "The last world shatters harmlessly against Heather's wing. The Entity staggers, cracks of blinding white light spreading across its shadowy form, before suddenly swelling to twice its size, preparing one final, cataclysmic blast aimed straight at Heather.", do: "entity" },
     { who: "entity", text: "ENOUGH! If I fall… I take this little pigeon with me!" },
     { who: "heather", text: "Uh, witch?! Little help?! My shield is out of juice!" },
     { who: null, text: "The Ancient Witch looks at the charging blast, then at Heather, and finally down at her own plain, powerless hands. A calm, sad smile crosses her face." },

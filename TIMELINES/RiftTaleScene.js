@@ -5,7 +5,7 @@
 
 import Phaser from "phaser";
 import { GAME_WIDTH as W, GAME_HEIGHT as H } from "../src/game/config.js";
-import { FONT, POPUP_ARM_MS, addButton, addHomeButton, confirmLeave } from "../src/game/ui/Common.js";
+import { FONT, POPUP_ARM_MS, addButton, addHomeButton, confirmLeave, showDialog } from "../src/game/ui/Common.js";
 import { boom, chime, rustle, tick, trill, whoosh, zap } from "../src/game/ui/Sfx.js";
 import { duckMusic } from "../src/game/ui/Music.js";
 import { titleHeatherKey } from "../src/game/ui/HomeBirds.js";
@@ -16,6 +16,10 @@ import { charKey, emojiTex, riftKey } from "./RiftArt.js";
 import { FINALE_WORLD, STORY_FONT, drawWorld, fit } from "./RiftBase.js";
 
 const STAGE_Y = 470; // where the portraits stand
+
+// The story-so-far's pictures: the Castle pack's own (ONCEUPONASEED/art/skins), by name.
+const CASTLE_PICS = import.meta.env ? import.meta.glob("/ONCEUPONASEED/art/skins/**/*.png", { eager: true, query: "?url", import: "default" }) : {};
+const castlePic = (name) => Object.entries(CASTLE_PICS).find(([path]) => path.endsWith(`/${name}.png`))?.[1] ?? null;
 const BOX = { x: 14, y: 590, w: W - 28, h: 236 };
 const SPOT = { heather: { x: 96 }, witch: { x: 296 }, bouncer: { x: 296 }, entity: { x: W / 2 } };
 const NAME = { heather: "Heather", witch: "Ye Ancient Witch", entity: "The Entity", bouncer: "Bouncer", narrator: "" };
@@ -34,6 +38,7 @@ export default class RiftTaleScene extends Phaser.Scene {
     this.taleId = data?.tale ?? "prologue";
     this.tale = TALES[this.taleId] ?? TALES.prologue;
     this.run = data?.run ?? null;
+    this.askRecap = !!data?.askRecap && this.taleId === "prologue";
     this.worldN = worldOfTale(this.taleId);
     Object.assign(this, { at: -1, busy: false, done: false, leaving: false, dialog: null, portraits: {}, layer: null, armedAt: 0, onNext: null, riftImg: null });
   }
@@ -61,7 +66,47 @@ export default class RiftTaleScene extends Phaser.Scene {
       .setOrigin(1, 0).setDepth(900).setInteractive({ useHandCursor: true }).onTap(() => this.skip());
     this.input.on("pointerdown", (p) => { if (p.y > 70 && !this.dialog) this.next(); });
     this.armedAt = this.time.now + 350;
-    this.time.delayedCall(this.tale.title ? 900 : 200, () => this.next(true));
+    if (this.taleId === "recap") this.loadPics();
+    const begin = () => this.time.delayedCall(this.tale.title ? 900 : 200, () => this.next(true));
+    if (this.askRecap) this.offerRecap(begin); else begin();
+  }
+
+  /** Before the prologue: catch up on the Castle pack's story first? (Optional.) */
+  offerRecap(begin) {
+    this.busy = true;
+    this.dialog = showDialog(this, {
+      title: "The story so far…", depth: 2000, replay: false,
+      titleStyle: { fontFamily: STORY_FONT, fontSize: "28px" },
+      message: "A Tear Through Timelines picks up right where Once Upon a Seed… ends.\n\nWant a quick recap of the castle story first?",
+      primary: { label: "📖 Story recap", onPress: () => this.scene.start("RiftTaleScene", { tale: "recap", run: null }) },
+      secondary: { label: "Skip ▶", onPress: () => { this.dialog?.destroy(); this.dialog = null; this.busy = false; this.armedAt = this.time.now + 350; begin(); } },
+    });
+  }
+
+  // ---------- the story so far's pictures ----------
+
+  loadPics() {
+    let queued = false;
+    for (const name of new Set(this.tale.lines.map((l) => l.pic).filter(Boolean))) {
+      const key = `recap-${name}`, url = castlePic(name);
+      if (url && !this.textures.exists(key)) { this.load.image(key, url); queued = true; }
+    }
+    this.load.on("filecomplete", (key) => { if (this.picName && key === `recap-${this.picName}`) this.showPic(this.picName); });
+    if (queued) this.load.start();
+  }
+
+  showPic(name) {
+    this.picName = name;
+    const key = `recap-${name}`;
+    if (this.pic?.active && this.pic.texture.key === key) return;
+    if (this.pic?.active) { const old = this.pic; this.tweens.add({ targets: old, alpha: 0, duration: 250, onComplete: () => old.destroy() }); }
+    this.pic = null;
+    if (!this.textures.exists(key)) return; // (it shows when it loads)
+    const img = fit(this.add.image(W / 2, 360, key), 300).setDepth(50).setAlpha(0);
+    const s = img.scale;
+    img.setScale(s * 0.9);
+    this.tweens.add({ targets: img, alpha: 1, scale: s, duration: 380, ease: "Back.easeOut" });
+    this.pic = img;
   }
 
   showTitle(text) {
@@ -95,6 +140,16 @@ export default class RiftTaleScene extends Phaser.Scene {
       g.lineBetween(30, 230, W - 30, 230).lineBetween(30, 560, W - 30, 560);
       g.strokeEllipse(W / 2, 230, W - 60, 120);
       add(fit(this.add.image(330, 110, emojiTex(this, "🪟", 96)), 70).setAlpha(0.8));
+    } else if (place === "storybook") {
+      // an old storybook page: parchment, a gold border and the castle far off
+      const g = add(this.add.graphics());
+      g.fillGradientStyle(0xf8ecd0, 0xf8ecd0, 0xe8d0a0, 0xe8d0a0, 1).fillRect(0, 0, W, H);
+      g.lineStyle(4, 0xb8902a, 1).strokeRoundedRect(14, 120, W - 28, 450, 14);
+      g.lineStyle(1.5, 0xb8902a, 0.7).strokeRoundedRect(22, 128, W - 44, 434, 10);
+      g.fillStyle(0xc8a878, 0.35);
+      g.fillRect(40, 470, 60, 90).fillRect(52, 430, 36, 40).fillTriangle(48, 430, 92, 430, 70, 395);
+      g.fillRect(W - 100, 480, 60, 80).fillRect(W - 88, 445, 36, 35).fillTriangle(W - 92, 445, W - 48, 445, W - 70, 410);
+      for (let k = 0; k < 40; k++) g.fillStyle(0xb8902a, Math.random() * 0.25).fillCircle(Math.random() * W, Math.random() * H, Math.random() * 2 + 0.5);
     } else if (place === "hall" || place === "finale") {
       this.drawHall(add, place === "finale");
     } else {
@@ -189,6 +244,7 @@ export default class RiftTaleScene extends Phaser.Scene {
       .setFontStyle(isAction ? "italic" : who === "narrator" ? "bold" : "normal")
       .setColor(isAction ? "#c8b8e8" : who === "narrator" ? "#ffe6a8" : "#f4eeff")
       .setY(BOX.y + (who ? 48 : 24));
+    if (line.pic) this.showPic(line.pic);
     if (line.do) this.effect(line.do, line);
   }
 
@@ -402,7 +458,8 @@ export default class RiftTaleScene extends Phaser.Scene {
     rustle();
     if (this.taleId === "prologue") prologueDone();
     this.cameras.main.fadeOut(350, 0, 0, 0);
-    this.time.delayedCall(360, () => advance(this, this.run));
+    // (the story so far leads straight into the prologue)
+    this.time.delayedCall(360, () => (this.taleId === "recap" ? this.scene.start("RiftTaleScene", { tale: "prologue", run: null }) : advance(this, this.run)));
   }
 
   skip() {

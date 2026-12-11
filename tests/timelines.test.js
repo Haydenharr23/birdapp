@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 const D = await import("../TIMELINES/PackData.js");
 const { TALES, WHISPERS } = await import("../TIMELINES/Story.js");
 
-const ENGINES = ["run", "lanes", "prompts", "memory", "pipes", "maze", "sneak", "arena", "aim", "launch", "hop", "order", "spot", "clash", "jigsaw", "chip", "whack", "rings"];
+const ENGINES = ["run", "lanes", "prompts", "memory", "pipes", "maze", "sneak", "arena", "aim", "launch", "hop", "order", "spot", "clash", "jigsaw", "chip", "whack", "rings", "boss", "seal", "collide", "tumbler", "pairs", "rhythm", "beam", "slide", "assemble", "stack", "steer", "sprint", "dash", "wire", "lasergrid", "iceslide", "throw", "search", "deflect", "surf"];
 
 test("timelines: ten worlds in order, five games each, every game playable by an engine", () => {
   assert.equal(D.WORLDS.length, 10);
@@ -18,14 +18,15 @@ test("timelines: ten worlds in order, five games each, every game playable by an
       assert.ok(g.title && g.how, g.title);
     }
   });
-  assert.equal(D.FINALE_GAMES.length, 3);
+  assert.equal(D.FINALE_GAMES.length, 5);
+  for (const w of D.WORLDS) assert.ok(w.boss && ENGINES.includes(w.boss.engine) && w.boss.hp > 0 && w.boss.patterns.length, `${w.name}'s boss`);
   for (const g of D.FINALE_GAMES) assert.ok(ENGINES.includes(g.engine), g.title);
   // the artifacts, as the story names them
   assert.deepEqual(D.WORLDS.map((w) => w.artifact), ["Ankh of Life", "Fang of the Titan", "Shard of Truth", "Laurel of Victory", "Primal Amber Egg", "Frostfire Core", "Tidal Pearl", "Quantum Seed", "Crown of the Realm", "Heart of the Multiverse"]);
 });
 
 test("timelines: the instructions are touch only (it's an iPhone game)", () => {
-  const all = [...D.WORLDS.flatMap((w) => w.games), ...D.FINALE_GAMES];
+  const all = [...D.WORLDS.flatMap((w) => D.gamesOf(w)), ...D.FINALE_GAMES];
   for (const g of all) assert.doesNotMatch(g.how, /\b(keys|keyboard|arrow keys|space ?bar|press [A-Z]\b|click)\b/i, g.title);
 });
 
@@ -62,13 +63,15 @@ test("timelines: every tale the steps need exists, and every line is well formed
   assert.ok(WHISPERS.includes("Hurry up, Heather. Even eternity is running out of time…"));
 });
 
-test("timelines: a timeline is 5 games with a tale before, between and after", () => {
+test("timelines: a timeline is 5 games and a boss, with a tale before, between and after", () => {
   const steps = D.worldSteps(4);
-  assert.equal(steps.length, 11);
-  assert.deepEqual(steps.filter((s) => s.game != null).map((s) => s.game), [0, 1, 2, 3, 4]);
+  assert.equal(steps.length, 13);
+  assert.deepEqual(steps.filter((s) => s.game != null).map((s) => s.game), [0, 1, 2, 3, 4, 5]);
   assert.equal(steps[0].tale, "w4-0");
+  assert.equal(steps.at(-2).game, 5); // (the boss, just before the way home)
   assert.equal(steps.at(-1).tale, "w4-5");
-  assert.equal(D.FINALE_STEPS.filter((s) => s.boss != null).length, 3);
+  assert.equal(D.gamesOf(D.WORLDS[3])[5].engine, "boss");
+  assert.deepEqual(D.FINALE_STEPS.filter((s) => s.boss != null).map((s) => s.boss), [0, 1, 2, 3, 4]);
 });
 
 test("timelines: the rifts open one after another; the finale needs all ten", () => {
@@ -91,7 +94,6 @@ test("timelines: the rifts open one after another; the finale needs all ten", ()
   const end = D.finaleFinished(r, got.map(D.timelineId));
   assert.ok(end.record.finale);
   assert.deepEqual(end.unlock, [D.GUARDIAN]);
-  assert.equal(end.record.titleBg, true); // (the title screen's new view is on)
 });
 
 test("timelines: what a saved record has earned but the wallet lacks is owed", () => {

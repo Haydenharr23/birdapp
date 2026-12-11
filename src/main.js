@@ -62,6 +62,9 @@ import RiftShopScene from "../TIMELINES/RiftShopScene.js";
 import { RiftRunScene, RiftLanesScene, RiftSneakScene, RiftArenaScene, RiftAimScene, RiftHopScene } from "../TIMELINES/games/Action.js";
 import { RiftPromptsScene, RiftMemoryScene, RiftPipesScene, RiftMazeScene, RiftOrderScene, RiftSpotScene, RiftJigsawScene, RiftChipScene, RiftRingsScene } from "../TIMELINES/games/Puzzle.js";
 import { RiftLaunchScene, RiftClashScene, RiftWhackScene } from "../TIMELINES/games/Skill.js";
+import { RiftBossScene, RiftSealScene, RiftCollideScene } from "../TIMELINES/games/Boss.js";
+import { RiftTumblerScene, RiftPairsScene, RiftRhythmScene, RiftBeamScene, RiftSlideScene, RiftAssembleScene, RiftStackScene } from "../TIMELINES/games/More.js";
+import { RiftSteerScene, RiftSprintScene, RiftDashScene, RiftWireScene, RiftLaserGridScene, RiftIceSlideScene, RiftThrowScene, RiftSearchScene, RiftDeflectScene, RiftSurfScene } from "../TIMELINES/games/Motion.js";
 import { restoreNativeCopy } from "./game/ui/SaveBackup.js";
 import { checkPurchasesOnLaunch } from "./game/ui/Store.js";
 import { handleDonationReturn } from "./game/ui/WebPayments.js";
@@ -105,7 +108,10 @@ const game = new Phaser.Game({
     CastleScene, CastleShopScene, CastleTaleScene, CastleHallScene, CastleForgeScene, CastlePantryScene, CastleGreenhouseScene, CastleClimbScene, CastleSongScene, CastleDragonScene, CastleWitchScene, CastleJungleScene,
     RiftHallScene, RiftTaleScene, RiftShopScene, RiftRunScene, RiftLanesScene, RiftSneakScene, RiftArenaScene, RiftAimScene, RiftHopScene,
     RiftPromptsScene, RiftMemoryScene, RiftPipesScene, RiftMazeScene, RiftOrderScene, RiftSpotScene, RiftJigsawScene, RiftChipScene, RiftRingsScene,
-    RiftLaunchScene, RiftClashScene, RiftWhackScene],
+    RiftLaunchScene, RiftClashScene, RiftWhackScene,
+    RiftBossScene, RiftSealScene, RiftCollideScene,
+    RiftTumblerScene, RiftPairsScene, RiftRhythmScene, RiftBeamScene, RiftSlideScene, RiftAssembleScene, RiftStackScene,
+    RiftSteerScene, RiftSprintScene, RiftDashScene, RiftWireScene, RiftLaserGridScene, RiftIceSlideScene, RiftThrowScene, RiftSearchScene, RiftDeflectScene, RiftSurfScene],
 });
 
 installHiDpiInput(game);

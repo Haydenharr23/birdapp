@@ -12,7 +12,7 @@
 import Phaser from "phaser";
 import { GAME_WIDTH as W, GAME_HEIGHT as H } from "../../src/game/config.js";
 import { FONT } from "../../src/game/ui/Common.js";
-import { note, pop, step, tick as tickSfx, zap, boom, chime } from "../../src/game/ui/Sfx.js";
+import { note, pop, step, tick as tickSfx, tock, zap, boom, chime } from "../../src/game/ui/Sfx.js";
 import RiftGame, { STORY_FONT, clamp, fit, hex, pick } from "../RiftBase.js";
 
 const shuffle = (a) => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
@@ -219,6 +219,7 @@ export class RiftPipesScene extends RiftGame {
     this.srcIcon = this.addEmoji(d.source, this.ox - this.size * 0.62, this.oy + this.startRow * this.size, 34).setDepth(8);
     this.sinkIcon = this.addEmoji(d.sink, this.ox + (this.n - 1) * this.size + this.size * 0.62, this.oy + this.endRow * this.size, 34).setDepth(8);
     if (this.mode === "circuit") { this.bar = this.progressBar(152, 0xff7af0); this.limit = 75; }
+    if (this.mode === "water") { this.addHearts(3); this.water = -2.5; this.bar = this.progressBar(152, 0x4ab0ff); } // (the water starts flowing a moment after ▶ Begin)
     this.refresh();
   }
 
@@ -275,6 +276,7 @@ export class RiftPipesScene extends RiftGame {
 
   turn(c) {
     if (!this.running || this.ended) return;
+    if (this.mode === "water" && this.wet?.has(c)) return tock(); // (the water's already through that one)
     c.turns = (c.turns + 1) % 4;
     tickSfx();
     this.tweens.add({ targets: c.g, angle: { from: -90, to: 0 }, duration: 110 });
@@ -282,41 +284,61 @@ export class RiftPipesScene extends RiftGame {
     if (this.connected().done) { chime(); this.time.delayedCall(250, () => this.win(this.mode === "beam" ? "The seal glows!" : this.mode === "circuit" ? "Firewall down!" : "It's flowing!")); }
   }
 
+  /** The tiles joined to the source: lit, with how many steps each is from it (depth), and whether it reaches the sink. */
   connected() {
-    const lit = new Set();
+    const lit = new Set(), depth = new Map();
     let done = false;
-    const stack = [[0, this.startRow, Wd]];
-    while (stack.length) {
-      const [x, y, from] = stack.pop();
+    const queue = [[0, this.startRow, Wd, 0]];
+    while (queue.length) {
+      const [x, y, from, d] = queue.shift();
       const c = this.cell(x, y);
       if (!c) continue;
       const m = this.mask(c);
       if (!(m & from) || lit.has(c)) continue;
-      lit.add(c);
+      lit.add(c); depth.set(c, d);
       for (const [bit, dx, dy, back] of DIRS) {
         if (!(m & bit)) continue;
         if (x === this.n - 1 && bit === E && y === this.endRow) done = true;
-        stack.push([x + dx, y + dy, back]);
+        queue.push([x + dx, y + dy, back, d + 1]);
       }
     }
-    return { lit, done };
+    return { lit, depth, done };
   }
 
   refresh() {
-    const { lit } = this.connected();
+    const { lit, depth } = this.connected();
     const r = this.size / 2 - 2;
+    if (this.mode === "water") this.wet = new Set([...lit].filter((c) => depth.get(c) < this.water));
     for (const c of this.cells) {
-      const m = this.mask(c), on = lit.has(c);
+      const m = this.mask(c), on = this.mode === "water" ? this.wet.has(c) : lit.has(c);
       const g = c.g.clear();
-      g.lineStyle(this.style.w, on ? this.style.on : this.style.line, 1);
+      g.lineStyle(this.style.w, on ? this.style.on : this.mode === "water" && lit.has(c) ? 0xbfe4ff : this.style.line, 1);
       for (const [bit, dx, dy] of DIRS) if (m & bit) g.lineBetween(0, 0, dx * r, dy * r);
       g.fillStyle(on ? this.style.on : this.style.line, 1).fillCircle(0, 0, this.style.w / 2 + 1);
       if (this.mode === "beam") g.fillStyle(0xe8d8a8, 0.35).fillCircle(0, 0, r * 0.45);
     }
   }
 
+  /** Aqueduct: the water creeps along the channels one tile at a time. Run out of channel and it spills! */
+  flow(dt) {
+    const before = Math.floor(this.water);
+    this.water += dt / (2.6 / this.level);
+    const { depth, done } = this.connected();
+    const reach = Math.max(-1, ...depth.values()) + 1; // (how far the joined channels go)
+    this.bar(Math.max(0, this.water) / (this.n * 2));
+    if (Math.floor(this.water) !== before) this.refresh();
+    if (done && this.water >= reach) return; // (it got there: turn() wins)
+    if (this.water >= reach + 0.6 && !done) {
+      if (this.hurt("The water spilled everywhere!")) return;
+      this.banner("Spill! The water drains back…", { size: 18, ms: 700, color: "#bfe4ff" });
+      this.water = -2;
+      this.refresh();
+    }
+  }
+
   start() {}
   tick(dt) {
+    if (this.mode === "water") return this.flow(dt);
     if (this.mode !== "circuit") return;
     this.bar(1 - this.clock / this.limit);
     if (this.clock >= this.limit) this.lose("The countdown ran out!");

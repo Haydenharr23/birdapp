@@ -1,5 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256"><defs><linearGradient id="g13" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4ecdc"/><stop offset="1" stop-color="#c8bca0"/></linearGradient><linearGradient id="g14" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfe8ff"/><stop offset="1" stop-color="#4ab0ff"/></linearGradient></defs><path d="M128 112 C92 60 64 90 52 150 M128 112 C164 60 192 90 204 150 M128 112 V40" stroke="url(#g14)" stroke-width="12" fill="none" stroke-linecap="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256"><defs><linearGradient id="g13" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4ecdc"/><stop offset="1" stop-color="#c8bca0"/></linearGradient><linearGradient id="g14" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfe8ff"/><stop offset="1" stop-color="#4ab0ff"/></linearGradient><filter id="fx" x="-8%" y="-8%" width="116%" height="122%" color-interpolation-filters="sRGB">
+    <feGaussianBlur in="SourceAlpha" stdDeviation="7" result="soft"/>
+    <feDiffuseLighting in="soft" surfaceScale="6" diffuseConstant="1" lighting-color="#fff" result="diff"><feDistantLight azimuth="225" elevation="52"/></feDiffuseLighting>
+    <feComposite in="SourceGraphic" in2="diff" operator="arithmetic" k1="0.78" k2="0.3" k3="0" k4="0" result="lit"/>
+    <feSpecularLighting in="soft" surfaceScale="5" specularConstant="0.75" specularExponent="22" lighting-color="#fff" result="spec"><feDistantLight azimuth="225" elevation="40"/></feSpecularLighting>
+    <feComposite in="spec" in2="SourceAlpha" operator="in" result="gloss"/>
+    <feComposite in="lit" in2="gloss" operator="arithmetic" k1="0" k2="1" k3="0.55" k4="0" result="shaded"/>
+    <feComposite in="shaded" in2="SourceAlpha" operator="in" result="body"/>
+    <feOffset in="SourceAlpha" dx="3" dy="7" result="off"/><feGaussianBlur in="off" stdDeviation="5" result="blurOff"/>
+    <feColorMatrix in="blurOff" type="matrix" values="0 0 0 0 0.08  0 0 0 0 0.05  0 0 0 0 0.12  0 0 0 0.42 0" result="shadow"/>
+    <feMerge><feMergeNode in="shadow"/><feMergeNode in="body"/></feMerge>
+  </filter></defs><g filter="url(#fx)"><path d="M128 112 C92 60 64 90 52 150 M128 112 C164 60 192 90 204 150 M128 112 V40" stroke="url(#g14)" stroke-width="12" fill="none" stroke-linecap="round"/>
   <path d="M128 112 C92 60 64 90 52 150 M128 112 C164 60 192 90 204 150" stroke="#fff" stroke-width="3" fill="none" opacity=".7"/>
   <circle cx="128" cy="36" r="10" fill="url(#g14)" stroke="#1d1a14" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
   <rect x="110" y="104" width="36" height="70" fill="url(#g13)" stroke="#1d1a14" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
-  <path d="M28 168 H228 L212 232 H44z" fill="url(#g13)" stroke="#1d1a14" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/><path d="M40 168 H216 L208 186 H48z" fill="url(#g14)" stroke="#1d1a14" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/></svg>
+  <path d="M28 168 H228 L212 232 H44z" fill="url(#g13)" stroke="#1d1a14" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/><path d="M40 168 H216 L208 186 H48z" fill="url(#g14)" stroke="#1d1a14" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/></g></svg>

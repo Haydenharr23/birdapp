@@ -97,6 +97,12 @@ export function runCode(text) {
     unlockPack("code", TIMELINES); onChange?.();
     return "🌀 The A Tear Through Timelines pack is unlocked! Reloading the game…";
   }
+  // RESET TIMELINES (anyone with the pack, website): start A Tear Through Timelines' story over. Your Heathers stay
+  // (dev mode's version below also takes them away, for testing).
+  if (!APP_STORE && !isDevMode() && ownsPack(TIMELINES) && ["reset timelines", "timelines reset", "reset rift"].includes(code.replace(/[^a-z ]/g, "").trim())) {
+    resetTimelines({ keepSkins: true }); onChange?.();
+    return "🌀 A Tear Through Timelines starts over: back to the prologue. (You keep your Timelines Heathers.)";
+  }
   if (isSupportCode(code)) { redeemSupportCode(); onChange?.(); return "💛 Every supporter perk is unlocked. Thank you!"; }
   if (tryDevPassword(code)) { onChange?.(); return "🛠 Dev mode is on."; }
   if (isDevMode() && !APP_STORE) {

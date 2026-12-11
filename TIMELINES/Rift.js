@@ -9,7 +9,7 @@
 import { getSettings, setSetting } from "../src/game/ui/Settings.js";
 import { getWallet, saveWallet } from "../src/game/ui/Points.js";
 import { unlockSecret } from "../src/game/ui/Secrets.js";
-import { FINALE_GAMES, FINALE_STEPS, TIMELINE_SECRETS, emptyRecord, finaleFinished, owedUnlocks, timelineItem, withDefaults, worldFinished, worldInfo, worldSteps } from "./PackData.js";
+import { FINALE_GAMES, FINALE_STEPS, TIMELINE_SECRETS, emptyRecord, finaleFinished, gamesOf, owedUnlocks, timelineItem, withDefaults, worldFinished, worldInfo, worldSteps } from "./PackData.js";
 
 export const record = () => withDefaults(getSettings().timelines);
 export const saveRecord = (r) => setSetting("timelines", withDefaults(r));
@@ -30,9 +30,10 @@ export function checkTimelinesOwed() {
   if (owed.length) grantTimelines(owed);
 }
 
-/** Dev mode ("reset timelines" in Codes): the pack from scratch, its skins taken away. The pack stays unlocked. */
-export function resetTimelines() {
+/** "reset timelines" in Codes: the story from scratch (dev mode also takes its skins away). The pack stays unlocked. */
+export function resetTimelines({ keepSkins = false } = {}) {
   setSetting("timelines", emptyRecord());
+  if (keepSkins) return;
   const ids = new Set(TIMELINE_SECRETS.map((s) => s.id));
   const w = getWallet();
   saveWallet({ ...w, birds: w.birds.filter((id) => !ids.has(id)), cheated: (w.cheated || []).filter((id) => !ids.has(id)) });
@@ -44,12 +45,12 @@ export const stepsOf = (world) => (world === "finale" ? FINALE_STEPS : worldStep
 /** The mini-game a step plays: { def, world } (def from PackData WORLDS / FINALE_GAMES). */
 export function gameOf(world, s) {
   if (world === "finale") return { def: FINALE_GAMES[s.boss], world: 11 };
-  return { def: worldInfo(world).games[s.game], world };
+  return { def: gamesOf(worldInfo(world))[s.game], world };
 }
 
 /** The prologue (the first time), then the hall. */
 export function openPack(scene) {
-  if (!record().prologueSeen) return scene.scene.start("RiftTaleScene", { tale: "prologue", run: null });
+  if (!record().prologueSeen) return scene.scene.start("RiftTaleScene", { tale: "prologue", run: null, askRecap: true });
   scene.scene.start("RiftHallScene");
 }
 
@@ -60,7 +61,7 @@ export function enterWorld(scene, world) {
   goTo(scene, { world, step });
 }
 
-/** Replay one of a finished timeline's mini-games (k = 0–4), then back to the hall. */
+/** Replay one of a finished timeline's mini-games (k = 0–4, 5 = its boss), then back to the hall. */
 export function replayGame(scene, world, k) {
   const step = stepsOf(world).findIndex((s) => s.game === k);
   goTo(scene, { world, step, only: true });
@@ -92,7 +93,9 @@ export const ENGINE_SCENES = {
   pipes: "RiftPipesScene", maze: "RiftMazeScene", sneak: "RiftSneakScene", arena: "RiftArenaScene",
   aim: "RiftAimScene", launch: "RiftLaunchScene", hop: "RiftHopScene", order: "RiftOrderScene",
   spot: "RiftSpotScene", clash: "RiftClashScene", jigsaw: "RiftJigsawScene", chip: "RiftChipScene",
-  whack: "RiftWhackScene", rings: "RiftRingsScene",
+  whack: "RiftWhackScene", rings: "RiftRingsScene", boss: "RiftBossScene", seal: "RiftSealScene", collide: "RiftCollideScene",
+  tumbler: "RiftTumblerScene", pairs: "RiftPairsScene", rhythm: "RiftRhythmScene", beam: "RiftBeamScene", slide: "RiftSlideScene", assemble: "RiftAssembleScene", stack: "RiftStackScene",
+  steer: "RiftSteerScene", sprint: "RiftSprintScene", dash: "RiftDashScene", wire: "RiftWireScene", lasergrid: "RiftLaserGridScene", iceslide: "RiftIceSlideScene", throw: "RiftThrowScene", search: "RiftSearchScene", deflect: "RiftDeflectScene", surf: "RiftSurfScene",
 };
 
 /** This step is done: on to the next one (a timeline's last tale: its artifact and skin; the finale's: the Guardian). */

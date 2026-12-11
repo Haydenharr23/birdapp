@@ -105,6 +105,7 @@ export default class RiftGame extends Phaser.Scene {
     g.lineStyle(3, this.look.rift === 0x14101e ? 0xd8c8ff : this.look.rift, 1).strokeRoundedRect(22, 230, W - 44, 380, 20);
     box.add(g);
     const witch = fit(this.add.image(W / 2, 300, charKey(this, "witch")), 110).setAlpha(0.92);
+    this.events.on("tl-art", () => { if (witch.active) fit(witch.setTexture(charKey(this, "witch")), 110); });
     box.add(witch);
     this.tweens.add({ targets: witch, y: 292, alpha: 0.7, duration: 1100, yoyo: true, repeat: -1, ease: "Sine.easeInOut" }); // (an astral projection: she shimmers)
     box.add(this.add.text(W / 2, 372, "Ye Ancient Witch", { fontFamily: STORY_FONT, fontSize: "15px", color: "#9be8ff" }).setOrigin(0.5));

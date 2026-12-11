@@ -48,7 +48,7 @@ export default class RiftShopScene extends Phaser.Scene {
       ["🌀", "New game: The End of All Things. The witch is back, and she needs Heather's help to save the multiverse."],
       ["🎲", "53 mini-games: outrun a sandstorm, race chariots, surf, hack a firewall, and face the Entity in three final battles."],
       ["🏛️", "Ten timelines, from Ancient Egypt and Rome to the Frozen World, Cyber World and the Void."],
-      ["✨", `${TIMELINE_SECRETS.length} secret Heather skins and a brand new title screen to win.`],
+      ["✨", `${TIMELINE_SECRETS.length} secret Heather skins to win.`],
     ];
     let y = CARD.y + 194;
     for (const [icon, line] of bullets) {

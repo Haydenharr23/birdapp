@@ -23,14 +23,28 @@ const radial = (a, b) => { const id = `g${gid++}`; return [`<radialGradient id="
 const shine = (cx, cy, rx, ry, rot = -30) => `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#fff" opacity=".45" transform="rotate(${rot} ${cx} ${cy})"/>`;
 
 /** One texture: an SVG `w` × `h`. body(defs) returns the shapes; defs are gradients made while drawing. */
-function svg(w, h, parts) {
+function svg(w, h, parts, { flat = false } = {}) {
   const defs = [];
   const fill = (g) => { defs.push(g[0]); return g[1]; };
   const body = parts(fill);
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><defs>${defs.join("")}</defs>${body}</svg>`;
+  // depth on every texture: a soft drop shadow, shading that rounds each shape off toward the
+  // bottom right, and a glossy rim light from the top left
+  const fx = `<filter id="fx" x="-8%" y="-8%" width="116%" height="122%" color-interpolation-filters="sRGB">
+    <feGaussianBlur in="SourceAlpha" stdDeviation="7" result="soft"/>
+    <feDiffuseLighting in="soft" surfaceScale="6" diffuseConstant="1" lighting-color="#fff" result="diff"><feDistantLight azimuth="225" elevation="52"/></feDiffuseLighting>
+    <feComposite in="SourceGraphic" in2="diff" operator="arithmetic" k1="0.78" k2="0.3" k3="0" k4="0" result="lit"/>
+    <feSpecularLighting in="soft" surfaceScale="5" specularConstant="0.75" specularExponent="22" lighting-color="#fff" result="spec"><feDistantLight azimuth="225" elevation="40"/></feSpecularLighting>
+    <feComposite in="spec" in2="SourceAlpha" operator="in" result="gloss"/>
+    <feComposite in="lit" in2="gloss" operator="arithmetic" k1="0" k2="1" k3="0.55" k4="0" result="shaded"/>
+    <feComposite in="shaded" in2="SourceAlpha" operator="in" result="body"/>
+    <feOffset in="SourceAlpha" dx="3" dy="7" result="off"/><feGaussianBlur in="off" stdDeviation="5" result="blurOff"/>
+    <feColorMatrix in="blurOff" type="matrix" values="0 0 0 0 0.08  0 0 0 0 0.05  0 0 0 0 0.12  0 0 0 0.42 0" result="shadow"/>
+    <feMerge><feMergeNode in="shadow"/><feMergeNode in="body"/></feMerge>
+  </filter>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><defs>${defs.join("")}${fx}</defs>${flat ? body : `<g filter="url(#fx)">${body}</g>`}</svg>`;
 }
 const T = {};
-const add = (name, parts, w = 256, h = 256) => { T[name] = svg(w, h, parts); };
+const add = (name, parts, w = 256, h = 256, opts) => { T[name] = svg(w, h, parts, opts); };
 
 // ---------------------------------------------------------------- the hub
 
@@ -48,7 +62,7 @@ add("rift", (f) => {
     .map(([x, y, r]) => `<path d="M${x} ${y - r * 2} L${x + r * 0.6} ${y - r * 0.6} L${x + r * 2} ${y} L${x + r * 0.6} ${y + r * 0.6} L${x} ${y + r * 2} L${x - r * 0.6} ${y + r * 0.6} L${x - r * 2} ${y} L${x - r * 0.6} ${y - r * 0.6}Z" fill="#fff"/>`).join("");
   return `<ellipse cx="96" cy="132" rx="94" ry="130" fill="${glow}"/><ellipse cx="96" cy="132" rx="64" ry="116" fill="${glow}"/>
   <polygon points="${pts.join(" ")}" fill="${inside}" stroke="#ffffff" stroke-width="6" stroke-linejoin="round"/>${swirl}${sparks}`;
-}, 192, 264);
+}, 192, 264, { flat: true }); // (a glow: no shading)
 
 add("pedestal", (f) => {
   const stone = f(grad("#6a6280", "#3a3448", 1, 0));
@@ -376,7 +390,7 @@ add("wave", (f) => {
 add("bubble", (f) => {
   const b = f(radial("rgba(255,255,255,.9)", "rgba(120,220,255,.35)"));
   return `<circle cx="128" cy="128" r="100" fill="${b}" stroke="#2a8ad8" stroke-width="8"/>${shine(92, 84, 30, 14)}<circle cx="168" cy="172" r="10" fill="#fff" opacity=".7"/>`;
-});
+}, 256, 256, { flat: true });
 
 add("boost", (f) => {
   const g = f(grad("#fff2a8", "#ffb02a"));

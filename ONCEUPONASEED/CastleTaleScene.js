@@ -545,7 +545,7 @@ export default class CastleTaleScene extends CastleBase {
       this.tweens.add({ targets: t, alpha: 1, duration: 1400 });
       this.time.delayedCall(2600, () => {
         // (with A Tear Through Timelines, the story carries straight on from this black screen)
-        if (ownsPack(TIMELINES)) addButton(this, W / 2, 730, "🌀 Continue the story…", () => { duckMusic(false); this.scene.start("RiftTaleScene", { tale: "prologue", run: null, fromCastle: true }); }, { primary: true, fontSize: 18, width: 260, armDelay: 400 }).setDepth(1002);
+        if (ownsPack(TIMELINES)) addButton(this, W / 2, 730, "🌀 Continue the story…", () => { duckMusic(false); this.scene.start("RiftTaleScene", { tale: "prologue", run: null, fromCastle: true, askRecap: true }); }, { primary: true, fontSize: 18, width: 260, armDelay: 400 }).setDepth(1002);
         addButton(this, W / 2, 800, "🏰 The End", () => { duckMusic(false); this.finish(); }, { primary: !ownsPack(TIMELINES), fontSize: 18, width: 220, armDelay: 400 }).setDepth(1002);
       });
     });

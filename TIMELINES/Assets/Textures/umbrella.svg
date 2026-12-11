@@ -1,4 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256"><defs></defs><path d="M128 70 V236" stroke="#1d1a14" stroke-width="12"/><path d="M128 70 V236" stroke="#f4f0e8" stroke-width="5"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256"><defs><filter id="fx" x="-8%" y="-8%" width="116%" height="122%" color-interpolation-filters="sRGB">
+    <feGaussianBlur in="SourceAlpha" stdDeviation="7" result="soft"/>
+    <feDiffuseLighting in="soft" surfaceScale="6" diffuseConstant="1" lighting-color="#fff" result="diff"><feDistantLight azimuth="225" elevation="52"/></feDiffuseLighting>
+    <feComposite in="SourceGraphic" in2="diff" operator="arithmetic" k1="0.78" k2="0.3" k3="0" k4="0" result="lit"/>
+    <feSpecularLighting in="soft" surfaceScale="5" specularConstant="0.75" specularExponent="22" lighting-color="#fff" result="spec"><feDistantLight azimuth="225" elevation="40"/></feSpecularLighting>
+    <feComposite in="spec" in2="SourceAlpha" operator="in" result="gloss"/>
+    <feComposite in="lit" in2="gloss" operator="arithmetic" k1="0" k2="1" k3="0.55" k4="0" result="shaded"/>
+    <feComposite in="shaded" in2="SourceAlpha" operator="in" result="body"/>
+    <feOffset in="SourceAlpha" dx="3" dy="7" result="off"/><feGaussianBlur in="off" stdDeviation="5" result="blurOff"/>
+    <feColorMatrix in="blurOff" type="matrix" values="0 0 0 0 0.08  0 0 0 0 0.05  0 0 0 0 0.12  0 0 0 0.42 0" result="shadow"/>
+    <feMerge><feMergeNode in="shadow"/><feMergeNode in="body"/></feMerge>
+  </filter></defs><g filter="url(#fx)"><path d="M128 70 V236" stroke="#1d1a14" stroke-width="12"/><path d="M128 70 V236" stroke="#f4f0e8" stroke-width="5"/>
   <path d="M18 120 C30 60 80 30 128 30 C176 30 226 60 238 120 C220 108 204 108 186 120 C168 108 146 108 128 120 C110 108 88 108 70 120 C52 108 36 108 18 120z" fill="#ff5a6a" stroke="#1d1a14" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>
   <path d="M70 120 C78 70 100 40 128 30 C156 40 178 70 186 120 C168 108 146 108 128 120 C110 108 88 108 70 120z" fill="#ffffff" stroke="#1d1a14" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
-  <path d="M128 30 C140 60 140 90 128 120" fill="#ff5a6a" stroke="#1d1a14" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/></svg>
+  <path d="M128 30 C140 60 140 90 128 120" fill="#ff5a6a" stroke="#1d1a14" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/></g></svg>
