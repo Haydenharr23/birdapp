@@ -12,6 +12,7 @@ permissions:
   contents: read
   pages: write
   id-token: write
+  actions: read
 
 concurrency:
   group: pages
@@ -42,7 +43,21 @@ jobs:
     steps:
       # Until Settings → Pages → Source is "GitHub Actions", GitHub's built-in
       # branch publisher also deploys every push (the raw source, a blank page).
-      # Waiting lets that finish first, so this real build always lands last.
-      - run: sleep 75
+      # Wait until that run for this commit has finished (up to 10 min), so this
+      # real build always lands last.
+      - name: Wait for GitHub's branch publisher
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in $(seq 1 60); do
+            left=$(gh api "repos/${{ github.repository }}/actions/runs?head_sha=${{ github.sha }}&per_page=50" \
+              --jq '[.workflow_runs[] | select(.name == "pages build and deployment" and .status != "completed")] | length')
+            seen=$(gh api "repos/${{ github.repository }}/actions/runs?head_sha=${{ github.sha }}&per_page=50" \
+              --jq '[.workflow_runs[] | select(.name == "pages build and deployment")] | length')
+            if [ "$seen" -gt 0 ] && [ "$left" = "0" ]; then echo "branch publisher done"; sleep 10; exit 0; fi
+            if [ "$seen" = "0" ] && [ "$i" -ge 9 ]; then echo "no branch publisher run"; exit 0; fi
+            sleep 10
+          done
+          echo "gave up waiting"
       - id: deployment
         uses: actions/deploy-pages@v4
