@@ -18,6 +18,7 @@ import { addHomeBirds, titleHeatherKey } from "../ui/HomeBirds.js";
 import { whenArtReady } from "../ui/Loading.js";
 import { scaryMusic } from "../ui/Music.js";
 import { isSupporter } from "../ui/Supporter.js";
+import { addMultiverseTitle } from "../../../TIMELINES/TitleView.js";
 
 const EGG_HOLD_MS = 5000; // hold this long (finger or Space) for the easter egg
 
@@ -54,6 +55,7 @@ export default class TitleScene extends Phaser.Scene {
   create() {
     const cx = GAME_WIDTH / 2;
     addPastelBackdrop(this);
+    addMultiverseTitle(this); // (A Tear Through Timelines' reward: the restored multiverse outside a castle window)
 
     // Feathers drifting down behind everything
     this.feathers = Array.from({ length: 16 }, () => ({

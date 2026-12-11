@@ -32,6 +32,9 @@ import { ownsPack } from "../../../BIRDSSEED/Owned.js";
 import { CASTLE, CASTLE_LEVELS } from "../../../ONCEUPONASEED/PackData.js";
 import { record as castleRecord } from "../../../ONCEUPONASEED/Castle.js";
 import { drawCastle } from "../../../ONCEUPONASEED/CastleScenery.js";
+import { TIMELINES, WORLDS as TL_WORLDS } from "../../../TIMELINES/PackData.js";
+import { openPack as openTimelines, record as timelinesRecord } from "../../../TIMELINES/Rift.js";
+import { riftKey } from "../../../TIMELINES/RiftArt.js";
 import { MODES, modeById, prizeText } from "../../../BIRDSSEED/GrandBirdano.js";
 import { playableBirds, record, saveRecord } from "../../../BIRDSSEED/Pack.js";
 import { MINIGAME_TITLES, startSecretGame, unlockedMiniGames } from "../ui/SecretGames.js";
@@ -273,6 +276,25 @@ export const GAMES = [
     ],
   },
   {
+    // 🌀 the A Tear Through Timelines pack's game (TIMELINES/RiftHallScene.js): its tile only shows once that pack is yours
+    id: "timelines", tab: "Timelines", icon: "icon-timelines", scene: "RiftHallScene", title: "The End of All Things", pack: TIMELINES, noQuick: true,
+    play: (scene) => openTimelines(scene), // (the prologue the first time)
+    story: "Help the witch save the multiverse.",
+    blurb: "The witch is back, and she isn't evil anymore. Something is coming to wipe out every timeline. Heather steps through ten rifts to bring back ten artifacts before it's too late.",
+    info: () => {
+      const r = timelinesRecord();
+      return r.finale ? "✨ The multiverse is saved! Replay any timeline from its pedestal" : `Artifacts brought home: ${r.done.length} / 10`;
+    },
+    rules: [
+      "Tap a pedestal in the castle hall to step through its rift. Each timeline has five mini-games, with the story in between.",
+      "The witch explains every mini-game before it starts. Each one is played with taps, holds, swipes or drags.",
+      "Bring the artifact home and it appears on its pedestal, the next rift opens, and a secret Heather skin is yours.",
+      "Leave in the middle of a timeline and it picks up where you left off.",
+      "With all ten artifacts home, the End of All Things opens in the middle of the hall…",
+      "Replay any finished timeline's story, or just one of its mini-games, from its pedestal.",
+    ],
+  },
+  {
     id: "minigames", tab: "Mini-games", icon: "icon-mini-games", title: "Mini-games", minigames: true,
     story: "Play your secret mini-games again.",
     blurb: "Every secret mini-game you've beaten lives here, ready for a rematch. Find more secrets to fill it up.",
@@ -424,6 +446,24 @@ export default class HomeScene extends Phaser.Scene {
       rt.draw(g).draw(castle);
       rt.saveTexture("icon-castle-crawl");
       g.destroy(); castle.destroy();
+    }
+    // The End of All Things' icon: a rift in the dark (until it has a logo of its own)
+    if (!this.textures.exists("icon-timelines")) {
+      const tex = this.textures.createCanvas("icon-timelines", 256, 256);
+      const ctx = tex.getContext();
+      const bg = ctx.createLinearGradient(0, 0, 0, 256);
+      bg.addColorStop(0, "#0a0614"); bg.addColorStop(1, "#3a1a5a");
+      ctx.fillStyle = bg; ctx.beginPath(); ctx.roundRect(0, 0, 256, 256, 40); ctx.fill();
+      TL_WORLDS.forEach((w, k) => { // (ten small rifts round the edge)
+        const a = (k / 10) * Math.PI * 2 - Math.PI / 2;
+        ctx.fillStyle = `#${(w.rift === 0x14101e ? 0x8a7ac8 : w.rift).toString(16).padStart(6, "0")}`;
+        ctx.beginPath(); ctx.ellipse(128 + Math.cos(a) * 92, 128 + Math.sin(a) * 92, 9, 15, a, 0, Math.PI * 2); ctx.fill();
+      });
+      const rift = this.textures.get(riftKey(this)).getSourceImage();
+      ctx.globalCompositeOperation = "source-over";
+      ctx.drawImage(rift, 128 - 62, 128 - 85, 124, 170);
+      ctx.fillStyle = "rgba(200,154,255,.35)"; ctx.globalCompositeOperation = "source-atop"; ctx.fillRect(0, 0, 256, 256);
+      tex.refresh();
     }
     const key = "home-logo-birditaire";
     if (this.textures.exists("icon-birditaire") || this.textures.exists(key)) return;
@@ -679,6 +719,7 @@ export default class HomeScene extends Phaser.Scene {
 
   /** ▶ Play: the game, or on a mini-game map (ui/Maps.js) that mini-game. */
   playGame(game) {
+    if (game.play) return game.play(this);
     const mini = mapMiniGame(game.id);
     if (mini && startSecretGame(mini, this)) return;
     this.scene.start(game.scene, game.playData?.() ?? {});

@@ -12,6 +12,8 @@ import CastleBase, { PARCHMENT, SERIF, STORY_FONT, addChar, charKey, storyWords 
 import { astral, drawCastle, drawLandscape, drawRoom } from "./CastleScenery.js";
 import { abandonPrincess, advance } from "./Castle.js";
 import { castleItem, levelInfo, partyFor } from "./PackData.js";
+import { ownsPack } from "../BIRDSSEED/Owned.js";
+import { TIMELINES } from "../TIMELINES/PackData.js";
 
 // ---------- the script ----------
 
@@ -542,7 +544,9 @@ export default class CastleTaleScene extends CastleBase {
       const t = this.add.text(W / 2, H / 2 - 20, this.tale.tease, { fontFamily: STORY_FONT, fontSize: "34px", color: PARCHMENT }).setOrigin(0.5).setDepth(1001).setAlpha(0);
       this.tweens.add({ targets: t, alpha: 1, duration: 1400 });
       this.time.delayedCall(2600, () => {
-        addButton(this, W / 2, 800, "🏰 The End", () => { duckMusic(false); this.finish(); }, { primary: true, fontSize: 18, width: 220, armDelay: 400 }).setDepth(1002);
+        // (with A Tear Through Timelines, the story carries straight on from this black screen)
+        if (ownsPack(TIMELINES)) addButton(this, W / 2, 730, "🌀 Continue the story…", () => { duckMusic(false); this.scene.start("RiftTaleScene", { tale: "prologue", run: null, fromCastle: true }); }, { primary: true, fontSize: 18, width: 260, armDelay: 400 }).setDepth(1002);
+        addButton(this, W / 2, 800, "🏰 The End", () => { duckMusic(false); this.finish(); }, { primary: !ownsPack(TIMELINES), fontSize: 18, width: 220, armDelay: 400 }).setDepth(1002);
       });
     });
   }

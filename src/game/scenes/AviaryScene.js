@@ -35,6 +35,7 @@ import { ownsPack } from "../../../BIRDSSEED/Owned.js";
 import { MEMBERS } from "../../../BIRDSSEED/PackData.js";
 import { KINDS, cleanQuery, closeBirdSearch, isDrawn, isOtherBird, kindChip, kindLabel, kindMatches, kindOptions, openBirdSearch, searchMatches } from "../ui/BirdFilter.js";
 import { CASTLE } from "../../../ONCEUPONASEED/PackData.js";
+import { TIMELINES } from "../../../TIMELINES/PackData.js";
 import { checkCastleComplete } from "../../../ONCEUPONASEED/Castle.js";
 import { ALL_EGGS, EGGS, EGG_PACKS, CRACKED_STARS, MAGIC_EGG, MAGIC_EGG_SECRET, SWAP_COPIES, TIERS, aviarySort, PET_BIRDS, TIER_INFO, birdName, eggById, eggOdds, freshForItem, isSwappable, swapEggOf } from "../logic/Collection.js";
 import { eggTexture } from "../ui/Eggs.js";
@@ -497,6 +498,7 @@ export default class AviaryScene extends Phaser.Scene {
       if (item.needsSecret && !wallet.birds.includes(item.needsSecret)) return this.toast("✨ This one only hatches once you've found a certain secret bird…");
       if (item.variantOf) return this.toast("A colour morph! It only hatches from eggs.");
       if (item.drawn) return this.toast("Hatch an egg or ask the 🔮 Feather Oracle to get this bird!");
+      if (item.pack === TIMELINES) return this.toast("🌀 A Timelines Heather! Bring an artifact home from the End of All Things to win her.");
       if (item.pack === CASTLE) return this.toast("🏰 A CastleCrawl skin! Win it in the castle: free friends, beat floors and replay rooms.");
       if (item.pack) return this.toast(`A BIRDSSEED bird! Only the BIRDSSEED Egg hatches it: win Grand Birdano to earn them.`);
       return this.toast(`A ${TIER_INFO[item.tier].name.toLowerCase()} bird!${item.eggOnly ? ` Only hatches from the ${item.bird} Egg.` : ` Rainbow Eggs and ${item.bird ? `the ${item.bird} Egg` : "bird eggs"} have the best odds.`}`);
@@ -557,7 +559,7 @@ export default class AviaryScene extends Phaser.Scene {
     // (a pack's bird → that pack's Swap Egg, always a pack skin you don't have)
     if (isSwappable(item)) {
       const n = countOf(wallet, item.id);
-      const packName = item.pack === CASTLE ? "Castle" : item.pack ? "BIRDSSEED" : null;
+      const packName = item.pack === CASTLE ? "Castle" : item.pack === TIMELINES ? "Timelines" : item.pack ? "BIRDSSEED" : null;
       const egg = swapEggOf(item), who = packName ?? birdName(item.bird);
       const left = freshForItem(item, this.items, { supporter: isSupporter(), owned: wallet.birds }).length;
       const ready = n >= SWAP_COPIES && left > 0;

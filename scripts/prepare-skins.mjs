@@ -17,6 +17,8 @@ const SETS = [
   ["BIRDSSEED", "BIRDSSEED/skins", ["Rare", "Legendary", "Secret", "Assets"]], // (Assets: pictures that aren't skins, e.g. the gauntlet)
   // Once Upon a Seed...: ONCEUPONASEED/Skins and ONCEUPONASEED/Secret → ONCEUPONASEED/art/skins and art/secret (ONCEUPONASEED/CastleArt.js)
   ["ONCEUPONASEED", "ONCEUPONASEED/art", ["Skins", "Secret"]],
+  // A Tear Through Timelines: TIMELINES/Secret (the Heathers) and TIMELINES/Assets (the witch, the Entity, the rift) → TIMELINES/art (TIMELINES/RiftArt.js)
+  ["TIMELINES", "TIMELINES/art", ["Secret", "Assets"]],
 ];
 const wanted = new Set();
 let made = 0;

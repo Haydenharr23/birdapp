@@ -1,0 +1,237 @@
+// The shared frame of every A Tear Through Timelines mini-game (TIMELINES/games/):
+// the timeline's sky and ground, a title, "‹ Quit" back to the hall, the witch
+// explaining the game before it starts, hearts, and the win / lose hand-off to
+// the run (Rift.js).
+//
+// A game scene extends RiftGame and fills in:
+//   build()  — draw the board (called once, before the witch's card)
+//   start()  — the witch's card was closed: begin (set this.running = true)
+//   tick(dt) — every frame while running (dt in seconds)
+// and calls this.win() or this.lose(message).
+
+import Phaser from "phaser";
+import { GAME_WIDTH as W, GAME_HEIGHT as H } from "../src/game/config.js";
+import { FONT, POPUP_ARM_MS, addButton, addHomeButton, confirmLeave, fitText, showDialog } from "../src/game/ui/Common.js";
+import { Hearts } from "../src/game/ui/Feedback.js";
+import { titleHeatherKey } from "../src/game/ui/HomeBirds.js";
+import { chime, tick, trill, warn } from "../src/game/ui/Sfx.js";
+import { advance } from "./Rift.js";
+import { charKey, emojiTex } from "./RiftArt.js";
+import { WORLDS, tuning, worldInfo } from "./PackData.js";
+
+export const STORY_FONT = "Cinzel, Georgia, serif";
+export const fit = (img, size) => img.setScale(Math.min(size / img.width, size / img.height));
+export const hex = (c) => `#${(c >>> 0).toString(16).padStart(6, "0").slice(-6)}`;
+export const lerp = (a, b, t) => a + (b - a) * t;
+export const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+export const pick = (list) => list[Math.floor(Math.random() * list.length) % list.length];
+
+/** The finale's look (the castle hall, torn open). */
+export const FINALE_WORLD = { n: 11, slug: "finale", name: "The End of All Things", rift: 0x9a6aff, sky: [0x05030c, 0x2a1048], ground: 0x2a2438, accent: "#d8b8ff", dark: 0x05030c };
+export const worldLook = (n) => (n >= 11 ? FINALE_WORLD : worldInfo(n));
+
+// a few props behind each world (placeholders until there's real scenery)
+const PROPS = {
+  egypt: ["🌴", "🐫", "🏜️"], monster: ["🏚️", "🦇", "🕸️"], mirror: ["🪞", "✨", "🔷"], rome: ["🏛️", "⛲", "🏺"],
+  prehistoric: ["🌋", "🌿", "🦕"], frozen: ["🏔️", "❄️", "🧊"], beach: ["🌴", "🐠", "⛱️"], cyber: ["🏙️", "📡", "💾"],
+  village: ["🏘️", "🐔", "🌾"], void: ["✨", "🌌", "🪐"], finale: ["🕯️", "🪐", "✨"],
+};
+
+/**
+ * A world's backdrop: its sky, a band of ground from `groundY` down, stars in the dark worlds,
+ * and a few props. Returns the graphics (depth 0).
+ */
+export function drawWorld(scene, n, { groundY = H - 120, props = true, top = 0 } = {}) {
+  const w = worldLook(n);
+  const g = scene.add.graphics().setDepth(0);
+  g.fillGradientStyle(w.sky[0], w.sky[0], w.sky[1], w.sky[1], 1).fillRect(0, top, W, H - top);
+  const darkWorld = ["monster", "mirror", "cyber", "void", "finale"].includes(w.slug);
+  if (darkWorld) for (let k = 0; k < 60; k++) g.fillStyle(0xffffff, Math.random() * 0.7 + 0.1).fillCircle(Math.random() * W, top + Math.random() * (groundY - top), Math.random() * 1.6 + 0.3);
+  if (w.slug === "cyber") for (let k = 0; k < 9; k++) { const bw = 30 + Math.random() * 40, bh = 120 + Math.random() * 260; g.fillStyle(0x140a30, 1).fillRect(k * 46, groundY - bh, bw, bh); for (let j = 0; j < 12; j++) g.fillStyle([0xff2ad8, 0x2ae8ff, 0xffe02a][j % 3], 0.6).fillRect(k * 46 + 4 + (j % 3) * 9, groundY - bh + 10 + j * 18, 5, 4); }
+  if (groundY < H) g.fillStyle(w.ground, 1).fillRect(0, groundY, W, H - groundY);
+  if (props && PROPS[w.slug]) {
+    PROPS[w.slug].forEach((e, k) => {
+      const img = scene.add.image(50 + k * 145, groundY - 26, emojiTex(scene, e, 80)).setDepth(0).setAlpha(darkWorld ? 0.35 : 0.5);
+      fit(img, 56);
+    });
+  }
+  return g;
+}
+
+export default class RiftGame extends Phaser.Scene {
+  init(data) {
+    this.run = data?.run ?? { world: 1, step: 1, only: true };
+    this.def = data?.def ?? WORLDS[0].games[0];
+    this.worldN = data?.world ?? 1;
+    this.look = worldLook(this.worldN);
+    this.level = tuning(this.worldN); // a little harder each timeline
+    this.startData = data;
+    // Phaser reuses the scene object for every start: clear what a last visit left behind
+    Object.assign(this, { ended: false, paused: false, dialog: null, running: false, clock: 0, hearts: null, heartsLeft: 0 });
+  }
+
+  create() {
+    drawWorld(this, this.worldN, this.backdropOpts?.() ?? {});
+    addHomeButton(this, () => this.askQuit(), "‹ Quit").setDepth(100);
+    this.titleText = fitText(this.add.text(W / 2, 74, this.def.title, { fontFamily: STORY_FONT, fontSize: "26px", color: this.look.accent, stroke: "#000", strokeThickness: 5 }).setOrigin(0.5).setDepth(50), W - 30, 40, 14);
+    const where = this.worldN >= 11 ? "The End of All Things" : `${this.look.name} · ${this.run.only ? "replay" : `game ${this.gameNumber()} of 5`}`;
+    this.subText = fitText(this.add.text(W / 2, 100, where, { fontFamily: FONT, fontSize: "12px", color: "#ffffff", stroke: "#000", strokeThickness: 3 }).setOrigin(0.5).setDepth(50), W - 24, 18, 9);
+    this.events.once("shutdown", () => { this.tweens.killAll(); this.time.removeAllEvents(); });
+    this.heatherKey = titleHeatherKey(this);
+    this.build();
+    this.witchCard();
+  }
+
+  gameNumber() {
+    const k = this.look.games?.indexOf(this.def);
+    return k >= 0 ? k + 1 : 1;
+  }
+
+  /** The witch explains the game (her astral projection), then ▶ Begin. */
+  witchCard() {
+    this.paused = true;
+    const box = this.add.container(0, 0).setDepth(5000);
+    box.add(this.add.rectangle(W / 2, H / 2, W, H, 0x000000, 0.72).setInteractive());
+    const g = this.add.graphics();
+    g.fillStyle(0x140c22, 0.97).fillRoundedRect(22, 230, W - 44, 380, 20);
+    g.lineStyle(3, this.look.rift === 0x14101e ? 0xd8c8ff : this.look.rift, 1).strokeRoundedRect(22, 230, W - 44, 380, 20);
+    box.add(g);
+    const witch = fit(this.add.image(W / 2, 300, charKey(this, "witch")), 110).setAlpha(0.92);
+    box.add(witch);
+    this.tweens.add({ targets: witch, y: 292, alpha: 0.7, duration: 1100, yoyo: true, repeat: -1, ease: "Sine.easeInOut" }); // (an astral projection: she shimmers)
+    box.add(this.add.text(W / 2, 372, "Ye Ancient Witch", { fontFamily: STORY_FONT, fontSize: "15px", color: "#9be8ff" }).setOrigin(0.5));
+    box.add(fitText(this.add.text(W / 2, 400, this.def.title, { fontFamily: STORY_FONT, fontSize: "24px", color: "#ffe680" }).setOrigin(0.5), W - 70, 34, 14));
+    box.add(fitText(this.add.text(W / 2, 470, this.def.how, { fontFamily: FONT, fontSize: "16px", color: "#f0e8ff", align: "center", wordWrap: { width: W - 80 }, lineSpacing: 3 }).setOrigin(0.5), W - 80, 110, 11));
+    box.add(addButton(this, W / 2, 566, "▶ Begin", () => {
+      tick();
+      box.destroy();
+      this.paused = false;
+      this.running = true;
+      this.start();
+    }, { primary: true, fontSize: 20, width: 200, armDelay: POPUP_ARM_MS }));
+  }
+
+  update(time, delta) {
+    if (!this.running || this.paused || this.ended || this.dialog) return;
+    const dt = Math.min(delta, 50) / 1000;
+    this.clock += dt;
+    this.tick(dt, time);
+  }
+
+  // hooks (each game fills these in)
+  build() {}
+  start() {}
+  tick() {}
+
+  /** Heather's picture at x, y, fitted to size. */
+  addHeather(x, y, size = 64) { return fit(this.add.image(x, y, this.heatherKey), size); }
+  /** An emoji prop / obstacle / enemy as an image. */
+  addEmoji(e, x, y, size = 48) { return fit(this.add.image(x, y, emojiTex(this, e, 96)), size); }
+
+  /** n hearts at the top (Heather's). */
+  addHearts(n = 3, y = 128) {
+    this.heartsLeft = n;
+    this.hearts = new Hearts(this, W / 2, y, n);
+    this.hearts.icons.forEach((i) => i.setDepth(60).setFontSize(26));
+    return this.hearts;
+  }
+  /** Lose a heart (returns true when none are left: and loses the game, with this message). */
+  hurt(message = "The timeline slipped away…") {
+    if (this.ended) return true;
+    this.heartsLeft = Math.max(0, this.heartsLeft - 1);
+    this.hearts?.set(this.heartsLeft);
+    this.cameras.main.shake(140, 0.007);
+    this.cameras.main.flash(120, 255, 60, 60);
+    warn();
+    if (this.heartsLeft <= 0) { this.lose(message); return true; }
+    return false;
+  }
+
+  /** A big word that pops up in the middle and fades. */
+  banner(text, { color = "#ffffff", size = 30, y = H / 2, ms = 900 } = {}) {
+    const t = this.add.text(W / 2, y, text, { fontFamily: STORY_FONT, fontSize: `${size}px`, color, stroke: "#000", strokeThickness: 6, align: "center", wordWrap: { width: W - 30 } }).setOrigin(0.5).setDepth(900).setScale(0.4).setAlpha(0);
+    this.tweens.add({ targets: t, scale: 1, alpha: 1, duration: 220, ease: "Back.easeOut" });
+    this.tweens.add({ targets: t, alpha: 0, delay: ms, duration: 300, onComplete: () => t.destroy() });
+    return t;
+  }
+
+  /** A progress bar near the top (0–1), e.g. distance or hits. */
+  progressBar(y = 150, color = 0xffe680) {
+    const g = this.add.graphics().setDepth(55);
+    return (f) => {
+      g.clear().fillStyle(0x000000, 0.55).fillRoundedRect(30, y - 7, W - 60, 14, 7)
+        .fillStyle(color, 1).fillRoundedRect(32, y - 5, (W - 64) * clamp(f, 0, 1), 10, 5);
+    };
+  }
+
+  /** Won: a cheer, then on through the story. */
+  win(text = "Well done!") {
+    if (this.ended) return;
+    this.ended = true;
+    this.running = false;
+    trill();
+    this.banner(text, { color: "#ffe680", size: 38, ms: 1100 });
+    this.time.delayedCall(1500, () => advance(this, this.run));
+  }
+
+  /** Lost: try again, or back to the hall. */
+  lose(message = "The timeline slipped away…") {
+    if (this.ended) return;
+    this.ended = true;
+    this.running = false;
+    this.banner(message, { color: "#ff9a8a", size: 22, ms: 1100 });
+    this.time.delayedCall(1200, () => {
+      if (!this.scene.isActive()) return;
+      this.dialog = showDialog(this, {
+        title: "Not this time…", message, replay: false, depth: 9000,
+        titleStyle: { fontFamily: STORY_FONT, fontSize: "32px" },
+        primary: { label: "↻ Try again", onPress: () => this.scene.restart(this.startData) },
+        secondary: { label: "Back to the castle", onPress: () => this.scene.start("RiftHallScene") },
+      });
+    });
+  }
+
+  askQuit() {
+    if (this.ended && !this.dialog) return this.scene.start("RiftHallScene");
+    if (this.dialog) return;
+    const wasPaused = this.paused;
+    this.paused = true;
+    this.dialog = confirmLeave(this, "The rift is still open… You'll start this game over next time.",
+      () => { this.dialog = null; this.paused = wasPaused; },
+      () => this.scene.start("RiftHallScene"));
+    this.dialog.setDepth(9000);
+  }
+
+  /** Swipes and taps on the play area: onSwipe(dir) with dir = "left" | "right" | "up" | "down", onTap(pointer). */
+  swipes({ onSwipe, onTap, top = 120 }) {
+    let start = null;
+    this.input.on("pointerdown", (p) => { if (p.y > top) start = { x: p.x, y: p.y, t: this.time.now }; });
+    this.input.on("pointerup", (p) => {
+      if (!start || this.paused || this.ended || !this.running) { start = null; return; }
+      const dx = p.x - start.x, dy = p.y - start.y;
+      const far = Math.hypot(dx, dy) > 28;
+      if (far) onSwipe?.(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up"));
+      else onTap?.(p);
+      start = null;
+    });
+  }
+
+  /** Big ← → (or any) buttons along the bottom. dirs: [[dir, glyph]]. onPress(dir). */
+  buttons(dirs, onPress, { y = H - 66, size = 74 } = {}) {
+    const gap = 12, left = W / 2 - (dirs.length * size + (dirs.length - 1) * gap) / 2 + size / 2;
+    return dirs.map(([dir, glyph], k) => {
+      const x = left + k * (size + gap);
+      const bg = this.add.rectangle(x, y, size, size, 0xf2d16b).setStrokeStyle(3, 0x000000).setDepth(70).setInteractive({ useHandCursor: true });
+      const t = this.add.text(x, y - 1, glyph, { fontFamily: FONT, fontSize: glyph.length > 2 ? "17px" : "36px", fontStyle: "bold", color: "#1d1a14" }).setOrigin(0.5).setDepth(71);
+      bg.on("pointerdown", () => {
+        if (this.paused || this.ended || !this.running) return;
+        bg.setFillStyle(0xfff2a8); this.time.delayedCall(110, () => bg.setFillStyle(0xf2d16b));
+        onPress(dir);
+      });
+      return { dir, bg, t };
+    });
+  }
+
+  ding() { chime(); }
+  wait(ms) { return new Promise((r) => this.time.delayedCall(ms, r)); }
+}

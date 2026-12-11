@@ -11,11 +11,13 @@ import { TIERS } from "../logic/Supporter.js";
 import { setStorePurchases } from "./Supporter.js";
 import { PACK_PRODUCT_ID, notifyPackChange } from "../../../BIRDSSEED/Owned.js";
 import { CASTLE_PRODUCT_ID } from "../../../ONCEUPONASEED/PackData.js";
+import { TIMELINES_PRODUCT_ID } from "../../../TIMELINES/PackData.js";
 
 export const PRODUCT_IDS = {
   supporter: "com.fallingfeathers.game.supporter",
   birdsseed: PACK_PRODUCT_ID, // the BIRDSSEED pack (BIRDSSEED/Owned.js): also a one-time purchase
   castle: CASTLE_PRODUCT_ID, // the Once Upon a Seed... pack (ONCEUPONASEED/PackData.js): also a one-time purchase
+  timelines: TIMELINES_PRODUCT_ID, // the A Tear Through Timelines pack (TIMELINES/PackData.js): not in App Store Connect yet
 };
 const tierOf = (productId) => Object.keys(PRODUCT_IDS).find((t) => PRODUCT_IDS[t] === productId) ?? null;
 

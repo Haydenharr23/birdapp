@@ -3,6 +3,8 @@
 import { lockUnearnedPackSecrets } from "../../../BIRDSSEED/Pack.js";
 import { ownsPack, rememberOwnedPacks } from "../../../BIRDSSEED/Owned.js";
 import { CASTLE } from "../../../ONCEUPONASEED/PackData.js";
+import { TIMELINES } from "../../../TIMELINES/PackData.js";
+import { checkTimelinesOwed } from "../../../TIMELINES/Rift.js";
 import Phaser from "phaser";
 import { buildPieceTextures, preloadPieceImages } from "../ui/PieceArt.js";
 import { preloadFeedback } from "../ui/Feedback.js";
@@ -35,6 +37,7 @@ export default class BootScene extends Phaser.Scene {
       lockUnearnedPackSecrets, // WILD BIRD TOUR only with all 5 Birdy Froot skins
       dropOldCastleEggs, // Once Upon a Seed... no longer has eggs
       () => ownsPack(CASTLE) && checkCastleComplete(), // CastleCrawl skins already earned (rules changed since) are given
+      () => ownsPack(TIMELINES) && checkTimelinesOwed(), // Timelines Heathers earned on another device
       rememberOwnedPacks, // a pack unlocked from here on reloads the game (BIRDSSEED/Owned.js)
     ]) { try { fix(); } catch (e) { console.error(e); } }
     // Only what the title screen needs loads here (the page's bar fills as it goes); the rest

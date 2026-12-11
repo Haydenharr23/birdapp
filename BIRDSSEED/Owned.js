@@ -28,7 +28,7 @@ const changed = () => {
 
 // ---------- reload when a pack is unlocked ----------
 
-const PACK_NAMES = { [PACK]: "🎤 BIRDSSEED", castle: "🏰 Once Upon a Seed..." };
+const PACK_NAMES = { [PACK]: "🎤 BIRDSSEED", castle: "🏰 Once Upon a Seed...", timelines: "🌀 A Tear Through Timelines" };
 const RELOAD_FLAG = "pack-unlocked";
 let lastOwned = null;
 const ownedPacks = () => Object.keys(PACK_NAMES).filter((p) => ownsPack(p));
@@ -36,7 +36,7 @@ const ownedPacks = () => Object.keys(PACK_NAMES).filter((p) => ownsPack(p));
 function reloadForPacks(packs) {
   try { sessionStorage.setItem(RELOAD_FLAG, packs.join(",")); } catch { /* private mode */ }
   // (time to read the unlock message; and never in the middle of a game: it waits for a menu)
-  const MENUS = /^(TitleScene|HomeScene|AviaryScene|ShopScene|CastleShopScene|DonateScene|FriendsScene|CastleScene)$/;
+  const MENUS = /^(TitleScene|HomeScene|AviaryScene|ShopScene|CastleShopScene|RiftShopScene|DonateScene|FriendsScene|CastleScene|RiftHallScene)$/;
   const inGame = () => (globalThis.__ffGame?.scene?.getScenes(true) ?? []).some((sc) => !MENUS.test(sc.scene.key));
   const tryReload = () => {
     if (inGame()) { setTimeout(tryReload, 2000); return; }

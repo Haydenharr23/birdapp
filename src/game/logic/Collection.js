@@ -17,6 +17,7 @@
 import { BARN_BIRDS, BIRDS, VARIANTS } from "./Birdination.js";
 import { BIRDSSEED_EGG, BIRDSSEED_SWAP_EGG, PACK, PACK_SECRETS } from "../../../BIRDSSEED/PackData.js";
 import { CASTLE_SECRETS } from "../../../ONCEUPONASEED/PackData.js";
+import { TIMELINE_SECRETS } from "../../../TIMELINES/PackData.js";
 
 export const TIERS = ["common", "uncommon", "rare", "legendary"];
 export const TIER_INFO = {
@@ -236,6 +237,8 @@ export const SECRETS = [
   ...PACK_SECRETS,
   // Once Upon a Seed...'s secrets (ONCEUPONASEED/PackData.js): only shown once that pack is owned
   ...CASTLE_SECRETS,
+  // A Tear Through Timelines' Heathers (TIMELINES/PackData.js): only shown once that pack is owned
+  ...TIMELINE_SECRETS,
 ];
 export const secretById = (id) => SECRETS.find((s) => s.id === id);
 

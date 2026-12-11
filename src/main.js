@@ -55,6 +55,13 @@ import CastleSongScene from "../ONCEUPONASEED/CastleSongScene.js";
 import CastleDragonScene from "../ONCEUPONASEED/CastleDragonScene.js";
 import CastleWitchScene from "../ONCEUPONASEED/CastleWitchScene.js";
 import CastleJungleScene from "../ONCEUPONASEED/CastleJungleScene.js";
+// the A Tear Through Timelines pack (everything in TIMELINES/): the castle hall, the story, and the mini-games
+import RiftHallScene from "../TIMELINES/RiftHallScene.js";
+import RiftTaleScene from "../TIMELINES/RiftTaleScene.js";
+import RiftShopScene from "../TIMELINES/RiftShopScene.js";
+import { RiftRunScene, RiftLanesScene, RiftSneakScene, RiftArenaScene, RiftAimScene, RiftHopScene } from "../TIMELINES/games/Action.js";
+import { RiftPromptsScene, RiftMemoryScene, RiftPipesScene, RiftMazeScene, RiftOrderScene, RiftSpotScene, RiftJigsawScene, RiftChipScene, RiftRingsScene } from "../TIMELINES/games/Puzzle.js";
+import { RiftLaunchScene, RiftClashScene, RiftWhackScene } from "../TIMELINES/games/Skill.js";
 import { restoreNativeCopy } from "./game/ui/SaveBackup.js";
 import { checkPurchasesOnLaunch } from "./game/ui/Store.js";
 import { handleDonationReturn } from "./game/ui/WebPayments.js";
@@ -95,7 +102,10 @@ const game = new Phaser.Game({
   },
   // The first scene listed starts first. TitleScene is the start-up screen; HomeScene is the game menu.
   scene: [BootScene, TitleScene, HomeScene, AviaryScene, NestBuildingMenuScene, NestBuildingScene, BirddokuScene, PreeningScene, CageRoundUpScene, SeedRushScene, BubbleBirdPopScene, RetreatScene, FlockingScene, ColorFlockScene, HouseTourScene, BirdinationScene, BirditaireScene, DonateScene, BattleScene, WitchDuelScene, BerryScene, HideSeekScene, PinballScene, SimonScene, MallScene, ShopScene, GrandBirdanoScene, DebutScene, DebutTaleScene, BrookeHoopsScene, HiatusStationScene, BirdlyBlocksScene, FriendsScene,
-    CastleScene, CastleShopScene, CastleTaleScene, CastleHallScene, CastleForgeScene, CastlePantryScene, CastleGreenhouseScene, CastleClimbScene, CastleSongScene, CastleDragonScene, CastleWitchScene, CastleJungleScene],
+    CastleScene, CastleShopScene, CastleTaleScene, CastleHallScene, CastleForgeScene, CastlePantryScene, CastleGreenhouseScene, CastleClimbScene, CastleSongScene, CastleDragonScene, CastleWitchScene, CastleJungleScene,
+    RiftHallScene, RiftTaleScene, RiftShopScene, RiftRunScene, RiftLanesScene, RiftSneakScene, RiftArenaScene, RiftAimScene, RiftHopScene,
+    RiftPromptsScene, RiftMemoryScene, RiftPipesScene, RiftMazeScene, RiftOrderScene, RiftSpotScene, RiftJigsawScene, RiftChipScene, RiftRingsScene,
+    RiftLaunchScene, RiftClashScene, RiftWhackScene],
 });
 
 installHiDpiInput(game);

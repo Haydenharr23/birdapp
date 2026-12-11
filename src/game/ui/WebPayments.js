@@ -17,11 +17,13 @@ import { recordDonation } from "./Supporter.js";
 import { PACK_WEB_PRICE, unlockPack } from "../../../BIRDSSEED/Owned.js";
 import { PACK } from "../../../BIRDSSEED/PackData.js";
 import { CASTLE, CASTLE_WEB_PRICE } from "../../../ONCEUPONASEED/PackData.js";
+import { TIMELINES, TIMELINES_WEB_PRICE } from "../../../TIMELINES/PackData.js";
 
 // The packs sold here: what each costs and what to say once it's yours
 const PACKS = {
   [PACK]: { price: PACK_WEB_PRICE, icon: "🎤", name: "BIRDSSEED", done: "The BIRDSSEED pack is yours! Play Grand Birdano from the Shop on the title screen." },
   [CASTLE]: { price: CASTLE_WEB_PRICE, icon: "🏰", name: "Once Upon a Seed...", done: "The Once Upon a Seed... pack is yours! Play CastleCrawl from the home screen." },
+  [TIMELINES]: { price: TIMELINES_WEB_PRICE, icon: "🌀", name: "A Tear Through Timelines", done: "The A Tear Through Timelines pack is yours! Play The End of All Things from the home screen." },
 };
 // (older saves noted a pack purchase as just `true`: that was BIRDSSEED)
 const packOf = (p) => (p === true ? PACK : PACKS[p] ? p : null);

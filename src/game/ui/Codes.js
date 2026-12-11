@@ -32,6 +32,8 @@ import { APP_STORE } from "../Release.js";
 import { isPackCode, ownsPack, unlockPack } from "../../../BIRDSSEED/Owned.js";
 import { CASTLE, CASTLE_CODE } from "../../../ONCEUPONASEED/PackData.js";
 import { devCastle, resetCastleProgress } from "../../../ONCEUPONASEED/Castle.js";
+import { TIMELINES, TIMELINES_CODE } from "../../../TIMELINES/PackData.js";
+import { devRift, resetTimelines } from "../../../TIMELINES/Rift.js";
 
 const DEV_BIRDANO = ["grand birdano", "grandbirdano", "birdano", "birdsseed"];
 let game = null; // the Phaser game (for a scene to switch screens with)
@@ -89,6 +91,12 @@ export function runCode(text) {
     unlockPack("code", CASTLE); onChange?.();
     return "🏰 The Once Upon a Seed... pack is unlocked! Reloading the game…";
   }
+  // RIFT (website only): the A Tear Through Timelines pack
+  if (!APP_STORE && code.replace(/[^a-z0-9]/g, "") === TIMELINES_CODE) {
+    if (ownsPack(TIMELINES)) return "🌀 You already have the A Tear Through Timelines pack!";
+    unlockPack("code", TIMELINES); onChange?.();
+    return "🌀 The A Tear Through Timelines pack is unlocked! Reloading the game…";
+  }
   if (isSupportCode(code)) { redeemSupportCode(); onChange?.(); return "💛 Every supporter perk is unlocked. Thank you!"; }
   if (tryDevPassword(code)) { onChange?.(); return "🛠 Dev mode is on."; }
   if (isDevMode() && !APP_STORE) {
@@ -101,6 +109,13 @@ export function runCode(text) {
       resetCastleProgress(); onChange?.();
       return "🏰 CastleCrawl is reset: back to the storybook, with no pack skins or secrets. (The pack stays unlocked.)";
     }
+    if (["reset timelines", "timelines reset", "reset rift"].includes(code.replace(/[^a-z ]/g, "").trim())) { // The End of All Things from scratch (testing)
+      resetTimelines(); onChange?.();
+      return "🌀 The End of All Things is reset: back to the prologue, with no Timelines Heathers. (The pack stays unlocked.)";
+    }
+    if (devRift(scene, code)) return ""; // ("rift 3-2": timeline 3's game 2; "rift finale 1": the first boss)
+    if (["timelines", "end of all things", "rift hall"].includes(code.replace(/[^a-z ]/g, "").trim())) { if (!scene?.scene) return "Try again in a moment."; scene.scene.start("RiftHallScene"); return ""; }
+    if (code.replace(/[^a-z ]/g, "").trim() === "prologue") { if (!scene?.scene) return "Try again in a moment."; scene.scene.start("RiftTaleScene", { tale: "prologue", run: null }); return ""; }
     const dev = devCode(code);
     if (dev != null) return dev; // ("" = it opened something)
     const name = secretGameFor(code);
@@ -133,7 +148,12 @@ function devCodeGroups() {
       ["dragon", "L5 Dragonspresso"], ["final battle", "after Dragonspresso"],
       ["hall 1"], ["hall 2"], ["hall 3"], ["hall 4"], ["hall 5"],
     ]],
-    ["🔑 Everyone's codes", [["twin", "Birdmantha"], ["lorikeet", "Lori's cats"], ["ginger", "Birdrielle"], ["rock", "HH24"], ["brooke", "Birdie Brooke (BIRDSSEED)"], ["hiatus", "BIRDSSEED pack"], ["queen", "castle pack"]]],
+    ["🌀 Timelines", [
+      ["timelines", "the castle hall"], ["prologue", "the opening story"], ["reset timelines", "start the pack over"],
+      ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => [`rift ${n}-1`, `timeline ${n}, game 1`]),
+      ["rift finale 1", "boss 1"], ["rift finale 2", "boss 2"], ["rift finale 3", "boss 3"],
+    ]],
+    ["🔑 Everyone's codes", [["twin", "Birdmantha"], ["lorikeet", "Lori's cats"], ["ginger", "Birdrielle"], ["rock", "HH24"], ["brooke", "Birdie Brooke (BIRDSSEED)"], ["hiatus", "BIRDSSEED pack"], ["queen", "castle pack"], ["rift", "timelines pack"]]],
   ];
 }
 function devCodeList(run) {

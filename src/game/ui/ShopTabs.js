@@ -1,11 +1,11 @@
 // The 🛒 Shop's tabs, at the top of each of its screens:
-//   🎤 BIRDSSEED (BIRDSSEED/ShopScene.js) · 🏰 Castle (ONCEUPONASEED/CastleShopScene.js) · 💛 Supporter (scenes/DonateScene.js)
+//   🎤 BIRDSSEED (BIRDSSEED/ShopScene.js) · 🏰 Castle (ONCEUPONASEED/CastleShopScene.js) · 🌀 Timelines (TIMELINES/RiftShopScene.js) · 💛 Supporter (scenes/DonateScene.js)
 // Switching keeps where ‹ Back goes.
 
 import { FONT, fitText } from "./Common.js";
 import { tick } from "./Sfx.js";
 
-const TABS = [["ShopScene", "🎤 BIRDSSEED"], ["CastleShopScene", "🏰 Castle"], ["DonateScene", "💛 Supporter"]];
+const TABS = [["ShopScene", "🎤 BIRDSSEED"], ["CastleShopScene", "🏰 Castle"], ["RiftShopScene", "🌀 Timelines"], ["DonateScene", "💛 Supporter"]];
 const LEFT = 104, RIGHT = 376, GAP = 8, Y = 33;
 
 /** Draw the tabs; `active` = this screen's scene key. */

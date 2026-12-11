@@ -19,6 +19,7 @@ import { PET_BIRDS, SECRETS, collection } from "../logic/Collection.js";
 import { PACK_PETS, PACK_SECRET_ART } from "../../../BIRDSSEED/PackArt.js";
 import { ownsPack } from "../../../BIRDSSEED/Owned.js";
 import { CASTLE_PETS, CASTLE_SECRET_ART } from "../../../ONCEUPONASEED/CastleArt.js";
+import { TIMELINE_SECRET_ART } from "../../../TIMELINES/RiftArt.js";
 
 // (import.meta.env only exists under Vite; the Node tests get no pictures)
 const files = import.meta.env
@@ -54,7 +55,7 @@ for (const [path, url] of Object.entries(files).sort(([a], [b]) => a.localeCompa
 PETS.push(...PACK_PETS); // the BIRDSSEED skins (egg-only: only the BIRDSSEED Egg hatches them)
 Object.assign(secretArt, PACK_SECRET_ART);
 PETS.push(...CASTLE_PETS); // Once Upon a Seed...'s skins (won in CastleCrawl, never hatched)
-Object.assign(secretArt, CASTLE_SECRET_ART);
+Object.assign(secretArt, CASTLE_SECRET_ART, TIMELINE_SECRET_ART);
 // Looks that only hatch once you own a secret (logic/Collection.js eggPool)
 const NEEDS_SECRET = [{ bird: "Puffin", skin: /^sad puffin$/i, secret: "secret:puffin-1" }]; // Sad Puffin: after Lovin
 for (const p of PETS) {

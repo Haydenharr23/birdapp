@@ -5,17 +5,18 @@ import { PET_BIRDS, TIER_INFO, birdName } from "../logic/Collection.js";
 import { ownsPack } from "../../../BIRDSSEED/Owned.js";
 import { MEMBERS } from "../../../BIRDSSEED/PackData.js";
 import { CASTLE } from "../../../ONCEUPONASEED/PackData.js";
+import { TIMELINES } from "../../../TIMELINES/PackData.js";
 
 /** The kinds that get a full-width row in the 🐦 Type picker (the pet birds go two to a row after them). */
-export const KINDS = { all: "All birds", pet: "Pet birds", drawn: "Drawn birds", birdsseed: "BIRDSSEED", castle: "🏰 Once Upon a Seed..." };
+export const KINDS = { all: "All birds", pet: "Pet birds", drawn: "Drawn birds", birdsseed: "BIRDSSEED", castle: "🏰 Once Upon a Seed...", timelines: "🌀 A Tear Through Timelines" };
 /** What the 🐦 Type chip says for each choice (a pet bird shows its name). */
-export const KIND_CHIP = { all: "🐦 Type", pet: "Pets", drawn: "Drawn", birdsseed: "BIRDSSEED", castle: "🏰 Castle", other: "Other" };
+export const KIND_CHIP = { all: "🐦 Type", pet: "Pets", drawn: "Drawn", birdsseed: "BIRDSSEED", castle: "🏰 Castle", timelines: "🌀 Timelines", other: "Other" };
 
 export const isDrawn = (item) => !!(item.drawn || item.barn);
 export const isOtherBird = (item) => !isDrawn(item) && !PET_BIRDS.includes(item.bird) && !(item.bird in MEMBERS);
 
 /** The bird types you can filter by: all, pets, drawn, each pack you own, each pet bird, other. */
-export const kindOptions = () => ["all", "pet", "drawn", ...(ownsPack() ? ["birdsseed"] : []), ...(ownsPack(CASTLE) ? ["castle"] : []), ...PET_BIRDS, "other"];
+export const kindOptions = () => ["all", "pet", "drawn", ...(ownsPack() ? ["birdsseed"] : []), ...(ownsPack(CASTLE) ? ["castle"] : []), ...(ownsPack(TIMELINES) ? ["timelines"] : []), ...PET_BIRDS, "other"];
 
 /** A type's name in the picker. */
 export const kindLabel = (kind) => KINDS[kind] ?? (kind === "other" ? "Other" : birdName(kind) || kind);
@@ -29,6 +30,7 @@ export function kindMatches(kind, item) {
   if (kind === "pet") return !isDrawn(item) && PET_BIRDS.includes(item.bird);
   if (kind === "birdsseed") return item.pack === "birdsseed";
   if (kind === "castle") return item.pack === CASTLE;
+  if (kind === "timelines") return item.pack === TIMELINES;
   if (kind === "other") return isOtherBird(item);
   return item.bird === kind;
 }
