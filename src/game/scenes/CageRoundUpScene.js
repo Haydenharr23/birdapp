@@ -378,9 +378,153 @@ export default class CageRoundUpScene extends Phaser.Scene {
     g.clear();
     for (const b of this.run.branches) {
       const [topStick, topBar, bottomStick, bottomBar] = branchRects(b);
-      for (const stick of [topStick, bottomStick]) this.drawStick(g, stick);
-      for (const bar of [topBar, bottomBar]) this.drawCrossbar(g, bar);
+      if (this.music) { // 🎵 a stage-light truss with a spotlight bar, and a keyboard on its stand
+        this.drawTruss(g, topStick); this.drawLightBar(g, topBar);
+        this.drawMicStand(g, bottomStick); this.drawKeyboard(g, bottomBar);
+      } else if (this.map === "castle") { // 🏰 an iron chain with a banded beam, and a stone pillar with battlements
+        this.drawChain(g, topStick); this.drawBeam(g, topBar);
+        this.drawPillar(g, bottomStick); this.drawBattlement(g, bottomBar);
+      } else {
+        for (const stick of [topStick, bottomStick]) this.drawStick(g, stick);
+        for (const bar of [topBar, bottomBar]) this.drawCrossbar(g, bar);
+      }
     }
+  }
+
+  // ---------- 🎵 Music Hall obstacles (the same shapes as the perches, so they hit the same) ----------
+
+  /** A black lighting truss hanging from the rafters: two rails with zigzag bracing. */
+  drawTruss(g, r) {
+    const top = r.y - 12;
+    const bottom = r.y + r.h;
+    g.fillStyle(0x1c1a22, 0.85);
+    g.fillRect(r.x + 3, top, r.w - 6, bottom - top);
+    g.lineStyle(4, 0x8a8794, 1);
+    g.lineBetween(r.x + 4, top, r.x + 4, bottom);
+    g.lineBetween(r.x + r.w - 4, top, r.x + r.w - 4, bottom);
+    g.lineStyle(2.5, 0x6a6772, 1);
+    let left = true;
+    for (let y = top; y < bottom - 4; y += 22) {
+      const y2 = Math.min(bottom, y + 22);
+      g.lineBetween(left ? r.x + 4 : r.x + r.w - 4, y, left ? r.x + r.w - 4 : r.x + 4, y2);
+      g.lineBetween(r.x + 4, y2, r.x + r.w - 4, y2);
+      left = !left;
+    }
+    g.lineStyle(2, 0x0c0b10, 1);
+    g.strokeRect(r.x + 2, top, r.w - 4, bottom - top);
+  }
+
+  /** The bar at the bottom of the truss: a row of stage lamps, glowing. */
+  drawLightBar(g, r) {
+    g.fillStyle(0x24222b, 1);
+    g.fillRoundedRect(r.x, r.y, r.w, r.h, 4);
+    const colours = [0xfff1a8, 0xff9fd0, 0xa8e6ff];
+    for (let k = 0; k < 3; k++) {
+      const cx = r.x + r.w * (0.2 + k * 0.3);
+      g.fillStyle(colours[k], 0.28);
+      g.fillCircle(cx, r.y + r.h, r.h * 0.95);
+      g.fillStyle(colours[k], 1);
+      g.fillCircle(cx, r.y + r.h / 2 + 1, r.h * 0.34);
+    }
+    g.lineStyle(2.5, 0x0c0b10, 1);
+    g.strokeRoundedRect(r.x, r.y, r.w, r.h, 4);
+  }
+
+  /** A chrome keyboard stand rising from the stage, with clamp rings. */
+  drawMicStand(g, r) {
+    const top = r.y;
+    const h = r.h + 24;
+    g.fillStyle(0xb8bcc6, 1);
+    g.fillRoundedRect(r.x + 3, top, r.w - 6, h, 6);
+    g.fillStyle(0xffffff, 0.8);
+    g.fillRoundedRect(r.x + 7, top + 4, 5, h - 8, 2);
+    g.fillStyle(0x4a4d57, 1);
+    for (let y = top + 40; y < top + r.h - 20; y += 110) g.fillRoundedRect(r.x, y, r.w, 9, 3);
+    g.lineStyle(2.5, 0x2a2c33, 1);
+    g.strokeRoundedRect(r.x + 3, top, r.w - 6, h, 6);
+  }
+
+  /** The keyboard on top of the stand: white keys with black ones between. */
+  drawKeyboard(g, r) {
+    g.fillStyle(0x1c1a22, 1);
+    g.fillRoundedRect(r.x, r.y, r.w, r.h, 3);
+    const keys = 10;
+    const kw = (r.w - 4) / keys;
+    g.fillStyle(0xfbf8f2, 1);
+    for (let k = 0; k < keys; k++) g.fillRect(r.x + 2 + k * kw + 0.5, r.y + 2, kw - 1, r.h - 4);
+    g.fillStyle(0x111015, 1);
+    for (let k = 1; k < keys; k++) if (k % 7 !== 3 && k % 7 !== 0) g.fillRect(r.x + 2 + k * kw - kw * 0.3, r.y + 2, kw * 0.6, (r.h - 4) * 0.6);
+    g.lineStyle(2.5, 0x0c0b10, 1);
+    g.strokeRoundedRect(r.x, r.y, r.w, r.h, 3);
+  }
+
+  // ---------- 🏰 Castle obstacles ----------
+
+  /** A heavy iron chain hanging from above. */
+  drawChain(g, r) {
+    const top = r.y - 12;
+    const bottom = r.y + r.h;
+    const cx = r.x + r.w / 2;
+    let k = 0;
+    for (let y = top; y < bottom; y += 20, k++) {
+      const len = Math.min(26, bottom - y + 4);
+      if (k % 2 === 0) { // a link seen face-on
+        g.fillStyle(0x5d5f66, 1); g.fillRoundedRect(r.x + 2, y, r.w - 4, len, 10);
+        g.fillStyle(0x2a2a30, 1); g.fillRoundedRect(r.x + 9, y + 6, r.w - 18, Math.max(2, len - 12), 4);
+        g.lineStyle(2, 0x1a1a1e, 1); g.strokeRoundedRect(r.x + 2, y, r.w - 4, len, 10);
+        g.lineStyle(2, 0xa6a8b0, 0.8); g.lineBetween(r.x + 6, y + 6, r.x + 6, y + len - 6);
+      } else { // a link side-on
+        g.fillStyle(0x6c6e76, 1); g.fillRoundedRect(cx - 5, y - 2, 10, len + 4, 5);
+        g.lineStyle(2, 0x1a1a1e, 1); g.strokeRoundedRect(cx - 5, y - 2, 10, len + 4, 5);
+      }
+    }
+  }
+
+  /** The beam on the chain: dark oak with iron bands and rivets. */
+  drawBeam(g, r) {
+    g.fillStyle(0x6b4423, 1);
+    g.fillRoundedRect(r.x, r.y, r.w, r.h, 3);
+    g.lineStyle(1.5, 0x4a2e16, 0.8);
+    g.lineBetween(r.x + 4, r.y + r.h * 0.4, r.x + r.w - 4, r.y + r.h * 0.4);
+    g.fillStyle(0x3d3f45, 1);
+    for (const fx of [0.12, 0.5, 0.88]) g.fillRect(r.x + r.w * fx - 4, r.y, 8, r.h);
+    g.fillStyle(0xc9ccd3, 1);
+    for (const fx of [0.12, 0.5, 0.88]) { g.fillCircle(r.x + r.w * fx, r.y + 4, 1.6); g.fillCircle(r.x + r.w * fx, r.y + r.h - 4, 1.6); }
+    g.lineStyle(2.5, 0x2a1a0c, 1);
+    g.strokeRoundedRect(r.x, r.y, r.w, r.h, 3);
+  }
+
+  /** A grey stone pillar, its blocks staggered. */
+  drawPillar(g, r) {
+    const top = r.y;
+    const h = r.h + 24;
+    g.fillStyle(0x9a958c, 1);
+    g.fillRect(r.x, top, r.w, h);
+    g.lineStyle(1.5, 0x5f5a52, 1);
+    let row = 0;
+    for (let y = top + 18; y < top + h; y += 18, row++) {
+      g.lineBetween(r.x, y, r.x + r.w, y);
+      const mid = r.x + (row % 2 ? r.w * 0.35 : r.w * 0.68);
+      g.lineBetween(mid, y, mid, Math.min(y + 18, top + h));
+    }
+    g.fillStyle(0xbdb8ae, 0.7);
+    g.fillRect(r.x + 3, top + 2, 4, h - 4);
+    g.fillStyle(0x6f8f4a, 0.8); // a little moss near the ground
+    g.fillEllipse(r.x + r.w * 0.3, top + r.h - 6, 14, 7);
+    g.lineStyle(2.5, 0x3d3a34, 1);
+    g.strokeRect(r.x, top, r.w, h);
+  }
+
+  /** The top of the pillar: a stone ledge with battlements. */
+  drawBattlement(g, r) {
+    g.fillStyle(0xaaa59b, 1);
+    g.fillRect(r.x, r.y, r.w, r.h);
+    g.fillStyle(0x6e6a62, 1);
+    for (const fx of [0.25, 0.5, 0.75]) g.fillRect(r.x + r.w * fx - 4, r.y, 8, r.h * 0.45);
+    g.lineStyle(1.5, 0x5f5a52, 1);
+    g.lineBetween(r.x, r.y + r.h * 0.6, r.x + r.w, r.y + r.h * 0.6);
+    g.lineStyle(2.5, 0x3d3a34, 1);
+    g.strokeRect(r.x, r.y, r.w, r.h);
   }
 
   /** An upright dowel with a highlight down one side and a few grain marks. */
