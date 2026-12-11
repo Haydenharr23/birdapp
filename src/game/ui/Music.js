@@ -77,6 +77,9 @@ function scheduleStep(i, t) {
 
 function tick() {
   if (!ctx) return;
+  // Back from the background (timers slow right down there, but the audio clock doesn't): skip the
+  // notes that were missed, never play them all at once (that pile-up could choke the sound for good)
+  if (nextTime < ctx.currentTime - 0.05) nextTime = ctx.currentTime + 0.05;
   // Schedule a little ahead so timing stays smooth
   while (nextTime < ctx.currentTime + 0.4) {
     scheduleStep(step, nextTime);

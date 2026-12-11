@@ -36,6 +36,8 @@ import SimonScene from "./game/scenes/secret/SimonScene.js";
 import { restoreNativeCopy } from "./game/ui/SaveBackup.js";
 import { checkPurchasesOnLaunch } from "./game/ui/Store.js";
 import { afterGame, startAds } from "./game/ui/Ads.js";
+import { installViewportGuard } from "./game/ui/Viewport.js";
+import { installAudioKeeper } from "./game/ui/AudioKeeper.js";
 import { setGameEndHook } from "./game/ui/Common.js";
 import { handleDonationReturn } from "./game/ui/WebPayments.js";
 import { currentBackdropColor } from "./game/ui/Backdrop.js";
@@ -73,6 +75,8 @@ const game = new Phaser.Game({
 });
 
 installHiDpiInput(game);
+installAudioKeeper(game); // the sound comes back after the background, a phone call, an ad or sitting idle (ui/AudioKeeper.js)
+installViewportGuard(game); // no stray zoom or scroll (e.g. after an ad closes), and re-fit when the visible area changes (ui/Viewport.js)
 checkPurchasesOnLaunch(); // the iPhone app: re-check App Store purchases (ui/Store.js)
 startAds(); // the iPhone app: an ad between games now and then, never for supporters (ui/Ads.js)
 setGameEndHook(afterGame);
