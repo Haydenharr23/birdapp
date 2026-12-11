@@ -263,16 +263,16 @@ export const VARIANTS = [
   ["chicken", "speckled", "Speckled Sussex", "Speckled Sussex hens get more white speckles every time they molt."],
   ["chicken", "barred", "Barred Rock", "Barred Rocks wear black-and-white stripes from beak to tail."],
   // the drawn pet birds: Heather and friends in the common tier (ui/BirdArtVariants.js PET_LOOKS)
-  ["cockatiel", "heather", "Drawn Heather", "Heather, drawn mid-glare. She's not mad at you. Probably."],
-  ["canary", "canariana", "Drawn Canariana", "Canariana Grande, drawn after the Baldnary incident. The feathers are growing back. Slowly."],
-  ["budgie", "espresso", "Drawn Espresso", "Espresso in periwinkle. She'd be hiding from the artist if she could."],
-  ["budgie", "puffin", "Drawn Puffin", "Puffin, drawn with his whole flock just out of frame. He'd never sit still alone."],
-  ["budgie", "treetrunks", "Drawn TreeTrunks", "TreeTrunks in lime green, looking calm before the storm."],
-  ["budgie", "herbie", "Drawn Herbie", "Herbie, drawn between snacks. There is always a next snack."],
-  ["budgie", "maysilee", "Drawn Maysilee", "Maysilee, drawn standing still for once. It took ages."],
-  ["budgie", "wednesday", "Drawn Wednesday", "Wednesday in white and blue. Her witchy side wouldn't fit on the page."],
-  ["budgie", "butterfly", "Drawn Butterfly", "Butterfly, drawn spot by spot. Every one of them counted."],
-  ["budgie", "pearl", "Drawn Pearl", "Pearl in soft tan, with ruby eyes. The whole aviary's gonna know his name."],
+  ["cockatiel", "heather", "Cartoon Heather", "Heather, drawn mid-glare. She's not mad at you. Probably."],
+  ["canary", "canariana", "Cartoon Canariana", "Canariana Grande, drawn after the Baldnary incident. The feathers are growing back. Slowly."],
+  ["budgie", "espresso", "Cartoon Espresso", "Espresso in periwinkle. She'd be hiding from the artist if she could."],
+  ["budgie", "puffin", "Cartoon Puffin", "Puffin, drawn with his whole flock just out of frame. He'd never sit still alone."],
+  ["budgie", "treetrunks", "Cartoon TreeTrunks", "TreeTrunks in lime green, looking calm before the storm."],
+  ["budgie", "herbie", "Cartoon Herbie", "Herbie, drawn between snacks. There is always a next snack."],
+  ["budgie", "maysilee", "Cartoon Maysilee", "Maysilee, drawn standing still for once. It took ages."],
+  ["budgie", "wednesday", "Cartoon Wednesday", "Wednesday in white and blue. Her witchy side wouldn't fit on the page."],
+  ["budgie", "butterfly", "Cartoon Butterfly", "Butterfly, drawn spot by spot. Every one of them counted."],
+  ["budgie", "pearl", "Cartoon Pearl", "Pearl in soft tan, with ruby eyes. The whole aviary's gonna know his name."],
 ].map(([base, look, name, fact]) => ({ id: `${base}-${look}`, base, name, fact }));
 /** A drawn bird or colour morph by id (for its name and fact on Aviary cards). */
 export const drawnBird = (id) => BIRDS.find((b) => b.id === id) ?? VARIANTS.find((v) => v.id === id) ?? BARN_BIRDS.find((b) => `barn:${b.id}` === id);

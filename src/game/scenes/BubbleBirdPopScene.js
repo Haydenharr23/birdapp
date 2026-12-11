@@ -21,6 +21,8 @@ import { fitPiece, pieceKey } from "../ui/Pieces.js";
 
 import { numberedName } from "../logic/Difficulty.js";
 import { addPlayers } from "../ui/Players.js";
+import { buildThemedFruitTextures } from "../ui/FruitArt.js";
+import { boardSkin } from "../ui/BoardSkins.js";
 
 const FX = (GAME_WIDTH - FIELD_WIDTH) / 2; // play field's left edge on screen
 const FY = 132; // play field's top edge (the branch) on screen
@@ -41,6 +43,9 @@ export default class BubbleBirdPopScene extends Phaser.Scene {
     // Heather launches (her picker on the game's page); Wednesday watches from the corner
     addPlayers(this, "bubble", { watcher: [342, 784, 122, { flip: true, depth: 2.5 }] });
     this.mistakes = 0; // wrong moves this game: fewer = more ★ points for a win
+    // 🎵/🏰 the DLC maps shoot their own orbs (notes, picks, drums… / shields, crowns, gems…), and hang them from a truss or a stone ledge
+    this.skin = boardSkin("bubble");
+    this.orbs = buildThemedFruitTextures(this, this.skin);
     addPastelBackdrop(this);
     this.state = createGame({ level: this.levelNo });
     this.busy = false;
@@ -90,10 +95,10 @@ export default class BubbleBirdPopScene extends Phaser.Scene {
     perch.fillStyle(0x9a6a3c, 1);
     perch.fillRoundedRect(lx - 70, ly + 40, 140, 5, 3);
     this.heather = fitPiece(this.add.image(lx - 34, ly + 14, pieceKey(this, "bubble")), 60, 60).setDepth(3);
-    this.loaded = this.add.image(lx, ly, "fruit-0").setScale(FRUIT_SCALE).setDepth(4);
+    this.loaded = this.add.image(lx, ly, `${this.orbs}0`).setScale(FRUIT_SCALE).setDepth(4);
     this.add.text(lx + 92, ly - 6, "Next", { fontFamily: FONT, fontSize: "12px", fontStyle: "bold", color: COLORS.ink })
       .setOrigin(0.5);
-    this.nextImage = this.add.image(lx + 92, ly + 22, "fruit-0").setScale(FRUIT_SCALE * 0.8).setDepth(4);
+    this.nextImage = this.add.image(lx + 92, ly + 22, `${this.orbs}0`).setScale(FRUIT_SCALE * 0.8).setDepth(4);
     // Tap anywhere on the launcher strip (the label, the loaded fruit or Next) to swap:
     // one big target, above everything else there
     this.add.zone(FX + FIELD_WIDTH / 2, ly + 14, FIELD_WIDTH, 76).setDepth(20)
@@ -154,6 +159,19 @@ export default class BubbleBirdPopScene extends Phaser.Scene {
     const h = this.state.ceiling * ROW_H;
     const g = this.branch;
     g.clear();
+    if (this.skin === "music") { // a black lighting truss with little stage lamps
+      g.fillStyle(0x24222b, 1); g.fillRect(FX - 6, FY - 6, FIELD_WIDTH + 12, h + 6);
+      g.lineStyle(2, 0x8a8794, 1); g.lineBetween(FX - 6, FY + h - 4, FX + FIELD_WIDTH + 6, FY + h - 4);
+      for (let x = FX + 10; x < FX + FIELD_WIDTH; x += 46) { g.fillStyle(0xfff1a8, 1); g.fillCircle(x, FY + h - 1, 4); }
+      return;
+    }
+    if (this.skin === "castle") { // a stone ledge with ivy
+      g.fillStyle(0xb8b0a0, 1); g.fillRect(FX - 6, FY - 6, FIELD_WIDTH + 12, h + 6);
+      g.fillStyle(0x8a8274, 1); g.fillRect(FX - 6, FY + h - 4, FIELD_WIDTH + 12, 4);
+      g.fillStyle(0x4f8a3a, 1);
+      for (let x = FX + 10; x < FX + FIELD_WIDTH; x += 46) g.fillEllipse(x, FY + h - 2, 14, 8);
+      return;
+    }
     g.fillStyle(0x9a6a3c, 1);
     g.fillRect(FX - 6, FY - 6, FIELD_WIDTH + 12, h + 6);
     g.fillStyle(0x6e4524, 1);
@@ -164,7 +182,7 @@ export default class BubbleBirdPopScene extends Phaser.Scene {
 
   addOrb(orb, r, c) {
     const p = cellCenter(this.state, r, c);
-    const img = this.add.image(p.x, p.y, `fruit-${orb.fruit}`).setScale(FRUIT_SCALE);
+    const img = this.add.image(p.x, p.y, `${this.orbs}${orb.fruit}`).setScale(FRUIT_SCALE);
     this.orbLayer.add(img);
     this.sprites.set(orb.id, img);
     return img;
@@ -205,8 +223,8 @@ export default class BubbleBirdPopScene extends Phaser.Scene {
     const left = MISSES_BEFORE_DROP - s.misses;
     this.dropText.setText(`Branch drops in ${left}`);
     this.dropText.setColor(left <= 2 ? "#b0473a" : COLORS.inkSoft);
-    this.loaded.setTexture(`fruit-${s.current}`);
-    this.nextImage.setTexture(`fruit-${s.next}`);
+    this.loaded.setTexture(`${this.orbs}${s.current}`);
+    this.nextImage.setTexture(`${this.orbs}${s.next}`);
   }
 
   updateMute() {
@@ -246,7 +264,7 @@ export default class BubbleBirdPopScene extends Phaser.Scene {
     chirp(1);
 
     // Fly the fruit along its (bouncing) path
-    const flyer = this.add.image(0, 0, `fruit-${res.fruit}`).setScale(FRUIT_SCALE);
+    const flyer = this.add.image(0, 0, `${this.orbs}${res.fruit}`).setScale(FRUIT_SCALE);
     this.orbLayer.add(flyer);
     this.loaded.setVisible(false);
     for (let i = 1; i < res.trace.path.length; i++) {

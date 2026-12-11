@@ -93,6 +93,67 @@ export function buildColorFlockTextures(scene, palette = COLORS, prefix = "cf-ti
           ctx.beginPath(); ctx.moveTo(x, y - 6); ctx.lineTo(x + 5, y); ctx.lineTo(x, y + 6); ctx.lineTo(x - 5, y); ctx.closePath(); ctx.fill();
         }
         break;
+      // 🎵 Music Hall patterns
+      case "notes":
+        for (const [x, y] of [[14, 20], [40, 14], [26, 42], [52, 40]]) {
+          ctx.beginPath(); ctx.ellipse(x, y, 5, 3.8, -0.4, 0, Math.PI * 2); ctx.fill();
+          ctx.fillRect(x + 3.5, y - 13, 2, 13); ctx.fillRect(x + 3.5, y - 13, 6, 2.5);
+        }
+        break;
+      case "keys":
+        for (let x = 4; x < W; x += 12) ctx.fillRect(x, 0, 2, H);
+        for (let x = 12; x < W; x += 12) if ((x / 12) % 7 !== 3 && (x / 12) % 7 !== 0) ctx.fillRect(x - 3, 0, 6, H * 0.55);
+        break;
+      case "vinyl":
+        for (const [x, y] of [[18, 16], [46, 38]]) {
+          ctx.lineWidth = 2;
+          for (const r of [5, 9, 13]) { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke(); }
+          ctx.beginPath(); ctx.arc(x, y, 2.5, 0, Math.PI * 2); ctx.fill();
+        }
+        break;
+      case "eq":
+        [14, 30, 22, 40, 18, 34, 26].forEach((h, k) => ctx.fillRect(4 + k * 8.5, H - 4 - h, 5, h));
+        break;
+      case "bolts":
+        for (const [x, y] of [[16, 8], [44, 6], [30, 30]]) {
+          ctx.beginPath(); ctx.moveTo(x + 4, y); ctx.lineTo(x - 4, y + 12); ctx.lineTo(x + 1, y + 12); ctx.lineTo(x - 3, y + 22); ctx.lineTo(x + 7, y + 9); ctx.lineTo(x + 2, y + 9); ctx.closePath(); ctx.fill();
+        }
+        break;
+      case "sound":
+        ctx.lineWidth = 3;
+        for (const [x, y] of [[10, 18], [34, 40]]) for (const r of [6, 12, 18]) { ctx.beginPath(); ctx.arc(x, y, r, -0.7, 0.7); ctx.stroke(); }
+        break;
+      // 🏰 Castle patterns
+      case "hearts":
+        for (const [x, y] of [[16, 16], [46, 14], [30, 38], [56, 42], [6, 42]]) {
+          ctx.beginPath(); ctx.moveTo(x, y + 6); ctx.bezierCurveTo(x - 9, y - 1, x - 4, y - 8, x, y - 3); ctx.bezierCurveTo(x + 4, y - 8, x + 9, y - 1, x, y + 6); ctx.fill();
+        }
+        break;
+      case "shields":
+        for (const [x, y] of [[18, 10], [46, 10], [32, 32]]) {
+          ctx.beginPath(); ctx.moveTo(x - 8, y); ctx.lineTo(x + 8, y); ctx.lineTo(x + 8, y + 8); ctx.quadraticCurveTo(x + 8, y + 16, x, y + 20); ctx.quadraticCurveTo(x - 8, y + 16, x - 8, y + 8); ctx.closePath(); ctx.fill();
+        }
+        break;
+      case "crowns":
+        for (const [x, y] of [[18, 20], [46, 38]]) {
+          ctx.beginPath(); ctx.moveTo(x - 11, y + 6); ctx.lineTo(x - 11, y - 6); ctx.lineTo(x - 5, y); ctx.lineTo(x, y - 9); ctx.lineTo(x + 5, y); ctx.lineTo(x + 11, y - 6); ctx.lineTo(x + 11, y + 6); ctx.closePath(); ctx.fill();
+        }
+        break;
+      case "leaves":
+        for (const [x, y, a] of [[14, 14, 0.6], [44, 16, -0.6], [28, 38, 0.4], [54, 42, -0.3], [6, 42, -0.8]]) { ctx.beginPath(); ctx.ellipse(x, y, 8, 3.5, a, 0, Math.PI * 2); ctx.fill(); }
+        break;
+      case "gems":
+        for (const [x, y] of [[16, 14], [46, 14], [30, 36], [56, 40], [4, 38]]) {
+          ctx.beginPath(); ctx.moveTo(x - 7, y - 2); ctx.lineTo(x - 4, y - 6); ctx.lineTo(x + 4, y - 6); ctx.lineTo(x + 7, y - 2); ctx.lineTo(x, y + 7); ctx.closePath(); ctx.fill();
+        }
+        break;
+      case "bricks":
+        ctx.lineWidth = 2.5;
+        for (let row = 0, y = 12; y < H; row++, y += 12) {
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+          for (let x = (row % 2) * 10; x < W; x += 20) { ctx.beginPath(); ctx.moveTo(x, y - 12); ctx.lineTo(x, y); ctx.stroke(); }
+        }
+        break;
       default: break;
     }
     ctx.restore();

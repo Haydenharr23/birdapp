@@ -17,7 +17,7 @@ import { startQuickGame } from "../ui/QuickGame.js";
 import { chirp, flap, rustle } from "../ui/Sfx.js";
 import { earnPoints, payoutText } from "../ui/Points.js";
 import { fitPiece, pieceKey } from "../ui/Pieces.js";
-import { mapFor } from "../ui/Maps.js";
+import { mapFor, onCastleMap, onMusicMap } from "../ui/Maps.js";
 import { addPlayers, swoopStarBird } from "../ui/Players.js";
 import { secretGameWanted, triggerSecretGame } from "../ui/SecretHook.js";
 import { sadPuffinKey } from "../ui/PetArt.js";
@@ -72,6 +72,53 @@ export function buildFlockingTextures(scene) {
     ctx.fillStyle = "#7cb85a"; ctx.beginPath(); ctx.ellipse(84, 30, 16, 8, -0.4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     ctx.strokeStyle = "#5f9a3a"; ctx.beginPath(); ctx.arc(44, 30, 7, 0, Math.PI * 1.6); ctx.stroke();
   });
+  // 🎵 Music Hall (BIRDSSEED): the birds hide in big drums
+  make("fl-drum", 128, 128, (ctx) => {
+    ctx.fillStyle = "rgba(0,0,0,0.22)";
+    ctx.beginPath(); ctx.ellipse(64, 114, 50, 10, 0, 0, Math.PI * 2); ctx.fill();
+    // the shell
+    const g = ctx.createLinearGradient(14, 0, 114, 0);
+    g.addColorStop(0, "#9a1a3a"); g.addColorStop(0.35, "#e0405a"); g.addColorStop(1, "#7a1030");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(14, 40, 100, 66, 10); ctx.fill();
+    ctx.lineWidth = 4; ctx.strokeStyle = "#2a0a14"; ctx.stroke();
+    // gold hoops and tension rods
+    ctx.fillStyle = "#f2d16b"; ctx.fillRect(14, 40, 100, 8); ctx.fillRect(14, 98, 100, 8);
+    ctx.strokeStyle = "#c9a227"; ctx.lineWidth = 3;
+    for (const x of [26, 46, 64, 82, 102]) { ctx.beginPath(); ctx.moveTo(x, 48); ctx.lineTo(x, 98); ctx.stroke(); }
+    // the drumhead on top
+    ctx.fillStyle = "#fbf8f2"; ctx.beginPath(); ctx.ellipse(64, 40, 50, 14, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.lineWidth = 4; ctx.strokeStyle = "#2a0a14"; ctx.stroke();
+    ctx.strokeStyle = "#c9a227"; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(64, 40, 46, 11, 0, 0, Math.PI * 2); ctx.stroke();
+    // a star on the front, and two drumsticks resting on top
+    ctx.fillStyle = "#ffe066"; ctx.beginPath();
+    for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + (k * Math.PI) / 5, r = k % 2 ? 6 : 14; ctx.lineTo(64 + Math.cos(a) * r, 74 + Math.sin(a) * r); }
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = "#e8c896"; ctx.lineWidth = 4; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(40, 30); ctx.lineTo(80, 42); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(50, 46); ctx.lineTo(92, 30); ctx.stroke();
+  });
+  // 🏰 Castle (Once Upon a Seed...): the birds hide in treasure chests
+  make("fl-chest", 128, 128, (ctx) => {
+    ctx.fillStyle = "rgba(0,0,0,0.22)";
+    ctx.beginPath(); ctx.ellipse(64, 114, 52, 10, 0, 0, Math.PI * 2); ctx.fill();
+    // the lid (rounded) and the box
+    ctx.fillStyle = "#8a5a2a"; ctx.beginPath(); ctx.moveTo(14, 58); ctx.quadraticCurveTo(64, 14, 114, 58); ctx.closePath(); ctx.fill();
+    ctx.lineWidth = 4; ctx.strokeStyle = "#3a2210"; ctx.stroke();
+    ctx.fillStyle = "#9a6a34"; ctx.beginPath(); ctx.roundRect(14, 56, 100, 52, 6); ctx.fill(); ctx.stroke();
+    // planks
+    ctx.strokeStyle = "rgba(58,34,16,0.55)"; ctx.lineWidth = 2;
+    for (const y of [72, 90]) { ctx.beginPath(); ctx.moveTo(16, y); ctx.lineTo(112, y); ctx.stroke(); }
+    // gold bands, studs and the lock
+    ctx.fillStyle = "#f2d16b";
+    for (const x of [24, 96]) { ctx.fillRect(x, 30, 10, 78); }
+    ctx.fillRect(14, 54, 100, 7);
+    ctx.strokeStyle = "#a8841a"; ctx.lineWidth = 2;
+    for (const x of [24, 96]) ctx.strokeRect(x, 30, 10, 78);
+    ctx.fillStyle = "#f2d16b"; ctx.beginPath(); ctx.roundRect(54, 54, 20, 24, 4); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#3a2210"; ctx.beginPath(); ctx.arc(64, 64, 3.5, 0, Math.PI * 2); ctx.fill(); ctx.fillRect(62.5, 64, 3, 8);
+    // a glint of treasure peeking out under the lid
+    ctx.fillStyle = "#ffe680"; for (const [x, y] of [[44, 54], [84, 54], [70, 52]]) { ctx.beginPath(); ctx.arc(x, y, 3.5, 0, Math.PI * 2); ctx.fill(); }
+  });
   make("fl-nest", 96, 60, (ctx) => {
     ctx.fillStyle = "#8a5a32";
     ctx.beginPath(); ctx.ellipse(48, 34, 40, 20, 0, 0, Math.PI * 2); ctx.fill();
@@ -98,6 +145,10 @@ export default class FlockingScene extends Phaser.Scene {
     addPastelBackdrop(this);
     this.followingBoard = null; // set up by the first drawBoard()
     buildFlockingTextures(this);
+    // the birds hide in bushes, pumpkins (Pumpkin Patch), drums (🎵 Music Hall) or treasure chests (🏰 Castle)
+    this.hideout = onMusicMap("flocking") ? { key: "fl-drum", word: "drum" } : onCastleMap("flocking") ? { key: "fl-chest", word: "chest" }
+      : mapFor("flocking") === "pumpkin" ? { key: "fl-pumpkin", word: "pumpkin" } : { key: "fl-bush", word: "bush" };
+    this.floor = onMusicMap("flocking") ? "stage" : onCastleMap("flocking") ? "stone" : null;
     this.level = levelOf(getSettings().flockingLevel);
     this.state = createGame({ level: this.level });
     if (this.startAt > 1) startRound(this.state, this.startAt);
@@ -160,8 +211,22 @@ export default class FlockingScene extends Phaser.Scene {
       g.fillStyle(0x000000, 1);
       g.fillRect(LEFT - 3, TOP - 3, BOARD + 6, BOARD + 6);
       for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
-        g.fillStyle(tone(bg, SHADES.card), 1);
-        g.fillRect(LEFT + c * s + 1, TOP + r * s + 1, s - 2, s - 2);
+        const x = LEFT + c * s + 1, y = TOP + r * s + 1;
+        if (this.floor === "stage") { // 🎵 polished stage boards, a spotlight on every other square
+          g.fillStyle((r + c) % 2 ? 0x8a5a32 : 0x9a6a3c, 1); g.fillRect(x, y, s - 2, s - 2);
+          g.lineStyle(1, 0x5a3a1e, 0.6);
+          for (let k = 1; k < 4; k++) g.lineBetween(x, y + (k * (s - 2)) / 4, x + s - 2, y + (k * (s - 2)) / 4);
+          if ((r + c) % 2 === 0) { g.fillStyle(0xfff1a8, 0.18); g.fillEllipse(x + (s - 2) / 2, y + (s - 2) * 0.62, (s - 2) * 0.86, (s - 2) * 0.42); }
+        } else if (this.floor === "stone") { // 🏰 castle flagstones
+          g.fillStyle([0xb8b0a0, 0xa8a090, 0xc4bcac][(r * 2 + c) % 3], 1); g.fillRect(x, y, s - 2, s - 2);
+          g.lineStyle(1, 0x7a7264, 0.7);
+          g.lineBetween(x, y + (s - 2) / 2, x + s - 2, y + (s - 2) / 2);
+          g.lineBetween(x + (s - 2) * ((r % 2) ? 0.3 : 0.65), y, x + (s - 2) * ((r % 2) ? 0.3 : 0.65), y + (s - 2) / 2);
+          g.lineBetween(x + (s - 2) * ((r % 2) ? 0.7 : 0.35), y + (s - 2) / 2, x + (s - 2) * ((r % 2) ? 0.7 : 0.35), y + s - 2);
+        } else {
+          g.fillStyle(tone(bg, SHADES.card), 1);
+          g.fillRect(x, y, s - 2, s - 2);
+        }
       }
     };
     if (!this.followingBoard) this.followingBoard = followBackdrop(this, (bg) => this.paintBoard?.(bg));
@@ -183,7 +248,7 @@ export default class FlockingScene extends Phaser.Scene {
     const s = this.cellSize();
     this.bushes = st.pos.map((cell) => {
       const p = this.cellXY(cell);
-      return this.add.image(p.x, p.y, mapFor("flocking") === "pumpkin" ? "fl-pumpkin" : "fl-bush").setDisplaySize(s * 0.9, s * 0.9).setDepth(3);
+      return this.add.image(p.x, p.y, this.hideout.key).setDisplaySize(s * 0.9, s * 0.9).setDepth(3);
     });
     this.bushScale = this.bushes[0].scaleX;
     this.bushes.forEach((b) => { b.setScale(0); this.tweens.add({ targets: b, scale: this.bushScale, duration: 260, ease: "Back.easeOut" }); });
@@ -221,7 +286,7 @@ export default class FlockingScene extends Phaser.Scene {
     }
 
     this.idle = 0;
-    this.prompt.setText(st.cfg.birds === 1 ? `Which ${mapFor("flocking") === "pumpkin" ? "pumpkin" : "bush"} is the bird in?` : `Find the ${st.cfg.birds} birds!`);
+    this.prompt.setText(st.cfg.birds === 1 ? `Which ${this.hideout.word} is the bird in?` : `Find the ${st.cfg.birds} birds!`);
     this.busy = false;
   }
 

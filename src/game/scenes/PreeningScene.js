@@ -19,6 +19,7 @@ import { playJumpscare } from "../ui/Jumpscare.js";
 import { getSettings } from "../ui/Settings.js";
 import { startQuickGame } from "../ui/QuickGame.js";
 import { SHADES, addPastelBackdrop, currentBackdropColor, tone } from "../ui/Backdrop.js";
+import { boardSkin, paintSquare } from "../ui/BoardSkins.js";
 import { earnPoints, payoutText } from "../ui/Points.js";
 import { fitPiece, pieceKey } from "../ui/Pieces.js";
 
@@ -128,9 +129,12 @@ export default class PreeningScene extends Phaser.Scene {
     this.lastBackdrop = bg;
     const g = this.ground;
     g.clear();
+    const skin = boardSkin("preening"); // 🎵 stage boards / 🏰 flagstones on the DLC maps
     g.fillStyle(tone(bg, SHADES.card), 1);
     for (let i = 0; i < this.size * this.size; i++) {
-      g.fillRect(this.left + (i % this.size) * this.cell + 1, TOP + Math.floor(i / this.size) * this.cell + 1, this.cell - 2, this.cell - 2);
+      const x = this.left + (i % this.size) * this.cell + 1, y = TOP + Math.floor(i / this.size) * this.cell + 1;
+      if (skin) paintSquare(g, skin, x, y, this.cell - 2, this.cell - 2, i + Math.floor(i / this.size));
+      else g.fillRect(x, y, this.cell - 2, this.cell - 2);
     }
   }
 

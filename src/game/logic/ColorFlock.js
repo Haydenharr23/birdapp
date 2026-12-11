@@ -28,23 +28,23 @@ export const STARRY_COLORS = [
   { key: "coral", name: "Coral", hex: 0xff7f5c, pattern: "stars" },
   { key: "lavender", name: "Lavender", hex: 0xc39bf0, pattern: "diamonds" },
 ];
-/** 🎵 The Music Hall map's colours (BIRDSSEED): stage-light brights, same patterns. */
+/** 🎵 The Music Hall map's colours (BIRDSSEED): stage-light brights, each with its own music pattern. */
 export const MUSIC_COLORS = [
-  { key: "magenta", name: "Magenta", hex: 0xe8308a, pattern: "dots" },
-  { key: "cyan", name: "Cyan", hex: 0x1fc8e8, pattern: "stripes" },
-  { key: "gold", name: "Gold", hex: 0xf2c21a, pattern: "checks" },
-  { key: "plum", name: "Plum", hex: 0x7a3ab0, pattern: "waves" },
-  { key: "lime", name: "Lime", hex: 0x8ad82a, pattern: "stars" },
-  { key: "silver", name: "Silver", hex: 0xb8c0cc, pattern: "diamonds" },
+  { key: "magenta", name: "Magenta", hex: 0xe8308a, pattern: "notes" },
+  { key: "cyan", name: "Cyan", hex: 0x1fc8e8, pattern: "keys" },
+  { key: "gold", name: "Gold", hex: 0xf2c21a, pattern: "vinyl" },
+  { key: "plum", name: "Plum", hex: 0x7a3ab0, pattern: "eq" },
+  { key: "lime", name: "Lime", hex: 0x8ad82a, pattern: "bolts" },
+  { key: "silver", name: "Silver", hex: 0xb8c0cc, pattern: "sound" },
 ];
-/** 🏰 The Castle map's colours (Once Upon a Seed...): royal banners and old stone, same patterns. */
+/** 🏰 The Castle map's colours (Once Upon a Seed...): royal banners and old stone, each with its own castle pattern. */
 export const CASTLE_COLORS = [
-  { key: "crimson", name: "Crimson", hex: 0xb0203a, pattern: "dots" },
-  { key: "royal", name: "Royal Blue", hex: 0x2a4ab8, pattern: "stripes" },
-  { key: "gold", name: "Gold", hex: 0xe0b020, pattern: "checks" },
-  { key: "emerald", name: "Emerald", hex: 0x1f8a4a, pattern: "waves" },
-  { key: "amethyst", name: "Amethyst", hex: 0x8a5ac8, pattern: "stars" },
-  { key: "stone", name: "Stone", hex: 0x8a8478, pattern: "diamonds" },
+  { key: "crimson", name: "Crimson", hex: 0xb0203a, pattern: "hearts" },
+  { key: "royal", name: "Royal Blue", hex: 0x2a4ab8, pattern: "shields" },
+  { key: "gold", name: "Gold", hex: 0xe0b020, pattern: "crowns" },
+  { key: "emerald", name: "Emerald", hex: 0x1f8a4a, pattern: "leaves" },
+  { key: "amethyst", name: "Amethyst", hex: 0x8a5ac8, pattern: "gems" },
+  { key: "stone", name: "Stone", hex: 0x8a8478, pattern: "bricks" },
 ];
 /** BirdMantha's storm (a secret mini-game): dark greens, dark reds and dark purples, same patterns. */
 export const BIRDMANTHA_COLORS = [

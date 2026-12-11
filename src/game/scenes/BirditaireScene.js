@@ -20,6 +20,7 @@ import { SHADES, addPastelBackdrop, followBackdrop, tone } from "../ui/Backdrop.
 import { earnPoints, payoutText } from "../ui/Points.js";
 import { addPlayers } from "../ui/Players.js";
 import { mapFor } from "../ui/Maps.js";
+import { boardSkin } from "../ui/BoardSkins.js";
 import { secretGameWanted, triggerSecretGame } from "../ui/SecretHook.js";
 
 const CW = 50;
@@ -39,7 +40,9 @@ const colX = (i) => LEFT + i * (CW + GAP);
 const SUIT_INDEX = new Map(SUITS.map((s, i) => [s.id, i]));
 // the deck (ui/Maps.js): classic, or the Starlight supporter deck ("sl")
 let deck = "";
-const texFor = (card) => (card.faceUp ? `card-${deck}${card.suit}-${card.rank}` : `card-back${deck ? "-sl" : ""}`);
+let back = "card-back"; // (🎵/🏰 the DLC maps: their own card backs, ui/CardArt.js)
+let skin = null; // "music" | "castle" | null: the table's look
+const texFor = (card) => (card.faceUp ? `card-${deck}${card.suit}-${card.rank}` : back);
 
 export default class BirditaireScene extends Phaser.Scene {
   constructor() {
@@ -55,6 +58,8 @@ export default class BirditaireScene extends Phaser.Scene {
     this.mistakes = 0; // wrong moves this game (they no longer cost ★: a win always pays in full)
     buildCardTextures(this);
     deck = mapFor("birditaire") === "starlight" ? "sl-" : "";
+    skin = boardSkin("birditaire");
+    back = skin ? `card-back-${skin}` : deck ? "card-back-sl" : "card-back";
     this.drawCount = getSettings().birditaireDraw === 3 ? 3 : 1;
     // Now and then a joker hides in the deck (JokerFly): placing it opens Butterfly's pinball
     const jokerRoll = Math.random(); // (always rolled, so a ⚔️ race's or daily's seeded deck is the same for everyone)
@@ -92,6 +97,33 @@ export default class BirditaireScene extends Phaser.Scene {
 
   // ---------- table ----------
 
+  /** 🎵 a purple velvet table with gold notes / 🏰 an oak banquet table with a gold trim. */
+  drawThemedTable(g) {
+    const x = 4, y = 74, w = GAME_WIDTH - 8, h = BAR_Y - 34 - 74;
+    const rnd = new Phaser.Math.RandomDataGenerator(["table"]);
+    if (skin === "music") {
+      g.fillStyle(0x3a2458, 1); g.fillRoundedRect(x, y, w, h, 14);
+      g.fillStyle(0x4a2e6e, 1);
+      for (let k = 0; k < 9; k++) g.fillRect(x + 6 + k * (w / 9), y + 4, w / 18, h - 8); // velvet folds
+      for (let k = 0; k < 26; k++) { // faint gold notes
+        const nx = rnd.between(16, GAME_WIDTH - 20), ny = rnd.between(84, BAR_Y - 50);
+        g.fillStyle(0xf2d16b, 0.22); g.fillEllipse(nx, ny, 9, 7); g.fillRect(nx + 3, ny - 14, 2, 14);
+      }
+      g.lineStyle(3, 0xf2d16b, 1); g.strokeRoundedRect(x + 5, y + 5, w - 10, h - 10, 10);
+    } else {
+      g.fillStyle(0x7a4e2a, 1); g.fillRoundedRect(x, y, w, h, 14);
+      g.lineStyle(1.5, 0x5a361a, 0.7);
+      for (let py = y + 26; py < y + h; py += 26) g.lineBetween(x + 4, py, x + w - 4, py); // planks
+      for (let k = 0; k < 160; k++) { // wood grain
+        const gx = rnd.between(10, GAME_WIDTH - 10), gy = rnd.between(80, BAR_Y - 42);
+        g.lineStyle(1, 0x5a361a, 0.35); g.lineBetween(gx, gy, gx + rnd.between(8, 22), gy);
+      }
+      g.lineStyle(3, 0xf2d16b, 1); g.strokeRoundedRect(x + 5, y + 5, w - 10, h - 10, 10);
+    }
+    g.lineStyle(3, 0x000000, 1);
+    g.strokeRoundedRect(x, y, w, h, 14);
+  }
+
   /** Same colour rules as the other games: the chosen pastel background, and
    *  the card table in a darker shade of it (with shavings in nearby shades). */
   drawTable() {
@@ -99,6 +131,7 @@ export default class BirditaireScene extends Phaser.Scene {
     const g = this.add.graphics().setDepth(0);
     followBackdrop(this, (bg) => {
       g.clear();
+      if (skin) return this.drawThemedTable(g);
       g.fillStyle(tone(bg, SHADES.card), 1);
       g.fillRoundedRect(4, 74, GAME_WIDTH - 8, BAR_Y - 34 - 74, 14);
       const rnd = new Phaser.Math.RandomDataGenerator(["shavings"]); // same pattern every time

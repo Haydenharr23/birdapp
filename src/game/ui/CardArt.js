@@ -126,6 +126,61 @@ function drawBackStarlight(ctx) {
   ctx.lineWidth = 2; ctx.strokeStyle = GOLD; roundRect(ctx, 8, 8, W - 16, H - 16, 7); ctx.stroke();
 }
 
+// ---------- 🎵 Music Hall and 🏰 Castle card backs (the DLC maps; the faces stay classic) ----------
+//   "card-back-music"   black velvet with a gold record and notes
+//   "card-back-castle"  royal red with a gold crown and a stone border
+function drawBackMusic(ctx) {
+  const W = CARD_TEX_W, H = CARD_TEX_H;
+  roundRect(ctx, 1, 1, W - 2, H - 2, 10);
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, "#2a1a3a"); g.addColorStop(1, "#14101e");
+  ctx.fillStyle = g; ctx.fill();
+  ctx.lineWidth = 2; ctx.strokeStyle = "rgba(0,0,0,0.9)"; ctx.stroke();
+  // piano keys along the top and bottom
+  for (const y of [10, H - 30]) {
+    ctx.fillStyle = "#fbf8f2"; ctx.fillRect(10, y, W - 20, 20);
+    ctx.fillStyle = "#14101e";
+    for (let x = 10; x < W - 12; x += 12.5) { ctx.fillRect(x, y, 1, 20); }
+    for (let k = 1; k < 8; k++) if (k % 7 !== 3) ctx.fillRect(10 + k * 12.5 - 3.5, y, 7, 12);
+  }
+  // a gold record in the middle
+  ctx.fillStyle = "#1a1620"; ctx.beginPath(); ctx.arc(W / 2, H / 2, 38, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = "rgba(242,209,107,0.55)"; ctx.lineWidth = 1.2;
+  for (const r of [16, 22, 28, 34]) { ctx.beginPath(); ctx.arc(W / 2, H / 2, r, 0, Math.PI * 2); ctx.stroke(); }
+  ctx.fillStyle = "#f2d16b"; ctx.beginPath(); ctx.arc(W / 2, H / 2, 11, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#14101e"; ctx.beginPath(); ctx.arc(W / 2, H / 2, 2.5, 0, Math.PI * 2); ctx.fill();
+  // little notes in the corners
+  ctx.fillStyle = "#ff8ab0";
+  for (const [x, y] of [[26, 52], [92, 160]]) { ctx.beginPath(); ctx.ellipse(x, y, 5, 4, -0.4, 0, Math.PI * 2); ctx.fill(); ctx.fillRect(x + 3.5, y - 16, 2, 16); ctx.fillRect(x + 3.5, y - 16, 7, 3); }
+  ctx.lineWidth = 2; ctx.strokeStyle = "#f2d16b"; roundRect(ctx, 6, 6, W - 12, H - 12, 7); ctx.stroke();
+}
+function drawBackCastle(ctx) {
+  const W = CARD_TEX_W, H = CARD_TEX_H;
+  roundRect(ctx, 1, 1, W - 2, H - 2, 10);
+  ctx.fillStyle = "#a8a090"; ctx.fill(); // the stone border
+  ctx.lineWidth = 2; ctx.strokeStyle = "rgba(40,30,20,0.9)"; ctx.stroke();
+  ctx.strokeStyle = "rgba(90,80,64,0.6)"; ctx.lineWidth = 1;
+  for (let y = 8; y < H; y += 10) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+  ctx.save();
+  roundRect(ctx, 10, 10, W - 20, H - 20, 6); ctx.clip();
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, "#b8384a"); g.addColorStop(1, "#7a1a2a");
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  // a faint diamond lattice, like a tapestry
+  ctx.strokeStyle = "rgba(242,209,107,0.25)"; ctx.lineWidth = 1;
+  for (let k = -H; k < W + H; k += 16) { ctx.beginPath(); ctx.moveTo(k, 0); ctx.lineTo(k + H, H); ctx.stroke(); ctx.beginPath(); ctx.moveTo(k, H); ctx.lineTo(k + H, 0); ctx.stroke(); }
+  ctx.restore();
+  // a gold crown over a little shield
+  const cx = W / 2, cy = H / 2;
+  ctx.fillStyle = "#2a4ab8"; ctx.beginPath(); ctx.moveTo(cx - 22, cy - 4); ctx.lineTo(cx + 22, cy - 4); ctx.lineTo(cx + 22, cy + 16); ctx.quadraticCurveTo(cx + 20, cy + 36, cx, cy + 44); ctx.quadraticCurveTo(cx - 20, cy + 36, cx - 22, cy + 16); ctx.closePath(); ctx.fill();
+  ctx.lineWidth = 2.5; ctx.strokeStyle = "#f2d16b"; ctx.stroke();
+  ctx.fillStyle = "#f2d16b"; ctx.fillRect(cx - 3, cy, 6, 38); ctx.fillRect(cx - 18, cy + 12, 36, 6);
+  ctx.beginPath(); ctx.moveTo(cx - 24, cy - 10); ctx.lineTo(cx - 24, cy - 36); ctx.lineTo(cx - 12, cy - 22); ctx.lineTo(cx, cy - 42); ctx.lineTo(cx + 12, cy - 22); ctx.lineTo(cx + 24, cy - 36); ctx.lineTo(cx + 24, cy - 10); ctx.closePath();
+  ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = "#8a6400"; ctx.stroke();
+  for (const [x, c] of [[-12, "#2a4ab8"], [0, "#e0304a"], [12, "#2a4ab8"]]) { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(cx + x, cy - 17, 3, 0, Math.PI * 2); ctx.fill(); }
+  ctx.lineWidth = 2; ctx.strokeStyle = "#f2d16b"; roundRect(ctx, 10, 10, W - 20, H - 20, 6); ctx.stroke();
+}
+
 export function buildCardTextures(scene) {
   const make = (key, w, h, draw) => {
     if (scene.textures.exists(key)) return;
@@ -156,6 +211,8 @@ export function buildCardTextures(scene) {
   make("card-sl-joker-0", CARD_TEX_W, CARD_TEX_H, drawJoker);
   make("card-back", CARD_TEX_W, CARD_TEX_H, drawBack);
   make("card-back-sl", CARD_TEX_W, CARD_TEX_H, drawBackStarlight);
+  make("card-back-music", CARD_TEX_W, CARD_TEX_H, drawBackMusic);
+  make("card-back-castle", CARD_TEX_W, CARD_TEX_H, drawBackCastle);
 }
 
 /** The joker card: a purple-and-gold jester hat with bells, "JOKER" top and bottom. */

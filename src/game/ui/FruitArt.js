@@ -217,3 +217,91 @@ export function buildFruitTextures(scene) {
     })
   );
 }
+
+// ---------- 🎵 Music Hall and 🏰 Castle orbs (the DLC maps) ----------
+// Same six orb colours (so the pops' bursts match), each with its own SHAPE inside.
+// Still snacks (birds love food!), with one non-food orb per map:
+//   music  0 cotton candy · 1 cherries · 2 popcorn · 3 green grapes · 4 nacho chip · 5 🎵 music note
+//   castle 0 blueberry tart · 1 apple · 2 bread loaf · 3 pear · 4 cheese wedge · 5 💎 gem
+
+const MUSIC_DRAW = [
+  (ctx) => { // blue cotton candy on a paper cone
+    ctx.beginPath(); ctx.moveTo(-8, 8); ctx.lineTo(8, 8); ctx.lineTo(0, 40); ctx.closePath(); outlined(ctx, "#f6efe0", 3);
+    for (const [x, y, r] of [[-14, -6, 16], [14, -6, 16], [0, -22, 18], [0, 0, 16]]) { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = "#6f86e8"; ctx.fill(); }
+    ctx.beginPath(); ctx.arc(0, -10, 30, Math.PI * 0.95, Math.PI * 2.05); ctx.lineWidth = 3; ctx.strokeStyle = OUTLINE; ctx.stroke();
+    dot(ctx, -10, -18, 4, "#b8c6ff"); dot(ctx, 8, -26, 3, "#b8c6ff");
+  },
+  (ctx) => { // a pair of cherries
+    ctx.strokeStyle = "#4f7a2a"; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(-14, 8); ctx.quadraticCurveTo(-6, -24, 8, -36); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(16, 4); ctx.quadraticCurveTo(14, -20, 8, -36); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(16, -34, 12, 6, 0.4, 0, Math.PI * 2); outlined(ctx, "#6fb84a", 3);
+    for (const [x, y] of [[-16, 18], [16, 14]]) { ctx.beginPath(); ctx.arc(x, y, 17, 0, Math.PI * 2); outlined(ctx, "#d0263f"); dot(ctx, x - 6, y - 6, 4, "#ff9fb0"); }
+  },
+  (ctx) => { // a striped popcorn box
+    ctx.beginPath(); ctx.moveTo(-24, -4); ctx.lineTo(24, -4); ctx.lineTo(18, 38); ctx.lineTo(-18, 38); ctx.closePath(); outlined(ctx, "#ffffff");
+    ctx.fillStyle = "#e0304a"; for (const x of [-14, 0, 14]) { ctx.beginPath(); ctx.moveTo(x - 4, -4); ctx.lineTo(x + 4, -4); ctx.lineTo(x * 0.75 + 3, 38); ctx.lineTo(x * 0.75 - 3, 38); ctx.closePath(); ctx.fill(); }
+    for (const [x, y] of [[-18, -10], [-6, -16], [6, -12], [18, -10], [0, -26], [-12, -26], [12, -24]]) { ctx.beginPath(); ctx.arc(x, y, 9, 0, Math.PI * 2); outlined(ctx, "#fff6d0", 2.5); }
+  },
+  (ctx) => { // a bunch of green grapes
+    for (const [x, y] of [[-16, -12], [0, -14], [16, -12], [-8, 2], [8, 2], [0, 18], [-14, 14], [14, 14], [0, 32]]) { ctx.beginPath(); ctx.arc(x, y, 10, 0, Math.PI * 2); outlined(ctx, "#8cc65a", 3); dot(ctx, x - 3, y - 3, 2.5, "#d8f5b8"); }
+    ctx.strokeStyle = "#6e4524"; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(0, -24); ctx.lineTo(4, -38); ctx.stroke();
+  },
+  (ctx) => { // a nacho chip with a little cheese
+    ctx.beginPath(); ctx.moveTo(0, -36); ctx.lineTo(34, 28); ctx.lineTo(-34, 28); ctx.closePath(); outlined(ctx, "#f0b03a");
+    ctx.beginPath(); ctx.moveTo(-16, -2); ctx.quadraticCurveTo(0, 8, 16, -2); ctx.lineTo(12, 12); ctx.quadraticCurveTo(0, 18, -12, 12); ctx.closePath(); ctx.fillStyle = "#ffd84a"; ctx.fill();
+    for (const [x, y] of [[-14, 18], [10, 20], [0, -12]]) dot(ctx, x, y, 2.5, "#c87a1a");
+  },
+  (ctx) => { // the non-food orb: a pair of eighth notes
+    ctx.beginPath(); ctx.ellipse(-16, 20, 13, 10, -0.4, 0, Math.PI * 2); outlined(ctx, "#8a1a6a");
+    ctx.beginPath(); ctx.ellipse(18, 12, 13, 10, -0.4, 0, Math.PI * 2); outlined(ctx, "#8a1a6a");
+    ctx.beginPath(); ctx.moveTo(-6, 18); ctx.lineTo(-6, -28); ctx.lineTo(28, -36); ctx.lineTo(28, 10); ctx.lineTo(22, 10); ctx.lineTo(22, -26); ctx.lineTo(0, -21); ctx.lineTo(0, 18); ctx.closePath();
+    outlined(ctx, "#8a1a6a", 3);
+  },
+];
+
+const CASTLE_DRAW = [
+  (ctx) => { // a blueberry tart
+    ctx.beginPath(); ctx.ellipse(0, 8, 36, 22, 0, 0, Math.PI * 2); outlined(ctx, "#e0b070");
+    ctx.beginPath(); ctx.ellipse(0, 4, 28, 15, 0, 0, Math.PI * 2); ctx.fillStyle = "#3a3a9a"; ctx.fill();
+    for (const [x, y] of [[-14, 2], [0, -2], [14, 2], [-6, 10], [8, 10]]) dot(ctx, x, y, 5, "#5a6ad8");
+    ctx.strokeStyle = "#c08a4a"; ctx.lineWidth = 2; for (let k = -24; k <= 24; k += 8) { ctx.beginPath(); ctx.moveTo(k, 22); ctx.lineTo(k, 28); ctx.stroke(); }
+  },
+  (ctx) => { // a red apple with a leaf
+    ctx.beginPath(); ctx.moveTo(0, -20); ctx.bezierCurveTo(-40, -36, -44, 30, -8, 34); ctx.quadraticCurveTo(0, 30, 8, 34); ctx.bezierCurveTo(44, 30, 40, -36, 0, -20); ctx.closePath();
+    outlined(ctx, "#d0263f");
+    ctx.beginPath(); ctx.roundRect(-3, -36, 6, 18, 3); outlined(ctx, "#6e4524", 2);
+    ctx.beginPath(); ctx.ellipse(14, -30, 12, 6, -0.5, 0, Math.PI * 2); outlined(ctx, "#5f9a3a", 3);
+  },
+  (ctx) => { // a crusty bread loaf
+    ctx.beginPath(); ctx.ellipse(0, 4, 38, 24, 0, 0, Math.PI * 2); outlined(ctx, "#d8a050");
+    ctx.strokeStyle = "#f6dca0"; ctx.lineWidth = 4;
+    for (const x of [-18, 0, 18]) { ctx.beginPath(); ctx.moveTo(x - 6, -8); ctx.lineTo(x + 6, 12); ctx.stroke(); }
+  },
+  (ctx) => { // a green pear
+    ctx.beginPath(); ctx.moveTo(0, -30); ctx.bezierCurveTo(-14, -30, -12, -6, -24, 10); ctx.bezierCurveTo(-34, 30, -16, 40, 0, 40); ctx.bezierCurveTo(16, 40, 34, 30, 24, 10); ctx.bezierCurveTo(12, -6, 14, -30, 0, -30); ctx.closePath();
+    outlined(ctx, "#9ccc4a");
+    ctx.beginPath(); ctx.roundRect(-2, -42, 5, 14, 2); outlined(ctx, "#6e4524", 2);
+    ctx.beginPath(); ctx.ellipse(-12, 16, 5, 10, 0.3, 0, Math.PI * 2); ctx.fillStyle = "rgba(255,255,255,0.4)"; ctx.fill();
+  },
+  (ctx) => { // a wedge of cheese
+    ctx.beginPath(); ctx.moveTo(-34, 22); ctx.lineTo(34, 22); ctx.lineTo(34, -6); ctx.lineTo(-34, 4); ctx.closePath(); outlined(ctx, "#f0b83a");
+    ctx.beginPath(); ctx.moveTo(-34, 4); ctx.lineTo(34, -6); ctx.lineTo(20, -24); ctx.closePath(); outlined(ctx, "#ffd870");
+    for (const [x, y, r] of [[-14, 12, 5], [10, 8, 4], [24, 14, 3], [12, -10, 3]]) dot(ctx, x, y, r, "#d8962a");
+  },
+  (ctx) => { // the non-food orb: a cut gem
+    ctx.beginPath(); ctx.moveTo(-34, -10); ctx.lineTo(-18, -30); ctx.lineTo(18, -30); ctx.lineTo(34, -10); ctx.lineTo(0, 36); ctx.closePath();
+    outlined(ctx, "#d6339a");
+    ctx.strokeStyle = "rgba(255,255,255,0.6)"; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(-34, -10); ctx.lineTo(34, -10); ctx.moveTo(-10, -10); ctx.lineTo(0, 36); ctx.lineTo(10, -10); ctx.moveTo(-18, -30); ctx.lineTo(-10, -10); ctx.moveTo(18, -30); ctx.lineTo(10, -10); ctx.stroke();
+  },
+];
+
+/** The DLC maps' orbs: theme "music" or "castle". Returns the texture prefix ("mfruit-" / "cfruit-"), or "fruit-". */
+export function buildThemedFruitTextures(scene, theme) {
+  const draws = theme === "music" ? MUSIC_DRAW : theme === "castle" ? CASTLE_DRAW : null;
+  if (!draws) return "fruit-";
+  const prefix = theme === "music" ? "mfruit-" : "cfruit-";
+  draws.forEach((draw, i) => withCanvas(scene, `${prefix}${i}`, (ctx) => { orb(ctx, ORB[i]); draw(ctx); shine(ctx); }));
+  return prefix;
+}

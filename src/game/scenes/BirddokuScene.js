@@ -20,6 +20,7 @@ import { startQuickGame } from "../ui/QuickGame.js";
 import { addPastelBackdrop } from "../ui/Backdrop.js";
 import { earnPoints, payoutText } from "../ui/Points.js";
 import { fitPiece, pieceKey } from "../ui/Pieces.js";
+import { SKIN_FRAME, boardSkin, regionColour, textureSquare } from "../ui/BoardSkins.js";
 
 const BOARD = 336; // board width in px (cells are BOARD / size, rounded down)
 const TOP = 196;
@@ -139,13 +140,17 @@ export default class BirddokuScene extends Phaser.Scene {
     // Rounded white frame with a soft shadow
     g.fillStyle(T.shadow, 0.1);
     g.fillRoundedRect(left - 10, TOP - 8, grid + 20, grid + 20, 18);
-    g.fillStyle(T.frame, 1);
+    const skin = boardSkin("birddoku"); // 🎵/🏰 the DLC maps re-dye the board
+    g.fillStyle(SKIN_FRAME[skin] ?? T.frame, 1);
     g.fillRoundedRect(left - 10, TOP - 10, grid + 20, grid + 20, 18);
 
     // Region colours
     for (let i = 0; i < size * size; i++) {
-      g.fillStyle(PALETTE[colors[regionOf[i]]].color, 1);
-      g.fillRect(left + (i % size) * cell, TOP + Math.floor(i / size) * cell, cell, cell);
+      const c = colors[regionOf[i]];
+      const x = left + (i % size) * cell, y = TOP + Math.floor(i / size) * cell;
+      g.fillStyle(regionColour(skin, c, PALETTE[c].color), 1);
+      g.fillRect(x, y, cell, cell);
+      textureSquare(g, skin, x, y, cell, cell, i);
     }
 
     // Thin cell lines

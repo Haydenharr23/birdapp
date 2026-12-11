@@ -24,7 +24,8 @@ import { earnPoints, getWallet, payoutText } from "../ui/Points.js";
 import { fullCollection } from "../ui/PetArt.js";
 import { addPlayers } from "../ui/Players.js";
 import { takeCoffeeNext, takeGraveNext } from "../ui/DevMode.js";
-import { onCastleMap, mapFor } from "../ui/Maps.js";
+import { onCastleMap, onMusicMap, mapFor } from "../ui/Maps.js";
+import { THEMES } from "../ui/HouseTourThemes.js";
 import { buildBirdinationTextures } from "../ui/BirdArt.js";
 import { secretLost, secretWon, showSecretPopup } from "../ui/SecretGames.js";
 import { triggerSecretGame } from "../ui/SecretHook.js";
@@ -569,6 +570,9 @@ export default class HouseTourScene extends Phaser.Scene {
     } else if (this.secret === "dark") {
       this.state = createGame({ level: this.level, roundsToWin: DARK_ROUNDS, zoomTime: DARK_ZOOM, oneZoomPerRoom: true });
     } else this.state = createGame({ level: this.level, rooms: this.rooms, coffeeChance: COFFEE_CHANCE });
+    // 🎵/🏰 the DLC maps: the same rooms (the game still plays on ROOMS), with their own names, colours and furniture
+    this.theme = !this.secret && !this.loriHouse ? (onMusicMap("housetour") ? THEMES.music : onCastleMap("housetour") ? THEMES.castle : null) : null;
+    if (this.theme) this.rooms = this.rooms.map((room) => ({ ...room, ...this.theme.rooms[room.id] }));
     this.doorTaps = 0; // the back door, tapped in a row
     this.ended = false;
     this.dialog = null;
@@ -585,7 +589,8 @@ export default class HouseTourScene extends Phaser.Scene {
     this.objects = []; // furniture boxes, for "that's not the bird" taps
     this.castle = !this.secret && !this.loriHouse && onCastleMap("housetour"); // (🏰 the house is the storybook's castle)
     if (this.loriHouse) drawCatHouse(house); else if (this.castle) drawCastleHouse(house); else drawHouse(house, this.map === "winter");
-    this.rooms.forEach((room) => ROOM_ART[room.id](house, front, room, this.objects));
+    const helpers = { roomTools, roomShell, OUT };
+    this.rooms.forEach((room) => (this.theme?.art[room.id] ?? ROOM_ART[room.id])(house, front, room, this.objects, helpers));
     if (this.map === "winter") drawWinter(house); // (on the house layer: behind the bird and furniture)
     // room outlines (walls between rooms), over everything
     front.lineStyle(3, OUT, 1);
