@@ -127,7 +127,7 @@ export const WORLDS = [
     ],
   },
   {
-    n: 9, slug: "village", name: "Medieval Village", rift: 0xc89a3a, riftName: "rustic-gold",
+    n: 9, slug: "village", name: "Another Featherhold", rift: 0xc89a3a, riftName: "rustic-gold",
     artifact: "Crown of the Realm", artifactIcon: "👑", skin: "royal-knight-heather",
     sky: [0x9ad8ff, 0xe8f6ff], ground: 0x8ac060, accent: "#ffe0a0", dark: 0x2a2010,
     games: [
@@ -167,7 +167,7 @@ export const WORLD_BOSSES = [
   { title: "The Abominable Snow-Monster", bossName: "the Snow-Monster", boss: "Snow-Monster", tint: 0xcfefff, shots: ["❄️", "icicle"], patterns: ["beam", "rain", "chase", "slam"], hp: 8 },
   { title: "The Kraken", bossName: "the Kraken", boss: "The Kraken", shots: ["Ink Blob", "🫧"], patterns: ["sweep", "ring", "slam", "chase"], hp: 8 },
   { title: "MAINFRAME", bossName: "MAINFRAME", boss: "MAINFRAME", shots: ["Lightning Bolt", "Security Drone"], patterns: ["beam", "chase", "ring", "sweep"], hp: 8 },
-  { title: "The Bandits' Dragon", bossName: "the dragon", boss: "The Bandits' Dragon", shots: ["🔥"], patterns: ["rain", "charge", "beam", "ring"], hp: 9 },
+  { title: "Dragonspresso, Unbeaten", bossName: "Dragonspresso", boss: "Unbeaten Dragonspresso", shots: ["🔥"], patterns: ["rain", "charge", "beam", "ring"], hp: 9 },
   { title: "The Shadow Avatar", bossName: "the Shadow Avatar", boss: "The Shadow Avatar", tint: 0x9a6aff, shots: ["Dark Orb", "🌑"], patterns: ["chase", "beam", "ring", "slam", "sweep"], hp: 9 },
 ].map((b) => ({ engine: "boss", how: bossHow(b.bossName), ...b }));
 WORLDS.forEach((w, k) => { w.boss = WORLD_BOSSES[k]; });
@@ -175,6 +175,25 @@ WORLDS.forEach((w, k) => { w.boss = WORLD_BOSSES[k]; });
 export const gamesOf = (w) => [...w.games, w.boss];
 
 export const worldInfo = (n) => WORLDS[Math.max(0, Math.min(WORLDS.length - 1, n - 1))];
+
+/**
+ * The Rift Engine: the level before the first timeline (right after the prologue). The witch spent the
+ * last of her magic pulling Heather to the castle, so Heather must get the castle's Rift Engine running:
+ * find the space suit's parts around the castle, then, outside in space, fix the wiring, fight off a
+ * multiverse alien (a mini boss) and set the coordinates. It unlocks Space-Suit Heather. (TIMELINES/games/Start.js)
+ */
+export const START_GAMES = [
+  { engine: "suit", title: "Scattered Space Suit", how: "The space suit's six parts are hidden all over the castle hall. Drag left and right to look around, and tap each part when you spot it. Tapping junk wastes time!", parts: ["🪖", "🦺", "🧤", "🥾", "🎒", "🧯"] },
+  { engine: "wiring", title: "Rift Engine Wiring", how: "Drag each wire from the left to the plug of the same color on the right. Three panels to fix. Watch your oxygen: wrong plugs waste it!", panels: [4, 5, 6] },
+  { engine: "boss", title: "The Multiverse Alien", bossName: "the multiverse alien", boss: "Multiverse Alien", tint: 0x8affc0, shots: ["⚡", "🌀"], patterns: ["rain", "chase", "beam"], hp: 4, how: "A multiverse alien wants the Rift Engine for itself! Drag to dodge its zaps. When it's dizzy (💫), tap it to strike!" },
+  { engine: "coords", title: "Set the Coordinates", how: "Find the blinking star on the chart. Tap the arrows to dial in its X and Y, match the size of its ring with Z, then tap LOCK. Three stars, and your oxygen is running low!", rounds: 3 },
+];
+export const START_WORLD = {
+  n: 0, slug: "space", name: "The Rift Engine", rift: 0x9a6aff, riftName: "violet",
+  sky: [0x05030c, 0x1a1040], ground: 0x3a3248, accent: "#bfe8ff", dark: 0x05030c,
+  games: START_GAMES, skin: "space-suit-heather",
+};
+export const START_STEPS = [{ tale: "s-0" }, { game: 0 }, { tale: "s-1" }, { game: 1 }, { tale: "s-2" }, { game: 2 }, { tale: "s-3" }, { game: 3 }, { tale: "s-4" }];
 
 /** The finale's five battles (after all ten artifacts), in the order they're fought. */
 export const FINALE_GAMES = [
@@ -187,6 +206,7 @@ export const FINALE_GAMES = [
 
 /** The skins: one secret Heather per timeline, and the Guardian for the finale. */
 export const TIMELINE_SECRETS = [
+  { slug: "space-suit-heather", name: "Space-Suit Heather", look: ["🚀", "#bfe8ff"], description: "One small step for a pigeon. One giant leap for pigeonkind.", found: "Got the Rift Engine running at the edge of existence." },
   { slug: "pharaoh-heather", name: "Pharaoh Heather", look: ["☥", "#e8c25a"], description: "Walk like an Egyptian. Strut like a pharaoh.", found: "Brought the Ankh of Life back from Ancient Egypt." },
   { slug: "monster-hunter-heather", name: "Monster-Hunter Heather", look: ["🦷", "#6ae84a"], description: "Who you gonna call? Not the Cyclops.", found: "Brought the Fang of the Titan back from Monster World." },
   { slug: "mirror-image-heather", name: "Mirror-Image Heather", look: ["🪞", "#d23a4a"], description: "Is it her, or is it her reflection?", found: "Brought the Shard of Truth back from the Mirror Dimension." },
@@ -195,7 +215,7 @@ export const TIMELINE_SECRETS = [
   { slug: "frost-bite-heather", name: "Frost-Bite Heather", look: ["❄️", "#7ad8ff"], description: "Ice cold, and that's just her attitude.", found: "Brought the Frostfire Core back from the Frozen World." },
   { slug: "birdkini-beach-heather", name: "Birdkini Beach Heather", look: ["👙", "#2ad8c8"], description: "Sun's out, wings out.", found: "Brought the Tidal Pearl back from Water World." },
   { slug: "cyber-punk-heather", name: "Cyber-Punk Heather", look: ["🕶️", "#ff2ad8"], description: "Downloaded. Upgraded. Still grumpy.", found: "Brought the Quantum Seed back from Cyber World." },
-  { slug: "royal-knight-heather", name: "Royal Knight Heather", look: ["👑", "#c89a3a"], description: "Worthy of the crown, says the gargoyle.", found: "Brought the Crown of the Realm back from the Medieval Village." },
+  { slug: "royal-knight-heather", name: "Royal Knight Heather", look: ["👑", "#c89a3a"], description: "Worthy of the crown, says the gargoyle.", found: "Brought the Crown of the Realm back from another Featherhold." },
   { slug: "void-walker-heather", name: "Void-Walker Heather", look: ["🌌", "#3a2a5a"], description: "She stared into the Void, and the Void blinked first.", found: "Brought the Heart of the Multiverse back from the Void." },
   { slug: "guardian-heather", name: "Ascended Multiverse Guardian Heather", look: ["✨", "#ffe680"], description: "The bravest little knight in every world.", found: "Saved the multiverse at the End of All Things." },
 ].map((s) => ({ ...s, id: secretId(s.slug), bird: "Heather", art: s.name, pack: TIMELINES, fixed: true }));
@@ -230,11 +250,21 @@ export const FINALE_STEPS = [
 ];
 
 /** A fresh record (settings.timelines). at: { [world]: the step you're on }, done: worlds finished. */
-export const emptyRecord = () => ({ prologueSeen: false, recapSeen: false, at: {}, done: [], finaleAt: 0, finale: false });
+export const emptyRecord = () => ({ prologueSeen: false, recapSeen: false, startDone: false, startAt: 0, at: {}, done: [], finaleAt: 0, finale: false });
 export const withDefaults = (r) => ({ ...emptyRecord(), ...(r || {}), at: { ...(r?.at || {}) }, done: [...(r?.done || [])] });
 
-/** Which pedestals are open: the first, and each one after a finished timeline. */
-export const worldOpen = (record, n) => n === 1 || withDefaults(record).done.includes(n - 1);
+/** Is the Rift Engine running (the level before the first timeline)? (Saves from before it existed count as yes.) */
+export const startDone = (record) => { const r = withDefaults(record); return !!r.startDone || r.done.length > 0; };
+/** Which pedestals are open: the first once the Rift Engine runs, and each one after a finished timeline. */
+export const worldOpen = (record, n) => (n === 1 ? startDone(record) : withDefaults(record).done.includes(n - 1));
+
+/** The Rift Engine is running: Space-Suit Heather is yours. Returns { record, unlock }. */
+export function startFinished(record, owned = []) {
+  const r = withDefaults(record);
+  r.startDone = true;
+  r.startAt = 0;
+  return { record: r, unlock: owned.includes(timelineId(START_WORLD.skin)) ? [] : [START_WORLD.skin] };
+}
 /** Are all ten artifacts home (the finale opens)? */
 export const allArtifacts = (record) => WORLDS.every((w) => withDefaults(record).done.includes(w.n));
 
@@ -262,9 +292,10 @@ export function finaleFinished(record, owned = []) {
 export function owedUnlocks(record, owned = []) {
   const r = withDefaults(record);
   const slugs = r.done.map((n) => worldInfo(n).skin);
+  if (r.startDone) slugs.push(START_WORLD.skin); // (only for really finishing it: older saves can still go and play it)
   if (r.finale) slugs.push(GUARDIAN);
   return slugs.filter((s) => !owned.includes(timelineId(s)));
 }
 
 /** How hard a timeline's games are: a little harder each world (1 → 1.0, 10 → ~1.5). */
-export const tuning = (n) => 1 + (Math.max(1, Math.min(11, n)) - 1) * 0.055;
+export const tuning = (n) => 1 + (Math.max(1, Math.min(11, n || 1)) - 1) * 0.055;

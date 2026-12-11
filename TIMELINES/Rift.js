@@ -9,7 +9,7 @@
 import { getSettings, setSetting } from "../src/game/ui/Settings.js";
 import { getWallet, saveWallet } from "../src/game/ui/Points.js";
 import { unlockSecret } from "../src/game/ui/Secrets.js";
-import { FINALE_GAMES, FINALE_STEPS, TIMELINE_SECRETS, emptyRecord, finaleFinished, gamesOf, owedUnlocks, timelineItem, withDefaults, worldFinished, worldInfo, worldSteps } from "./PackData.js";
+import { FINALE_GAMES, FINALE_STEPS, START_GAMES, START_STEPS, TIMELINE_SECRETS, startFinished, emptyRecord, finaleFinished, gamesOf, owedUnlocks, timelineItem, withDefaults, worldFinished, worldInfo, worldSteps } from "./PackData.js";
 
 export const record = () => withDefaults(getSettings().timelines);
 export const saveRecord = (r) => setSetting("timelines", withDefaults(r));
@@ -40,11 +40,12 @@ export function resetTimelines({ keepSkins = false } = {}) {
 }
 
 /** The steps of a run's timeline. */
-export const stepsOf = (world) => (world === "finale" ? FINALE_STEPS : worldSteps(world));
+export const stepsOf = (world) => (world === "finale" ? FINALE_STEPS : world === "start" ? START_STEPS : worldSteps(world));
 
 /** The mini-game a step plays: { def, world } (def from PackData WORLDS / FINALE_GAMES). */
 export function gameOf(world, s) {
   if (world === "finale") return { def: FINALE_GAMES[s.boss], world: 11 };
+  if (world === "start") return { def: START_GAMES[s.game], world: 0 };
   return { def: gamesOf(worldInfo(world))[s.game], world };
 }
 
@@ -57,7 +58,7 @@ export function openPack(scene) {
 /** Enter a timeline from its pedestal: where you left off in it (or its start). */
 export function enterWorld(scene, world) {
   const r = record();
-  const step = world === "finale" ? r.finaleAt || 0 : r.at[world] || 0;
+  const step = world === "finale" ? r.finaleAt || 0 : world === "start" ? r.startAt || 0 : r.at[world] || 0;
   goTo(scene, { world, step });
 }
 
@@ -78,7 +79,7 @@ export function goTo(scene, run) {
   // (remember where you are, so leaving mid-timeline picks up here)
   if (!run.only && !run.again) {
     const r = record();
-    if (run.world === "finale") r.finaleAt = run.step; else r.at = { ...r.at, [run.world]: run.step };
+    if (run.world === "finale") r.finaleAt = run.step; else if (run.world === "start") r.startAt = run.step; else r.at = { ...r.at, [run.world]: run.step };
     saveRecord(r);
   }
   const tale = s.tale;
@@ -93,7 +94,7 @@ export const ENGINE_SCENES = {
   pipes: "RiftPipesScene", maze: "RiftMazeScene", sneak: "RiftSneakScene", arena: "RiftArenaScene",
   aim: "RiftAimScene", launch: "RiftLaunchScene", hop: "RiftHopScene", order: "RiftOrderScene",
   spot: "RiftSpotScene", clash: "RiftClashScene", jigsaw: "RiftJigsawScene", chip: "RiftChipScene",
-  whack: "RiftWhackScene", rings: "RiftRingsScene", boss: "RiftBossScene", seal: "RiftSealScene", collide: "RiftCollideScene",
+  whack: "RiftWhackScene", rings: "RiftRingsScene", boss: "RiftBossScene", seal: "RiftSealScene", collide: "RiftCollideScene", suit: "RiftSuitScene", wiring: "RiftWiringScene", coords: "RiftCoordsScene",
   tumbler: "RiftTumblerScene", pairs: "RiftPairsScene", rhythm: "RiftRhythmScene", beam: "RiftBeamScene", slide: "RiftSlideScene", assemble: "RiftAssembleScene", stack: "RiftStackScene",
   steer: "RiftSteerScene", sprint: "RiftSprintScene", dash: "RiftDashScene", wire: "RiftWireScene", lasergrid: "RiftLaserGridScene", iceslide: "RiftIceSlideScene", throw: "RiftThrowScene", search: "RiftSearchScene", deflect: "RiftDeflectScene", surf: "RiftSurfScene",
 };
@@ -106,6 +107,12 @@ export function advance(scene, run) {
   const next = run.step + 1;
   if (next < steps.length) return goTo(scene, { ...run, step: next });
   // the end of a timeline (or the finale)
+  if (run.world === "start") { // (the Rift Engine runs: Space-Suit Heather, and the first rift is open)
+    const { record: r, unlock } = startFinished(record(), owned());
+    saveRecord(r);
+    grantTimelines(unlock);
+    return scene.scene.start("RiftHallScene", { started: true });
+  }
   if (run.world === "finale") {
     const { record: r, unlock } = finaleFinished(record(), owned());
     saveRecord(r);
@@ -132,9 +139,9 @@ export function prologueDone() {
  * Returns true if the word was one.
  */
 export function devRift(scene, word) {
-  const m = String(word ?? "").trim().toLowerCase().match(/^rift (finale|\d{1,2})[ -](\d)$/);
+  const m = String(word ?? "").trim().toLowerCase().match(/^rift (finale|start|\d{1,2})[ -](\d)$/);
   if (!m || !scene?.scene) return false;
-  const world = m[1] === "finale" ? "finale" : Number(m[1]);
+  const world = m[1] === "finale" || m[1] === "start" ? m[1] : Number(m[1]);
   const k = Number(m[2]) - 1;
   const steps = stepsOf(world);
   const step = steps.findIndex((s) => (world === "finale" ? s.boss === k : s.game === k));

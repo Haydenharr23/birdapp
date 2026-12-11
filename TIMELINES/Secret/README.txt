@@ -2,6 +2,7 @@ Drop the Heather skin pictures in this folder, named EXACTLY as below (a PNG is 
 Then run:  npm run skins
 The game swaps the placeholder for your picture straight away.
 
+  Space-Suit Heather.png
   Pharaoh Heather.png
   Monster-Hunter Heather.png
   Mirror-Image Heather.png

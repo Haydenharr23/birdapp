@@ -17,8 +17,8 @@ import { isDevMode } from "../src/game/ui/Points.js";
 import { titleHeatherKey } from "../src/game/ui/HomeBirds.js";
 import { chime, tick, trill, warn } from "../src/game/ui/Sfx.js";
 import { advance } from "./Rift.js";
-import { charKey, emojiTex } from "./RiftArt.js";
-import { WORLDS, tuning, worldInfo } from "./PackData.js";
+import { charKey, emojiTex, outfitKey } from "./RiftArt.js";
+import { START_GAMES, START_WORLD, WORLDS, gamesOf, tuning, worldInfo } from "./PackData.js";
 
 export const STORY_FONT = "Cinzel, Georgia, serif";
 export const fit = (img, size) => img.setScale(Math.min(size / img.width, size / img.height));
@@ -29,13 +29,13 @@ export const pick = (list) => list[Math.floor(Math.random() * list.length) % lis
 
 /** The finale's look (the castle hall, torn open). */
 export const FINALE_WORLD = { n: 11, slug: "finale", name: "The End of All Things", rift: 0x9a6aff, sky: [0x05030c, 0x2a1048], ground: 0x2a2438, accent: "#d8b8ff", dark: 0x05030c };
-export const worldLook = (n) => (n >= 11 ? FINALE_WORLD : worldInfo(n));
+export const worldLook = (n) => (n >= 11 ? FINALE_WORLD : n === 0 ? START_WORLD : worldInfo(n));
 
 // a few props behind each world (placeholders until there's real scenery)
 const PROPS = {
   egypt: ["🌴", "🐫", "🏜️"], monster: ["🏚️", "🦇", "🕸️"], mirror: ["🪞", "✨", "🔷"], rome: ["🏛️", "⛲", "🏺"],
   prehistoric: ["🌋", "🌿", "🦕"], frozen: ["🏔️", "❄️", "🧊"], beach: ["🌴", "🐠", "⛱️"], cyber: ["🏙️", "📡", "💾"],
-  village: ["🏘️", "🐔", "🌾"], void: ["✨", "🌌", "🪐"], finale: ["🕯️", "🪐", "✨"],
+  village: ["🏘️", "🐔", "🌾"], void: ["✨", "🌌", "🪐"], finale: ["🕯️", "🪐", "✨"], space: ["🛰️", "🪐", "✨"],
 };
 
 /**
@@ -46,7 +46,7 @@ export function drawWorld(scene, n, { groundY = H - 120, props = true, top = 0 }
   const w = worldLook(n);
   const g = scene.add.graphics().setDepth(0);
   g.fillGradientStyle(w.sky[0], w.sky[0], w.sky[1], w.sky[1], 1).fillRect(0, top, W, H - top);
-  const darkWorld = ["monster", "mirror", "cyber", "void", "finale"].includes(w.slug);
+  const darkWorld = ["monster", "mirror", "cyber", "void", "finale", "space"].includes(w.slug);
   if (darkWorld) for (let k = 0; k < 60; k++) g.fillStyle(0xffffff, Math.random() * 0.7 + 0.1).fillCircle(Math.random() * W, top + Math.random() * (groundY - top), Math.random() * 1.6 + 0.3);
   if (w.slug === "cyber") for (let k = 0; k < 9; k++) { const bw = 30 + Math.random() * 40, bh = 120 + Math.random() * 260; g.fillStyle(0x140a30, 1).fillRect(k * 46, groundY - bh, bw, bh); for (let j = 0; j < 12; j++) g.fillStyle([0xff2ad8, 0x2ae8ff, 0xffe02a][j % 3], 0.6).fillRect(k * 46 + 4 + (j % 3) * 9, groundY - bh + 10 + j * 18, 5, 4); }
   if (groundY < H) g.fillStyle(w.ground, 1).fillRect(0, groundY, W, H - groundY);
@@ -75,10 +75,14 @@ export default class RiftGame extends Phaser.Scene {
     drawWorld(this, this.worldN, this.backdropOpts?.() ?? {});
     addHomeButton(this, () => this.askQuit(), "‹ Quit").setDepth(100);
     this.titleText = fitText(this.add.text(W / 2, 74, this.def.title, { fontFamily: STORY_FONT, fontSize: "26px", color: this.look.accent, stroke: "#000", strokeThickness: 5 }).setOrigin(0.5).setDepth(50), W - 30, 40, 14);
-    const where = this.worldN >= 11 ? "The End of All Things" : `${this.look.name} · ${this.run.only ? "replay" : `game ${this.gameNumber()} of 5`}`;
+    const k = this.gameNumber();
+    const where = this.worldN >= 11 ? "The End of All Things" : `${this.look.name} · ${this.run.only ? "replay" : this.worldN === 0 ? (this.def.engine === "boss" ? "mini boss" : `game ${k} of 4`) : k === 6 ? "boss battle" : `game ${k} of 5`}`;
     this.subText = fitText(this.add.text(W / 2, 100, where, { fontFamily: FONT, fontSize: "12px", color: "#ffffff", stroke: "#000", strokeThickness: 3 }).setOrigin(0.5).setDepth(50), W - 24, 18, 9);
     this.events.once("shutdown", () => { this.tweens.killAll(); this.time.removeAllEvents(); });
-    this.heatherKey = titleHeatherKey(this);
+    // (in a timeline, Heather wears its outfit; at the Rift Engine, the space suit once she's found it)
+    const own = titleHeatherKey(this);
+    this.heatherKey = this.worldN >= 1 && this.worldN <= 10 ? outfitKey(this, worldInfo(this.worldN).skin, own)
+      : this.worldN === 0 && this.gameNumber() > 1 ? outfitKey(this, START_WORLD.skin, own) : own;
     this.build();
     this.witchCard();
     // 🛠 dev mode: skip this game as if it were won (to test the story and unlocks)
@@ -90,7 +94,8 @@ export default class RiftGame extends Phaser.Scene {
   }
 
   gameNumber() {
-    const k = this.look.games?.indexOf(this.def);
+    const list = this.worldN === 0 ? START_GAMES : this.worldN <= 10 ? gamesOf(this.look) : this.look.games;
+    const k = list?.indexOf(this.def);
     return k >= 0 ? k + 1 : 1;
   }
 

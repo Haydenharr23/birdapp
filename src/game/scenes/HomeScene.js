@@ -279,15 +279,15 @@ export const GAMES = [
     // 🌀 the A Tear Through Timelines pack's game (TIMELINES/RiftHallScene.js): its tile only shows once that pack is yours
     id: "timelines", tab: "Timelines", icon: "icon-timelines", scene: "RiftHallScene", title: "The End of All Things", pack: TIMELINES, noQuick: true,
     play: (scene) => openTimelines(scene), // (the prologue the first time)
-    story: "Help the witch save the multiverse.",
-    blurb: "The witch is back, and she isn't evil anymore. Something is coming to wipe out every timeline. Heather steps through ten rifts to bring back ten artifacts before it's too late.",
+    story: "Save every timeline before they all go dark.",
+    blurb: "The kingdom is saved… so why is Heather back in her cage? Then a rift tears her out of Featherhold to a castle at the edge of existence, where an olde foe is waiting. Something is coming to erase every world. Brave ten timelines, beat ten bosses and bring back ten artifacts before the end of all things.",
     info: () => {
       const r = timelinesRecord();
       return r.finale ? "✨ The multiverse is saved! Replay any timeline from its pedestal" : `Artifacts brought home: ${r.done.length} / 10`;
     },
     rules: [
-      "Tap a pedestal in the castle hall to step through its rift. Each timeline has five mini-games, with the story in between.",
-      "The witch explains every mini-game before it starts. Each one is played with taps, holds, swipes or drags.",
+      "Tap the open pedestal in the castle hall to step through its rift. Each timeline has five mini-games and a boss battle, with the story in between.",
+      "How to play is explained before every mini-game starts. Each one is played with taps, holds, swipes or drags.",
       "Bring the artifact home and it appears on its pedestal, the next rift opens, and a secret Heather skin is yours.",
       "Leave in the middle of a timeline and it picks up where you left off.",
       "With all ten artifacts home, the End of All Things opens in the middle of the hall…",

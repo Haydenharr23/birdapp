@@ -11,7 +11,7 @@ import { FONT, POPUP_ARM_MS, addButton, addHomeButton, fitText } from "../src/ga
 import { chime, step, tick, zap } from "../src/game/ui/Sfx.js";
 import { titleHeatherKey } from "../src/game/ui/HomeBirds.js";
 import { getWallet, isDevMode } from "../src/game/ui/Points.js";
-import { WORLDS, allArtifacts, finaleFinished, gamesOf, timelineItem, worldFinished, worldOpen } from "./PackData.js";
+import { WORLDS, allArtifacts, finaleFinished, gamesOf, startDone, startFinished, timelineItem, worldFinished, worldOpen } from "./PackData.js";
 import { WHISPERS, WHISPERS_AFTER, WHISPERS_DONE } from "./Story.js";
 import { checkTimelinesOwed, enterWorld, grantTimelines, record, replayGame, replayWorld, saveRecord } from "./Rift.js";
 import { charKey, emojiTex, officialKey, riftKey } from "./RiftArt.js";
@@ -53,6 +53,7 @@ export default class RiftHallScene extends Phaser.Scene {
     this.add.text(W - 14, 22, `${this.rec.done.length} / 10 ✨`, { fontFamily: FONT, fontSize: "15px", fontStyle: "bold", color: "#ffe680", backgroundColor: "#2a2038", padding: { x: 10, y: 6 } }).setOrigin(1, 0).setDepth(900);
     this.pedestals = WORLDS.map((w, k) => this.drawPedestal(w, k));
     this.drawFinale();
+    if (!this.rec.startDone && !allArtifacts(this.rec)) this.drawEngineButton(); // (older saves can still play it, for Space-Suit Heather)
     // Heather, walking the hall
     this.hero = fit(this.add.image(W / 2, 780, titleHeatherKey(this)), 64).setDepth(300);
     this.input.on("pointerdown", (p) => {
@@ -203,13 +204,23 @@ export default class RiftHallScene extends Phaser.Scene {
     const p = pedestalAt(k);
     if (!worldOpen(this.rec, w.n)) { // (one at a time, in order: even in dev mode, where 🛠 Finish does the skipping)
       tick();
-      return this.say(w.n === 1 ? "" : `That rift won't open until ${WORLDS[k - 1].artifact} is home, Heather.`);
+      return this.say(w.n === 1 ? "The rifts are dark, Heather. Get the Rift Engine running first." : `That rift won't open until ${WORLDS[k - 1].artifact} is home, Heather.`);
     }
     this.walkTo(p.x + (k % 2 ? -50 : 50), p.y + 30, () => {
       if (this.rec.done.includes(w.n)) return this.replayPanel(w);
       zap();
       this.goThrough(w.n, p.x, p.y - 28);
     });
+  }
+
+  /** Before the first timeline: the way out to the Rift Engine. */
+  drawEngineButton() {
+    const b = addButton(this, W / 2, 560, (this.rec.startAt ?? 0) > 0 ? "🔧 Back to the Rift Engine ▸" : "🔧 Power up the Rift Engine", () => {
+      this.hitSomething = true;
+      if (this.panel) return;
+      this.walkTo(W / 2, 640, () => { zap(); this.goThrough("start", W / 2, 560); });
+    }, { primary: true, fontSize: 17, width: 270 }).setDepth(60);
+    this.tweens.add({ targets: b, scale: 1.05, duration: 700, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
   }
 
   /** Heather is pulled into the rift, then the timeline starts. */
@@ -240,18 +251,19 @@ export default class RiftHallScene extends Phaser.Scene {
 
   /** 🛠 dev mode: finish the next timeline (its artifact and skin) without playing it, or the finale once all ten are home. */
   devButtons() {
+    const engine = !startDone(this.rec);
     const next = WORLDS.find((w) => !this.rec.done.includes(w.n));
-    const label = next ? `🛠 Finish ${next.name}` : this.after ? null : "🛠 Finish the finale";
+    const label = engine ? "🛠 Finish the Rift Engine" : next ? `🛠 Finish ${next.name}` : this.after ? null : "🛠 Finish the finale";
     if (!label) return;
     const b = this.add.text(W - 14, 60, label, { fontFamily: FONT, fontSize: "13px", fontStyle: "bold", color: "#1d1a14", backgroundColor: "#8affc0", padding: { x: 10, y: 6 } })
       .setOrigin(1, 0).setDepth(900).setInteractive({ useHandCursor: true });
     b.on("pointerdown", () => {
       this.hitSomething = true;
       const owned = getWallet().birds;
-      const out = next ? worldFinished(record(), next.n, owned) : finaleFinished(record(), owned);
+      const out = engine ? startFinished(record(), owned) : next ? worldFinished(record(), next.n, owned) : finaleFinished(record(), owned);
       saveRecord(out.record);
       grantTimelines(out.unlock);
-      this.scene.restart(next ? { returned: next.n } : { finale: true });
+      this.scene.restart(engine ? { started: true } : next ? { returned: next.n } : { finale: true });
     });
   }
 
@@ -285,6 +297,10 @@ export default class RiftHallScene extends Phaser.Scene {
       chime();
       this.banner(`${w.artifact} is home!`, w.artifactIcon);
       this.time.delayedCall(2600, () => this.say(d.returned === 10 ? "All ten… Heather. It's time. Step into the center of the hall." : `Well done, Heather. The ${WORLDS[d.returned]?.riftName ?? ""} rift is open now.`));
+    } else if (d.started) {
+      chime();
+      this.banner("The Rift Engine is running!", "🚀");
+      this.time.delayedCall(2600, () => this.say("The first rift is open. Ancient Egypt is waiting, Heather."));
     } else if (d.finale) {
       this.banner("The multiverse is saved!", "✨");
     } else if (d.replayed) {

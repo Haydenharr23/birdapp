@@ -28,8 +28,9 @@ export const PICTURES = {
   "Gargoyle Knight": "🗿", "Shadow Echo": "👤",
   // the bosses (TIMELINES/Assets/Bosses; the T-Rex and the Snow-Monster are the monsters above)
   "The Great Sphinx": "🦁", "The Monster King": "🧌", "Shattered Heather": "🦹", "The War Elephant": "🐘", "The Kraken": "🦑",
-  "MAINFRAME": "🖥️", "The Bandits' Dragon": "🐉", "The Shadow Avatar": "🌑", "The Entity": "🌑",
+  "MAINFRAME": "🖥️", "Unbeaten Dragonspresso": "🐉", "The Shadow Avatar": "🌑", "The Entity": "🌑",
   // what the bosses throw (TIMELINES/Assets/Attacks)
+  "Multiverse Alien": "👾",
   "Scarab": "🪲", "Ink Blob": "⚫", "Lightning Bolt": "⚡", "Dark Orb": "🖤",
   // the artifacts (TIMELINES/Assets/Artifacts)
   ...Object.fromEntries(WORLDS.map((w) => [w.artifact, w.artifactIcon])),
@@ -37,13 +38,54 @@ export const PICTURES = {
 // (start loading every real picture now, so it's ready when a game asks)
 const realImg = {};
 if (typeof Image !== "undefined") for (const [k, url] of Object.entries(real)) realImg[k] = Object.assign(new Image(), { src: url });
+// (until her own picture is added, this timeline's Dragonspresso borrows the Castle pack's)
+const borrowed = import.meta.env
+  ? { "Unbeaten Dragonspresso": Object.values(import.meta.glob("/ONCEUPONASEED/art/skins/Legendary/Dragonspresso.png", { eager: true, query: "?url", import: "default" }))[0] }
+  : {};
+const borrowedImg = {};
+if (typeof Image !== "undefined") for (const [name, url] of Object.entries(borrowed)) if (url) borrowedImg[name] = Object.assign(new Image(), { src: url });
+/**
+ * Heather in a timeline's outfit (its secret skin, by slug): the skin's real picture once it's added;
+ * until then her own picture (baseKey) wearing the skin's badge. Returns a texture key.
+ */
+export function outfitKey(scene, skinSlug, baseKey) {
+  const item = TIMELINE_SECRETS.find((s) => s.slug === skinSlug);
+  if (!item) return baseKey;
+  const realKey = `tl-outfit-real-${skinSlug}`;
+  if (scene.textures.exists(realKey)) return realKey;
+  const img = realImg[slug(item.art)];
+  if (img?.complete && img.naturalWidth) {
+    const scale = 256 / Math.max(img.naturalWidth, img.naturalHeight);
+    const tex = scene.textures.createCanvas(realKey, Math.round(img.naturalWidth * scale), Math.round(img.naturalHeight * scale));
+    tex.getContext().drawImage(img, 0, 0, tex.width, tex.height);
+    tex.refresh();
+    return realKey;
+  }
+  const key = `tl-outfit-${skinSlug}-${baseKey}`;
+  if (scene.textures.exists(key)) return key;
+  const src = scene.textures.exists(baseKey) ? scene.textures.get(baseKey).getSourceImage() : null;
+  if (!src?.width) return baseKey;
+  const S = 256, tex = scene.textures.createCanvas(key, S, S), ctx = tex.getContext();
+  const sc = Math.min(S / src.width, S / src.height) * 0.92;
+  ctx.drawImage(src, (S - src.width * sc) / 2, S - src.height * sc, src.width * sc, src.height * sc);
+  // the badge: the outfit's emoji on a disc of its colour
+  const [emoji, color] = item.look;
+  ctx.beginPath(); ctx.arc(S - 52, 52, 44, 0, Math.PI * 2);
+  ctx.fillStyle = color; ctx.fill(); ctx.lineWidth = 6; ctx.strokeStyle = "#1d1a14"; ctx.stroke();
+  ctx.font = "56px 'Apple Color Emoji','Segoe UI Emoji',sans-serif";
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText(emoji, S - 52, 56);
+  tex.refresh();
+  return key;
+}
+
 /** Is there a real picture for this name? */
 export const hasPicture = (name) => !!real[slug(name)];
 /** A named picture's texture: the real one once it's loaded, else null. */
 function pictureKey(scene, name) {
   const key = `tl-pic-${slug(name)}`;
   if (scene.textures.exists(key)) return key;
-  const img = realImg[slug(name)];
+  const img = realImg[slug(name)] ?? borrowedImg[name];
   if (!img || !img.complete || !img.naturalWidth) return null;
   const scale = 256 / Math.max(img.naturalWidth, img.naturalHeight);
   const tex = scene.textures.createCanvas(key, Math.round(img.naturalWidth * scale), Math.round(img.naturalHeight * scale));

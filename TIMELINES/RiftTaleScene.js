@@ -10,9 +10,9 @@ import { boom, chime, rustle, tick, trill, whoosh, zap } from "../src/game/ui/Sf
 import { duckMusic } from "../src/game/ui/Music.js";
 import { titleHeatherKey } from "../src/game/ui/HomeBirds.js";
 import { TALES } from "./Story.js";
-import { CHARACTERS, WORLDS } from "./PackData.js";
-import { advance, prologueDone, recapDone, recapSeen } from "./Rift.js";
-import { charKey, emojiTex, riftKey } from "./RiftArt.js";
+import { CHARACTERS, START_WORLD, WORLDS } from "./PackData.js";
+import { advance, goTo, prologueDone, recapDone, recapSeen } from "./Rift.js";
+import { charKey, emojiTex, outfitKey, riftKey } from "./RiftArt.js";
 import { FINALE_WORLD, STORY_FONT, drawWorld, fit } from "./RiftBase.js";
 
 const STAGE_Y = 470; // where the portraits stand
@@ -21,9 +21,16 @@ const STAGE_Y = 470; // where the portraits stand
 const CASTLE_PICS = import.meta.env ? import.meta.glob("/ONCEUPONASEED/art/skins/**/*.png", { eager: true, query: "?url", import: "default" }) : {};
 const castlePic = (name) => Object.entries(CASTLE_PICS).find(([path]) => path.endsWith(`/${name}.png`))?.[1] ?? null;
 const BOX = { x: 14, y: 590, w: W - 28, h: 236 };
-const SPOT = { heather: { x: 96 }, witch: { x: 296 }, bouncer: { x: 296 }, entity: { x: W / 2 } };
-const NAME = { heather: "Heather", witch: "Ye Ancient Witch", entity: "The Entity", bouncer: "Bouncer", narrator: "" };
-const NAME_COLOR = { heather: "#ffd27a", witch: "#9be8ff", entity: "#c88aff", bouncer: "#9cff7a" };
+const SPOT = {
+  heather: { x: 96 }, witch: { x: 296 }, bouncer: { x: 296 }, entity: { x: W / 2 },
+  // Heather's friends from Once Upon a Seed... (front row, then back row)
+  canariana: { x: 300, size: 124 }, blacksmith: { x: 206, y: STAGE_Y + 22, size: 108 },
+  baker: { x: 252, y: STAGE_Y - 96, size: 100 }, knight: { x: 346, y: STAGE_Y - 96, size: 100 },
+};
+const NAME = { heather: "Heather", witch: "Ye Ancient Witch", entity: "The Entity", bouncer: "Bouncer", narrator: "", canariana: "Princess Canariana", blacksmith: "The Blacksmith", baker: "The Baker", knight: "The Haunted Knight" };
+const NAME_COLOR = { heather: "#ffd27a", witch: "#9be8ff", entity: "#c88aff", bouncer: "#9cff7a", canariana: "#ffe680", blacksmith: "#ffb38a", baker: "#f4d8a8", knight: "#c8d8ff" };
+/** The friends' pictures: the Castle pack's own. */
+const FRIEND_ART = { canariana: "Princess Canariana", blacksmith: "Ye Old Blacksmith", baker: "Ye Old Baker", knight: "Ye Old Haunted Knight" };
 
 /** The world a tale belongs to (1–10), or 11 for the finale and the castle. */
 function worldOfTale(id) {
@@ -46,7 +53,8 @@ export default class RiftTaleScene extends Phaser.Scene {
     this.cameras.main.setBackgroundColor("#000000");
     this.events.once("shutdown", () => { this.tweens.killAll(); this.time.removeAllEvents(); duckMusic(false); });
     this.events.on("tl-art", () => this.refreshArt());
-    this.heatherKey = titleHeatherKey(this);
+    this.ownKey = titleHeatherKey(this);
+    this.heatherKey = this.startOutfit();
     this.drawPlace(this.tale.place);
     // the dialogue box
     const g = this.add.graphics().setDepth(500);
@@ -67,7 +75,7 @@ export default class RiftTaleScene extends Phaser.Scene {
       .setOrigin(1, 0).setDepth(900).setInteractive({ useHandCursor: true }).onTap(() => this.skip());
     this.input.on("pointerdown", (p) => { if (p.y > 70 && !this.dialog) this.next(); });
     this.armedAt = this.time.now + 350;
-    if (this.taleId === "recap") this.loadPics();
+    if (this.taleId === "recap" || this.tale.lines.some((l) => FRIEND_ART[l.who] || l.do === "featherhold")) this.loadPics();
     this.time.delayedCall(this.tale.title ? 900 : 200, () => this.next(true));
   }
 
@@ -75,11 +83,13 @@ export default class RiftTaleScene extends Phaser.Scene {
 
   loadPics() {
     let queued = false;
-    for (const name of new Set(this.tale.lines.map((l) => l.pic).filter(Boolean))) {
+    const names = [...this.tale.lines.map((l) => l.pic), ...this.tale.lines.map((l) => FRIEND_ART[l.who])].filter(Boolean);
+    if (this.tale.lines.some((l) => l.do === "featherhold")) names.push(...Object.values(FRIEND_ART));
+    for (const name of new Set(names)) {
       const key = `recap-${name}`, url = castlePic(name);
       if (url && !this.textures.exists(key)) { this.load.image(key, url); queued = true; }
     }
-    this.load.on("filecomplete", (key) => { if (this.picName && key === `recap-${this.picName}`) this.showPic(this.picName); });
+    this.load.on("filecomplete", (key) => { if (this.picName && key === `recap-${this.picName}`) this.showPic(this.picName); this.refreshArt(); });
     if (queued) this.load.start();
   }
 
@@ -128,6 +138,27 @@ export default class RiftTaleScene extends Phaser.Scene {
       g.lineBetween(30, 230, W - 30, 230).lineBetween(30, 560, W - 30, 560);
       g.strokeEllipse(W / 2, 230, W - 60, 120);
       add(fit(this.add.image(330, 110, emojiTex(this, "🪟", 96)), 70).setAlpha(0.8));
+    } else if (place === "featherhold") {
+      // Featherhold's castle: the great hall, dressed for a victory feast
+      const g = add(this.add.graphics());
+      g.fillGradientStyle(0x8a6a4a, 0x8a6a4a, 0x5a4232, 0x5a4232, 1).fillRect(0, 0, W, H);
+      for (let y = 0; y < 520; y += 34) for (let x = (y / 34) % 2 ? -30 : 0; x < W; x += 60) g.lineStyle(1.5, 0x4a3424, 0.5).strokeRect(x, y, 60, 34); // stone blocks
+      // tall windows of morning light
+      for (const x of [70, W - 70]) {
+        g.fillStyle(0xfff2c8, 0.9).fillRoundedRect(x - 26, 70, 52, 150, { tl: 26, tr: 26, bl: 2, br: 2 });
+        g.lineStyle(4, 0x3a2818, 1).strokeRoundedRect(x - 26, 70, 52, 150, { tl: 26, tr: 26, bl: 2, br: 2 }).lineBetween(x, 70, x, 220).lineBetween(x - 26, 150, x + 26, 150);
+      }
+      // royal banners
+      for (const [x, c] of [[W / 2 - 60, 0xf2d16b], [W / 2 + 60, 0xc84a4a]]) {
+        g.fillStyle(c, 1).fillRect(x - 22, 40, 44, 150).fillTriangle(x - 22, 190, x + 22, 190, x, 214);
+        g.fillStyle(0xffffff, 0.5).fillCircle(x, 100, 10);
+      }
+      // the floor, and the feast table
+      g.fillStyle(0x6a4a30, 1).fillRect(0, 520, W, H - 520);
+      g.fillStyle(0x8a5a2a, 1).fillRect(20, 540, W - 40, 26);
+      g.fillStyle(0xfff6e0, 1).fillRect(20, 532, W - 40, 12);
+      for (let k = 0; k < 7; k++) g.fillStyle([0xf4c06a, 0xd86a3a, 0xf2d16b][k % 3], 1).fillCircle(46 + k * 50, 528, 9);
+      for (let k = 0; k < 3; k++) g.fillStyle(0xffb04a, 0.85).fillCircle(95 + k * 100, 236, 4); // candles
     } else if (place === "storybook") {
       // an old storybook page: parchment, a gold border and the castle far off
       const g = add(this.add.graphics());
@@ -141,7 +172,7 @@ export default class RiftTaleScene extends Phaser.Scene {
     } else if (place === "hall" || place === "finale") {
       this.drawHall(add, place === "finale");
     } else {
-      const n = place === "void-world" ? 10 : (WORLDS.find((w) => w.slug === place)?.n ?? this.worldN);
+      const n = place === "void-world" ? 10 : place === "space" ? 0 : (WORLDS.find((w) => w.slug === place)?.n ?? this.worldN);
       L.add(drawWorld(this, n, { groundY: 520, props: true }));
       // (drawWorld's props sit on their own: gather them into the layer)
       this.children.list.filter((o) => o.depth === 0 && o !== L && !L.exists(o) && o.type === "Image").forEach((o) => L.add(o));
@@ -178,15 +209,38 @@ export default class RiftTaleScene extends Phaser.Scene {
 
   // ---------- portraits ----------
 
-  keyFor(who) { return who === "heather" ? this.heatherKey : charKey(this, who); }
+  /**
+   * What Heather is wearing as a tale starts. Each timeline rewrites her into its outfit (its secret
+   * skin): its first tale shows the change ("outfit"), the rest start in it. She wears the space suit
+   * from the Rift Engine into the first timeline. (In the castle: her own look.)
+   */
+  startOutfit() {
+    const n = this.worldN;
+    if (n >= 1 && n <= 10) {
+      if (this.taleId !== `w${n}-0`) return outfitKey(this, WORLDS[n - 1].skin, this.ownKey);
+      return n === 1 ? outfitKey(this, START_WORLD.skin, this.ownKey) : this.ownKey;
+    }
+    if (/^s-[2-4]$/.test(this.taleId)) return outfitKey(this, START_WORLD.skin, this.ownKey);
+    return this.ownKey;
+  }
+
+  /** The outfit this tale changes her into: its timeline's, or the space suit at the Rift Engine. */
+  outfitHere() { return this.worldN >= 1 && this.worldN <= 10 ? WORLDS[this.worldN - 1].skin : START_WORLD.skin; }
+
+  keyFor(who) {
+    if (who === "heather") return this.heatherKey;
+    if (FRIEND_ART[who]) { const k = `recap-${FRIEND_ART[who]}`; return this.textures.exists(k) ? k : emojiTex(this, "🐦", 96); }
+    return charKey(this, who);
+  }
 
   portrait(who) {
     if (this.portraits[who]) return this.portraits[who];
     const spot = SPOT[who] ?? SPOT.witch;
     const big = who === "entity";
-    const img = this.add.image(spot.x, big ? 300 : STAGE_Y, this.keyFor(who)).setDepth(big ? 40 : 50);
-    fit(img, big ? 250 : 150);
-    img.size = big ? 250 : 150;
+    const size = big ? 250 : spot.size ?? 150;
+    const img = this.add.image(spot.x, big ? 300 : spot.y ?? STAGE_Y, this.keyFor(who)).setDepth(big ? 40 : spot.y < STAGE_Y ? 45 : 50);
+    fit(img, size);
+    img.size = size;
     img.setAlpha(0);
     this.tweens.add({ targets: img, alpha: this.astral(who) ? 0.85 : 1, duration: 300 });
     if (this.astral(who)) this.tweens.add({ targets: img, y: img.y - 8, duration: 1300, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
@@ -273,6 +327,8 @@ export default class RiftTaleScene extends Phaser.Scene {
         this.cameras.main.fadeOut(what === "pull" ? 700 : 500, 0, 0, 0);
         this.time.delayedCall(what === "pull" ? 800 : 600, () => {
           this.riftImg?.destroy(); this.riftImg = null;
+          // (Heather's friends stay behind)
+          if (what === "pull") for (const who of Object.keys(FRIEND_ART)) { this.portraits[who]?.destroy(); delete this.portraits[who]; }
           this.drawPlace(line.to ?? "hall");
           if (what === "pull") { const h = heather(); this.tweens.killTweensOf(h); h.setAngle(0); fit(h, 150); h.setPosition(SPOT.heather.x, STAGE_Y - 200); this.tweens.add({ targets: h, y: STAGE_Y, duration: 380, ease: "Bounce.easeOut" }); this.time.delayedCall(380, () => boom()); }
           this.cameras.main.fadeIn(500, 0, 0, 0);
@@ -284,10 +340,12 @@ export default class RiftTaleScene extends Phaser.Scene {
       case "home":
       case "featherhold":
       case "pedestal": {
-        const x = what === "pedestal" ? 26 : what === "arrive" ? 60 : what === "featherhold" ? W / 2 : 300;
-        const y = what === "pedestal" ? 114 : STAGE_Y - 40;
+        // (in Featherhold's great hall the rift opens above the feast, behind Heather's friends)
+        const inHall = what === "rift" && this.place === "featherhold";
+        const x = what === "pedestal" ? 26 : what === "arrive" ? 60 : what === "featherhold" || inHall ? W / 2 : 300;
+        const y = what === "pedestal" ? 114 : inHall ? 250 : STAGE_Y - 40;
         const tint = what === "featherhold" ? 0xffd27a : what === "rift" ? 0xc89aff : look.rift === 0x14101e ? 0x6a5a9a : look.rift;
-        const r = this.add.image(x, y, riftKey(this)).setTint(tint).setDepth(45).setScale(0.01);
+        const r = this.add.image(x, y, riftKey(this)).setTint(tint).setDepth(inHall ? 40 : 45).setScale(0.01);
         this.riftImg = r;
         const size = what === "pedestal" ? 60 : 220;
         this.tweens.add({ targets: r, scaleX: size / r.width, scaleY: size / r.width, duration: 600, ease: "Back.easeOut" });
@@ -296,7 +354,11 @@ export default class RiftTaleScene extends Phaser.Scene {
         if (what === "featherhold") {
           const peek = this.add.container(x, y).setDepth(46);
           peek.add(fit(this.add.image(0, -30, emojiTex(this, "🏰", 96)), 64));
-          ["🐤", "🔨", "🥖", "👻"].forEach((e, k) => peek.add(fit(this.add.image(-45 + k * 30, 30, emojiTex(this, e, 64)), 28)));
+          // her friends, waiting on the other side (their pictures, once loaded)
+          ["canariana", "blacksmith", "baker", "knight"].forEach((who, k) => {
+            const key = `recap-${FRIEND_ART[who]}`;
+            peek.add(fit(this.add.image(-48 + k * 32, 30, this.textures.exists(key) ? key : emojiTex(this, ["🐤", "🔨", "🥖", "👻"][k], 64)), 34));
+          });
           peek.setAlpha(0); this.tweens.add({ targets: peek, alpha: 1, delay: 500, duration: 600 });
         }
         if (what === "arrive") {
@@ -344,6 +406,41 @@ export default class RiftTaleScene extends Phaser.Scene {
       }
       case "shake":
         boom(); this.cameras.main.shake(500, 0.014); hold(400); break;
+      case "outfit": {
+        // the timeline rewrites her: a swirl of light, and she's in its outfit
+        const h = heather();
+        hold(900);
+        trill();
+        const glow = this.add.circle(h.x, h.y, 10, 0xffffff, 0.9).setDepth(h.depth + 1);
+        this.tweens.add({ targets: glow, radius: 95, alpha: 0, duration: 800, onComplete: () => glow.destroy() });
+        for (let k = 0; k < 14; k++) {
+          const s = this.add.circle(h.x, h.y, 3 + Math.random() * 3, 0xffe680).setDepth(h.depth + 2);
+          const a = (k / 14) * Math.PI * 2;
+          this.tweens.add({ targets: s, x: h.x + Math.cos(a) * 90, y: h.y + Math.sin(a) * 90, alpha: 0, duration: 700, onComplete: () => s.destroy() });
+        }
+        this.tweens.add({ targets: h, scaleX: 0.01, duration: 220, yoyo: true, onYoyo: () => {
+          this.heatherKey = outfitKey(this, line.outfit ?? this.outfitHere(), this.ownKey);
+          h.setTexture(this.heatherKey);
+          const sc = h.size / Math.max(h.width, h.height);
+          h.setScale(0.01, sc);
+          this.tweens.add({ targets: h, scaleX: sc, duration: 220 });
+        } });
+        break;
+      }
+      case "fizzle": {
+        // the witch's rift sputters, flickers and dies
+        const r = this.riftImg;
+        hold(1200);
+        if (r) {
+          this.tweens.killTweensOf(r);
+          this.tweens.add({ targets: r, alpha: { from: 1, to: 0.2 }, duration: 90, yoyo: true, repeat: 4 });
+          this.time.delayedCall(900, () => this.tweens.add({ targets: r, scale: 0, alpha: 0, angle: 90, duration: 300, onComplete: () => r.destroy() }));
+          this.riftImg = null;
+        }
+        zap(); this.time.delayedCall(500, () => zap());
+        this.cameras.main.shake(300, 0.006);
+        break;
+      }
       case "flash":
         chime(); this.cameras.main.flash(500, 255, 255, 255); hold(400); break;
       case "shatter": {
@@ -448,7 +545,9 @@ export default class RiftTaleScene extends Phaser.Scene {
     if (this.taleId === "recap") recapDone();
     this.cameras.main.fadeOut(350, 0, 0, 0);
     // (the story so far leads straight into the prologue)
-    this.time.delayedCall(360, () => (this.taleId === "recap" ? this.scene.start("RiftTaleScene", { tale: "prologue", run: null }) : advance(this, this.run)));
+    // (the story so far leads straight into the prologue, and the prologue into the Rift Engine)
+    this.time.delayedCall(360, () => (this.taleId === "recap" ? this.scene.start("RiftTaleScene", { tale: "prologue", run: null })
+      : this.taleId === "prologue" && !this.run ? goTo(this, { world: "start", step: 0 }) : advance(this, this.run)));
   }
 
   skip() {
