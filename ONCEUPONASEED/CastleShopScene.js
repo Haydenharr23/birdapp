@@ -5,7 +5,7 @@
 
 import Phaser from "phaser";
 import { COLORS, GAME_WIDTH as W } from "../src/game/config.js";
-import { FONT, addButton, addHomeButton } from "../src/game/ui/Common.js";
+import { FONT, addButton, addHomeButton, fitText } from "../src/game/ui/Common.js";
 import { addPastelBackdrop } from "../src/game/ui/Backdrop.js";
 import { addShopTabs } from "../src/game/ui/ShopTabs.js";
 import { buyTier, loadPrices, restorePurchases, storeAvailable } from "../src/game/ui/Store.js";
@@ -35,7 +35,7 @@ export default class CastleShopScene extends Phaser.Scene {
     g.fillStyle(0x1e1226, 0.97); g.fillRoundedRect(CARD.x, CARD.y, CARD.w, CARD.h, 22);
     g.lineStyle(3, 0x000000, 1); g.strokeRoundedRect(CARD.x, CARD.y, CARD.w, CARD.h, 22);
     g.lineStyle(2, 0xe8b84a, 0.85); g.strokeRoundedRect(CARD.x + 6, CARD.y + 6, CARD.w - 12, CARD.h - 12, 18);
-    this.add.text(W / 2, CARD.y + 46, CASTLE_NAME, { fontFamily: STORY_FONT, fontSize: "36px", color: "#f2d16b", stroke: "#2a1008", strokeThickness: 5 }).setOrigin(0.5);
+    fitText(this.add.text(W / 2, CARD.y + 46, CASTLE_NAME, { fontFamily: STORY_FONT, fontSize: "36px", color: "#f2d16b", stroke: "#2a1008", strokeThickness: 5 }).setOrigin(0.5), CARD.w - 28, 50, 20);
     this.add.text(W / 2, CARD.y + 84, "a brand new pack", { fontFamily: FONT, fontSize: "14px", fontStyle: "bold", color: "#f4e4c1" }).setOrigin(0.5);
     // the heroes and villains
     ["doin-time", "princess-canariana", "dragonspresso", "ancient-witch", "blacksmith", "moss-monster"].forEach((slug, k) => {

@@ -49,11 +49,52 @@ export function addButton(scene, x, y, label, onPress, { primary = false, fontSi
  * wrapping at maxW). Never below `min` px. Returns the text.
  */
 export function fitText(text, maxW, maxH = Infinity, min = 9) {
-  let size = parseFloat(text.style.fontSize) || 16;
-  if (text.style.wordWrapWidth) text.setWordWrapWidth(maxW);
-  while (size > min && (text.width > maxW + 0.5 || text.height > maxH + 0.5)) {
-    size = Math.max(min, size - 0.5);
-    text.setFontSize(size);
+  // (remember the box: a later setText fits the new words again, from the original size)
+  if (!text.__fit) {
+    text.__fit = { start: parseFloat(text.style.fontSize) || 16, wrapped: !!text.style.wordWrapWidth };
+    const setText = text.setText;
+    text.setText = function (value) {
+      const changed = String(value ?? "") !== this.text;
+      setText.call(this, value);
+      if (changed && this.__fit?.box && this.scene) {
+        if (!this.__fit.wrapped) this.setWordWrapWidth(null);
+        this.setFontSize(this.__fit.start);
+        fitText(this, ...this.__fit.box);
+      }
+      return this;
+    };
+  }
+  text.__fit.box = [maxW, maxH, min];
+  const start = text.__fit.start;
+  const wrapped = text.__fit.wrapped;
+  if (wrapped) text.setWordWrapWidth(maxW);
+  const shrink = () => {
+    let size = parseFloat(text.style.fontSize) || 16;
+    while (size > min && (text.width > maxW + 0.5 || text.height > maxH + 0.5)) {
+      size = Math.max(min, size - 0.5);
+      text.setFontSize(size);
+    }
+    return size;
+  };
+  const size = shrink();
+  // A one-line label that had to shrink a lot: try it on two lines instead, if there's the height
+  // (so "Hatch BIRDSSEED Eggs to play as the members" stays readable instead of tiny)
+  if (!wrapped && size < Math.min(start * 0.85, 12.5) && /\s/.test(text.text.trim()) && !text.text.includes("\n")) {
+    const one = text.text;
+    const over = () => text.width > maxW + 0.5 || text.height > maxH + 0.5;
+    const singleOver = over(); // (even the smallest one-line size doesn't fit)
+    // (an emoji or symbol stays on the line with the word after it: "💛 Pumpkin" / "Patch")
+    const glued = one.replace(/(^|\s)([^\p{L}\p{N}\s]+) (?=\S)/gu, "$1$2\u00A0");
+    const setRaw = (v) => Object.getPrototypeOf(text).setText.call(text, v);
+    setRaw(glued);
+    text.setFontSize(start).setWordWrapWidth(maxW, false); // (plain wrap: only at spaces, never mid-word)
+    if (text.style.align === "left" && text.originX === 0.5) text.setAlign("center");
+    const two = shrink();
+    const lines = text.getWrappedText(glued);
+    // (never a line that's only an emoji or a symbol, like "🎤" over "BIRDSSEED")
+    if ((two > size + 0.5 || (singleOver && !over())) && lines.length <= 3 && lines.every((l) => /[\p{L}\p{N}]/u.test(l))) return text;
+    setRaw(one);
+    text.setWordWrapWidth(null).setFontSize(size); // (no better: back to one small line)
   }
   return text;
 }

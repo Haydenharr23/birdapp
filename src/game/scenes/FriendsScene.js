@@ -161,7 +161,7 @@ export default class FriendsScene extends Phaser.Scene {
   showWelcome() {
     this.clear();
     const L = this.layer;
-    L.add(this.box(PAD, 90, W - PAD * 2, 470, CREAM, { alpha: 1, lineW: 3, r: 20 }));
+    L.add(this.box(PAD, 90, W - PAD * 2, 488, CREAM, { alpha: 1, lineW: 3, r: 20 })); // (tall enough for the backup-code button)
     L.add(this.avatar(W / 2, 180, 120, "heather"));
     L.add(this.text(W / 2, 270, "Play with friends!", { fontSize: "24px", fontStyle: "bold" }));
     L.add(this.text(W / 2, 336, "Pick a display name to get your friend code. Add friends with theirs, send them birds and eggs, and see who's top of the flock.", {
@@ -170,7 +170,7 @@ export default class FriendsScene extends Phaser.Scene {
     L.add(addButton(this, W / 2, 430, "✏️ Pick a display name", () => this.askName(true), { primary: true, width: 280 }));
     L.add(addButton(this, W / 2, 492, "☁️ Load my save", () => this.askLoad(), { fontSize: 16, width: 280 }));
     L.add(this.smallButton(W / 2, 540, 200, 32, "🔑 I have a backup code", () => this.askRestore(), { fill: 0xefe2c4, size: 13 }));
-    L.add(this.text(W / 2, 590, "No email or password. Only friends you add can see your name, picture and scores.", {
+    L.add(this.text(W / 2, 604, "No email or password. Only friends you add can see your name, picture and scores.", {
       fontSize: "13px", color: COLORS.ink, align: "center", wordWrap: { width: W - 60 },
     }));
   }

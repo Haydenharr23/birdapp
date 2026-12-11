@@ -4,7 +4,7 @@
 
 import Phaser from "phaser";
 import { GAME_WIDTH, GAME_HEIGHT } from "../../config.js";
-import { FONT, addHomeButton, confirmLeave } from "../../ui/Common.js";
+import { FONT, addHomeButton, confirmLeave, fitText } from "../../ui/Common.js";
 import { Hearts } from "../../ui/Feedback.js";
 import { secretLost, secretWon } from "../../ui/SecretGames.js";
 import { trill } from "../../ui/Sfx.js";
@@ -20,8 +20,9 @@ export default class SecretScene extends Phaser.Scene {
   frame(title, { bg = 0x1d1a2a, color = "#f3ead8", sub = "" } = {}) {
     this.cameras.main.setBackgroundColor(bg);
     addHomeButton(this, () => this.askQuit(), "‹ Quit");
-    this.titleText = this.add.text(GAME_WIDTH / 2, 56, title, { fontFamily: FONT, fontSize: "26px", fontStyle: "bold", color }).setOrigin(0.5).setDepth(50);
-    this.subText = this.add.text(GAME_WIDTH / 2, 86, sub, { fontFamily: FONT, fontSize: "14px", color, align: "center" }).setOrigin(0.5).setAlpha(0.85).setDepth(50);
+    // (the title fits between ‹ Quit and the ↻ button, so a long one never runs into them; the line under it fits the screen)
+    this.titleText = fitText(this.add.text(GAME_WIDTH / 2, 56, title, { fontFamily: FONT, fontSize: "26px", fontStyle: "bold", color }).setOrigin(0.5).setDepth(50), GAME_WIDTH - 2 * 100, 36, 16);
+    this.subText = fitText(this.add.text(GAME_WIDTH / 2, 86, sub, { fontFamily: FONT, fontSize: "14px", color, align: "center" }).setOrigin(0.5).setAlpha(0.85).setDepth(50), GAME_WIDTH - 24, 36, 10);
     this.events.once("shutdown", () => { this.tweens.killAll(); this.time.removeAllEvents(); });
   }
 

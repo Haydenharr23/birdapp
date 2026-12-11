@@ -2,7 +2,7 @@
 
 import Phaser from "phaser";
 import { COLORS, DIFFICULTIES, GAME_WIDTH } from "../config.js";
-import { addHomeButton } from "../ui/Common.js";
+import { addHomeButton, fitText } from "../ui/Common.js";
 import { addPastelBackdrop } from "../ui/Backdrop.js";
 
 const FONT = "system-ui, sans-serif";
@@ -59,9 +59,9 @@ export default class NestBuildingMenuScene extends Phaser.Scene {
     const rule = d.endOnMistake
       ? `${d.boardSize}×${d.boardSize} · Reach ${d.target} · 1/combo · 1 mistake ends it`
       : `${d.boardSize}×${d.boardSize} board · Reach ${d.target} · 1 point/square`;
-    this.add.text(left + 88, cy + 28, rule, {
+    fitText(this.add.text(left + 88, cy + 28, rule, {
       fontFamily: FONT, fontSize: "14px", color: COLORS.muted,
-    }).setOrigin(0, 0.5);
+    }).setOrigin(0, 0.5), CARD_W - 88 - 14, 22, 11); // (Cockatoo's rule is long: it shrinks to stay on the card)
 
     // Whole card is the button
     this.add.zone(cx, cy, CARD_W, CARD_H).setInteractive({ useHandCursor: true })

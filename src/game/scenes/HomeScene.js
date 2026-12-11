@@ -580,7 +580,7 @@ export default class HomeScene extends Phaser.Scene {
     if (MAPS[game.id] && visibleMaps(game.id).length > 1) { // (just the classic one: nothing to choose)
       const maps = visibleMaps(game.id); // (a secret map, like Lori's House, only once you've earned it)
       // (more than 4: rows of 3, so the names stay readable; a tap repaints every row)
-      const perRow = maps.length > 4 ? 3 : 4;
+      const perRow = maps.length > 4 ? 3 : 4; // (a long name wraps onto two lines in its chip: ui/Common.js fitText)
       for (let k = 0; k < maps.length; k += perRow) {
         const row = maps.slice(k, k + perRow);
         this.addChoiceChips({
