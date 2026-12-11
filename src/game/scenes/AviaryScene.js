@@ -33,6 +33,7 @@ import { DIVINATION, REPEAT_EVERY, REPEAT_REFUND, buyEggs, buyMagicEgg, countOf,
 import { checkPackSecrets } from "../../../BIRDSSEED/Pack.js";
 import { ownsPack } from "../../../BIRDSSEED/Owned.js";
 import { MEMBERS } from "../../../BIRDSSEED/PackData.js";
+import { KINDS, cleanQuery, closeBirdSearch, isDrawn, isOtherBird, kindChip, kindLabel, kindMatches, kindOptions, openBirdSearch, searchMatches } from "../ui/BirdFilter.js";
 import { CASTLE } from "../../../ONCEUPONASEED/PackData.js";
 import { checkCastleComplete } from "../../../ONCEUPONASEED/Castle.js";
 import { ALL_EGGS, EGGS, EGG_PACKS, MAGIC_EGG, MAGIC_EGG_SECRET, SWAP_COPIES, TIERS, aviarySort, PET_BIRDS, TIER_INFO, birdName, eggById, eggOdds, freshForItem, isSwappable, swapEggOf } from "../logic/Collection.js";
@@ -57,11 +58,7 @@ const FILTER_Y = 164; // the 🔍 search + Have / Missing row, under the tabs
 const VIEW = { top: 186, bottom: 672 }; // the scrolling window
 const SHOWS = [["all", "All"], ["have", "Have"], ["missing", "Missing"]];
 // 🐦 bird type: every bird, the pet birds' skins, the drawn birds, or one bird's skins only
-const KINDS = { all: "All birds", pet: "Pet birds", drawn: "Drawn birds", birdsseed: "BIRDSSEED", castle: "🏰 Once Upon a Seed..." };
-const KIND_CHIP = { all: "🐦 Type", pet: "Pets", drawn: "Drawn", birdsseed: "BIRDSSEED", castle: "🏰 Castle", other: "Other" };
-const isDrawn = (item) => !!(item.drawn || item.barn);
 /** "Other": any bird that isn't a pet bird or a BIRDSSEED member (the castle's friends and monsters, the witch, Bird'dela, secrets like Birdmantha). */
-const isOtherBird = (item) => !isDrawn(item) && !PET_BIRDS.includes(item.bird) && !(item.bird in MEMBERS);
 const EGGS_Y = 706;
 const ORACLE_Y = 766;
 const TABS = ["all", ...TIERS, "secret", "incubator"];
@@ -77,6 +74,9 @@ export default class AviaryScene extends Phaser.Scene {
   constructor() {
     super("AviaryScene");
   }
+
+  /** back: the screen ‹ goes to (the title screen's 🐦 Aviary tile passes "TitleScene"). */
+  init(data) { this.back = data?.back ?? "HomeScene"; }
 
   create() {
     try { checkCastleComplete(); } catch (e) { console.error(e); } // (Ye Olde ThereBirdfore, once every other pack skin and secret is in)
@@ -94,7 +94,7 @@ export default class AviaryScene extends Phaser.Scene {
     this.lastBarTap = null;
     const cx = GAME_WIDTH / 2;
     addPastelBackdrop(this);
-    addHomeButton(this, () => this.scene.start("HomeScene"));
+    addHomeButton(this, () => this.scene.start(this.back), this.back === "HomeScene" ? undefined : "‹ Back");
     this.add.text(cx, 40, "Aviary", { fontFamily: FONT, fontSize: "28px", fontStyle: "bold", color: COLORS.ink }).setOrigin(0.5);
     this.add.text(GAME_WIDTH - 14, 14, "🪺 Cage", {
       fontFamily: FONT, fontSize: "17px", fontStyle: "bold", color: COLORS.text, backgroundColor: "#3a3226", padding: { x: 12, y: 10 },
@@ -258,28 +258,17 @@ export default class AviaryScene extends Phaser.Scene {
     const k = this.kindChip, on = this.kind !== "all";
     k.g.clear().fillStyle(on ? 0xf2d16b : strip, 1).fillRoundedRect(k.x - k.w / 2, FILTER_Y - 16, k.w, 32, 10)
       .lineStyle(on ? 2 : 1.5, 0x000000, on ? 0.9 : 0.45).strokeRoundedRect(k.x - k.w / 2, FILTER_Y - 16, k.w, 32, 10);
-    k.t.setFontSize(13).setText(KIND_CHIP[this.kind] ?? (birdName(this.kind) || this.kind)).setColor(on ? "#1d1a14" : "#ffffff");
+    k.t.setFontSize(13).setText(kindChip(this.kind)).setColor(on ? "#1d1a14" : "#ffffff");
     fitText(k.t, k.w - 8, 13, 8);
   }
 
   /** The bird types you can filter by: all, pets, drawn, each pet bird (and the BIRDSSEED birds once you own the pack). */
-  kindOptions() {
-    // (every BIRDSSEED bird under one choice, once the pack is yours)
-    return ["all", "pet", "drawn", ...(ownsPack() ? ["birdsseed"] : []), ...(ownsPack(CASTLE) ? ["castle"] : []), ...PET_BIRDS, "other"];
-  }
+  kindOptions() { return kindOptions(); }
 
   kindOk(kind) { return this.kindOptions().includes(kind); }
 
   /** Does a bird belong to the chosen type? */
-  kindMatches(item) {
-    if (this.kind === "all") return true;
-    if (this.kind === "drawn") return isDrawn(item);
-    if (this.kind === "pet") return !isDrawn(item) && PET_BIRDS.includes(item.bird);
-    if (this.kind === "birdsseed") return item.pack === "birdsseed";
-    if (this.kind === "castle") return item.pack === CASTLE;
-    if (this.kind === "other") return isOtherBird(item);
-    return item.bird === this.kind;
-  }
+  kindMatches(item) { return kindMatches(this.kind, item); }
 
   /** The 🐦 Type picker: a grid of bird types. */
   askKind() {
@@ -294,7 +283,7 @@ export default class AviaryScene extends Phaser.Scene {
     const n = opts.filter((k) => k in KINDS).length; // (All · Pets · Drawn · BIRDSSEED get a full-width row each)
     const colW = 172, rowH = 50, top = 170;
     opts.forEach((kind, i) => {
-      const label = KINDS[kind] ?? (kind === "other" ? "Other" : birdName(kind) || kind); // (Other sits with the birds, last)
+      const label = kindLabel(kind); // (Other sits with the birds, last)
       const col = i < n ? -1 : (i - n) % 2, row = i < n ? i : n + Math.floor((i - n) / 2);
       // the kinds (All · Pets · Drawn · BIRDSSEED) sit on their own, full width; the birds go two to a row
       const x = col === -1 ? cx : cx + (col === 0 ? -1 : 1) * (colW / 2 + 4);
@@ -312,7 +301,7 @@ export default class AviaryScene extends Phaser.Scene {
   }
 
   setQuery(q) {
-    const next = String(q ?? "").replace(/\s+/g, " ").trimStart().slice(0, 30);
+    const next = cleanQuery(q);
     if (next === this.query) return;
     this.query = next;
     this.buildGrid(); this.refresh();
@@ -324,46 +313,16 @@ export default class AviaryScene extends Phaser.Scene {
     if (!this.kindMatches(item)) return false;
     if (this.show === "have" && !have) return false;
     if (this.show === "missing" && have) return false;
-    const q = this.query.trim().toLowerCase();
-    if (!q) return true;
-    if (item.tier === "secret" && !have) return false;
-    const words = [item.name, item.bird, item.bird && birdName(item.bird), TIER_INFO[item.tier]?.name].filter(Boolean).join(" ").toLowerCase();
-    return q.split(" ").every((w) => words.includes(w));
+    return searchMatches(item, this.query, have);
   }
 
-  /** The search box: a real text field over the game (the iPhone keyboard needs one), filtering as you type. */
+  /** The search box: a real text field over the game (the iPhone keyboard needs one), filtering as you type (ui/BirdFilter.js). */
   openSearch() {
-    if (document.getElementById("aviary-search")) return;
     tick();
-    const wrap = document.createElement("div");
-    wrap.id = "aviary-search";
-    Object.assign(wrap.style, { position: "fixed", left: "0", right: "0", top: "0", zIndex: "10000", display: "flex", justifyContent: "center", padding: "max(12px, env(safe-area-inset-top)) 12px 12px", background: "rgba(0,0,0,0.35)", fontFamily: "system-ui, sans-serif" });
-    const box = document.createElement("div");
-    Object.assign(box.style, { display: "flex", gap: "8px", width: "100%", maxWidth: "420px" });
-    const input = document.createElement("input");
-    Object.assign(input, { type: "search", value: this.query, placeholder: "Search birds (conure, Herbie, lutino…)", autocomplete: "off", autocapitalize: "off", spellcheck: false, enterKeyHint: "done" });
-    input.setAttribute("autocorrect", "off");
-    Object.assign(input.style, { flex: "1", minWidth: "0", fontSize: "17px", padding: "11px 12px", borderRadius: "12px", border: "2px solid #000", background: "#fbf8f2", color: "#1d1a14", userSelect: "text", webkitUserSelect: "text" });
-    const done = document.createElement("button");
-    done.textContent = "Done";
-    Object.assign(done.style, { fontSize: "17px", fontWeight: "bold", padding: "0 16px", borderRadius: "12px", border: "2px solid #000", background: "#f2d16b", color: "#1d1a14" });
-    let timer = null;
-    input.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(() => this.setQuery(input.value), 140); });
-    input.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter" || e.key === "Escape") this.closeSearch(input.value); });
-    done.addEventListener("click", () => this.closeSearch(input.value));
-    box.append(input, done);
-    wrap.append(box);
-    document.body.append(wrap);
-    setTimeout(() => input.focus(), 50);
+    openBirdSearch({ value: this.query, onChange: (v) => this.setQuery(v), onDone: (v) => { if (this.sys.isActive()) this.setQuery(v); } });
   }
 
-  closeSearch(value) {
-    const wrap = document.getElementById("aviary-search");
-    if (!wrap) return;
-    wrap.querySelector("input")?.blur();
-    wrap.remove();
-    if (value !== undefined && this.sys.isActive()) this.setQuery(value);
-  }
+  closeSearch() { closeBirdSearch(); }
 
   // ---------- the collection grid ----------
 

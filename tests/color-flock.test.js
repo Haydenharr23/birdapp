@@ -116,3 +116,39 @@ test("color flock: no walls, so walking off the edge is a fall", () => {
   C.setMoveTarget(st2, 0, 0);
   for (let i = 0; i < 100; i++) assert.equal(C.step(st2, 0.05).offEdge, undefined);
 });
+
+test("together: your friend's bird stands beside yours and goes where they tap", () => {
+  const st = C.createGame({ random: seeded(7) });
+  const f = C.addFriend(st);
+  assert.ok(f && Math.abs(f.x - st.x) + Math.abs(f.y - st.y) >= 0.99, "on a tile next to yours");
+  C.setFriendTarget(st, 1, 1);
+  run(st, 2);
+  assert.ok(Math.abs(st.friend.x - 1.5) < 0.1 && Math.abs(st.friend.y - 1.5) < 0.1, "friend reached the tile they tapped");
+  assert.equal(st.status, "playing");
+  C.removeFriend(st);
+  assert.equal(st.friend, null);
+});
+
+test("together: if your friend's bird is off the safe colour when the floor drops, you both lose", () => {
+  const st = C.createGame({ random: seeded(11) });
+  C.addFriend(st);
+  // you stand on a safe tile; your friend stands on one that will drop
+  const safe = safeTiles(st)[0];
+  st.x = safe.c + 0.5; st.y = safe.r + 0.5;
+  let bad = null;
+  for (let r = 0; r < C.GRID && !bad; r++) for (let c = 0; c < C.GRID; c++) if (st.tiles[r][c].color !== st.target) { bad = { r, c }; break; }
+  st.friend.x = bad.c + 0.5; st.friend.y = bad.r + 0.5;
+  const evs = run(st, st.timeLeft + 0.5);
+  const fell = evs.find((e) => e.fell);
+  assert.ok(fell && fell.friendFell, "the friend's bird fell");
+  assert.equal(st.status, "lost");
+});
+
+test("together: walking your friend's bird off the edge ends the game", () => {
+  const st = C.createGame({ random: seeded(3) });
+  C.addFriend(st);
+  st.friend.moveTarget = { x: -2, y: st.friend.y };
+  const evs = run(st, 3);
+  assert.ok(evs.some((e) => e.offEdge && e.friendFell));
+  assert.equal(st.status, "lost");
+});

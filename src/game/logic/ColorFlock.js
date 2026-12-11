@@ -141,6 +141,7 @@ export function createGame({ random = Math.random, level = "normal" } = {}) {
     x: GRID / 2,
     y: GRID / 2,
     moveTarget: null, // tap-to-move destination
+    friend: null, // 🤝 playing together: your friend's bird ({ x, y, moveTarget }), steered by their taps
     gust: null, // { dx, dy, left }
     gustCooldown: 3,
     status: "playing", // playing | won | lost
@@ -167,9 +168,9 @@ export function nextWave(st) {
     t.present = true;
     while (t.color === st.target) t.color = Math.floor(r() * COLORS.length);
   }
-  // Grow the safe clusters (never on the tile you're standing on: no staying put)
-  const here = tileUnder(st);
-  const isHere = (rr, cc) => rr === here.r && cc === here.c;
+  // Grow the safe clusters (never on a tile a bird is standing on: no staying put)
+  const here = tileUnder(st), there = st.friend && tileUnder(st.friend);
+  const isHere = (rr, cc) => (rr === here.r && cc === here.c) || (!!there && rr === there.r && cc === there.c);
   for (let k = 0; k < cfg.clusters; k++) {
     const want = cfg.clusterSize[0] + Math.floor(r() * (cfg.clusterSize[1] - cfg.clusterSize[0] + 1));
     let cr, cc;
@@ -200,7 +201,7 @@ export function safeCount(st) {
   return n;
 }
 
-/** The tile Heather is standing on. */
+/** The tile Heather (or any bird: { x, y }) is standing on. */
 export function tileUnder(st) {
   const c = Math.min(GRID - 1, Math.max(0, Math.floor(st.x)));
   const r = Math.min(GRID - 1, Math.max(0, Math.floor(st.y)));
@@ -211,6 +212,61 @@ export function tileUnder(st) {
 export function setMoveTarget(st, r, c) {
   if (!inside(r, c)) return;
   st.moveTarget = { x: c + 0.5, y: r + 0.5 };
+}
+
+// ---------- 🤝 playing together: a second bird on the board ----------
+// Your friend's bird stands next to yours and goes where they tap. It's a team:
+// if either bird falls, the game's lost; you win together.
+
+/** Put your friend's bird on the board, on a tile beside yours that's still there. */
+export function addFriend(st) {
+  if (st.friend) return st.friend;
+  const { r, c } = tileUnder(st);
+  const spots = [[0, 1], [0, -1], [1, 0], [-1, 0], [1, 1], [-1, -1], [1, -1], [-1, 1], [0, 0]]
+    .map(([dr, dc]) => [r + dr, c + dc]).filter(([rr, cc]) => inside(rr, cc) && st.tiles[rr][cc].present);
+  const [fr, fc] = spots[0] ?? [r, c];
+  st.friend = { x: fc + 0.5, y: fr + 0.5, moveTarget: null };
+  return st.friend;
+}
+
+/** Your friend left: their bird flies off. */
+export function removeFriend(st) { st.friend = null; }
+
+/** Your friend tapped a tile: their bird heads there. */
+export function setFriendTarget(st, r, c) {
+  if (!st.friend || !inside(r, c)) return;
+  st.friend.moveTarget = { x: c + 0.5, y: r + 0.5 };
+}
+
+/** Move a bird toward its tap target (keys win, for your own bird), plus the wind. */
+function moveBird(st, b, dt, dir, wind) {
+  let vx = 0, vy = 0;
+  if (dir.x || dir.y) {
+    b.moveTarget = null;
+    const len = Math.hypot(dir.x, dir.y);
+    vx = (dir.x / len) * SPEED;
+    vy = (dir.y / len) * SPEED;
+  } else if (b.moveTarget) {
+    const dx = b.moveTarget.x - b.x, dy = b.moveTarget.y - b.y;
+    const d = Math.hypot(dx, dy);
+    if (d < 0.05) b.moveTarget = null;
+    else {
+      const sp = Math.min(SPEED, d / dt);
+      vx = (dx / d) * sp;
+      vy = (dy / d) * sp;
+    }
+  }
+  const moving = vx !== 0 || vy !== 0;
+  b.x += (vx + wind.x) * dt;
+  b.y += (vy + wind.y) * dt;
+  return moving;
+}
+
+/** Off the edge, or over a hole? ("edge" | "hole" | null) */
+function fallen(st, b) {
+  if (b.x < 0 || b.x >= GRID || b.y < 0 || b.y >= GRID) return "edge";
+  const { r, c } = tileUnder(b);
+  return st.tiles[r][c].present ? null : "hole";
 }
 
 /**
@@ -224,29 +280,12 @@ export function step(st, dt, dir = { x: 0, y: 0 }) {
   st.phaseTime += dt;
 
   if (st.phase === "announce") {
-    // Movement: keys win over a tap target
-    let vx = 0, vy = 0;
-    if (dir.x || dir.y) {
-      st.moveTarget = null;
-      const len = Math.hypot(dir.x, dir.y);
-      vx = (dir.x / len) * SPEED;
-      vy = (dir.y / len) * SPEED;
-    } else if (st.moveTarget) {
-      const dx = st.moveTarget.x - st.x, dy = st.moveTarget.y - st.y;
-      const d = Math.hypot(dx, dy);
-      if (d < 0.05) st.moveTarget = null;
-      else {
-        const sp = Math.min(SPEED, d / dt);
-        vx = (dx / d) * sp;
-        vy = (dy / d) * sp;
-      }
-    }
-    ev.moving = vx !== 0 || vy !== 0;
-    // Wind gusts (wave 4+)
+    // Wind gusts (wave 4+) push every bird the same way
+    const wind = { x: 0, y: 0 };
     if (st.cfg.wind) {
       if (st.gust) {
-        vx += st.gust.dx * st.cfg.wind;
-        vy += st.gust.dy * st.cfg.wind;
+        wind.x = st.gust.dx * st.cfg.wind;
+        wind.y = st.gust.dy * st.cfg.wind;
         st.gust.left -= dt;
         if (st.gust.left <= 0) st.gust = null;
       } else if ((st.gustCooldown -= dt) <= 0) {
@@ -256,29 +295,22 @@ export function step(st, dt, dir = { x: 0, y: 0 }) {
         ev.gust = st.gust;
       }
     }
-    st.x += vx * dt;
-    st.y += vy * dt;
-    // There are no walls: step (or get blown) off the edge and she falls
-    if (st.x < 0 || st.x >= GRID || st.y < 0 || st.y >= GRID) {
+    // Movement: keys win over a tap target
+    ev.moving = moveBird(st, st, dt, dir, wind);
+    if (st.friend) ev.friendMoving = moveBird(st, st.friend, dt, { x: 0, y: 0 }, wind);
+    // There are no walls: step (or get blown) off the edge, or into a hole a lightning bolt
+    // knocked out, and she falls (and so does your friend's bird)
+    for (const [b, who] of [[st, null], [st.friend, "friend"]]) {
+      const why = b && fallen(st, b);
+      if (!why) continue;
       st.status = "lost";
       st.moveTarget = null;
+      if (st.friend) st.friend.moveTarget = null;
       st.gust = null;
       ev.fell = true;
-      ev.offEdge = true;
+      if (why === "edge") ev.offEdge = true; else ev.hole = true;
+      if (who) ev.friendFell = true;
       return ev;
-    }
-
-    // a tile a lightning bolt knocked out: step into the hole and she falls
-    {
-      const { r, c } = tileUnder(st);
-      if (!st.tiles[r][c].present) {
-        st.status = "lost";
-        st.moveTarget = null;
-        st.gust = null;
-        ev.fell = true;
-        ev.hole = true;
-        return ev;
-      }
     }
 
     const before = Math.ceil(st.timeLeft);
@@ -292,10 +324,18 @@ export function step(st, dt, dir = { x: 0, y: 0 }) {
       st.moveTarget = null;
       st.gust = null;
       ev.drop = true;
+      if (st.friend) st.friend.moveTarget = null;
       const { r, c } = tileUnder(st);
       if (!st.tiles[r][c].present) {
         st.status = "lost";
         ev.fell = true;
+      } else if (st.friend) {
+        const f = tileUnder(st.friend);
+        if (!st.tiles[f.r][f.c].present) {
+          st.status = "lost";
+          ev.fell = true;
+          ev.friendFell = true;
+        }
       }
     }
   } else if (st.phase === "drop" && st.phaseTime >= DROP_TIME) {

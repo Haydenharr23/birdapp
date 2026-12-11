@@ -5,7 +5,7 @@
 import Phaser from "phaser";
 import { COLORS as UI, GAME_WIDTH } from "../config.js";
 import {
-  BIRDMANTHA_COLORS, CASTLE_COLORS, COLORS, GRID, MUSIC_COLORS, NIGHT_COLORS, STARRY_COLORS, STORM_SIZE, WAVES_TO_WIN, createGame, inStorm, pickBolt, pickStorm, setMoveTarget, step, strikeTile,
+  BIRDMANTHA_COLORS, CASTLE_COLORS, COLORS, GRID, MUSIC_COLORS, NIGHT_COLORS, STARRY_COLORS, STORM_SIZE, WAVES_TO_WIN, addFriend, createGame, inStorm, pickBolt, pickStorm, removeFriend, setFriendTarget, setMoveTarget, step, strikeTile,
 } from "../logic/ColorFlock.js";
 import { FONT, addHomeButton, confirmLeave, showDialog } from "../ui/Common.js";
 import { feedbackCorrect } from "../ui/Feedback.js";
@@ -24,6 +24,8 @@ import { titleHeatherKey } from "../ui/HomeBirds.js";
 import { miniBirdKey, secretLost, secretWon } from "../ui/SecretGames.js";
 import { secretGameWanted, triggerSecretGame } from "../ui/SecretHook.js";
 import { boom, zap } from "../ui/Sfx.js";
+import { coopFriend, isGuestPointer } from "../ui/Live.js";
+import { avatarKey } from "../ui/Friends.js";
 
 // Storms (Cockatiel, Macaw, and both secret mini-games): a cloud gathers over a 3×3 patch, then strikes.
 export const STORM_WARN = 1.8; // s of warning before it strikes
@@ -142,6 +144,9 @@ export default class ColorFlockScene extends Phaser.Scene {
     this.state = createGame({ level: this.level });
     this.ended = false;
     this.falling = false; // the scene object is reused on restart, so reset it here
+    this.friendBird = this.friendShadow = this.friendTag = null; // 🤝 your friend's bird (playing together)
+    this.friendMoving = false;
+    this.dropFriendFell = false;
     this.dialog = null;
     this.paused = false;
     this.started = false;
@@ -212,7 +217,10 @@ export default class ColorFlockScene extends Phaser.Scene {
       if (this.ended || this.dialog || this.paused || this.state.phase !== "announce") return;
       const c = Math.floor((p.x - LEFT) / T);
       const r = Math.floor((p.y - TOP) / TOP_H);
-      if (r >= 0 && r < GRID && c >= 0 && c < GRID) setMoveTarget(this.state, r, c);
+      if (r < 0 || r >= GRID || c < 0 || c >= GRID) return;
+      // 🤝 playing together: your friend's taps steer their own bird
+      if (this.state.friend && isGuestPointer(p)) setFriendTarget(this.state, r, c);
+      else setMoveTarget(this.state, r, c);
     });
 
     if (this.secret) this.drawNight();
@@ -418,6 +426,7 @@ export default class ColorFlockScene extends Phaser.Scene {
       if (c.x > GAME_WIDTH + 60) c.x = -60;
     }
     const st = this.state;
+    if (this.started && !this.ended) this.syncFriend();
     if (this.started && !this.ended && !this.dialog && !this.paused) {
       const k = this.keys;
       const dir = { x: 0, y: 0 };
@@ -426,14 +435,17 @@ export default class ColorFlockScene extends Phaser.Scene {
         dir.y = (k.DOWN.isDown || k.S.isDown ? 1 : 0) - (k.UP.isDown || k.W.isDown ? 1 : 0);
       }
       this.weather(dt);
-      const prevX = st.x;
+      const prevX = st.x, prevFX = st.friend?.x;
       const ev = this.ended ? {} : step(st, dt, dir);
       if (st.x !== prevX) this.bird.setFlipX(st.x < prevX);
+      if (st.friend && this.friendBird && st.friend.x !== prevFX) this.friendBird.setFlipX(st.friend.x < prevFX);
+      this.friendMoving = !!ev.friendMoving;
       if (ev.tick != null && ev.tick > 0) tock(ev.tick % 2 === 1);
       if (ev.tick != null && ev.tick <= 3 && ev.tick > 0) this.tweens.add({ targets: this.timerText, scale: 1.25, duration: 90, yoyo: true });
       if (ev.gust) this.gustFx(ev.gust);
-      if (ev.offEdge) this.fall("Off the edge!");
-      if (ev.hole) this.fall("Into the hole!");
+      if (ev.offEdge) this.fall(ev.friendFell ? `${this.friendName} went off the edge!` : "Off the edge!", ev.friendFell);
+      if (ev.hole) this.fall(ev.friendFell ? `${this.friendName} fell in the hole!` : "Into the hole!", ev.friendFell);
+      if (ev.drop) this.dropFriendFell = !!ev.friendFell;
       if (ev.drop) this.dropTiles(ev.fell);
       if (ev.reset) { this.paintTiles(true); this.announce(); }
       if (ev.won) this.win();
@@ -443,9 +455,42 @@ export default class ColorFlockScene extends Phaser.Scene {
     this.drawHud();
   }
 
+  /** 🤝 Playing together (not in the secret games): your friend's bird joins the board, and leaves with them. */
+  syncFriend() {
+    const st = this.state;
+    const friend = this.secret ? null : coopFriend();
+    if (friend && !st.friend && st.status === "playing" && !this.falling) {
+      addFriend(st);
+      this.friendName = friend.name || "Your friend";
+      this.friendShadow = this.add.ellipse(0, 0, 26, 9, 0x000000, 0.25);
+      this.friendBird = fitPiece(this.add.image(0, 0, avatarKey(this, friend.avatar)).setOrigin(0.5, 0.85), 72, 72);
+      this.friendBirdScale = this.friendBird.scaleX;
+      this.friendTag = this.add.text(0, 0, this.friendName, {
+        fontFamily: FONT, fontSize: "11px", fontStyle: "bold", color: "#ffffff", backgroundColor: "#2f8a3a", padding: { x: 5, y: 1 },
+      }).setOrigin(0.5, 1);
+      this.flashBanner(`🤝 ${this.friendName}'s bird joined!`);
+    } else if (!friend && st.friend && !this.falling) {
+      removeFriend(st);
+      this.dropFriendSprites();
+    }
+  }
+
+  dropFriendSprites() {
+    for (const o of [this.friendBird, this.friendShadow, this.friendTag]) o?.destroy();
+    this.friendBird = this.friendShadow = this.friendTag = null;
+  }
+
   drawBird() {
     const st = this.state;
     if (this.falling) return;
+    if (st.friend && this.friendBird) {
+      const fx = LEFT + st.friend.x * T, fy = TOP + st.friend.y * TOP_H + 4;
+      const hop = this.friendMoving ? Math.abs(Math.sin(this.time.now / 70 + 1)) * 7 : 0;
+      const d = 10 + Math.floor(st.friend.y) + 0.5;
+      this.friendBird.setPosition(fx, fy - hop).setDepth(d);
+      this.friendShadow.setPosition(fx, fy).setDepth(d - 0.1);
+      this.friendTag.setPosition(fx, fy - 62 - hop).setDepth(d + 0.2);
+    }
     const x = LEFT + st.x * T;
     const y = TOP + st.y * TOP_H + 4;
     const hop = this.moving ? Math.abs(Math.sin(this.time.now / 70)) * 7 : 0;
@@ -487,20 +532,24 @@ export default class ColorFlockScene extends Phaser.Scene {
   }
 
   /** Heather flutters in surprise, then tumbles down into the clouds. */
-  fall(message) {
+  fall(message, friendFell = false) {
     if (this.falling) return;
     this.falling = true;
     this.ended = true;
+    // 🤝 it can be your friend's bird that falls (it's a team: the game's over either way)
+    const who = friendFell && this.friendBird ? this.friendBird : this.bird;
+    const scale = who === this.bird ? this.birdScale : this.friendBirdScale;
     // drop behind the floor (tiles are depth 10+, clouds 1) so the bird falls under it
-    this.bird.setDepth(5);
+    who.setDepth(5);
+    if (who !== this.bird) this.friendTag?.setVisible(false);
     if (message) this.flashBanner(message);
-    this.tweens.add({ targets: this.bird, y: this.bird.y - 24, duration: 260, yoyo: true, ease: "Sine.easeOut" });
-    this.tweens.add({ targets: this.bird, angle: 25, duration: 80, yoyo: true, repeat: 3 });
+    this.tweens.add({ targets: who, y: who.y - 24, duration: 260, yoyo: true, ease: "Sine.easeOut" });
+    this.tweens.add({ targets: who, angle: 25, duration: 80, yoyo: true, repeat: 3 });
     this.tweens.add({
-      targets: this.bird, y: this.bird.y + 380, angle: 540, scale: this.birdScale * 0.4, alpha: 0,
+      targets: who, y: who.y + 380, angle: 540, scale: scale * 0.4, alpha: 0,
       delay: 560, duration: 900, ease: "Quad.easeIn",
     });
-    this.shadow.setVisible(false);
+    (who === this.bird ? this.shadow : this.friendShadow)?.setVisible(false);
     this.time.delayedCall(1500, () => this.lose());
   }
 
@@ -520,7 +569,7 @@ export default class ColorFlockScene extends Phaser.Scene {
       });
     }
     if (fell) {
-      this.fall();
+      this.fall(this.dropFriendFell ? `${this.friendName} wasn't on ${this.palette[this.state.target]?.name ?? "the colour"}!` : undefined, this.dropFriendFell);
     } else {
       this.time.delayedCall(450, () => chirp(2));
       const best = getSettings().colorFlockBest;

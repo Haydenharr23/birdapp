@@ -429,7 +429,7 @@ const invited = new Set(); // friends you invited into your game (their join is 
 
 /** A friend asked to join your game (or said yes to your invite): play together, you host. */
 function askJoin(m) {
-  const yes = () => { pending = null; startHosting({ code: m.from, name: m.fromName }); };
+  const yes = () => { pending = null; startHosting({ code: m.from, name: m.fromName, avatar: m.fromAvatar }); };
   if (host && host.friend.code !== m.from) return send(own?.ws, { t: "decline", to: m.from });
   if (m.invited && invited.has(m.from)) { invited.delete(m.from); return yes(); }
   pending?.close();
@@ -528,7 +528,7 @@ if (typeof window !== "undefined") {
   for (const type of ["mousedown", "mousemove"]) window.addEventListener(type, realMouse, { capture: true });
 }
 
-/** 🤝 The friend playing in your game right now ({ code, name }), or null (CastleCrawl gives them a Heather of their own). */
+/** 🤝 The friend playing in your game right now ({ code, name, avatar }), or null (CastleCrawl gives them a Heather of their own). */
 export const coopFriend = () => (host ? host.friend : null);
 /** Is this Phaser pointer your friend's finger (not yours)? */
 export const isGuestPointer = (p) => !!host && p?.id === 0 && guestMouse;

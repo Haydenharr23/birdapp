@@ -21,7 +21,8 @@ import { isSupporter } from "../ui/Supporter.js";
 import { openColorPicker } from "../ui/ColorPicker.js";
 import { ownsPack } from "../../../BIRDSSEED/Owned.js";
 import { fullCollection, itemKey } from "../ui/PetArt.js";
-import { TIER_INFO, aviarySort } from "../logic/Collection.js";
+import { TIERS, TIER_INFO, aviarySort } from "../logic/Collection.js";
+import { KINDS, cleanQuery, closeBirdSearch, kindChip, kindLabel, kindMatches, kindOptions, openBirdSearch, searchMatches } from "../ui/BirdFilter.js";
 import { getWallet } from "../ui/Points.js";
 import { RACE_GAMES, inviteFriend, joinFriend, raceFriend, watchAllowed, watchFriend } from "../ui/Live.js";
 import { setSetting } from "../ui/Settings.js";
@@ -47,6 +48,8 @@ export default class FriendsScene extends Phaser.Scene {
 
   create() {
     addPastelBackdrop(this);
+    this.birdView = null; // (a friend's 🐦 Birds search and filters start fresh each visit)
+    this.events.once("shutdown", closeBirdSearch);
     addHomeButton(this, () => this.scene.start(this.back), this.back === "HomeScene" ? "‹ Home" : "‹ Back", { big: true });
     this.add.text(W / 2, 32, "👥 Friends", { fontFamily: FONT, fontSize: "22px", fontStyle: "bold", color: COLORS.ink }).setOrigin(0.5);
     this.layer = this.add.container(0, 0); // everything below the title (rebuilt on each change)
@@ -549,7 +552,7 @@ export default class FriendsScene extends Phaser.Scene {
     if (tab === "compare") this.drawCompare(box, p, area);
     else this.drawFriendBirds(box, p, area, filter, page);
     const by = top + bh - 34, bw = (BW - 36) / 3;
-    const close = () => { box.destroy(); this.profileBox = null; };
+    const close = () => { closeBirdSearch(); box.destroy(); this.profileBox = null; };
     box.add(this.smallButton(L + 12 + bw / 2, by, bw, 42, "🎁 Gift", () => { close(); this.openGift(p); }, { size: 16 }));
     box.add(this.smallButton(L + 18 + bw * 1.5, by, bw, 42, "⋯ More", () => { close(); this.moreMenu(p); }, { fill: 0xefe2c4, size: 16 }));
     box.add(this.smallButton(L + 24 + bw * 2.5, by, bw, 42, "Close", close, { fill: 0x3a3226, color: "#f3ead8", size: 16 }));
@@ -617,22 +620,32 @@ export default class FriendsScene extends Phaser.Scene {
     const mineSet = new Set(getWallet().birds), theirSet = new Set(owned);
     const order = ["secret", "legendary", "rare", "uncommon", "common"];
     const sortList = (ids) => order.flatMap((t) => aviarySort(ids.map((id) => byId.get(id)).filter((i) => i && i.tier === t)));
+    // 🔍 search · ⭐ rarity · 🐦 type, like the Aviary (ui/BirdFilter.js); kept while you look at this friend
+    if (this.birdView?.code !== p.code) this.birdView = { code: p.code, query: "", tier: "all", kind: "all" };
+    const view = this.birdView;
+    if (!kindOptions().includes(view.kind)) view.kind = "all";
+    const passes = (id) => {
+      const item = byId.get(id);
+      return item && (view.tier === "all" || item.tier === view.tier) && kindMatches(view.kind, item) && searchMatches(item, view.query, mineSet.has(id));
+    };
     const lists = {
-      all: sortList(owned),
-      them: sortList(owned.filter((id) => !mineSet.has(id))),
-      you: sortList([...mineSet].filter((id) => !theirSet.has(id))),
+      all: sortList(owned.filter(passes)),
+      them: sortList(owned.filter((id) => !mineSet.has(id) && passes(id))),
+      you: sortList([...mineSet].filter((id) => !theirSet.has(id) && passes(id))),
     };
     const fw = (w - 12) / 3;
     [["all", `Theirs · ${lists.all.length}`], ["them", `Only them · ${lists.them.length}`], ["you", `Only you · ${lists.you.length}`]].forEach(([k, label], i) => {
       box.add(this.smallButton(x + i * (fw + 6) + fw / 2, y + 12, fw, 34, label, () => { if (filter !== k) this.profile(p, { tab: "birds", filter: k }); }, { fill: filter === k ? YELLOW : 0xefe2c4, size: 13 }));
     });
+    this.drawBirdFilterRow(box, p, { x, y: y + 52, w }, filter);
+    const filtering = !!view.query.trim() || view.tier !== "all" || view.kind !== "all";
     const list = lists[filter];
-    const cols = 4, cell = w / cols, tileH = cell + 12, gy = y + 40;
+    const cols = 4, cell = w / cols, tileH = cell + 12, gy = y + 76;
     const perPage = cols * Math.max(1, Math.floor((bottom - gy - 40) / (tileH + 6)));
     const pages = Math.max(1, Math.ceil(list.length / perPage));
     page = Math.min(page, pages - 1);
     if (!list.length) {
-      box.add(this.text(x + w / 2, gy + 70, filter === "them" ? `You have every bird ${p.name} has!` : filter === "you" ? `${p.name} has every bird you have!` : `${p.name} hasn't collected any birds yet.`, { fontSize: "14px", fontStyle: "bold", color: SOFT, align: "center", wordWrap: { width: w - 30 } }));
+      box.add(this.text(x + w / 2, gy + 70, filtering ? "No birds match. Try another search or filter." : filter === "them" ? `You have every bird ${p.name} has!` : filter === "you" ? `${p.name} has every bird you have!` : `${p.name} hasn't collected any birds yet.`, { fontSize: "14px", fontStyle: "bold", color: SOFT, align: "center", wordWrap: { width: w - 30 } }));
     }
     list.slice(page * perPage, page * perPage + perPage).forEach((item, i) => {
       const cx = x + (i % cols) * cell + cell / 2, cy = gy + Math.floor(i / cols) * (tileH + 6) + tileH / 2;
@@ -660,6 +673,60 @@ export default class FriendsScene extends Phaser.Scene {
       box.add(this.smallButton(x + w / 2 - 80, py, 56, 34, "‹", () => go(-1), { fill: 0xefe2c4, size: 20 }));
       box.add(this.smallButton(x + w / 2 + 80, py, 56, 34, "›", () => go(1), { fill: 0xefe2c4, size: 20 }));
     }
+  }
+
+  /** The 🔍 search pill, ⭐ rarity and 🐦 type chips over a friend's birds. */
+  drawBirdFilterRow(box, p, { x, y, w }, filter) {
+    const view = this.birdView, gap = 6, chipW = 74, searchW = w - 2 * (chipW + gap);
+    const redraw = () => { if (this.profileBox === box) this.profile(p, { tab: "birds", filter }); };
+    const searching = !!view.query.trim();
+    const pill = this.add.graphics().fillStyle(searching ? YELLOW : 0xfbf8f2, 1).fillRoundedRect(x, y - 16, searchW, 32, 16)
+      .lineStyle(1.5, 0x000000, 0.6).strokeRoundedRect(x, y - 16, searchW, 32, 16);
+    box.add(pill);
+    const label = this.text(x + 12, y, searching ? `🔍 "${view.query.trim()}"` : "🔍 Search…", { fontSize: "14px", fontStyle: "bold" }, [0, 0.5]).setAlpha(searching ? 1 : 0.6);
+    box.add(fitText(label, searchW - (searching ? 40 : 18), 24, 9));
+    box.add(this.add.zone(x + searchW / 2, y, searchW, 34).setInteractive({ useHandCursor: true }).onTap(() => {
+      tick();
+      openBirdSearch({
+        value: view.query,
+        onChange: (v) => { view.query = cleanQuery(v); redraw(); },
+        onDone: (v) => { view.query = cleanQuery(v); redraw(); },
+      });
+    }));
+    if (searching) {
+      box.add(this.text(x + searchW - 8, y, "✕", { fontSize: "17px", fontStyle: "bold", padding: { x: 6, y: 3 } }, [1, 0.5])
+        .setInteractive({ useHandCursor: true }).onTap(() => { tick(); view.query = ""; redraw(); }));
+    }
+    const chip = (cx, text, on, fn) => box.add(this.smallButton(cx, y, chipW, 32, text, fn, { fill: on ? YELLOW : 0xefe2c4, size: 13 }));
+    const tierText = view.tier === "all" ? "⭐ Rarity" : TIER_INFO[view.tier].name;
+    chip(x + searchW + gap + chipW / 2, tierText, view.tier !== "all", () => this.pickFromList("⭐ Rarity",
+      ["all", ...TIERS, "secret"].map((t) => ({ id: t, label: t === "all" ? "All rarities" : TIER_INFO[t].name })), view.tier,
+      (t) => { view.tier = t; redraw(); }));
+    chip(x + w - chipW / 2, kindChip(view.kind), view.kind !== "all", () => this.pickFromList("🐦 Bird type",
+      kindOptions().map((k) => ({ id: k, label: kindLabel(k), wide: k in KINDS })), view.kind,
+      (k) => { view.kind = k; redraw(); }));
+  }
+
+  /** A popup list of choices (wide ones get a full row, the rest go two to a row); the current one is yellow. */
+  pickFromList(title, options, current, pick) {
+    tick();
+    const layer = this.add.container(0, 0).setDepth(90);
+    const close = () => layer.destroy();
+    layer.add(this.add.rectangle(W / 2, H / 2, W, H, 0x0d0b08, 0.82).setInteractive());
+    layer.add(this.text(W / 2, 110, title, { fontSize: "26px", fontStyle: "bold", color: COLORS.text }));
+    const colW = 172, rowH = 50, top = 170;
+    let row = 0, col = 0;
+    for (const o of options) {
+      const wide = o.wide ?? options.length <= 8;
+      if (wide && col) { row++; col = 0; }
+      const bx = wide ? W / 2 : W / 2 + (col === 0 ? -1 : 1) * (colW / 2 + 4);
+      layer.add(addButton(this, bx, top + row * rowH, o.label, () => { close(); if (o.id !== current) pick(o.id); },
+        { primary: o.id === current, fontSize: 16, padY: 9, width: wide ? colW * 2 + 8 : colW }));
+      if (wide) row++;
+      else if (col) { row++; col = 0; } else col = 1;
+    }
+    if (col) row++;
+    layer.add(addButton(this, W / 2, top + row * rowH + 24, "Close", close, { fontSize: 17 }));
   }
 
   // ---------- sending a gift ----------
