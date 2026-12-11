@@ -15,7 +15,7 @@ import { setSetting } from "../src/game/ui/Settings.js";
 import { onPackChange, ownsPack } from "../BIRDSSEED/Owned.js";
 import { STORY_FONT, fit } from "./RiftBase.js";
 import { riftKey } from "./RiftArt.js";
-import { TIMELINES, TIMELINES_NAME, TIMELINES_WEB_PRICE, TIMELINE_SECRETS, WORLDS } from "./PackData.js";
+import { FINALE_GAMES, TIMELINES, TIMELINES_NAME, TIMELINES_WEB_PRICE, TIMELINE_SECRETS, WORLDS, gamesOf } from "./PackData.js";
 
 const CARD = { x: 16, y: 104, w: W - 32, h: 700 };
 
@@ -44,10 +44,11 @@ export default class RiftShopScene extends Phaser.Scene {
       const r = fit(this.add.image(x, y, riftKey(this)).setTint(w.rift === 0x14101e ? 0x5a4a8a : w.rift), 38);
       this.tweens.add({ targets: r, y: y - 4, duration: 700 + k * 70, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
     });
+    const gameCount = WORLDS.reduce((n, w) => n + gamesOf(w).length, 0) + FINALE_GAMES.length;
     const bullets = [
-      ["🌀", "New game: The End of All Things. The witch is back, and she needs Heather's help to save the multiverse."],
-      ["🎲", "53 mini-games: outrun a sandstorm, race chariots, surf, hack a firewall, and face the Entity in three final battles."],
-      ["🏛️", "Ten timelines, from Ancient Egypt and Rome to the Frozen World, Cyber World and the Void."],
+      ["🌀", "Torn from her cage and dropped at the edge of existence, Heather must team up with an olde foe before every timeline goes dark."],
+      ["🏛️", "Ten timelines to brave: Ancient Egypt, Rome, the Frozen World, Cyber World, the Void and more."],
+      ["🎲", `${gameCount} mini-games, a boss battle at the end of every timeline, and a five-part final showdown.`],
       ["✨", `${TIMELINE_SECRETS.length} secret Heather skins to win.`],
     ];
     let y = CARD.y + 194;

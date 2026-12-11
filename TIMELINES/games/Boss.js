@@ -8,7 +8,7 @@ import { GAME_WIDTH as W, GAME_HEIGHT as H } from "../../src/game/config.js";
 import { FONT } from "../../src/game/ui/Common.js";
 import { boom, chime, flap, pop, tock, warn, whoosh, zap } from "../../src/game/ui/Sfx.js";
 import { WORLDS } from "../PackData.js";
-import { riftKey } from "../RiftArt.js";
+import { hasPicture, riftKey } from "../RiftArt.js";
 import RiftGame, { STORY_FONT, clamp, fit, pick } from "../RiftBase.js";
 
 const label = (scene, x, y, text, size = 16, color = "#ffffff") =>
@@ -34,8 +34,11 @@ export class RiftBossScene extends RiftGame {
     this.nameText = label(this, W / 2, 178, d.bossName.replace(/^the /, "The "), 14, "#ffd0d0");
     // the boss
     this.bx = W / 2; this.by = HOME_Y;
-    if (d.boss === "dark-heather") this.bossImg = fit(this.add.image(this.bx, this.by, this.heatherKey), 140).setTint(0x6a2a5a).setFlipX(true);
-    else { this.bossImg = this.addEmoji(d.boss, this.bx, this.by, 140); if (d.tint) this.bossImg.setTint(d.tint); }
+    // (until there's a real picture: Shattered Heather is Heather's own, darkened; other placeholders get the boss's tint)
+    this.darkHeather = d.boss === "Shattered Heather" && !hasPicture(d.boss);
+    this.bossTint = this.darkHeather ? 0x6a2a5a : hasPicture(d.boss) ? null : d.tint ?? null;
+    this.bossImg = this.darkHeather ? fit(this.add.image(this.bx, this.by, this.heatherKey), 140).setFlipX(true) : this.addEmoji(d.boss, this.bx, this.by, 140);
+    if (this.bossTint) this.bossImg.setTint(this.bossTint);
     this.bossImg.setDepth(20);
     this.bossScale = this.bossImg.scale;
     this.stars = label(this, this.bx, this.by - 80, "", 26).setDepth(25);
@@ -80,7 +83,7 @@ export class RiftBossScene extends RiftGame {
         boom(); this.cameras.main.shake(120, 0.008);
         this.hp -= 1; this.hpBar(this.hp / this.hpMax);
         this.bossImg.setTintFill(0xffffff);
-        this.time.delayedCall(90, () => { if (this.def.boss === "dark-heather") this.bossImg.setTint(0x6a2a5a); else if (this.def.tint) this.bossImg.setTint(this.def.tint); else this.bossImg.clearTint(); });
+        this.time.delayedCall(90, () => { if (this.bossTint) this.bossImg.setTint(this.bossTint); else this.bossImg.clearTint(); });
         this.banner(pick(["POW!", "WHAM!", "Take that!", "BONK!"]), { size: 26, y: this.by + 90, ms: 350, color: "#ffe680" });
         if (this.hp <= 0) return this.defeat();
         // (angrier as it weakens)
@@ -416,16 +419,16 @@ export class RiftCollideScene extends RiftGame {
     const w = this.world, k = this.kind;
     this.prompt.setFontSize(30);
     if (k === "tap") {
-      this.prompt.setText(`TAP THE ${w.artifactIcon}!`);
-      const icons = shuffle([w.artifactIcon, ...shuffle(WORLDS.filter((o) => o !== w).map((o) => o.artifactIcon)).slice(0, 5)]);
+      this.prompt.setText(`TAP THE ${w.artifact.toUpperCase()}!`).setFontSize(w.artifact.length > 14 ? 20 : 26);
+      const icons = shuffle([w.artifact, ...shuffle(WORLDS.filter((o) => o !== w).map((o) => o.artifact)).slice(0, 5)]);
       icons.forEach((icon, i) => {
         const img = this.addEmoji(icon, 80 + (i % 3) * 115, 400 + Math.floor(i / 3) * 170, 76).setInteractive({ useHandCursor: true });
-        img.on("pointerdown", () => { if (!this.live) return; icon === w.artifactIcon ? this.pass() : this.fail("Wrong one!"); });
+        img.on("pointerdown", () => { if (!this.live) return; icon === w.artifact ? this.pass() : this.fail("Wrong one!"); });
         this.layer.add(img);
       });
     } else if (k === "mash") {
       this.need = 12; this.prompt.setText(`MASH! ×${this.need}`);
-      this.mashImg = this.addEmoji(w.artifactIcon, W / 2, 500, 140);
+      this.mashImg = this.addEmoji(w.artifact, W / 2, 500, 140);
       this.layer.add(this.mashImg);
     } else if (k === "swipe" || k === "opposite") {
       this.dir = pick(Object.keys(ARROW));
@@ -434,7 +437,7 @@ export class RiftCollideScene extends RiftGame {
     } else if (k === "catch") {
       this.need = 3; this.prompt.setText("CATCH IT ×3!");
       this.catcher = { x: W / 2, y: 480, vx: 260 * this.level, vy: 200 * this.level };
-      this.catchImg = this.addEmoji(w.artifactIcon, W / 2, 480, 70).setInteractive({ useHandCursor: true });
+      this.catchImg = this.addEmoji(w.artifact, W / 2, 480, 70).setInteractive({ useHandCursor: true });
       this.catchImg.on("pointerdown", () => { if (!this.live) return; pop(); this.need -= 1; this.prompt.setText(`CATCH IT ×${this.need}!`); if (this.need <= 0) this.pass(); });
       this.layer.add(this.catchImg);
     } else if (k === "dodge") {

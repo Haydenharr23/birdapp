@@ -144,7 +144,7 @@ export default class RiftHallScene extends Phaser.Scene {
     }
     if (done) {
       const glow = this.add.circle(x, y - 26, 26, riftTint(w), 0.3).setDepth(20 + k);
-      const icon = fit(this.add.image(x, y - 26, emojiTex(this, w.artifactIcon, 96)), 40).setDepth(21 + k);
+      const icon = fit(this.add.image(x, y - 26, emojiTex(this, w.artifact, 96)), 40).setDepth(21 + k);
       this.tweens.add({ targets: icon, y: y - 32, duration: 1400 + k * 60, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
       this.tweens.add({ targets: glow, alpha: 0.12, scale: 1.2, duration: 1200, yoyo: true, repeat: -1 });
       parts.push(glow, icon);
@@ -230,7 +230,7 @@ export default class RiftHallScene extends Phaser.Scene {
     g.fillStyle(0x140c22, 0.98).fillRoundedRect(24, 170, W - 48, 520, 20).lineStyle(3, riftTint(w), 1).strokeRoundedRect(24, 170, W - 48, 520, 20);
     box.add(g);
     box.add(this.add.rectangle(W / 2, 430, W - 48, 520, 0, 0).setInteractive()); // (taps inside don't close it)
-    box.add(fit(this.add.image(W / 2, 214, emojiTex(this, w.artifactIcon, 96)), 46));
+    box.add(fit(this.add.image(W / 2, 214, emojiTex(this, w.artifact, 96)), 46));
     box.add(fitText(this.add.text(W / 2, 260, w.name, { fontFamily: STORY_FONT, fontSize: "26px", color: "#ffe680" }).setOrigin(0.5), W - 80, 36, 14));
     box.add(this.add.text(W / 2, 288, `${w.artifact} · ${timelineItem(w.skin)?.name ?? ""}`, { fontFamily: FONT, fontSize: "12px", color: "#c8b8e8" }).setOrigin(0.5));
     box.add(addButton(this, W / 2, 334, "📖 Play the whole story again", () => { close(); replayWorld(this, w.n); }, { primary: true, fontSize: 16, width: 290, armDelay: POPUP_ARM_MS }));

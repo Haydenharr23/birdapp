@@ -32,7 +32,7 @@ export function checkTimelinesOwed() {
 
 /** "reset timelines" in Codes: the story from scratch (dev mode also takes its skins away). The pack stays unlocked. */
 export function resetTimelines({ keepSkins = false } = {}) {
-  setSetting("timelines", emptyRecord());
+  setSetting("timelines", { ...emptyRecord(), recapSeen: record().recapSeen }); // (the recap stays skippable once read)
   if (keepSkins) return;
   const ids = new Set(TIMELINE_SECRETS.map((s) => s.id));
   const w = getWallet();
@@ -48,9 +48,9 @@ export function gameOf(world, s) {
   return { def: gamesOf(worldInfo(world))[s.game], world };
 }
 
-/** The prologue (the first time), then the hall. */
+/** The story so far and the prologue (the first time), then the hall. */
 export function openPack(scene) {
-  if (!record().prologueSeen) return scene.scene.start("RiftTaleScene", { tale: "prologue", run: null, askRecap: true });
+  if (!record().prologueSeen) return scene.scene.start("RiftTaleScene", { tale: "recap", run: null });
   scene.scene.start("RiftHallScene");
 }
 
@@ -117,6 +117,10 @@ export function advance(scene, run) {
   grantTimelines(unlock);
   scene.scene.start("RiftHallScene", { returned: run.world });
 }
+
+/** The story so far was read to the end (from then on it can be skipped). */
+export const recapDone = () => saveRecord({ ...record(), recapSeen: true });
+export const recapSeen = () => !!record().recapSeen;
 
 /** The prologue was read: remember it. */
 export function prologueDone() {

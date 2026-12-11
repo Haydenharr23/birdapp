@@ -152,7 +152,7 @@ export class RiftClashScene extends RiftGame {
     if (this.mode === "volley") {
       this.us = 0; this.them = 0;
       this.net = this.add.rectangle(W / 2, 420, W - 40, 6, 0xffffff).setDepth(3);
-      this.foes = [this.addEmoji("🐦", W / 2 - 80, 260, 60), this.addEmoji("🐦", W / 2 + 80, 260, 60)].map((f) => f.setDepth(5).setFlipX(true));
+      this.foes = [this.addEmoji("Beach Bird", W / 2 - 80, 260, 60), this.addEmoji("Beach Bird", W / 2 + 80, 260, 60)].map((f) => f.setDepth(5).setFlipX(true));
       this.score = label(this, W / 2, 170, "", 26, "#ffe680");
       this.ring = this.add.circle(W / 2, this.hitY, 34).setStrokeStyle(5, 0xffffff, 0.9).setDepth(4);
       this.ball = this.addEmoji("🏐", W / 2, 200, 40).setDepth(7);

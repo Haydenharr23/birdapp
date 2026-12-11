@@ -475,7 +475,7 @@ export class RiftOrderScene extends RiftGame {
   start() { if (this.sort) this.drop(); else this.newOrder(); }
 
   newOrder() {
-    if (this.served >= this.def.orders) return this.win(this.def.customer === "👺" ? "He's stuffed!" : "Perfect!");
+    if (this.served >= this.def.orders) return this.win(this.def.customer === "Bouncer" ? "He's stuffed!" : "Perfect!");
     this.want = Array.from({ length: this.def.ticket }, () => pick(this.def.items));
     this.at = 0;
     this.limit = Math.max(4.5, (3 + this.def.ticket * 1.9) / this.level);
@@ -781,7 +781,7 @@ export class RiftChipScene extends RiftGame {
       this.cells.push(cell);
     }
     // monster cages beside the red ice
-    for (const cell of this.cells) if (cell.red && Math.random() < 0.3) this.objs.push(this.add.text(this.ox + cell.c * this.cs + 16, this.oy + cell.r * this.cs - 16, "👹", { fontSize: "16px" }).setOrigin(0.5).setDepth(4));
+    for (const cell of this.cells) if (cell.red && Math.random() < 0.3) this.objs.push(this.addEmoji("Frozen Monster", this.ox + cell.c * this.cs + 16, this.oy + cell.r * this.cs - 16, 20).setDepth(4));
     this.hero = this.addHeather(this.ox + start.x * this.cs, this.oy + start.y * this.cs, 44).setDepth(6);
     this.objs.push(this.hero);
     this.chips = path.size - 1 + 4;

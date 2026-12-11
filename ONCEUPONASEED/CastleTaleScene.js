@@ -545,10 +545,23 @@ export default class CastleTaleScene extends CastleBase {
       this.tweens.add({ targets: t, alpha: 1, duration: 1400 });
       this.time.delayedCall(2600, () => {
         // (with A Tear Through Timelines, the story carries straight on from this black screen)
-        if (ownsPack(TIMELINES)) addButton(this, W / 2, 730, "🌀 Continue the story…", () => { duckMusic(false); this.scene.start("RiftTaleScene", { tale: "prologue", run: null, fromCastle: true, askRecap: true }); }, { primary: true, fontSize: 18, width: 260, armDelay: 400 }).setDepth(1002);
+        if (ownsPack(TIMELINES)) addButton(this, W / 2, 730, "🌀 Continue the story…", () => { duckMusic(false); this.scene.start("RiftTaleScene", { tale: "recap", run: null, fromCastle: true }); }, { primary: true, fontSize: 18, width: 260, armDelay: 400 }).setDepth(1002);
         addButton(this, W / 2, 800, "🏰 The End", () => { duckMusic(false); this.finish(); }, { primary: !ownsPack(TIMELINES), fontSize: 18, width: 220, armDelay: 400 }).setDepth(1002);
+        // stay on the black screen for 15 seconds, and there's one more thing…
+        this.time.delayedCall(15000, () => this.endCredit(t));
       });
     });
+  }
+
+  /** The after-credits scene: only for those who wait. */
+  endCredit(tease) {
+    if (!this.scene.isActive()) return;
+    this.tweens.add({ targets: tease, alpha: 0, duration: 1200 });
+    this.cameras.main.shake(500, 0.004);
+    const t = this.add.text(W / 2, H / 2 - 20, "THE WITCH\nWILL RETURN.", { fontFamily: STORY_FONT, fontSize: "40px", color: "#c84aff", align: "center", stroke: "#000000", strokeThickness: 6, lineSpacing: 10 })
+      .setOrigin(0.5).setDepth(1001).setAlpha(0).setScale(0.9);
+    this.tweens.add({ targets: t, alpha: 1, scale: 1, delay: 1300, duration: 2200, ease: "Sine.easeOut" });
+    this.tweens.add({ targets: t, alpha: 0.75, delay: 3600, duration: 1400, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
   }
 
   showPage(page, turned) {

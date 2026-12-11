@@ -5,13 +5,13 @@
 
 import Phaser from "phaser";
 import { GAME_WIDTH as W, GAME_HEIGHT as H } from "../src/game/config.js";
-import { FONT, POPUP_ARM_MS, addButton, addHomeButton, confirmLeave, showDialog } from "../src/game/ui/Common.js";
+import { FONT, POPUP_ARM_MS, addButton, addHomeButton, confirmLeave } from "../src/game/ui/Common.js";
 import { boom, chime, rustle, tick, trill, whoosh, zap } from "../src/game/ui/Sfx.js";
 import { duckMusic } from "../src/game/ui/Music.js";
 import { titleHeatherKey } from "../src/game/ui/HomeBirds.js";
 import { TALES } from "./Story.js";
 import { CHARACTERS, WORLDS } from "./PackData.js";
-import { advance, prologueDone } from "./Rift.js";
+import { advance, prologueDone, recapDone, recapSeen } from "./Rift.js";
 import { charKey, emojiTex, riftKey } from "./RiftArt.js";
 import { FINALE_WORLD, STORY_FONT, drawWorld, fit } from "./RiftBase.js";
 
@@ -38,7 +38,6 @@ export default class RiftTaleScene extends Phaser.Scene {
     this.taleId = data?.tale ?? "prologue";
     this.tale = TALES[this.taleId] ?? TALES.prologue;
     this.run = data?.run ?? null;
-    this.askRecap = !!data?.askRecap && this.taleId === "prologue";
     this.worldN = worldOfTale(this.taleId);
     Object.assign(this, { at: -1, busy: false, done: false, leaving: false, dialog: null, portraits: {}, layer: null, armedAt: 0, onNext: null, riftImg: null });
   }
@@ -62,25 +61,14 @@ export default class RiftTaleScene extends Phaser.Scene {
     if (this.tale.title && this.tale.lines[0]?.do !== "orwas") this.showTitle(this.tale.title);
     // leave (and skip)
     addHomeButton(this, () => this.askLeave(), "‹ Castle").setDepth(900);
-    this.add.text(W - 14, 14, "Skip ⏭", { fontFamily: FONT, fontSize: "15px", fontStyle: "bold", color: "#f4eeff", backgroundColor: "#3a3226", padding: { x: 12, y: 9 } })
+    // (the story so far can't be skipped until it's been read once)
+    this.noSkip = this.taleId === "recap" && !recapSeen();
+    if (!this.noSkip) this.add.text(W - 14, 14, "Skip ⏭", { fontFamily: FONT, fontSize: "15px", fontStyle: "bold", color: "#f4eeff", backgroundColor: "#3a3226", padding: { x: 12, y: 9 } })
       .setOrigin(1, 0).setDepth(900).setInteractive({ useHandCursor: true }).onTap(() => this.skip());
     this.input.on("pointerdown", (p) => { if (p.y > 70 && !this.dialog) this.next(); });
     this.armedAt = this.time.now + 350;
     if (this.taleId === "recap") this.loadPics();
-    const begin = () => this.time.delayedCall(this.tale.title ? 900 : 200, () => this.next(true));
-    if (this.askRecap) this.offerRecap(begin); else begin();
-  }
-
-  /** Before the prologue: catch up on the Castle pack's story first? (Optional.) */
-  offerRecap(begin) {
-    this.busy = true;
-    this.dialog = showDialog(this, {
-      title: "The story so far…", depth: 2000, replay: false,
-      titleStyle: { fontFamily: STORY_FONT, fontSize: "28px" },
-      message: "A Tear Through Timelines picks up right where Once Upon a Seed… ends.\n\nWant a quick recap of the castle story first?",
-      primary: { label: "📖 Story recap", onPress: () => this.scene.start("RiftTaleScene", { tale: "recap", run: null }) },
-      secondary: { label: "Skip ▶", onPress: () => { this.dialog?.destroy(); this.dialog = null; this.busy = false; this.armedAt = this.time.now + 350; begin(); } },
-    });
+    this.time.delayedCall(this.tale.title ? 900 : 200, () => this.next(true));
   }
 
   // ---------- the story so far's pictures ----------
@@ -334,7 +322,7 @@ export default class RiftTaleScene extends Phaser.Scene {
           const x = 80 + i * 115, y = 250;
           const disc = this.add.circle(x, y, 46, w.sky[0]).setStrokeStyle(3, 0xffffff);
           vis.add(disc);
-          vis.add(fit(this.add.image(x, y, emojiTex(this, w.artifactIcon, 64)), 40));
+          vis.add(fit(this.add.image(x, y, emojiTex(this, w.artifact, 64)), 40));
           this.time.delayedCall(700 + i * 400, () => { if (disc.active) { disc.setFillStyle(0x000000); boom(); } });
         });
         const st = this.add.graphics().setDepth(71);
@@ -346,7 +334,7 @@ export default class RiftTaleScene extends Phaser.Scene {
       }
       case "artifact": {
         const h = heather();
-        const a = fit(this.add.image(h.x + 40, STAGE_Y - 110, emojiTex(this, look.artifactIcon ?? "✨", 128)), 84).setDepth(80).setScale(0.01);
+        const a = fit(this.add.image(h.x + 40, STAGE_Y - 110, emojiTex(this, look.artifact ?? "✨", 128)), 84).setDepth(80).setScale(0.01);
         const glow = this.add.circle(a.x, a.y, 60, 0xffe680, 0.35).setDepth(79);
         this.tweens.add({ targets: a, scale: 84 / 128, duration: 500, ease: "Back.easeOut" });
         this.tweens.add({ targets: glow, scale: 1.3, alpha: 0.1, duration: 800, yoyo: true, repeat: -1 });
@@ -388,7 +376,7 @@ export default class RiftTaleScene extends Phaser.Scene {
       case "absorb": {
         const w = this.portrait("witch");
         WORLDS.forEach((world, k) => {
-          const a = fit(this.add.image(Math.random() * W, 120 + Math.random() * 300, emojiTex(this, world.artifactIcon, 64)), 36).setDepth(85);
+          const a = fit(this.add.image(Math.random() * W, 120 + Math.random() * 300, emojiTex(this, world.artifact, 64)), 36).setDepth(85);
           this.tweens.add({ targets: a, x: w.x, y: w.y, alpha: 0.2, duration: 900, delay: k * 110, ease: "Cubic.easeIn", onComplete: () => a.destroy() });
         });
         this.time.delayedCall(1300, () => { chime(); this.cameras.main.flash(300, 255, 240, 200); w.setTint(0xfff2c0); });
@@ -457,13 +445,14 @@ export default class RiftTaleScene extends Phaser.Scene {
     this.leaving = true;
     rustle();
     if (this.taleId === "prologue") prologueDone();
+    if (this.taleId === "recap") recapDone();
     this.cameras.main.fadeOut(350, 0, 0, 0);
     // (the story so far leads straight into the prologue)
     this.time.delayedCall(360, () => (this.taleId === "recap" ? this.scene.start("RiftTaleScene", { tale: "prologue", run: null }) : advance(this, this.run)));
   }
 
   skip() {
-    if (this.leaving || this.dialog) return;
+    if (this.leaving || this.dialog || this.noSkip) return;
     // (the very end still shows its "THE END")
     const end = this.tale.lines.findIndex((l) => l.do === "theend");
     if (end >= 0) { if (this.at >= end) return; this.at = end - 1; this.busy = false; return this.next(true); }

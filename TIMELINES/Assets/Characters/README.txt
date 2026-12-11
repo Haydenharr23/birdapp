@@ -1,0 +1,8 @@
+Drop story character pictures in this folder, named EXACTLY as below (a PNG is best, with a see-through background).
+Then run:  npm run skins
+The game swaps the placeholder for your picture straight away.
+
+  Ye Ancient Witch.png  (her plain, weary Timelines look: until then she borrows her Once Upon a Seed picture)
+  The Entity.png        (the story and the finale battles)
+
+(Only the part before the brackets is the file name.)

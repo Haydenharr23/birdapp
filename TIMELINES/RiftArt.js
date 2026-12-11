@@ -5,7 +5,7 @@
 // TIMELINES/art/ that this file picks up. Until then everything is a drawn
 // placeholder, so the whole pack can be played now.
 
-import { CHARACTERS, TIMELINE_SECRETS } from "./PackData.js";
+import { CHARACTERS, TIMELINE_SECRETS, WORLDS } from "./PackData.js";
 
 // (import.meta.env only exists under Vite; the Node tests get no pictures)
 const files = import.meta.env
@@ -15,6 +15,42 @@ const files = import.meta.env
 const slug = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, "");
 const real = {};
 for (const [path, url] of Object.entries(files)) real[slug(path.split("/").pop().replace(/\.png$/i, ""))] = url;
+
+// ---------- named pictures: monsters, bosses, artifacts, attacks ----------
+// The game data names them ("Mummy", "The Kraken", "Ankh of Life"…). A picture with that name in
+// TIMELINES/Assets/Monsters, Bosses, Artifacts or Attacks (then `npm run skins`) replaces the emoji.
+export const PICTURES = {
+  // monsters and characters in the mini-games (TIMELINES/Assets/Monsters)
+  "Mummy": "🧟", "Patrol Monster": "👹", "Bouncer": "👺", "Cyclops": "👁️", "Evil Heather": "🦹",
+  "Market Shopper": "🧍", "Rival Chariot Racer": "🐎", "Marble Lion": "🦁", "Venus Flytrap": "🪴", "Pterodactyl": "🦅",
+  "T-Rex": "🦖", "Frozen Monster": "👹", "Snow-Monster": "👹", "Jellyfish": "🪼", "Giant Clam": "🐚", "Hermit Crab": "🦀",
+  "Beach Bird": "🐦", "Security Drone": "🛸", "Falcon Mech": "🤖", "Village Baker": "🧑‍🍳", "Raccoon Bandit": "🦝",
+  "Gargoyle Knight": "🗿", "Shadow Echo": "👤",
+  // the bosses (TIMELINES/Assets/Bosses; the T-Rex and the Snow-Monster are the monsters above)
+  "The Great Sphinx": "🦁", "The Monster King": "🧌", "Shattered Heather": "🦹", "The War Elephant": "🐘", "The Kraken": "🦑",
+  "MAINFRAME": "🖥️", "The Bandits' Dragon": "🐉", "The Shadow Avatar": "🌑", "The Entity": "🌑",
+  // what the bosses throw (TIMELINES/Assets/Attacks)
+  "Scarab": "🪲", "Ink Blob": "⚫", "Lightning Bolt": "⚡", "Dark Orb": "🖤",
+  // the artifacts (TIMELINES/Assets/Artifacts)
+  ...Object.fromEntries(WORLDS.map((w) => [w.artifact, w.artifactIcon])),
+};
+// (start loading every real picture now, so it's ready when a game asks)
+const realImg = {};
+if (typeof Image !== "undefined") for (const [k, url] of Object.entries(real)) realImg[k] = Object.assign(new Image(), { src: url });
+/** Is there a real picture for this name? */
+export const hasPicture = (name) => !!real[slug(name)];
+/** A named picture's texture: the real one once it's loaded, else null. */
+function pictureKey(scene, name) {
+  const key = `tl-pic-${slug(name)}`;
+  if (scene.textures.exists(key)) return key;
+  const img = realImg[slug(name)];
+  if (!img || !img.complete || !img.naturalWidth) return null;
+  const scale = 256 / Math.max(img.naturalWidth, img.naturalHeight);
+  const tex = scene.textures.createCanvas(key, Math.round(img.naturalWidth * scale), Math.round(img.naturalHeight * scale));
+  tex.getContext().drawImage(img, 0, 0, tex.width, tex.height);
+  tex.refresh();
+  return key;
+}
 
 // ---------- the official textures (TIMELINES/Assets/Textures/*.svg, scripts/gen-timeline-textures.mjs) ----------
 // Every prop, obstacle, item and vehicle, the rift and the pedestals. The
@@ -135,6 +171,8 @@ export function emojiDisc(scene, emoji, tint = "#c8b8e8", size = 160) {
 
 /** An emoji as a texture (no disc): props, obstacles, artifacts. */
 export function emojiTex(scene, emoji, size = 96) {
+  // (a named picture: its real picture, or its emoji)
+  if (PICTURES[emoji]) return pictureKey(scene, emoji) ?? emojiTex(scene, PICTURES[emoji], size);
   // (a texture name, or an emoji that has an official texture)
   const name = FALLBACK[emoji] ? emoji : ALIAS[emoji];
   if (name) {

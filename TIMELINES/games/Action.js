@@ -172,7 +172,7 @@ export class RiftLanesScene extends RiftGame {
     this.slowUntil = 0; this.boostUntil = 0; this.invuln = 0;
     this.stripeY = 0;
     if (this.mode === "race") {
-      this.rivals = [0, 1, 2].map((k) => ({ r: -90 - k * 70, lane: k, rate: 0.98 + k * 0.03, sprite: this.addEmoji("🐎", LANES[k], 600, 50).setDepth(9) }));
+      this.rivals = [0, 1, 2].map((k) => ({ r: -90 - k * 70, lane: k, rate: 0.98 + k * 0.03, sprite: this.addEmoji("Rival Chariot Racer", LANES[k], 600, 50).setDepth(9) }));
       this.placeText = this.add.text(W - 20, 128, "", { fontFamily: FONT, fontSize: "18px", fontStyle: "bold", color: "#fff", stroke: "#000", strokeThickness: 4 }).setOrigin(1, 0.5).setDepth(60);
     }
     if (this.mode === "swim") {
