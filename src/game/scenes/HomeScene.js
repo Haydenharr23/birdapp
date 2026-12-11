@@ -248,7 +248,7 @@ export const GAMES = [
       "Pick a mode, then a song. Tiles fall down four lanes: tap each black tile as it reaches the line.",
       "Hold the long tiles until they end, and tap both tiles of a double together (Cockatiel and Cockatoo).",
       "Tapping an empty lane or missing a tile costs a life. Get through all 3 laps of the song to win.",
-      "A Canary win has a 50% chance of a BIRDSSEED Egg; Parakeet gives 1; Cockatiel gives 1 plus a 50% chance of a Magic Egg; Cockatoo gives 1 plus a Magic Egg. Hatch them in the Aviary's Incubator.",
+      "A Canary win has a 50% chance of a BIRDSSEED Egg; Parakeet gives 1; Cockatiel and Cockatoo give 1 too. Hatch them in the Aviary's Incubator.",
       "Play as any BIRDSSEED member you've hatched: pick them on the Bird row.",
     ],
   },

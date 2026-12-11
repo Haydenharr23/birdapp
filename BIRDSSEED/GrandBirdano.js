@@ -20,13 +20,13 @@ export const LANES = 4;
  * fall; lapBoost: how much faster each lap gets; lives: misses allowed;
  * holds / doubles: long tiles and two-at-once tiles; prize: what a win gives
  * (eggChance: the chance of eggs BIRDSSEED Eggs; magicChance: the chance of a
- * Magic Egg, i.e. a random pet bird's egg; a free one is never the "Egg" secret).
+ * Magic Egg, i.e. a random pet bird's egg. 0 on every mode now: Grand Birdano gives BIRDSSEED Eggs only).
  */
 export const MODES = [
   { id: "parakeet", name: "Canary", color: 0x8cc66d, speed: 0.7, lapBoost: 0.1, lives: 3, holds: false, doubles: false, prize: { eggs: 1, eggChance: 0.5, magicChance: 0 } },
   { id: "conure", name: "Parakeet", color: 0xf2a93b, speed: 0.85, lapBoost: 0.12, lives: 3, holds: true, doubles: false, prize: { eggs: 1, eggChance: 1, magicChance: 0 } },
-  { id: "cockatiel", name: "Cockatiel", color: 0xf2d16b, speed: 1.0, lapBoost: 0.13, lives: 2, holds: true, doubles: true, prize: { eggs: 1, eggChance: 1, magicChance: 0.5 } },
-  { id: "macaw", name: "Cockatoo", color: 0xe0735a, speed: 1.15, lapBoost: 0.15, lives: 1, holds: true, doubles: true, extraDoubles: true, prize: { eggs: 1, eggChance: 1, magicChance: 1 } },
+  { id: "cockatiel", name: "Cockatiel", color: 0xf2d16b, speed: 1.0, lapBoost: 0.13, lives: 2, holds: true, doubles: true, prize: { eggs: 1, eggChance: 1, magicChance: 0 } },
+  { id: "macaw", name: "Cockatoo", color: 0xe0735a, speed: 1.15, lapBoost: 0.15, lives: 1, holds: true, doubles: true, extraDoubles: true, prize: { eggs: 1, eggChance: 1, magicChance: 0 } },
 ];
 export const modeById = (id) => MODES.find((m) => m.id === id) ?? MODES[1];
 

@@ -78,15 +78,15 @@ test("grand birdano: every song stays in its key and ends on its home note", () 
   assert.equal(G.chordAt(G.SONGS[0], 8 * 6 + 4), "G");
 });
 
-test("grand birdano: 4 modes, harder ones faster with better prizes", () => {
+test("grand birdano: 4 modes, harder ones faster, BIRDSSEED Eggs only (no Magic Egg)", () => {
   assert.deepEqual(G.MODES.map((m) => m.name), ["Canary", "Parakeet", "Cockatiel", "Cockatoo"]);
-  assert.deepEqual(G.MODES.map((m) => [m.prize.eggChance, m.prize.magicChance]), [[0.5, 0], [1, 0], [1, 0.5], [1, 1]]);
+  assert.deepEqual(G.MODES.map((m) => [m.prize.eggChance, m.prize.magicChance]), [[0.5, 0], [1, 0], [1, 0], [1, 0]]);
   assert.deepEqual(G.rollPrize(G.MODES[0], () => 0.2), { eggs: 1, magic: false });
   assert.deepEqual(G.rollPrize(G.MODES[0], () => 0.8), { eggs: 0, magic: false });
   assert.deepEqual(G.rollPrize(G.MODES[1], () => 0.99), { eggs: 1, magic: false });
   assert.deepEqual(G.rollPrize(G.MODES[2], () => 0.8), { eggs: 1, magic: false });
-  assert.deepEqual(G.rollPrize(G.MODES[2], () => 0.2), { eggs: 1, magic: true });
-  assert.deepEqual(G.rollPrize(G.MODES[3], () => 0.99), { eggs: 1, magic: true });
+  assert.deepEqual(G.rollPrize(G.MODES[2], () => 0.2), { eggs: 1, magic: false });
+  assert.deepEqual(G.rollPrize(G.MODES[3], () => 0.99), { eggs: 1, magic: false });
   assert.match(G.prizeText(G.MODES[0]), /50%/);
   const song = G.SONGS[0];
   const speeds = G.MODES.map((m) => G.stepsPerSecond(song, m));
