@@ -129,7 +129,7 @@ export default class CastleWitchScene extends CastleBase {
     }
     // friends attack (in the duel)
     for (const f of this.friends) {
-      if (f.frozen > 0) { f.frozen -= dt; if (f.frozen <= 0) { f.img.clearTint(); f.ice?.destroy(); f.ice = null; } continue; } // (Macaw: hit, frozen)
+      if (f.frozen > 0) { f.frozen -= dt; if (f.frozen <= 0) { f.img.clearTint(); f.ice?.destroy(); f.ice = null; } continue; } // (Cockatoo: hit, frozen)
       f.x += (h.x + f.off - f.x) * Math.min(1, dt * 5);
       f.y += (h.y + 40 - f.y) * Math.min(1, dt * 5);
       f.img.setPosition(f.x, f.y);

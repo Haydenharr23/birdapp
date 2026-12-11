@@ -5,7 +5,7 @@
 //   checkPackSecrets()                        ← after hatching (WILD BIRD TOUR)
 //
 // Saved in settings.birdsseed: { wins, losses, debutLosses (DEBUT! losses in a row), best: { "<song>:<mode>": { score, stars } }, mode, song, as,
-// macaw: [song ids won on Macaw: each becomes a background music track (ui/Music.js)] }.
+// macaw: [song ids won on Cockatoo: each becomes a background music track (ui/Music.js)] }.
 
 import { getSettings, setSetting } from "../src/game/ui/Settings.js";
 import { getWallet, saveWallet } from "../src/game/ui/Points.js";
@@ -49,13 +49,13 @@ export function giveBirdsseedEggs(n) {
  * (win), counts toward Bird'dela (5 wins) and Concussed (10 losses), and
  * returns what should happen next: { debut } when a Birdphia lost (BIRDSSEED,
  * DEBUT! starts), and { newTrack }
- * when a Macaw win unlocked that song as background music. A win also gives
+ * when a Cockatoo win unlocked that song as background music. A win also gives
  * { prize: { eggs, magic, birdEgg, secret } }: what the mode's prize roll gave.
  */
 export function recordBirdano(scene, { won, mode, as = null, song = null }) {
   const r = record();
   const next = {};
-  // a Macaw win: that song becomes a background music track (once)
+  // a Cockatoo win: that song becomes a background music track (once)
   if (won && mode.id === "macaw" && song && !(r.macaw ?? []).includes(song.id)) {
     saveRecord({ macaw: [...(r.macaw ?? []), song.id] });
     next.newTrack = song.id;

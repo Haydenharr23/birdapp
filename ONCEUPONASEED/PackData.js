@@ -294,12 +294,12 @@ export const hallTuning = (level, D = CASTLE_LEVELS[0]) => ({
   perWave: [4, 5, 6, 7, 9][level - 1] + D.perWave,
   hp: [1, 1.25, 1.55, 1.85, 2.2][level - 1] * D.hp,
   speed: [1, 1.08, 1.16, 1.25, 1.32][level - 1] * D.speed,
-  hearts: [4, 5, 5, 6, 6][level - 1], // (CastleBase.addHearts applies the level: Cockatiel one fewer, Macaw 3 for the whole tower)
+  hearts: [4, 5, 5, 6, 6][level - 1], // (CastleBase.addHearts applies the level: Cockatiel one fewer, Cockatoo 3 for the whole tower)
   swing: [1, 1.15, 1.15, 1.35, 1.35][level - 1], // Heather's sword damage (armour, then knighthood)
 });
 
 /**
- * CastleCrawl's four levels (Home → CastleCrawl → Level; settings.castleLevel). Parakeet is the game as it
+ * CastleCrawl's four levels (Home → CastleCrawl → Level; settings.castleLevel). Canary is the game as it
  * always was; each bird after it is harder everywhere. Multipliers apply to the scenes' own numbers:
  *   halls: monsters' hp / speed / how many a wave, Heather's hearts, how much a hit costs, how often
  *     McCarthy throws and how many may throw at once, kills to refill hearts, seconds to regrow a heart;
@@ -308,15 +308,15 @@ export const hallTuning = (level, D = CASTLE_LEVELS[0]) => ({
  *     the witch's health, her bolts, and the arrow timers.
  */
 export const CASTLE_LEVELS = [
-  { id: "parakeet", bird: "Parakeet", hp: 1, speed: 1, perWave: 0, hearts: 0, hit: 0.5, throwEvery: 1, throwers: 1, heal: [2, 3], regen: 9, time: 1, pace: 1, fire: 1, keyTime: 1, witchHp: 1, extraItems: 0,
+  { id: "parakeet", bird: "Canary", hp: 1, speed: 1, perWave: 0, hearts: 0, hit: 0.5, throwEvery: 1, throwers: 1, heal: [2, 3], regen: 9, time: 1, pace: 1, fire: 1, keyTime: 1, witchHp: 1, extraItems: 0,
     kinks: 12, plants: 30, deadLimit: 3, strikes: 10, lockKeys: 3, dragonKeys: 5, freeze: 0, tower: false },
-  { id: "conure", bird: "Conure", hp: 1.12, speed: 1.05, perWave: 1, hearts: 0, hit: 0.5, throwEvery: 0.9, throwers: 1, heal: [3, 3], regen: 11, time: 0.92, pace: 1.05, fire: 0.92, keyTime: 0.92, witchHp: 1.1, extraItems: 0,
+  { id: "conure", bird: "Parakeet", hp: 1.12, speed: 1.05, perWave: 1, hearts: 0, hit: 0.5, throwEvery: 0.9, throwers: 1, heal: [3, 3], regen: 11, time: 0.92, pace: 1.05, fire: 0.92, keyTime: 0.92, witchHp: 1.1, extraItems: 0,
     kinks: 13, plants: 32, deadLimit: 3, strikes: 11, lockKeys: 3, dragonKeys: 6, freeze: 0, tower: false },
   { id: "cockatiel", bird: "Cockatiel", hp: 1.28, speed: 1.1, perWave: 2, hearts: -1, hit: 1, throwEvery: 0.8, throwers: 2, heal: [3, 4], regen: 13, time: 0.84, pace: 1.1, fire: 0.84, keyTime: 0.84, witchHp: 1.22, extraItems: 1,
     kinks: 14, plants: 34, deadLimit: 2, strikes: 12, lockKeys: 4, dragonKeys: 6, freeze: 0, tower: false },
-  // Macaw: 3 hearts for the whole tower (they carry from hall to room to hall and never refill; lose them all and the floor starts again),
+  // Cockatoo: 3 hearts for the whole tower (they carry from hall to room to hall and never refill; lose them all and the floor starts again),
   // and a friend that's hit is frozen for 3 seconds
-  { id: "macaw", bird: "Macaw", hp: 1.45, speed: 1.16, perWave: 3, hearts: 0, hit: 1, throwEvery: 0.7, throwers: 2, heal: null, regen: null, time: 0.76, pace: 1.16, fire: 0.76, keyTime: 0.76, witchHp: 1.35, extraItems: 1,
+  { id: "macaw", bird: "Cockatoo", hp: 1.45, speed: 1.16, perWave: 3, hearts: 0, hit: 1, throwEvery: 0.7, throwers: 2, heal: null, regen: null, time: 0.76, pace: 1.16, fire: 0.76, keyTime: 0.76, witchHp: 1.35, extraItems: 1,
     kinks: 15, plants: 36, deadLimit: 2, strikes: 13, lockKeys: 4, dragonKeys: 7, freeze: 3, tower: true },
 ];
 export const castleLevelInfo = (id) => CASTLE_LEVELS.find((l) => l.id === id) ?? CASTLE_LEVELS[0];

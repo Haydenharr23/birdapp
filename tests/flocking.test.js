@@ -106,7 +106,7 @@ test("flocking: clearing round 10 wins", () => {
 test("flocking: cells have Sudoku-style names", () => {
   const st = F.createGame({ random: seeded(6) });
   assert.equal(F.cellName(st, 0), "A1");
-  assert.equal(F.cellName(st, 5), "B2"); // (Conure: 4×4)
+  assert.equal(F.cellName(st, 5), "B2"); // (Parakeet: 4×4)
 });
 
 test("flocking: every bird's bush moves, and no bird ends the shuffle where it started", async () => {

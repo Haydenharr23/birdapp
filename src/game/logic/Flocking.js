@@ -13,9 +13,9 @@ export const ROUNDS_TO_WIN = 10;
 export const COLUMN_LABELS = "ABCDEF";
 
 /** How big, how many birds, how many swaps and how fast, for a round. */
-// Each difficulty has its own board size, like Nest Building: Parakeet 3×3,
-// Conure 4×4, Cockatiel 5×5, Macaw 6×6 (and one life). Parakeet has fewer,
-// slower swaps, Cockatiel and Macaw more and faster ones. Parakeet and Conure
+// Each difficulty has its own board size, like Nest Building: Canary 3×3,
+// Parakeet 4×4, Cockatiel 5×5, Cockatoo 6×6 (and one life). Canary has fewer,
+// slower swaps, Cockatiel and Cockatoo more and faster ones. Canary and Parakeet
 // hide one bird at a time; the hardest two build up to 4.
 export const FLOCK_LEVELS = {
   easy: { swaps: 0.7, ms: 1.35, maxBirds: 1, size: 3 },

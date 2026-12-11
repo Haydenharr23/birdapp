@@ -1,12 +1,12 @@
-// The four difficulties, named after Nest Building's birds: Parakeet,
-// Conure, Cockatiel and Macaw (hardcore: one life, no mistakes). Used by the
+// The four difficulties, named after Nest Building's birds: Canary,
+// Parakeet, Cockatiel and Cockatoo (hardcore: one life, no mistakes). Used by the
 // games that don't have their own level list (Retreat, Flocking, Color Flock,
 // House Tour, Birdination). Pure logic. Each game's own file says what a
 // level changes; harder levels pay more ★ (a win's payout tier 1–4).
 // (Internal ids stay easy / normal / hard / hardcore so saved settings keep working.)
 
 export const LEVELS = ["easy", "normal", "hard", "hardcore"];
-export const LEVEL_NAMES = { easy: "Parakeet", normal: "Conure", hard: "Cockatiel", hardcore: "Macaw" };
+export const LEVEL_NAMES = { easy: "Canary", normal: "Parakeet", hard: "Cockatiel", hardcore: "Cockatoo" };
 export const LEVEL_COLORS = { easy: 0x8cc66d, normal: 0xf2a93b, hard: 0xf2d16b, hardcore: 0xe0735a };
 
 export function levelOf(value) {

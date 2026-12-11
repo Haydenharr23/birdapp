@@ -115,7 +115,7 @@ export const GAMES = [
       "Tap to flap. Gravity pulls Heather back down.",
       "Fly through the gaps between the perches and into the open cage at the end.",
       "Hitting a perch, the ground or the ceiling, or missing the cage, costs a heart.",
-      "Each bird is faster, with narrower gaps. Macaw adds gusts of wind.",
+      "Each bird is faster, with narrower gaps. Cockatoo adds gusts of wind.",
     ],
   },
   {
@@ -181,7 +181,7 @@ export const GAMES = [
       "When the countdown hits zero, every tile that isn't the called color falls away.",
       "Be standing on the right color, or your bird falls too.",
       "Later waves bring less time, fewer safe tiles and gusts of wind. Survive all 12 to win.",
-      "Cockatiel and Macaw: storm clouds gather over the floor. Get out from under them or lose a heart.",
+      "Cockatiel and Cockatoo: storm clouds gather over the floor. Get out from under them or lose a heart.",
     ],
   },
   {
@@ -246,9 +246,9 @@ export const GAMES = [
     },
     rules: [
       "Pick a mode, then a song. Tiles fall down four lanes: tap each black tile as it reaches the line.",
-      "Hold the long tiles until they end, and tap both tiles of a double together (Cockatiel and Macaw).",
+      "Hold the long tiles until they end, and tap both tiles of a double together (Cockatiel and Cockatoo).",
       "Tapping an empty lane or missing a tile costs a life. Get through all 3 laps of the song to win.",
-      "A Parakeet win has a 50% chance of a BIRDSSEED Egg; Conure gives 1; Cockatiel gives 1 plus a 50% chance of a Magic Egg; Macaw gives 1 plus a Magic Egg. Hatch them in the Aviary's Incubator.",
+      "A Canary win has a 50% chance of a BIRDSSEED Egg; Parakeet gives 1; Cockatiel gives 1 plus a 50% chance of a Magic Egg; Cockatoo gives 1 plus a Magic Egg. Hatch them in the Aviary's Incubator.",
       "Play as any BIRDSSEED member you've hatched: pick them on the Bird row.",
     ],
   },
@@ -268,8 +268,8 @@ export const GAMES = [
       "Friends join your party and fight beside you (not very hard, but it helps). Each floor is harder than the last.",
       "Win skins as you go: each floor's friend and a monster. Replay a beaten floor's room to win the rest.",
       "Some secrets are hidden in the castle… and not every choice is a good one.",
-      "Parakeet is the gentlest level. Each bird after it is a little harder: tougher, faster monsters, harder hits, less time in the rooms and a fiercer Dragonspresso.",
-      "Macaw: just 3 hearts for the whole tower, carried from room to room with no refills. Lose them all and the floor starts again. Friends who get hit freeze for 3 seconds.",
+      "Canary is the gentlest level. Each bird after it is a little harder: tougher, faster monsters, harder hits, less time in the rooms and a fiercer Dragonspresso.",
+      "Cockatoo: just 3 hearts for the whole tower, carried from room to room with no refills. Lose them all and the floor starts again. Friends who get hit freeze for 3 seconds.",
     ],
   },
   {

@@ -24,7 +24,7 @@ function autopilot(run, maxSteps = 60 * 240) {
 }
 
 test("cage round up: four bird levels, like Nest Building, each harder than the last", () => {
-  assert.deepEqual(LEVELS.map((l) => l.bird), ["Parakeet", "Conure", "Cockatiel", "Macaw"]);
+  assert.deepEqual(LEVELS.map((l) => l.bird), ["Canary", "Parakeet", "Cockatiel", "Cockatoo"]);
   assert.equal(getLevel("parakeet").lives, 3);
   assert.equal(getLevel("macaw").lives, 0);
   assert.equal(getLevel("macaw").level, "Hardcore");
@@ -32,7 +32,7 @@ test("cage round up: four bird levels, like Nest Building, each harder than the 
     const [a, b] = [LEVELS[k - 1], LEVELS[k]];
     assert.ok(b.speed > a.speed && b.gap < a.gap && b.branches > a.branches && b.lives < a.lives);
   }
-  assert.deepEqual(LEVELS.filter((l) => l.distractions).map((l) => l.id), ["macaw"]); // distractions on Macaw only
+  assert.deepEqual(LEVELS.filter((l) => l.distractions).map((l) => l.id), ["macaw"]); // distractions on Cockatoo only
 });
 
 test("cage round up: waits for the first tap, then flapping kicks Heather upward", () => {
@@ -83,7 +83,7 @@ test("cage round up: hitting a branch clears it out of the way", () => {
   assert.equal(run.branches.length, 0);
 });
 
-test("cage round up: crashing with no hearts left ends the run — Macaw's first crash", () => {
+test("cage round up: crashing with no hearts left ends the run — Cockatoo's first crash", () => {
   const run = createRun("macaw");
   flap(run);
   steer(run, T.groundY - T.birdRadius + 1);
@@ -92,7 +92,7 @@ test("cage round up: crashing with no hearts left ends the run — Macaw's first
   assert.equal(stepRun(run, DT), null); // nothing more happens
 });
 
-test("cage round up: Parakeet survives 3 crashes; the 4th ends it", () => {
+test("cage round up: Canary survives 3 crashes; the 4th ends it", () => {
   const run = createRun("parakeet");
   flap(run);
   const events = [];
@@ -116,7 +116,7 @@ test("cage round up: every gap stays clear of the ceiling and ground", () => {
   }
 });
 
-test("cage round up: Macaw gaps bob, but never leave the safe bounds", () => {
+test("cage round up: Cockatoo gaps bob, but never leave the safe bounds", () => {
   const run = createRun("macaw");
   flap(run);
   const seen = new Set();
@@ -135,7 +135,7 @@ test("cage round up: Macaw gaps bob, but never leave the safe bounds", () => {
   assert.ok(seen.size > 5); // the first branch's gap really moved
 });
 
-test("cage round up: Macaw gusts push Heather; other levels have none", () => {
+test("cage round up: Cockatoo gusts push Heather; other levels have none", () => {
   const macaw = createRun("macaw");
   flap(macaw);
   macaw.gust.next = 0; // a gust right away
@@ -153,7 +153,7 @@ test("cage round up: Macaw gusts push Heather; other levels have none", () => {
   stepRun(calm, DT);
   assert.ok(Math.abs(pushed - calm.bird.vy) > 1); // the gust changed her speed
   assert.equal(Math.sign(pushed - calm.bird.vy), dir);
-  // Parakeet never gets a gust
+  // Canary never gets a gust
   const p = createRun("parakeet");
   flap(p);
   p.gust.next = 0;

@@ -5,8 +5,8 @@
 // A song is written as steps (eighth notes). Every note is one black tile;
 // tapping it plays that note, so tapping the tiles in time plays the song.
 //   "E5"     one step: a tap tile
-//   "E5:3"   three steps: a long tile (press and hold) from Conure up
-//   "C5+E5"  two notes at once: two tiles side by side (Cockatiel and Macaw)
+//   "E5:3"   three steps: a long tile (press and hold) from Parakeet up
+//   "C5+E5"  two notes at once: two tiles side by side (Cockatiel and Cockatoo)
 //   "-"      a rest step (no tile)
 //   "|"      a bar line (just for reading)
 // Each song is played LAPS times, faster every lap; a ★ for each lap
@@ -23,10 +23,10 @@ export const LANES = 4;
  * Magic Egg, i.e. a random pet bird's egg; a free one is never the "Egg" secret).
  */
 export const MODES = [
-  { id: "parakeet", name: "Parakeet", color: 0x8cc66d, speed: 0.7, lapBoost: 0.1, lives: 3, holds: false, doubles: false, prize: { eggs: 1, eggChance: 0.5, magicChance: 0 } },
-  { id: "conure", name: "Conure", color: 0xf2a93b, speed: 0.85, lapBoost: 0.12, lives: 3, holds: true, doubles: false, prize: { eggs: 1, eggChance: 1, magicChance: 0 } },
+  { id: "parakeet", name: "Canary", color: 0x8cc66d, speed: 0.7, lapBoost: 0.1, lives: 3, holds: false, doubles: false, prize: { eggs: 1, eggChance: 0.5, magicChance: 0 } },
+  { id: "conure", name: "Parakeet", color: 0xf2a93b, speed: 0.85, lapBoost: 0.12, lives: 3, holds: true, doubles: false, prize: { eggs: 1, eggChance: 1, magicChance: 0 } },
   { id: "cockatiel", name: "Cockatiel", color: 0xf2d16b, speed: 1.0, lapBoost: 0.13, lives: 2, holds: true, doubles: true, prize: { eggs: 1, eggChance: 1, magicChance: 0.5 } },
-  { id: "macaw", name: "Macaw", color: 0xe0735a, speed: 1.15, lapBoost: 0.15, lives: 1, holds: true, doubles: true, extraDoubles: true, prize: { eggs: 1, eggChance: 1, magicChance: 1 } },
+  { id: "macaw", name: "Cockatoo", color: 0xe0735a, speed: 1.15, lapBoost: 0.15, lives: 1, holds: true, doubles: true, extraDoubles: true, prize: { eggs: 1, eggChance: 1, magicChance: 1 } },
 ];
 export const modeById = (id) => MODES.find((m) => m.id === id) ?? MODES[1];
 
@@ -46,7 +46,7 @@ export function prizeText(mode, { short = false } = {}) {
   if (!p.magicChance) return eggs;
   return `${eggs} + ${p.magicChance >= 1 ? (short ? magic : `a ${magic}`) : `${pct(p.magicChance)} ${short ? magic : `chance of a ${magic}`}`}`;
 }
-/** Birdly's green song: Macaw, sped up, but 3 lives and 2 laps so it can be won. */
+/** Birdly's green song: Cockatoo, sped up, but 3 lives and 2 laps so it can be won. */
 export const BIRDLY_MODE = { ...MODES[3], id: "birdly", name: "Birdly", color: 0x3cdc5a, speed: 1.3, lapBoost: 0.1, lives: 3, laps: 2, extraDoubles: false };
 /** How often a run has Birdly's green tile in it. */
 export const GREEN_TILE_CHANCE = 1 / 8;
@@ -165,8 +165,8 @@ export function seeded(seed) {
 /**
  * Every tile of a whole run: the song LAPS times (mode.laps for Birdly).
  * A tile: { id, row (step it reaches the line at), len (steps), lanes, notes, hold, lap, bass }.
- * Parakeet turns long notes into taps; only Cockatiel and Macaw keep
- * two-at-once tiles (others play the top note); Macaw adds more of them from lap 2.
+ * Canary turns long notes into taps; only Cockatiel and Cockatoo keep
+ * two-at-once tiles (others play the top note); Cockatoo adds more of them from lap 2.
  */
 export function buildChart(song, mode, { laps = mode.laps ?? LAPS } = {}) {
   const { events, length } = parseSong(song.notes);
@@ -179,7 +179,7 @@ export function buildChart(song, mode, { laps = mode.laps ?? LAPS } = {}) {
       const barStart = ev.step % song.bar === 0;
       if (!mode.doubles) notes = [notes.at(-1)];
       else if (mode.extraDoubles && lap > 0 && barStart && notes.length === 1) {
-        // Macaw, laps 2 and 3: every bar starts with two tiles (the note and the one an octave below)
+        // Cockatoo, laps 2 and 3: every bar starts with two tiles (the note and the one an octave below)
         const m = /^(.*?)(\d)$/.exec(notes[0]);
         if (m && Number(m[2]) > 3) notes = [`${m[1]}${Number(m[2]) - 1}`, notes[0]];
       }

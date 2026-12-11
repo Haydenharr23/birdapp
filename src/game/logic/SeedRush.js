@@ -35,7 +35,7 @@ export const LEVELS = [
   { level: 1, target: 3500, moves: 25 },
   { level: 2, target: 5000, moves: 25 },
   { level: 3, target: 7000, moves: 25 },
-  { level: 4, target: 7000, moves: 22, hardcore: true }, // Macaw: a swap that doesn't match ends the game
+  { level: 4, target: 7000, moves: 22, hardcore: true }, // Cockatoo: a swap that doesn't match ends the game
 ];
 
 // The glowing orb (Big Mama's secret): a treat of its own that drops in now

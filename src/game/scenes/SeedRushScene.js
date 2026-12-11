@@ -222,7 +222,7 @@ export default class SeedRushScene extends Phaser.Scene {
 
   /** Level 1 · 2 · 3 chips under the board. */
   addLevelChips(y) {
-    // Parakeet · Conure · Cockatiel · Macaw (logic/Difficulty.js numberedName)
+    // Canary · Parakeet · Cockatiel · Cockatoo (logic/Difficulty.js numberedName)
     LEVELS.forEach((lv, k) => {
       const on = lv.level === this.levelNo;
       this.add.text(GAME_WIDTH / 2 + (k - (LEVELS.length - 1) / 2) * 88, y, numberedName(lv.level), {
@@ -318,7 +318,7 @@ export default class SeedRushScene extends Phaser.Scene {
       feedbackWrong(this, { subtle: true });
       await this.tweenTo([[sA.box, pa], [sB.box, pb]], SWAP_MS + 60, "Back.easeOut");
       this.busy = false;
-      if (getLevel(this.levelNo).hardcore) this.lose(); // Macaw: no mistakes
+      if (getLevel(this.levelNo).hardcore) this.lose(); // Cockatoo: no mistakes
       return;
     }
 

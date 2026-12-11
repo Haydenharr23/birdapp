@@ -42,7 +42,7 @@ export default class CastleBase extends Phaser.Scene {
     this.level = data?.level ?? 1;
     this.half = data?.half ?? 1;
     this.info = levelInfo(this.level);
-    this.diff = castleLevelInfo(getSettings().castleLevel); // Parakeet … Macaw (PackData.js CASTLE_LEVELS)
+    this.diff = castleLevelInfo(getSettings().castleLevel); // Canary … Cockatoo (PackData.js CASTLE_LEVELS)
     this.ended = false;
     this.paused = false;
     this.dialog = null;
@@ -93,7 +93,7 @@ export default class CastleBase extends Phaser.Scene {
 
   /** A row of hearts (returns an updater). */
   addHearts(n, y = 122, x = W / 2) {
-    // the level: Cockatiel has one fewer (never under 3); Macaw has 3 for the whole tower, carried in the run
+    // the level: Cockatiel has one fewer (never under 3); Cockatoo has 3 for the whole tower, carried in the run
     n = this.diff?.tower ? 3 : Math.max(3, n + (this.diff?.hearts ?? 0));
     const start = this.diff?.tower && this.run?.hearts > 0 ? Math.min(n, this.run.hearts) : n;
     this.heartsMax = n;
@@ -108,7 +108,7 @@ export default class CastleBase extends Phaser.Scene {
 
   setHearts(left) {
     this.heartsLeft = Math.max(0, Math.min(this.heartsMax, Math.round(left * 2) / 2));
-    if (this.diff?.tower && this.run) this.run.hearts = this.heartsLeft; // (Macaw: on to the next room with what's left)
+    if (this.diff?.tower && this.run) this.run.hearts = this.heartsLeft; // (Cockatoo: on to the next room with what's left)
     this.heartFills?.forEach((t, k) => {
       if (!t.active) return;
       const fill = Math.max(0, Math.min(1, this.heartsLeft - k)); // 0, ½ or 1
@@ -175,7 +175,7 @@ export default class CastleBase extends Phaser.Scene {
     this.ended = true;
     let resume = null;
     try { resume = this.resumePoint?.() ?? null; } catch (e) { console.error(e); }
-    // Macaw: out of the tower's hearts → this floor from its start, with 3 fresh hearts
+    // Cockatoo: out of the tower's hearts → this floor from its start, with 3 fresh hearts
     const towerOut = this.diff?.tower && this.heartsMax && this.heartsLeft <= 0;
     const again = towerOut
       ? (this.run?.only ? { label: "⚔️ Try again", onPress: () => this.scene.restart({ ...this.startData, run: { ...this.run, hearts: 3 }, resume: null }) }

@@ -248,7 +248,7 @@ export default class CageRoundUpScene extends Phaser.Scene {
     this.bird = fitPiece(this.add.image(T.birdX, T.birdStartY, this.flyerKey()), BIRD_SIZE, BIRD_SIZE).setDepth(5);
     this.birdScale = this.bird.scale;
 
-    // Macaw distractions: gust streaks + a flurry of big leaves in front
+    // Cockatoo distractions: gust streaks + a flurry of big leaves in front
     this.gustLayer = this.add.graphics().setDepth(7);
     this.flurryLayer = this.add.graphics().setDepth(8);
     this.flurry = this.level.distractions
@@ -267,7 +267,7 @@ export default class CageRoundUpScene extends Phaser.Scene {
     this.progressLayer = this.add.graphics().setDepth(10);
     this.progressBird = fitPiece(this.add.image(0, 70, this.flyerKey()), 28, 28).setDepth(11);
     this.add.image(GAME_WIDTH - 30, 68, "cage").setDisplaySize(30, 30).setDepth(11);
-    // (Always reset: this scene object is reused between runs, and a Macaw run
+    // (Always reset: this scene object is reused between runs, and a Cockatoo run
     // must never touch the hearts left over from a previous level — that froze the game.)
     this.hearts = null;
     if (this.level.lives > 0) {
@@ -422,7 +422,7 @@ export default class CageRoundUpScene extends Phaser.Scene {
     this.cage.setVisible(true).setPosition(c.x, c.y);
   }
 
-  /** Macaw only: gust streaks showing which way the wind pushes, and a leaf flurry. */
+  /** Cockatoo only: gust streaks showing which way the wind pushes, and a leaf flurry. */
   drawDistractions(dt, time) {
     if (!this.level.distractions) return;
     const gust = this.run.gust;

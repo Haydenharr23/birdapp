@@ -795,9 +795,9 @@ export default class GrandBirdanoScene extends Phaser.Scene {
       }));
       const where = got.length ? `in the Aviary's 🥚 Incubator${prize?.birdEgg ? ` (${prize.birdEgg.name ?? "bird egg"})` : ""}` : `${run.mode.name}: ${prizeText(run.mode)}`;
       c.add(this.text(W / 2, 474, `${where}${prize?.secret ? " · ✨ secret found!" : ""}${stars ? ` · +${stars} ★` : ""}`, { fontSize: "13px", color: this.th.soft, align: "center", wordWrap: { width: 360 } }));
-      // a song won on Macaw can be the game's background music
+      // a song won on Cockatoo can be the game's background music
       if (unlockedTracks().includes(run.song.id)) {
-        if (newTrack) c.add(this.text(W / 2, 500, `🎵 Macaw win! "${run.song.title}" is now a music track`, { fontSize: "13px", fontStyle: "bold", color: this.th.gold }));
+        if (newTrack) c.add(this.text(W / 2, 500, `🎵 Cockatoo win! "${run.song.title}" is now a music track`, { fontSize: "13px", fontStyle: "bold", color: this.th.gold }));
         const on = currentTrack() === run.song.id;
         const b = this.text(W / 2, 524, on ? "🎵 This is your game music" : "🎵 Make it the game music", {
           fontSize: "14px", fontStyle: "bold", color: on ? "#e8d8ff" : "#1d1a14", backgroundColor: on ? "#00000055" : "#8affc0", padding: { x: 12, y: 6 },

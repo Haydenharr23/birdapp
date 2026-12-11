@@ -18,7 +18,7 @@ export const TOUR_LEVELS = {
   easy: { roundTime: 60, zoomTime: 5 },
   normal: { roundTime: ROUND_TIME, zoomTime: ZOOM_TIME },
   hard: { roundTime: 30, zoomTime: 3 },
-  hardcore: { roundTime: 25, zoomTime: 2.5, lives: 1 }, // Macaw: one wrong guess ends it
+  hardcore: { roundTime: 25, zoomTime: 2.5, lives: 1 }, // Cockatoo: one wrong guess ends it
 };
 export const ROUNDS_TO_WIN = 8;
 

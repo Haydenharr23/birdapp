@@ -179,7 +179,7 @@ export default class BubbleBirdPopScene extends Phaser.Scene {
   drawAim() {
     const g = this.aimDots;
     g.clear();
-    if (this.ended || getLevel(this.levelNo).hardcore) return; // (Macaw: no aim line, no landing spot)
+    if (this.ended || getLevel(this.levelNo).hardcore) return; // (Cockatoo: no aim line, no landing spot)
     const t = traceShot(this.state, this.aim);
     let carry = 0;
     g.fillStyle(0xffffff, 0.75);
@@ -214,7 +214,7 @@ export default class BubbleBirdPopScene extends Phaser.Scene {
   }
 
   addLevelChips(y) {
-    // Parakeet · Conure · Cockatiel · Macaw (logic/Difficulty.js numberedName)
+    // Canary · Parakeet · Cockatiel · Cockatoo (logic/Difficulty.js numberedName)
     LEVELS.forEach((lv, k) => {
       const on = lv.level === this.levelNo;
       this.add.text(GAME_WIDTH / 2 + (k - (LEVELS.length - 1) / 2) * 88, y, numberedName(lv.level), {
@@ -312,7 +312,7 @@ export default class BubbleBirdPopScene extends Phaser.Scene {
     this.updateHud();
     if (this.state.status === "won") return this.win();
     if (this.state.status === "lost") return this.lose();
-    if (res.ceilingDropped && getLevel(this.levelNo).hardcore) return this.lose(); // Macaw: no mistakes
+    if (res.ceilingDropped && getLevel(this.levelNo).hardcore) return this.lose(); // Cockatoo: no mistakes
     this.busy = false;
     this.drawAim();
   }

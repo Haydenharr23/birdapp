@@ -54,14 +54,14 @@ export default class NestBuildingScene extends Phaser.Scene {
     // (the combo tray fills the bottom of the screen, so Heather doesn't sit down there)
     addPlayers(this, "nest", { heather: [48, 214, 104, { depth: 20 }], watcher: [338, 211, 132, { flip: true }] }); // (ui/Players.js)
     this.mistakes = 0; // wrong moves this game: fewer = more ★ points for a win
-    // Each bird has its own board size (Parakeet 5×5 … Macaw 8×8)
+    // Each bird has its own board size (Canary 5×5 … Cockatoo 8×8)
     const boardSize = getDifficulty(this.difficultyId).boardSize;
     const board = createRandomBoard(boardSize);
     this.state = createGameState(board, generateCombos(board), Math.random, this.difficultyId);
     this.state.berryTrigger = secretGameWanted("canariana"); // (Baldnary: only until you've won her)
     // Test toggles survive "Play again"
     this.state.moveMode = this.registry.get("moveMode") ?? this.state.moveMode;
-    // Birds without the wind toggle (Macaw) always play with wind on
+    // Birds without the wind toggle (Cockatoo) always play with wind on
     const windOn = this.state.difficulty.windToggle ? this.registry.get("windEnabled") ?? this.state.windEnabled : true;
     setWindEnabled(this.state, windOn);
     this.locked = false; // true while a move animates
@@ -354,7 +354,7 @@ export default class NestBuildingScene extends Phaser.Scene {
         ? "It's highlighted on the board — drop it there."
         : "Not on the board yet — move pieces to build it.");
     } else {
-      this.updateHud("No hints for Macaws — find where it fits yourself.");
+      this.updateHud("No hints for Cockatoos — find where it fits yourself.");
     }
 
     this.moveComboDrag(p);
@@ -445,13 +445,13 @@ export default class NestBuildingScene extends Phaser.Scene {
       if (!anchor) return this.updateHud(DEFAULT_HINT);
 
       // Dropped on the board in the wrong spot: angry Heather for everyone —
-      // and on hardcore (Macaw) that first mistake ends the game
+      // and on hardcore (Cockatoo) that first mistake ends the game
       this.renderer.flashCells(item.combo.cells.map((c) => ({ x: anchor.x + c.dx, y: anchor.y + c.dy })), COLORS.matchBad);
       feedbackWrong(this, { y: this.renderer.originY + ((this.state.board.size - 1) / 2) * (this.cell + CELL_GAP) });
       this.mistakes += 1;
       const lost = missCombo(this.state);
       if (this.state.status === "lost") {
-        this.updateHud("Wrong spot — and on Macaw, one mistake is all it takes.");
+        this.updateHud("Wrong spot — and on Cockatoo, one mistake is all it takes.");
         this.stopShaking();
         this.cancelInteractions();
         // Let angry Heather finish, then hateful Heather

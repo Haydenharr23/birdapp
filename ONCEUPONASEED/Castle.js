@@ -13,8 +13,8 @@ import { fullCollection } from "../src/game/ui/PetArt.js";
 import { triggerSecretGame } from "../src/game/ui/SecretHook.js";
 import { CASTLE_SECRETS, CASTLE_SKINS, COMPLETE_SECRET, OLD_CASTLE_EGG_IDS, earnedPackComplete, owedUnlocks, STEPS, castleItem, emptyRecord, fireHit, levelCleared, levelStart, roomWon, withDefaults } from "./PackData.js";
 
-// Each level (Parakeet … Macaw, settings.castleLevel) has its own floors beaten and how far you've reached
-// (settings.castleProgress[level]: { reached, cleared }); Parakeet's are the record's own (the game as it always was).
+// Each level (Canary … Cockatoo, settings.castleLevel) has its own floors beaten and how far you've reached
+// (settings.castleProgress[level]: { reached, cleared }); Canary's are the record's own (the game as it always was).
 // Everything else (room wins, the storybook, fire hits, finishes) is shared, and so are the skins.
 const levelId = () => getSettings().castleLevel || "parakeet";
 export const record = () => {
@@ -29,7 +29,7 @@ export const saveRecord = (r) => {
   const id = levelId();
   if (id === "parakeet") return setSetting("castle", rec);
   const old = withDefaults(getSettings().castle);
-  setSetting("castle", { ...rec, reached: old.reached, cleared: old.cleared }); // (Parakeet's own progress stays as it was)
+  setSetting("castle", { ...rec, reached: old.reached, cleared: old.cleared }); // (Canary's own progress stays as it was)
   setSetting("castleProgress", { ...(getSettings().castleProgress || {}), [id]: { reached: rec.reached, cleared: rec.cleared } });
 };
 

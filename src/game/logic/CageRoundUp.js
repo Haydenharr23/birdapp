@@ -6,10 +6,10 @@
 // to fly through. (In the code they're still called "branches".) After the level's last branch, the open cage scrolls in — fly into
 // it to win.
 //
-// Four bird levels, like Nest Building (Parakeet → Macaw), each harder than
+// Four bird levels, like Nest Building (Canary → Cockatoo), each harder than
 // the last. Hitting a branch, the ground or the ceiling — or missing the cage —
 // costs a heart: Heather pops back up and can't be hurt for a moment. Crashing
-// with no hearts left ends the run. Macaw starts with none, and adds
+// with no hearts left ends the run. Cockatoo starts with none, and adds
 // distractions: gusts of wind and branches whose gaps bob up and down.
 //
 // All the numbers that control the feel are in TUNING / LEVELS. Units: px and seconds.
@@ -41,7 +41,7 @@ export const TUNING = {
   cageHeight: 160,
   cageY: 370, // centre of the cage
 
-  // Macaw distractions
+  // Cockatoo distractions
   gustAccel: 950, // px/s² push while a gust blows
   gustDuration: 0.9,
   gustEveryMin: 3.5, // seconds between gusts: min…
@@ -52,13 +52,13 @@ export const TUNING = {
 
 // Bird levels — same names as Nest Building. `lives` = hearts you start with.
 export const LEVELS = [
-  { id: "parakeet", bird: "Parakeet", level: "Easy", lives: 3, speed: 145, gap: 265, branches: 10, distractions: false, color: 0x8cc66d },
-  { id: "conure", bird: "Conure", level: "Normal", lives: 2, speed: 165, gap: 242, branches: 14, distractions: false, color: 0xf2a93b },
+  { id: "parakeet", bird: "Canary", level: "Easy", lives: 3, speed: 145, gap: 265, branches: 10, distractions: false, color: 0x8cc66d },
+  { id: "conure", bird: "Parakeet", level: "Normal", lives: 2, speed: 165, gap: 242, branches: 14, distractions: false, color: 0xf2a93b },
   { id: "cockatiel", bird: "Cockatiel", level: "Hard", lives: 1, speed: 185, gap: 222, branches: 18, distractions: false, color: 0xf2d16b },
-  { id: "macaw", bird: "Macaw", level: "Hardcore", lives: 0, speed: 205, gap: 206, branches: 22, distractions: true, color: 0xe0735a },
+  { id: "macaw", bird: "Cockatoo", level: "Hardcore", lives: 0, speed: 205, gap: 206, branches: 22, distractions: true, color: 0xe0735a },
 ];
 
-// Birdrielle's secret run ("ginger" in the codes box): harder than Macaw —
+// Birdrielle's secret run ("ginger" in the codes box): harder than Cockatoo —
 // faster, tighter gaps, gusts and bobbing gaps — but 3 hearts and only 10 perches.
 // Not in the level picker.
 export const BIRDRIELLE_LEVEL = { id: "birdrielle", bird: "Birdrielle", level: "Secret", lives: 3, speed: 220, gap: 198, branches: 10, distractions: true, color: 0xd9741a };
@@ -162,7 +162,7 @@ function hurt(run, t) {
 /**
  * Advance the run by dt seconds. Returns an event, or null:
  *   "passed"  — cleared a branch
- *   "gust"    — a gust of wind started (Macaw)
+ *   "gust"    — a gust of wind started (Cockatoo)
  *   "hit"     — lost a heart, still flying
  *   "crashed" — out of hearts, run over
  *   "won"     — flew into the cage
@@ -174,7 +174,7 @@ export function stepRun(run, dt, t = TUNING) {
   run.invulnerable = Math.max(0, run.invulnerable - dt);
   const bird = run.bird;
 
-  // Macaw: gusts of wind shove her up or down
+  // Cockatoo: gusts of wind shove her up or down
   if (run.settings.distractions) {
     const g = run.gust;
     if (g.left > 0) {
@@ -198,7 +198,7 @@ export function stepRun(run, dt, t = TUNING) {
   for (const b of run.branches) b.x -= dx;
   if (run.cage) run.cage.x -= dx;
 
-  // Macaw: gaps bob up and down
+  // Cockatoo: gaps bob up and down
   if (run.settings.distractions) {
     for (const b of run.branches) {
       const c = clampCentre(run, b.centre + Math.sin(run.time * t.bobSpeed + b.phase) * t.bobAmplitude, t);

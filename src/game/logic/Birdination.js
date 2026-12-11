@@ -12,7 +12,7 @@ export const ART_SIZE = 300;
 export const SPOT_TIME = 5; // s the spotlight shows (Normal)
 /** Seconds of spotlight per bird: Easy 7 · Normal 5 · Hard 3.5. */
 export const SPOT_TIMES = { easy: 7, normal: SPOT_TIME, hard: 3.5, hardcore: 3 };
-export const LIVES_BY_LEVEL = { hardcore: 1 }; // Macaw: one wrong answer ends it
+export const LIVES_BY_LEVEL = { hardcore: 1 }; // Cockatoo: one wrong answer ends it
 export const LIVES = 3;
 
 // Every drawn bird is common unless it says `tier: "uncommon"`. All of them are in the quiz.

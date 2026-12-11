@@ -173,7 +173,7 @@ test("castle: winning a floor's room game (e.g. a replay) counts as finishing it
   assert.ok(!D.owedUnlocks({ ...D.emptyRecord(), roomWins: { 5: 1 } }, []).includes("evil-witch")); // (Level 5's wins are dragon kills)
 });
 
-test("castle levels: Parakeet is the game as it was; each bird after it is harder", () => {
+test("castle levels: Canary is the game as it was; each bird after it is harder", () => {
   const L = D.CASTLE_LEVELS;
   assert.deepEqual(L.map((l) => l.id), ["parakeet", "conure", "cockatiel", "macaw"]);
   assert.deepEqual(D.hallTuning(3, L[0]), D.hallTuning(3));
@@ -185,7 +185,7 @@ test("castle levels: Parakeet is the game as it was; each bird after it is harde
   assert.equal(D.castleLevelInfo("nope").id, "parakeet");
 });
 
-test("castle levels: every step is a little harder, and Macaw is 3 hearts for the whole tower", () => {
+test("castle levels: every step is a little harder, and Cockatoo is 3 hearts for the whole tower", () => {
   const L = D.CASTLE_LEVELS;
   for (let k = 1; k < L.length; k++) {
     const [a, b] = [L[k - 1], L[k]];

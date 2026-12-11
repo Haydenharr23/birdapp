@@ -14,9 +14,9 @@ const DEFAULTS = {
   shufflePicksOnly: false, // …and only use the birds in boardPicks (picked in the Aviary)
   boardPicks: [], // up to MAX_BOARD_PICKS bird ids
   roundupLevel: "parakeet", // Cage Round Up bird level
-  castleLevel: "parakeet", // CastleCrawl's level (ONCEUPONASEED/PackData.js CASTLE_LEVELS): Parakeet is the easiest
-  seedRushLevel: 1, // Seed Rush level (1–4: Parakeet … Macaw)
-  bubbleLevel: 1, // Bubble Bird Pop level (1–4: Parakeet … Macaw)
+  castleLevel: "parakeet", // CastleCrawl's level (ONCEUPONASEED/PackData.js CASTLE_LEVELS): Canary is the easiest
+  seedRushLevel: 1, // Seed Rush level (1–4: Canary … Cockatoo)
+  bubbleLevel: 1, // Bubble Bird Pop level (1–4: Canary … Cockatoo)
   retreatMode: "story", // Retreat: "story" or "endless"
   retreatBest: 0, // Retreat: best Endless distance (m)
   flockingBest: 0, // Flocking: best streak of perfect rounds

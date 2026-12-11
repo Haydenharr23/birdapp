@@ -122,7 +122,7 @@ for (const d of DIFFICULTIES) {
   });
 }
 
-test("hardcore (Macaw) scores 1 point per combo, plus the strawberry bonus", () => {
+test("hardcore (Cockatoo) scores 1 point per combo, plus the strawberry bonus", () => {
   assert.equal(scoreMatch(BOARD, L_SHAPE, 1, 0, "perCombo"), 3); // 1 combo + 2 strawberries
   const noT = grid(["XLVVV", "VOVVV", "VVVVV", "VVVVV", "VVVVV"]);
   assert.equal(scoreMatch(noT, L_SHAPE, 0, 0, "perCombo"), 1);
@@ -137,7 +137,7 @@ test("the other birds score 1 point per square", () => {
   }
 });
 
-test("Macaw (hardcore): the first wrong drop ends the game", () => {
+test("Cockatoo (hardcore): the first wrong drop ends the game", () => {
   const state = createGameState(BOARD, [structuredClone(L_SHAPE)], Math.random, "macaw");
   state.score = 5;
   assert.equal(state.status, "playing");
@@ -156,7 +156,7 @@ test("other birds don't lose points for a wrong drop", () => {
   }
 });
 
-test("Nest boards: Parakeet 5×5, Conure 6×6, Cockatiel 7×7, Macaw 8×8", () => {
+test("Nest boards: Canary 5×5, Parakeet 6×6, Cockatiel 7×7, Cockatoo 8×8", () => {
   const sizes = Object.fromEntries(DIFFICULTIES.map((d) => [d.id, d.boardSize]));
   assert.deepEqual(sizes, { parakeet: 5, conure: 6, cockatiel: 7, macaw: 8 });
 });

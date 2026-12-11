@@ -8,7 +8,7 @@ import * as HT from "../src/game/logic/HouseTour.js";
 import * as B from "../src/game/logic/Birdination.js";
 
 test("difficulty: unknown levels fall back to Normal; tiers rise with the level", () => {
-  assert.deepEqual(LEVELS, ["easy", "normal", "hard", "hardcore"]); // Parakeet, Conure, Cockatiel, Macaw
+  assert.deepEqual(LEVELS, ["easy", "normal", "hard", "hardcore"]); // Canary, Parakeet, Cockatiel, Cockatoo
   assert.equal(levelOf("nope"), "normal");
   assert.equal(levelOf(undefined), "normal");
   assert.equal(byLevel("hard", { easy: 1, normal: 2, hard: 3 }), 3);
@@ -18,7 +18,7 @@ test("difficulty: unknown levels fall back to Normal; tiers rise with the level"
 
 test("difficulty: Retreat gives 4 / 3 / 2 feathers and runs faster on Hard", () => {
   const [e, n, h, x] = LEVELS.map((level) => R.createRun({ level }));
-  assert.equal(x.maxFeathers, 1); // Macaw: one life
+  assert.equal(x.maxFeathers, 1); // Cockatoo: one life
   assert.deepEqual([e.maxFeathers, n.maxFeathers, h.maxFeathers], [4, 3, 2]);
   assert.ok(e.speedScale < n.speedScale && n.speedScale < h.speedScale);
 });

@@ -16,7 +16,7 @@
 //     hearts left sits out for 12 seconds, then comes back with 1 heart.
 //     All four out at once, and it's over.
 // How hard she fights follows the Grand Birdano mode the run was lost on (DEBUT_LEVELS):
-// Parakeet is the gentlest, Macaw the fiercest.
+// Canary is the gentlest, Cockatoo the fiercest.
 // Each win gives one of the DEBUT skins (Super Birda, Birdgan, Birdyella,
 // Birdchae, in any order), and Super Birdphia last. Losing gives "hiatus";
 // losing 5 times in a row sets off Birdriella's pop-up and Hiatus Station.
@@ -32,7 +32,7 @@ import { DEBUT_HEROES, MEMBERS, debutSecretId, nextDebutSecret } from "./PackDat
 import { record, recordDebut, startBirdriella } from "./Pack.js";
 import { modeById } from "./GrandBirdano.js";
 
-export const BAR_HP = 14; // hits to empty each member's bar (Parakeet; harder modes add more)
+export const BAR_HP = 14; // hits to empty each member's bar (Canary; harder modes add more)
 // By Grand Birdano mode: hp = hits per bar; fan = [fewest, most] orbs per throw (last = against the last bar left);
 // speed / every = orb speed and how often she attacks (× the base); warn = s of lightning warning;
 // double = from which phase (0–2) lightning strikes twice (null: never).
@@ -219,7 +219,7 @@ export default class DebutScene extends SecretScene {
     // her attacks
     const lv = this.lv;
     const [lEvery, oEvery] = this.phase().map((s) => s * lv.every);
-    // a few orbs at a time (Parakeet: one or two); the most only against the last member left to beat
+    // a few orbs at a time (Canary: one or two); the most only against the last member left to beat
     const lastBar = DEBUT_HEROES.filter((m) => this.hp[m] > 0).length === 1;
     const fan = lastBar ? lv.last : lv.fan[0] + Math.floor(Math.random() * (lv.fan[1] - lv.fan[0] + 1));
     const double = lv.double !== null && this.phaseNo >= lv.double;

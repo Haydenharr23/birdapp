@@ -43,7 +43,7 @@ export function openSettingsPanel(scene) {
   // Sound switches
   addSwitch(scene, box, "Sound effects", panelTop + 92, () => getSettings().sfx, (on) => setSetting("sfx", on));
   addSwitch(scene, box, "Music", panelTop + 140, isMusicOn, setMusicOn);
-  // 🎵 which track (once a Grand Birdano song has been won on Macaw): tap to go to the next one
+  // 🎵 which track (once a Grand Birdano song has been won on Cockatoo): tap to go to the next one
   if (trackOptions().length > 1) {
     const chip = scene.add.text(170, panelTop + 140, "", {
       fontFamily: FONT, fontSize: "13px", fontStyle: "bold", color: "#1d1a14", backgroundColor: "#f2d16b", padding: { x: 8, y: 7 }, align: "center",

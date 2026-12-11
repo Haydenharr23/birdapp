@@ -157,7 +157,7 @@ export const GAME_NAMES = {
 };
 /**
  * The tier a win needs to count toward a game's duo (what earnPoints reports):
- * Cockatiel or harder (tier 3) everywhere. (Nesting used to need Macaw.)
+ * Cockatiel or harder (tier 3) everywhere. (Nesting used to need Cockatoo.)
  */
 export const HARD_TIER = { nest: 3, bubble: 3, seedrush: 3, retreat: 3, colorflock: 3, housetour: 3, flocking: 3, birdination: 3, birditaire: 3 };
 // Each game's own bird, as the daily eggs and the watchers have them

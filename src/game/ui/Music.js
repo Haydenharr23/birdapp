@@ -10,7 +10,7 @@
 // allows sound (after the first tap) and respects the Music setting.
 //
 // Tracks: besides that tune ("default"), every Grand Birdano song you've won on
-// Macaw (the BIRDSSEED pack) can be the background music: its melody on a soft
+// Cockatoo (the BIRDSSEED pack) can be the background music: its melody on a soft
 // bell, with its chords in the left hand, looping. Chosen in ⚙ Settings, or
 // from the song's win screen (setting "musicTrack").
 //
@@ -83,9 +83,9 @@ function scheduleStep(i, t) {
   }
 }
 
-// ---------- tracks (Grand Birdano songs won on Macaw) ----------
+// ---------- tracks (Grand Birdano songs won on Cockatoo) ----------
 
-/** The songs you've won on Macaw (with the pack): each one a track. */
+/** The songs you've won on Cockatoo (with the pack): each one a track. */
 export const unlockedTracks = () => (ownsPack() ? (getSettings().birdsseed?.macaw ?? []).filter((id) => songById(id).id === id) : []);
 /** The track playing: "default" or a song id. */
 export const currentTrack = () => {

@@ -63,7 +63,7 @@ export const RETREAT_LEVELS = {
   easy: { speed: 0.85, feathers: 4 },
   normal: { speed: 1, feathers: 3 },
   hard: { speed: 1.2, feathers: 2 },
-  hardcore: { speed: 1.3, feathers: 1 }, // Macaw: one hit and the hand gets you
+  hardcore: { speed: 1.3, feathers: 1 }, // Cockatoo: one hit and the hand gets you
 };
 
 export function createRun({ mode = "story", random = Math.random, level = "normal", dinos = false } = {}) {
