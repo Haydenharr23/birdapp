@@ -75,7 +75,7 @@ export function recordBirdano(scene, { won, mode, as = null, song = null }) {
   } else {
     saveRecord({ losses: r.losses + 1 });
     if (r.losses + 1 >= CONCUSSED_LOSSES) unlockSecret("secret:bs-concussed");
-    if (isBirdphia(as)) next.debut = true;
+    if (isBirdphia(as)) { next.debut = true; saveRecord({ debutMode: mode.id }); } // (DEBUT! is as hard as the mode you lost on)
   }
   return next;
 }

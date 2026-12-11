@@ -15,6 +15,8 @@
 //     you're playing (the hearts at the top are theirs). A member with no
 //     hearts left sits out for 12 seconds, then comes back with 1 heart.
 //     All four out at once, and it's over.
+// How hard she fights follows the Grand Birdano mode the run was lost on (DEBUT_LEVELS):
+// Parakeet is the gentlest, Macaw the fiercest.
 // Each win gives one of the DEBUT skins (Super Birda, Birdgan, Birdyella,
 // Birdchae, in any order), and Super Birdphia last. Losing gives "hiatus";
 // losing 5 times in a row sets off Birdriella's pop-up and Hiatus Station.
@@ -27,9 +29,19 @@ import { getWallet } from "../src/game/ui/Points.js";
 import { pop, zap } from "../src/game/ui/Sfx.js";
 import SecretScene from "../src/game/scenes/secret/SecretScene.js";
 import { DEBUT_HEROES, MEMBERS, debutSecretId, nextDebutSecret } from "./PackData.js";
-import { recordDebut, startBirdriella } from "./Pack.js";
+import { record, recordDebut, startBirdriella } from "./Pack.js";
+import { modeById } from "./GrandBirdano.js";
 
-export const BAR_HP = 14; // hits to empty each member's bar
+export const BAR_HP = 14; // hits to empty each member's bar (Parakeet; harder modes add more)
+// By Grand Birdano mode: hp = hits per bar; fan = [fewest, most] orbs per throw (last = against the last bar left);
+// speed / every = orb speed and how often she attacks (× the base); warn = s of lightning warning;
+// double = from which phase (0–2) lightning strikes twice (null: never).
+export const DEBUT_LEVELS = {
+  parakeet: { hp: 14, fan: [1, 2], last: 3, speed: 1, every: 1, warn: 1.0, double: null },
+  conure: { hp: 15, fan: [1, 2], last: 3, speed: 1.1, every: 0.9, warn: 0.95, double: null },
+  cockatiel: { hp: 17, fan: [2, 3], last: 4, speed: 1.2, every: 0.82, warn: 0.88, double: 2 },
+  macaw: { hp: 19, fan: [2, 3], last: 5, speed: 1.3, every: 0.72, warn: 0.8, double: 1 },
+};
 const HEARTS = 3; // each member's own
 const OUT_MS = 12000; // how long a knocked-out member sits out
 const AREA = { top: 470, bottom: 750 }; // where the members can move
@@ -49,7 +61,11 @@ export default class DebutScene extends SecretScene {
     this.frame("BIRDSSEED, DEBUT!", { bg: 0x120a24, color: "#f0e0ff", sub: "Drag to move and shoot · switch members to hit every bar" });
     this.addHearts(HEARTS, 112); // (the member you're playing)
     this.paused = false;
-    this.hp = Object.fromEntries(DEBUT_HEROES.map((m) => [m, BAR_HP]));
+    const r = record();
+    this.mode = modeById(r.debutMode ?? r.mode);
+    this.lv = DEBUT_LEVELS[this.mode.id] ?? DEBUT_LEVELS.conure;
+    this.barHp = this.lv.hp;
+    this.hp = Object.fromEntries(DEBUT_HEROES.map((m) => [m, this.barHp]));
     this.lives = Object.fromEntries(DEBUT_HEROES.map((m) => [m, HEARTS]));
     this.backAt = {}; // member → when they're back in (knocked out)
     this.active = DEBUT_HEROES[0];
@@ -83,7 +99,7 @@ export default class DebutScene extends SecretScene {
     const stop = (p) => { if (p.id === this.firing) this.firing = null; };
     this.input.on("pointerup", stop);
     this.input.on("pointerupoutside", stop);
-    this.banner("Stop her hiatus!", { color: "#e0b8ff", y: 420 });
+    this.banner(`Stop her hiatus! · ${this.mode.name}`, { color: "#e0b8ff", y: 420 });
   }
 
   /** The line under the title: whose hearts the top ones are (the member you're shooting with). */
@@ -110,7 +126,7 @@ export default class DebutScene extends SecretScene {
       const draw = () => {
         g.clear();
         g.fillStyle(0x000000, 0.6); g.fillRoundedRect(x + 62, y + 1, w - 62, 12, 6);
-        g.fillStyle(MEMBERS[m].color, 1); g.fillRoundedRect(x + 62, y + 1, Math.max(0, (w - 62) * this.hp[m] / BAR_HP), 12, 6);
+        g.fillStyle(MEMBERS[m].color, 1); g.fillRoundedRect(x + 62, y + 1, Math.max(0, (w - 62) * this.hp[m] / this.barHp), 12, 6);
         g.lineStyle(1.5, 0xffffff, 0.6); g.strokeRoundedRect(x + 62, y + 1, w - 62, 12, 6);
         label.setText(this.hp[m] ? m : `${m} ✓`);
       };
@@ -159,8 +175,9 @@ export default class DebutScene extends SecretScene {
   }
 
   phase() {
-    const left = DEBUT_HEROES.reduce((s, m) => s + this.hp[m], 0) / (BAR_HP * DEBUT_HEROES.length);
-    return PHASES[left > 0.66 ? 0 : left > 0.33 ? 1 : 2];
+    const left = DEBUT_HEROES.reduce((s, m) => s + this.hp[m], 0) / (this.barHp * DEBUT_HEROES.length);
+    this.phaseNo = left > 0.66 ? 0 : left > 0.33 ? 1 : 2;
+    return PHASES[this.phaseNo];
   }
 
   update(time, delta) {
@@ -200,23 +217,26 @@ export default class DebutScene extends SecretScene {
     }
     this.bolts = this.bolts.filter((b) => !b.gone && b.y > 120);
     // her attacks
-    const [lEvery, oEvery] = this.phase();
-    // one or two orbs at a time; three only against the last member left to beat
+    const lv = this.lv;
+    const [lEvery, oEvery] = this.phase().map((s) => s * lv.every);
+    // a few orbs at a time (Parakeet: one or two); the most only against the last member left to beat
     const lastBar = DEBUT_HEROES.filter((m) => this.hp[m] > 0).length === 1;
-    const fan = lastBar ? 3 : Math.random() < 0.5 ? 1 : 2;
+    const fan = lastBar ? lv.last : lv.fan[0] + Math.floor(Math.random() * (lv.fan[1] - lv.fan[0] + 1));
+    const double = lv.double !== null && this.phaseNo >= lv.double;
     this.nextLightning -= dt;
     this.nextOrbs -= dt;
     if (this.nextLightning <= 0) {
       this.nextLightning = lEvery * (0.85 + Math.random() * 0.3);
       this.lightning(this.px + (Math.random() - 0.5) * 30);
+      if (double) this.lightning(Math.random() < 0.5 ? this.px - 120 : this.px + 120);
     }
     if (this.nextOrbs <= 0) {
       this.nextOrbs = oEvery * (0.85 + Math.random() * 0.3);
       const a0 = Math.atan2(this.py - vy, this.px - vx);
       for (let i = 0; i < fan; i++) {
         // (one orb comes a little to one side of you, not dead on)
-        const a = a0 + (fan === 1 ? (Math.random() - 0.5) * 0.3 : (i - (fan - 1) / 2) * ORB_SPREAD);
-        const v = ORB_SPEED[0] + Math.random() * (ORB_SPEED[1] - ORB_SPEED[0]);
+        const a = a0 + (fan === 1 ? (Math.random() - 0.5) * 0.3 : (i - (fan - 1) / 2) * Math.min(ORB_SPREAD, 2 / (fan - 1)));
+        const v = (ORB_SPEED[0] + Math.random() * (ORB_SPEED[1] - ORB_SPEED[0])) * lv.speed;
         this.orbs.push({ x: vx, y: vy + 30, vx: Math.cos(a) * v, vy: Math.sin(a) * v });
       }
     }
@@ -237,7 +257,7 @@ export default class DebutScene extends SecretScene {
   }
 
   lightning(x) {
-    this.strikes.push({ x: Math.max(30, Math.min(W - 30, x)), t: 0, warn: 1.0, seed: Math.random() * 1000 });
+    this.strikes.push({ x: Math.max(30, Math.min(W - 30, x)), t: 0, warn: this.lv.warn, seed: Math.random() * 1000 });
   }
 
   hitVillain(member, x, y) {
