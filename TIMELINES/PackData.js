@@ -35,7 +35,7 @@ export const WORLDS = [
     artifact: "Ankh of Life", artifactIcon: "☥", skin: "pharaoh-heather",
     sky: [0xffd27a, 0xffb347], ground: 0xe0b060, accent: "#ffe08a", dark: 0x3a2a10,
     games: [
-      { engine: "run", title: "Sandstorm Run", how: "Tap to jump over fallen obelisks. Swipe down to duck. Don't let the sandstorm catch you!", obstacles: ["🗿", "🪨", "🏺"], chaser: "🌪️", chaserName: "the sandstorm", goal: 900 },
+      { engine: "run", title: "Sandstorm Run", how: "Tap to jump over fallen obelisks. Swipe down to duck. Don't let the sandstorm catch you!", obstacles: ["obelisk", "🪨", "🏺"], chaser: "🌪️", chaserName: "the sandstorm", goal: 900 },
       { engine: "prompts", title: "Pyramid Door Lock", how: "Tap the glowing arrows in order before the stone tumblers slide back!", rounds: 6, glyph: "𓂀" },
       { engine: "memory", title: "Hieroglyph Floor", how: "Watch the hieroglyphs light up on the wall, then tap the same floor tiles in the same order. One wrong step and the spikes come up!", symbols: ["𓂀", "𓆣", "𓃭", "𓅓", "𓋹", "𓇳", "𓆓", "𓁹", "𓃠"], rounds: 5 },
       { engine: "pipes", title: "Sunbeam Mirrors", how: "Tap the brass mirrors to turn them. Bounce the sunbeam onto the golden scarab seal!", mode: "beam", source: "☀️", sink: "🪲" },
@@ -47,8 +47,8 @@ export const WORLDS = [
     artifact: "Fang of the Titan", artifactIcon: "🦷", skin: "monster-hunter-heather",
     sky: [0x2a1a4a, 0x4a2a6a], ground: 0x3a3048, accent: "#9cff7a", dark: 0x120a1e,
     games: [
-      { engine: "sneak", title: "Monster Alley", how: "Hold to creep forward, let go to hide. Never move while a guard's flashlight is on you!", mode: "guards", guard: "👹", hide: ["🗑️", "📦"], goal: 10 },
-      { engine: "order", title: "Slime-Burger Rush", how: "Tap the ingredients in the order on the bouncer's ticket. Serve him before the timer runs out!", items: ["🍔", "👁️", "🟢", "🪱", "🧀", "🥬"], ticket: 4, orders: 6, customer: "👺" },
+      { engine: "sneak", title: "Monster Alley", how: "Hold to creep forward, let go to hide. Never move while a guard's flashlight is on you!", mode: "guards", guard: "👹", hide: ["trash-can", "crate"], goal: 10 },
+      { engine: "order", title: "Slime-Burger Rush", how: "Tap the ingredients in the order on the bouncer's ticket. Serve him before the timer runs out!", items: ["bun", "eyeball", "slime", "worm", "cheese", "lettuce"], ticket: 4, orders: 6, customer: "👺" },
       { engine: "pipes", title: "Sewer Pipe Maze", how: "Tap the pipes to turn them. Connect a path from the grate to the coliseum floor!", mode: "pipe", source: "🕳️", sink: "🏟️" },
       { engine: "arena", title: "Cyclops Arena", how: "Drag to dodge the boulders and shockwaves. Hold out until the Cyclops gets dizzy!", boss: "👁️", bossName: "the Cyclops", shots: ["🪨"], survive: 30 },
       { engine: "memory", title: "Bone-Chime Lock", how: "Watch the ribcage xylophone play its tune, then tap the same bones in the same order.", symbols: ["🦴", "🦴", "🦴", "🦴", "🦴", "🦴"], layout: "bars", rounds: 6 },
@@ -61,7 +61,7 @@ export const WORLDS = [
     games: [
       { engine: "hop", title: "Illusion Bridge", how: "Some glass tiles are only illusions. Their reflection in the water below gives them away. Tap to hop to the next row; swipe left or right to move.", mode: "illusion", rows: 9 },
       { engine: "spot", title: "Rogue Reflection", how: "Fifty mirrors, fifty Heathers. Tap the one reflection that isn't copying you!", rounds: 6 },
-      { engine: "run", title: "Gravity-Flip Climb", how: "Gravity flips! Tap to flip between the floor and the ceiling and dodge the mirror shards.", mode: "flip", obstacles: ["🔺", "🔻", "💎"], goal: 800 },
+      { engine: "run", title: "Gravity-Flip Climb", how: "Gravity flips! Tap to flip between the floor and the ceiling and dodge the mirror shards.", mode: "flip", obstacles: ["shard-a", "shard-b", "gem"], goal: 800 },
       { engine: "jigsaw", title: "Kaleidoscope", how: "Tap two pieces to swap them. Rebuild the mirror frame before the chamber shifts!", grid: 3 },
       { engine: "prompts", title: "Reverse Mirror Duel", how: "Evil Heather attacks! Tap the OPPOSITE of each move she makes. Five rounds to shatter her.", mode: "reverse", rounds: 5, foe: "🦹" },
     ],
@@ -73,8 +73,8 @@ export const WORLDS = [
     games: [
       { engine: "pipes", title: "Aqueduct Repair", how: "Tap the stone channels to turn them. Get the water flowing all the way to the fountain!", mode: "water", source: "💧", sink: "⛲" },
       { engine: "lanes", title: "Piazza Slalom", how: "Swipe or tap left and right to weave through the market. Don't knock over the pottery!", obstacles: ["🏺", "🛢️", "🧍"], goal: 60 },
-      { engine: "order", title: "Gladiator Gear", how: "Tap the parts in the order on the blueprint: shield plates, straps and plumes. Before the horn blows!", items: ["🛡️", "⛑️", "🪶", "🔩", "🎗️", "⚔️"], ticket: 4, orders: 5, customer: "📜" },
-      { engine: "lanes", title: "Chariot Race", how: "Steer left and right around the pillars. Grab the gold strips for a boost and beat the rival chariots!", mode: "race", obstacles: ["🏛️", "🪨"], goal: 90 },
+      { engine: "order", title: "Gladiator Gear", how: "Tap the parts in the order on the blueprint: shield plates, straps and plumes. Before the horn blows!", items: ["shield", "helmet", "feather", "bolt", "strap", "swords"], ticket: 4, orders: 5, customer: "📜" },
+      { engine: "lanes", title: "Chariot Race", how: "Steer left and right around the pillars. Grab the gold strips for a boost and beat the rival chariots!", mode: "race", obstacles: ["pillar", "🪨"], goal: 90 },
       { engine: "arena", title: "Clockwork Lion", how: "Drag to stand in front of a pillar. When the lion charges, dodge away at the last second so it crashes!", mode: "charge", boss: "🦁", bossName: "the clockwork lion", hits: 4 },
     ],
   },
@@ -97,7 +97,7 @@ export const WORLDS = [
     games: [
       { engine: "hop", title: "Thin-Ice Crossing", how: "Each ice floe cracks after you step on it. Tap to hop forward, swipe to move sideways, and pick your path carefully!", mode: "crack", rows: 9 },
       { engine: "lanes", title: "Avalanche Dodge", how: "Swipe or tap left and right to weave between the pine trees and snowbanks. Outrun the avalanche!", obstacles: ["🌲", "❄️", "⛄"], goal: 70 },
-      { engine: "memory", title: "Silent Icicles", how: "Listen to the frost-lock's tune, then tap the same icicles in order, gently. A wrong note is too loud!", symbols: ["🧊", "🧊", "🧊", "🧊", "🧊"], layout: "bars", rounds: 6 },
+      { engine: "memory", title: "Silent Icicles", how: "Listen to the frost-lock's tune, then tap the same icicles in order, gently. A wrong note is too loud!", symbols: ["icicle", "icicle", "icicle", "icicle", "icicle"], layout: "bars", rounds: 6 },
       { engine: "chip", title: "Ice-Chip Puzzle", how: "Tap ice next to an open space to chip it. Clear a path to the Frostfire Core, but never chip the red cracked ice by the monster cages!" },
       { engine: "run", title: "Frostfire Escape", how: "Tap the ice walls ahead to melt them with the core's heat, tap the ground to jump. The Snow-Monster is coming!", mode: "melt", obstacles: ["🧊"], chaser: "👹", chaserName: "the Snow-Monster", goal: 900 },
     ],
@@ -109,9 +109,9 @@ export const WORLDS = [
     games: [
       { engine: "lanes", title: "Coral Reef Swim", how: "Swipe or tap left and right to swim through the reef. Dodge the clams and jellyfish, and grab air bubbles to keep breathing!", mode: "swim", obstacles: ["🐚", "🪼", "🦀"], goal: 70 },
       { engine: "lanes", title: "Wave Surf", how: "Lean left and right on the surfboard. Ride the wave crests (🌊) for tricks and stay away from the rocks!", mode: "surf", obstacles: ["🪨", "🪸"], goal: 70 },
-      { engine: "order", title: "Sandcastle Sculpt", how: "Tap the pieces in the order on the judges' blueprint before high tide!", items: ["🪣", "🏰", "🐚", "⭐", "🚩", "🦀"], ticket: 4, orders: 5, customer: "📋" },
+      { engine: "order", title: "Sandcastle Sculpt", how: "Tap the pieces in the order on the judges' blueprint before high tide!", items: ["bucket", "sand-tower", "shell", "starfish", "flag", "🦀"], ticket: 4, orders: 5, customer: "📋" },
       { engine: "clash", title: "Birdkini Volleyball", how: "Tap when the ball reaches the ring to bump, set and spike! First to 7 points wins.", mode: "volley", points: 7 },
-      { engine: "whack", title: "Coconut Toss", how: "Tap the giant hermit crab whenever he peeks out of his shell to bonk him with a coconut!", target: "🦀", hide: "🐚", hits: 10 },
+      { engine: "whack", title: "Coconut Toss", how: "Tap the giant hermit crab whenever he peeks out of his shell to bonk him with a coconut!", target: "🦀", hide: "shell", hits: 10 },
     ],
   },
   {
@@ -131,10 +131,10 @@ export const WORLDS = [
     artifact: "Crown of the Realm", artifactIcon: "👑", skin: "royal-knight-heather",
     sky: [0x9ad8ff, 0xe8f6ff], ground: 0x8ac060, accent: "#ffe0a0", dark: 0x2a2010,
     games: [
-      { engine: "order", title: "Bakery Cart Sort", how: "Tap the cart each falling treat belongs on: bread, pies or grain. Clear the square!", mode: "sort", items: ["🍞", "🥧", "🌾"], orders: 18, customer: "🧑‍🍳" },
+      { engine: "order", title: "Bakery Cart Sort", how: "Tap the cart each falling treat belongs on: bread, pies or grain. Clear the square!", mode: "sort", items: ["bread", "pie", "wheat"], orders: 18, customer: "🧑‍🍳" },
       { engine: "launch", title: "Drawbridge Archery", how: "Drag back to aim and let go to shoot. Snipe both swinging ropes to drop the drawbridge!", mode: "arrows", ammo: "🏹", targets: 2 },
       { engine: "whack", title: "Village Anvil", how: "Tap every glowing spot on the key before the iron cools!", mode: "forge", hits: 14 },
-      { engine: "arena", title: "Banquet Food Fight", how: "Drag to dodge the flying food. Tap a bandit on the rafters to throw an apple back!", mode: "shoot", boss: "🦝", bossName: "the bandits", shots: ["🥧", "🥕", "🍗"], hits: 8 },
+      { engine: "arena", title: "Banquet Food Fight", how: "Drag to dodge the flying food. Tap a bandit on the rafters to throw an apple back!", mode: "shoot", boss: "🦝", bossName: "the bandits", shots: ["pie", "carrot", "drumstick"], hits: 8 },
       { engine: "prompts", title: "Gargoyle's Honor", how: "Block the gargoyle's strikes: tap HIGH, MID or LOW to match each one before it lands.", mode: "block", rounds: 8, foe: "🗿" },
     ],
   },

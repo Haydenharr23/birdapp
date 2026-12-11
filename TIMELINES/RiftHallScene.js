@@ -14,7 +14,7 @@ import { getWallet, isDevMode } from "../src/game/ui/Points.js";
 import { WORLDS, allArtifacts, finaleFinished, timelineItem, worldFinished, worldOpen } from "./PackData.js";
 import { WHISPERS, WHISPERS_AFTER, WHISPERS_DONE } from "./Story.js";
 import { checkTimelinesOwed, enterWorld, grantTimelines, record, replayGame, replayWorld, saveRecord } from "./Rift.js";
-import { charKey, emojiTex, riftKey } from "./RiftArt.js";
+import { charKey, emojiTex, officialKey, riftKey } from "./RiftArt.js";
 import { STORY_FONT, fit, pick } from "./RiftBase.js";
 
 const WIN = { x: W / 2, top: 74, w: 200, h: 220 }; // the great window
@@ -140,10 +140,14 @@ export default class RiftHallScene extends Phaser.Scene {
     const done = this.rec.done.includes(w.n);
     const going = !done && (this.rec.at[w.n] ?? 0) > 0;
     const parts = [];
-    const g = this.add.graphics().setDepth(10 + k);
-    g.fillStyle(0x000000, 0.35).fillEllipse(x, y + 34, 70, 14);
-    g.fillStyle(0x4a4258, 1).fillRect(x - 22, y + 2, 44, 32).fillStyle(0x5a5268, 1).fillRect(x - 28, y - 4, 56, 10).fillRect(x - 26, y + 30, 52, 8);
-    parts.push(g);
+    const stone = officialKey(this, "pedestal"); // (the official texture; drawn if it isn't loaded yet)
+    if (stone) parts.push(fit(this.add.image(x, y + 12, stone), 60).setDepth(10 + k));
+    else {
+      const g = this.add.graphics().setDepth(10 + k);
+      g.fillStyle(0x000000, 0.35).fillEllipse(x, y + 34, 70, 14);
+      g.fillStyle(0x4a4258, 1).fillRect(x - 22, y + 2, 44, 32).fillStyle(0x5a5268, 1).fillRect(x - 28, y - 4, 56, 10).fillRect(x - 26, y + 30, 52, 8);
+      parts.push(g);
+    }
     if (done) {
       const glow = this.add.circle(x, y - 26, 26, riftTint(w), 0.3).setDepth(20 + k);
       const icon = fit(this.add.image(x, y - 26, emojiTex(this, w.artifactIcon, 96)), 40).setDepth(21 + k);

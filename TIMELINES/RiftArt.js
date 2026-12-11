@@ -16,6 +16,57 @@ const slug = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, "");
 const real = {};
 for (const [path, url] of Object.entries(files)) real[slug(path.split("/").pop().replace(/\.png$/i, ""))] = url;
 
+// ---------- the official textures (TIMELINES/Assets/Textures/*.svg, scripts/gen-timeline-textures.mjs) ----------
+// Every prop, obstacle, item and vehicle, the rift and the pedestals. The
+// characters, monsters, skins and artifacts aren't here: they stay placeholders
+// until their real pictures are added.
+const svgFiles = import.meta.env
+  ? import.meta.glob("/TIMELINES/Assets/Textures/*.svg", { eager: true, query: "?url", import: "default" })
+  : {};
+const official = {}; // name → <img> (loading starts as soon as the game does)
+if (typeof Image !== "undefined") {
+  for (const [path, url] of Object.entries(svgFiles)) {
+    const img = new Image();
+    img.src = url;
+    official[path.split("/").pop().replace(/\.svg$/, "")] = img;
+  }
+}
+/** Names the game data uses for a texture, with the emoji shown if its texture isn't there. */
+const FALLBACK = {
+  obelisk: "🗿", eyeball: "👁️", shell: "🐚", "shard-a": "🔺", "shard-b": "🔻", gem: "💎", "trash-can": "🗑️", crate: "📦",
+  "hover-car-red": "🚗", "hover-car-blue": "🚙", "hover-car-yellow": "🚕", bun: "🍔", slime: "🟢", worm: "🪱", cheese: "🧀", lettuce: "🥬",
+  bucket: "🪣", "sand-tower": "🏰", starfish: "⭐", flag: "🚩", shield: "🛡️", helmet: "⛑️", feather: "🪶", bolt: "🔩", strap: "🎗️", swords: "⚔️",
+  bread: "🍞", pie: "🥧", wheat: "🌾", carrot: "🥕", drumstick: "🍗", pillar: "🏛️", rock: "🪨", amphora: "🏺", icicle: "🧊", bone: "🦴",
+};
+/** Emoji still written in the game (props, items) → their texture. (Not the ones a monster or artifact also uses.) */
+const ALIAS = {
+  "🌴": "palm", "🐫": "camel", "🏜️": "dunes", "🏚️": "haunted-house", "🦇": "bat", "🕸️": "web", "🪞": "mirror", "✨": "sparkle", "🔷": "crystal",
+  "🏛️": "temple", "⛲": "fountain", "🏺": "amphora", "🌋": "volcano", "🌿": "fern", "🏔️": "mountain", "❄️": "snowflake", "🧊": "ice-block",
+  "🐠": "fish", "⛱️": "umbrella", "🏙️": "city", "📡": "dish", "💾": "disk", "🏘️": "cottage", "🐔": "chicken", "🌾": "wheat", "🌌": "galaxy",
+  "🪐": "planet", "🕯️": "candle", "🪨": "rock", "🌪️": "sandstorm", "🛢️": "barrel", "🔥": "fire", "🌲": "pine", "⛄": "snowman", "🪸": "coral",
+  "🌊": "wave", "🫧": "bubble", "⚡": "boost", "🏐": "ball", "🥥": "coconut", "☀️": "sun", "🪲": "scarab-seal", "🕳️": "grate", "🏟️": "coliseum",
+  "💧": "waterdrop", "🔋": "battery", "🧱": "firewall", "🦴": "bone", "➶": "arrow", "🧥": "cloak", "🪶": "feather", "🏰": "castle", "🔨": "hammer",
+  "🥖": "baguette", "🪟": "window", "🍎": "apple", "📜": "scroll", "📋": "clipboard", "🍞": "bread", "🥧": "pie", "🥕": "carrot", "🍗": "drumstick",
+};
+
+/**
+ * An official texture's key (made the first time it's asked for), or null if it isn't
+ * loaded yet. A real picture with the same name in TIMELINES/Assets/ (PNG) wins.
+ */
+export function officialKey(scene, name) {
+  const key = `tl-tex-${name}`;
+  if (scene.textures.exists(key)) return key;
+  const png = real[slug(name)];
+  const img = png ? Object.assign(new Image(), { src: png }) : official[name];
+  if (!img || !img.complete || !img.naturalWidth) return null;
+  const w = img.naturalWidth || 256, h = img.naturalHeight || 256;
+  const scale = 256 / Math.max(w, h);
+  const tex = scene.textures.createCanvas(key, Math.round(w * scale), Math.round(h * scale));
+  tex.getContext().drawImage(img, 0, 0, tex.width, tex.height);
+  tex.refresh();
+  return key;
+}
+
 /** A placeholder picture (a data URL): an emoji on a disc of its colour. Null outside a browser. */
 export function placeholderUrl([emoji, color], { ring = "#1d1a14" } = {}) {
   if (!import.meta.env || typeof document === "undefined") return null;
@@ -78,6 +129,13 @@ export function emojiDisc(scene, emoji, tint = "#c8b8e8", size = 160) {
 
 /** An emoji as a texture (no disc): props, obstacles, artifacts. */
 export function emojiTex(scene, emoji, size = 96) {
+  // (a texture name, or an emoji that has an official texture)
+  const name = FALLBACK[emoji] ? emoji : ALIAS[emoji];
+  if (name) {
+    const k = officialKey(scene, name);
+    if (k) return k;
+    emoji = FALLBACK[emoji] ?? emoji;
+  }
   const key = `tl-emo-${emoji}-${size}`;
   if (scene.textures.exists(key)) return key;
   const tex = scene.textures.createCanvas(key, size, size);
@@ -103,6 +161,8 @@ export function riftKey(scene) {
     img.onload = () => { if (!scene.textures.exists("tl-rift-real")) scene.textures.addImage("tl-rift-real", img); scene.events.emit("tl-art", "tl-rift-real"); };
     img.src = url;
   }
+  const svg = officialKey(scene, "rift"); // (the official rift texture)
+  if (svg) return svg;
   if (scene.textures.exists(key)) return key;
   const W = 160, H = 220;
   const tex = scene.textures.createCanvas(key, W, H);

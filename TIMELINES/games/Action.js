@@ -640,7 +640,7 @@ export class RiftHopScene extends RiftGame {
         bg.setFillStyle(0x14142a, 0.95);
         row.dir = r % 4 === 1 ? 1 : -1; row.speed = (90 + Math.random() * 90) * L;
         const n = 2 + Math.floor(Math.random() * 2);
-        for (let k = 0; k < n; k++) { const s = this.addEmoji(pick(["🚗", "🚙", "🚕", "🛸"]), 0, y, 50).setFlipX(row.dir < 0); this.layer.add(s); row.items.push({ x: k * (W / n) + Math.random() * 40, w: 56, sprite: s }); }
+        for (let k = 0; k < n; k++) { const s = this.addEmoji(pick(["hover-car-red", "hover-car-blue", "hover-car-yellow"]), 0, y, 50).setFlipX(row.dir < 0); this.layer.add(s); row.items.push({ x: k * (W / n) + Math.random() * 40, w: 56, sprite: s }); }
       } else if (this.static) {
         row.kind = "tiles";
         bg.setFillStyle(this.mode === "crack" ? 0x1a4a7a : 0x1a1a3a, 0.95);
