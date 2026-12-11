@@ -834,6 +834,13 @@ export default class HouseTourScene extends Phaser.Scene {
    * dark: MiEspresso's mini-game (ui/SecretGames.js). Looking into a room in
    * between starts the count over.
    */
+  /** Skipped MiEspresso's dark house, or back from it: the tour carries on (the back door's count starts over). */
+  carryOnAfterSecret(name) {
+    if (name !== "espresso") return; // (only its own hidden task froze anything)
+    this.ended = false;
+    this.doorTaps = 0;
+  }
+
   backDoor() {
     tock();
     this.doorTaps += 1;

@@ -493,6 +493,14 @@ export default class GrandBirdanoScene extends Phaser.Scene {
     this.banner(`${run.lives} ${run.lives === 1 ? "life" : "lives"} left`, "#ff8a8a");
   }
 
+  /** Skipped Everything Birdly, or back from it: the song carries on (after a moment to get your fingers back). */
+  carryOnAfterSecret(name) {
+    if (name !== "birdly") return; // (only its own hidden task froze anything)
+    if (this.state !== "play" || !this.run) return;
+    this.ended = false;
+    this.run.freezeUntil = this.time.now + 900;
+  }
+
   greenTapped() {
     const run = this.run;
     run.green.tapped = true;

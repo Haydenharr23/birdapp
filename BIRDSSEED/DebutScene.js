@@ -8,7 +8,9 @@
 //     orange Birdgan, blue Birdyella, pink Birdchae. Magic only hurts its own
 //     bar, so switch members (the buttons along the bottom) to empty them all.
 //   • She fights back with purple lightning (a warning stripe, then the
-//     strike) and fans of purple orbs, faster as her bars run down.
+//     strike) and purple orbs, a little faster as her bars run down: one or
+//     two at a time, three only once she's down to her last member's bar.
+//     The orbs fly wide apart, so there's room to slip between them.
 //   • Each member has their own 3 hearts, and her attacks only hurt the member
 //     you're playing (the hearts at the top are theirs). A member with no
 //     hearts left sits out for 12 seconds, then comes back with 1 heart.
@@ -34,8 +36,11 @@ const AREA = { top: 470, bottom: 750 }; // where the members can move
 const BUTTONS_Y = 800;
 const FIRE_MS = 190;
 const BOLT_SPEED = 640;
-// her attacks get faster as her bars run down: [lightning every s, orbs every s, orbs per fan, double lightning]
-const PHASES = [[2.4, 2.0, 3, false], [1.9, 1.6, 4, false], [1.5, 1.3, 5, true]];
+// her attacks get a little faster as her bars run down: [lightning every s, orbs every s]
+const PHASES = [[2.6, 2.2], [2.3, 2.0], [2.0, 1.8]];
+const ORB_SPREAD = 0.62; // radians between orbs in one throw (wide gaps to slip through)
+const ORB_SPEED = [170, 220]; // px/s, slowest to fastest
+const ORB_HIT = 26; // how close an orb has to come to hit
 
 export default class DebutScene extends SecretScene {
   constructor() { super("DebutScene"); this.defaultSecret = "debut"; }
@@ -174,8 +179,8 @@ export default class DebutScene extends SecretScene {
       }
     }
     // move
-    this.px += (this.tx - this.px) * Math.min(1, dt * 14);
-    this.py += (this.ty - this.py) * Math.min(1, dt * 14);
+    this.px += (this.tx - this.px) * Math.min(1, dt * 20); // (snappy: dodging has to keep up with your finger)
+    this.py += (this.ty - this.py) * Math.min(1, dt * 20);
     this.hero.setPosition(this.px, this.py + Math.sin(this.clock * 6) * 2);
     this.ring.setPosition(this.px, this.py);
     this.hero.setAlpha(time < this.invulnUntil ? (Math.floor(time / 90) % 2 ? 0.3 : 1) : 1);
@@ -195,32 +200,35 @@ export default class DebutScene extends SecretScene {
     }
     this.bolts = this.bolts.filter((b) => !b.gone && b.y > 120);
     // her attacks
-    const [lEvery, oEvery, fan, double] = this.phase();
+    const [lEvery, oEvery] = this.phase();
+    // one or two orbs at a time; three only against the last member left to beat
+    const lastBar = DEBUT_HEROES.filter((m) => this.hp[m] > 0).length === 1;
+    const fan = lastBar ? 3 : Math.random() < 0.5 ? 1 : 2;
     this.nextLightning -= dt;
     this.nextOrbs -= dt;
     if (this.nextLightning <= 0) {
       this.nextLightning = lEvery * (0.85 + Math.random() * 0.3);
       this.lightning(this.px + (Math.random() - 0.5) * 30);
-      if (double) this.lightning(Math.random() < 0.5 ? this.px - 110 : this.px + 110);
     }
     if (this.nextOrbs <= 0) {
       this.nextOrbs = oEvery * (0.85 + Math.random() * 0.3);
       const a0 = Math.atan2(this.py - vy, this.px - vx);
       for (let i = 0; i < fan; i++) {
-        const a = a0 + (i - (fan - 1) / 2) * 0.32;
-        const v = 210 + Math.random() * 60;
+        // (one orb comes a little to one side of you, not dead on)
+        const a = a0 + (fan === 1 ? (Math.random() - 0.5) * 0.3 : (i - (fan - 1) / 2) * ORB_SPREAD);
+        const v = ORB_SPEED[0] + Math.random() * (ORB_SPEED[1] - ORB_SPEED[0]);
         this.orbs.push({ x: vx, y: vy + 30, vx: Math.cos(a) * v, vy: Math.sin(a) * v });
       }
     }
     for (const o of this.orbs) {
       o.x += o.vx * dt; o.y += o.vy * dt;
-      if (!o.gone && Math.hypot(o.x - this.px, o.y - this.py) < 34) { o.gone = true; this.hurt(); }
+      if (!o.gone && Math.hypot(o.x - this.px, o.y - this.py) < ORB_HIT) { o.gone = true; this.hurt(); }
     }
     this.orbs = this.orbs.filter((o) => !o.gone && o.y < H + 20 && o.x > -20 && o.x < W + 20);
     for (const s of this.strikes) {
       s.t += dt;
       if (s.t >= s.warn && !s.zapped) { s.zapped = true; zap(); this.cameras.main.shake(120, 0.006); }
-      if (s.zapped && s.t < s.warn + 0.16 && !s.hit && Math.abs(this.px - s.x) < 44) { s.hit = true; this.hurt(); }
+      if (s.zapped && s.t < s.warn + 0.16 && !s.hit && Math.abs(this.px - s.x) < 36) { s.hit = true; this.hurt(); }
     }
     this.strikes = this.strikes.filter((s) => s.t < s.warn + 0.32);
     this.sparks = this.sparks.filter((s) => (s.life -= dt) > 0);
@@ -229,7 +237,7 @@ export default class DebutScene extends SecretScene {
   }
 
   lightning(x) {
-    this.strikes.push({ x: Math.max(30, Math.min(W - 30, x)), t: 0, warn: 0.8, seed: Math.random() * 1000 });
+    this.strikes.push({ x: Math.max(30, Math.min(W - 30, x)), t: 0, warn: 1.0, seed: Math.random() * 1000 });
   }
 
   hitVillain(member, x, y) {
@@ -253,7 +261,10 @@ export default class DebutScene extends SecretScene {
     if (this.hp[member] === 0) {
       this.paintButtons();
       this.banner(`${member}'s ${MEMBERS[member].magic} bar is empty!`, { color: MEMBERS[member].css, size: 22, y: 400 });
-      if (DEBUT_HEROES.every((m) => this.hp[m] <= 0)) this.victory();
+      if (DEBUT_HEROES.every((m) => this.hp[m] <= 0)) return this.victory();
+      // straight on to the next member whose bar is still up (no hunting for the button mid-fight)
+      const next = DEBUT_HEROES.find((m) => this.hp[m] > 0 && this.lives[m] > 0);
+      if (member === this.active && next) this.time.delayedCall(250, () => this.switchTo(next));
     }
   }
 

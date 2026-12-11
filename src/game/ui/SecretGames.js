@@ -162,7 +162,8 @@ export function backToGame(scene) {
   const from = cameFrom;
   cameFrom = null;
   // the game was kept asleep underneath: wake it right where it was, score and board and all
-  if (from?.kept && scene.scene.isSleeping(from.key)) { scene.scene.wake(from.key); scene.scene.stop(); return; }
+  // (and let it carry on from whatever the hidden task froze: Herbie's eaten board, a zapped storm…)
+  if (from?.kept && scene.scene.isSleeping(from.key)) { scene.scene.wake(from.key); scene.scene.stop(); from.carry?.(); return; }
   if (from) scene.scene.start(from.key, from.data); else scene.scene.start("HomeScene");
 }
 
@@ -186,7 +187,9 @@ const miniScene = (name) => (cameFrom?.mini === name && cameFrom.miniKey ? cameF
 /**
  * keep (the default): the main game sleeps underneath and wakes as it was afterwards ("↩ Back to …"),
  * instead of starting over. keep: false starts it fresh (Hateful Heather after a loss: you'd already chosen retry or home).
- * onSkip: the pop-up gets a "Skip" button; skipping calls it and the mini-game never starts.
+ * Set off from a main game, the pop-up has a "Skip ›" button: no mini-game, straight back to the game.
+ * Either way back, the game carries on from what its hidden task froze: onSkip if given, otherwise
+ * the scene's carryOnAfterSecret(name) (each game's own: put Herbie's seeds back, un-end the run…).
  */
 export function startSecretGame(name, scene, { dev = false, keep = true, onSkip = null } = {}) {
   const game = SECRET_GAMES[name];
@@ -194,7 +197,8 @@ export function startSecretGame(name, scene, { dev = false, keep = true, onSkip 
   const key = scene.scene.key;
   if (MAIN_GAMES[key] && !scene.sys.settings.data?.secretGame) {
     const { secretGame, ...data } = scene.sys.settings.data ?? {};
-    cameFrom = { key, data, title: MAIN_GAMES[key], kept: keep, mini: name, miniKey: null };
+    const carry = onSkip ?? (scene.carryOnAfterSecret ? () => scene.carryOnAfterSecret(name) : null);
+    cameFrom = { key, data, title: MAIN_GAMES[key], kept: keep, mini: name, miniKey: null, carry };
   } else if (!key.endsWith(MINI) && !Object.values(SECRET_GAMES).some((g) => g.scene === key)) cameFrom = null; // (a mini-game's own "play again" keeps it)
   const data = { ...(game.data ?? {}), secretGame: name };
   const go = () => {
@@ -207,7 +211,13 @@ export function startSecretGame(name, scene, { dev = false, keep = true, onSkip 
       scene.scene.sleep();
     } else scene.scene.start(miniScene(name), data);
   };
-  const skip = onSkip && (() => { if (cameFrom?.key === key) cameFrom = null; onSkip(); });
+  // Skip ›: only when it interrupted a main game (from the Mini-games tab you chose it)
+  const from = cameFrom?.key === key ? cameFrom : null;
+  const skip = from && (() => {
+    cameFrom = null;
+    if (!from.kept) return scene.scene.start(from.key, from.data); // (Hateful Heather after a loss: a fresh game)
+    from.carry?.();
+  });
   const { intro } = game;
   // the pop-up shows the secret you're playing for (Big Mama, La Bruja, Baldnary…); the bird's own picture only as a fallback
   // (Lovin's pop-up shows Sad Puffin instead: the flock has just left him)
@@ -265,7 +275,7 @@ export function showSecretPopup({ line, sub = "", url = null, scary = false, wit
     <div style="${lineStyle};line-height:1.15;max-width:360px;overflow-wrap:anywhere">${line}</div>
     ${sub ? `<div style="color:#e8e0d4;font-size:16px;max-width:330px;line-height:1.35">${sub}</div>` : ""}
     <div style="color:#a8a094;font-size:13px;margin-top:6px">tap to begin</div>
-    ${onSkip ? `<button data-skip style="margin-top:10px;font:700 17px system-ui,sans-serif;padding:10px 26px;border-radius:12px;border:2px solid #000;background:#4a4136;color:#fff">Skip ›</button>` : ""}`;
+    ${onSkip ? `<button data-skip style="margin-top:10px;font:700 17px system-ui,sans-serif;padding:10px 26px;border-radius:12px;border:2px solid #000;background:#4a4136;color:#fff">Skip · back to game ›</button>` : ""}`;
   if (storm) {
     const flash = document.createElement("div");
     flash.style.cssText = "position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none";

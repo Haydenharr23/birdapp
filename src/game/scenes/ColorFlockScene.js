@@ -339,6 +339,14 @@ export default class ColorFlockScene extends Phaser.Scene {
     if (this.stormHearts <= 0) this.fall("Struck by lightning!");
   }
 
+  /** Skipped ElectTrunks' storm, or back from it: the zap streak starts over and the wave carries on. */
+  carryOnAfterSecret(name) {
+    if (name !== "treetrunks") return; // (only its own hidden task froze anything)
+    this.ended = false;
+    this.zapsInARow = 0;
+    if (this.stormHearts <= 0) this.fall("Struck by lightning!");
+  }
+
   strikeBolt() {
     const { r, c, glow } = this.bolt;
     this.bolt = null;

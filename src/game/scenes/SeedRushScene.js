@@ -352,6 +352,7 @@ export default class SeedRushScene extends Phaser.Scene {
     const perch = this.__watcher;
     const key = perch?.texture.key ?? miniBirdKey(this, { bird: "Herbie" });
     const herbie = this.add.image(perch?.x ?? GAME_WIDTH / 2, perch?.y ?? TOP - 40, key).setDepth(30);
+    this.__herbie = herbie;
     herbie.setScale(Math.min(90 / herbie.width, 90 / herbie.height));
     perch?.setAlpha(0);
     const start = herbie.scale;
@@ -365,6 +366,7 @@ export default class SeedRushScene extends Phaser.Scene {
       herbie.setScale(start * (1 + r * 0.12)); // getting bigger…
       for (const s of this.sprites.values()) {
         if (Math.abs(s.box.y - y) > CELL / 2) continue;
+        s.box.__was ??= s.box.scale; // (to put back if you skip Big Mama, or come back from her)
         this.tweens.add({ targets: s.box, scale: 0, delay: (fromLeft ? s.box.x - this.left : this.left + this.cols * CELL - s.box.x) * 0.6, duration: 120 });
       }
       chirp(1 + r);
@@ -374,6 +376,23 @@ export default class SeedRushScene extends Phaser.Scene {
     this.tweens.add({ targets: herbie, x: GAME_WIDTH / 2, y: TOP + (this.rows * CELL) / 2, scale: start * 3.2, duration: 500, ease: "Back.easeOut" });
     await this.wait(900);
     triggerSecretGame("herbie", this);
+  }
+
+  /** Skipped Big Mama, or back from her: Herbie spits the seeds back out and the level carries on. */
+  carryOnAfterSecret(name) {
+    if (name !== "herbie") return; // (only its own hidden task froze anything)
+    this.__herbie?.destroy();
+    this.__herbie = null;
+    this.__watcher?.setAlpha(1);
+    for (const s of this.sprites.values()) {
+      if (s.box.__was === undefined) continue;
+      this.tweens.add({ targets: s.box, scale: s.box.__was, duration: 260, ease: "Back.easeOut" });
+      delete s.box.__was;
+    }
+    this.ended = false;
+    this.busy = false;
+    if (this.state.status === "won") this.win();
+    else if (this.state.status === "lost") this.lose();
   }
 
   /** Tween several objects to positions at once; resolves when all are done. */

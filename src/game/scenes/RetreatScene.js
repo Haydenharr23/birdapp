@@ -331,6 +331,13 @@ export default class RetreatScene extends Phaser.Scene {
     }
   }
 
+  /** Skipped the Maysisourus, or back from it: the run carries on (the bonk count starts over). */
+  carryOnAfterSecret(name) {
+    if (name !== "maysilee") return; // (only its own hidden task froze anything)
+    this.ended = false;
+    this.run.dinoStreak = 0;
+  }
+
   /** Maysilee bumped a dinosaur statue: harmless — but the third in a row is the Maysisourus. */
   bonkDino(o, trio) {
     const s = this.sprites.get(o.id);

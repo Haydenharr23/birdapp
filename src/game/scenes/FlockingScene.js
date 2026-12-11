@@ -377,8 +377,19 @@ export default class FlockingScene extends Phaser.Scene {
     feedbackWrong(this, { subtle: true });
     this.updateHud();
     this.prompt.setText("Too slow — the flock is waiting!");
-    if (res.lonely && secretGameWanted("puffin")) return this.flockLeaves(); // (Lovin: only until you've won it)
+    if (res.lonely && secretGameWanted("puffin")) { this.__lonelyLost = !!res.lost; return this.flockLeaves(); } // (Lovin: only until you've won it)
     if (res.lost) this.lose();
+  }
+
+  /** Skipped Lovin's lights, or back from them: the flock comes back and the round carries on. */
+  carryOnAfterSecret(name) {
+    if (name !== "puffin") return; // (only its own hidden task froze anything)
+    for (const o of this.__leaving ?? []) o.destroy();
+    this.__leaving = null;
+    this.ended = false;
+    this.idle = 0;
+    this.prompt.setText("The flock came back!");
+    if (this.__lonelyLost) this.lose();
   }
 
   /** You never picked a single bush: the flock gives up and flies off, leaving Puffin all alone (Lovin). */
@@ -392,11 +403,13 @@ export default class FlockingScene extends Phaser.Scene {
       const size = Math.min(64, this.cellSize() * 0.75);
       const b = fitPiece(this.add.image(p.x, p.y, pieceKey(this, "flocking", "heather", id)), size, size).setDepth(6);
       this.extras.push(b);
+      (this.__leaving ??= []).push(b);
       this.tweens.add({ targets: b, x: p.x + Phaser.Math.Between(-260, 260), y: -120, angle: Phaser.Math.Between(-30, 30), delay: 300 + id * 120, duration: 1300, ease: "Quad.easeIn" });
       flap();
     }
     const puffin = this.add.image(GAME_WIDTH / 2, 600, sadPuffinKey(this)).setDepth(8).setAlpha(0);
     fitPiece(puffin, 150, 150);
+    (this.__leaving ??= []).push(puffin);
     this.tweens.add({ targets: puffin, alpha: 1, delay: 1200, duration: 500 });
     this.time.delayedCall(1500, () => this.prompt.setText("Puffin is so sad…"));
     this.time.delayedCall(3200, () => triggerSecretGame("puffin", this));

@@ -335,6 +335,16 @@ export default class BirdinationScene extends Phaser.Scene {
     });
   }
 
+  /** Skipped Pearl's barn, or back from it: on to the next bird. */
+  carryOnAfterSecret(name) {
+    if (name !== "pearl") return; // (only its own hidden task froze anything)
+    this.ended = false;
+    for (const b of this.choiceButtons) this.paintChoice(b, "dim");
+    this.revealName.setText("");
+    this.revealFact.setText("");
+    this.time.delayedCall(400, () => this.next());
+  }
+
   /**
    * The axe: "Pearl" opens Pearl's barn. Anything else (or running out of
    * time) quietly moves on — no heart lost, and the answer is never shown.

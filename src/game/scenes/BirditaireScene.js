@@ -512,6 +512,19 @@ export default class BirditaireScene extends Phaser.Scene {
 
   // ---------- endings ----------
 
+  /** Skipped JokerFly's pinball, or back from it: the joker leaves the foundation and the game carries on. */
+  carryOnAfterSecret(name) {
+    if (name !== "butterfly") return; // (only its own hidden task froze anything)
+    const st = this.state;
+    if (st.status === "joker") {
+      for (const pile of st.foundations) if (pile.at(-1)?.joker) pile.pop();
+      st.status = "playing";
+      this.sprites.get("joker")?.setVisible(false);
+    }
+    this.busy = false;
+    this.afterMove();
+  }
+
   /** The joker went down: Butterfly takes over (the JokerFly secret). */
   jokerPlaced() {
     this.busy = true;

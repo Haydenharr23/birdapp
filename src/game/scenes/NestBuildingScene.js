@@ -267,6 +267,16 @@ export default class NestBuildingScene extends Phaser.Scene {
   }
 
   /** Make a move and animate it. Returns true if the move happened. */
+  /** Skipped HH24's mall, or back from it: the nest game carries on (Canariana's has its own carry-on). */
+  carryOnAfterSecret(name) {
+    if (name !== "hh24" || !this.__beforeMall) return;
+    const { status, wind } = this.__beforeMall;
+    this.__beforeMall = null;
+    this.state.status = status;
+    setWindEnabled(this.state, wind);
+    this.updateHud("Back to your nest!");
+  }
+
   /**
    * HH24: on the Forest Floor map, tapping a rock (seeds) 10 times in a row (no
    * other piece tapped, no move made in between) starts her mall game.
@@ -278,6 +288,7 @@ export default class NestBuildingScene extends Phaser.Scene {
     this.rockTaps = rock ? (this.rockTaps || 0) + 1 : 0;
     if (this.rockTaps < ROCK_TAPS) return false;
     this.rockTaps = 0;
+    this.__beforeMall = { status: this.state.status, wind: this.state.windEnabled };
     this.cancelInteractions();
     this.stopShaking();
     setWindEnabled(this.state, false);
