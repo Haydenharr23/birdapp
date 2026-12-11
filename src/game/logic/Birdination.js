@@ -15,7 +15,7 @@ export const SPOT_TIMES = { easy: 7, normal: SPOT_TIME, hard: 3.5, hardcore: 3 }
 export const LIVES_BY_LEVEL = { hardcore: 1 }; // Cockatoo: one wrong answer ends it
 export const LIVES = 3;
 
-// Every drawn bird is common unless it says `tier: "uncommon"`. All of them are in the quiz.
+// Every drawn bird is common unless it says `tier: "uncommon"` (or "legendary": the Rainbow Lorikeet). All of them are in the quiz.
 export const BIRDS = [
   { id: "cockatiel", name: "Cockatiel", focal: { x: 178, y: 82, r: 44 }, feature: "yellow crest & orange cheek patch",
     fact: "Cockatiels raise or flatten their crest to show how they feel, and males often whistle whole tunes." },
@@ -41,7 +41,7 @@ export const BIRDS = [
     fact: "Hummingbirds beat their wings about 50 times a second and can fly backwards." },
   { id: "eagle", name: "Bald Eagle", focal: { x: 196, y: 92, r: 44 }, feature: "white head & hooked yellow beak",
     fact: "Bald Eagles build the biggest nests of any North American bird, adding to them year after year." },
-  { id: "lorikeet", name: "Rainbow Lorikeet", focal: { x: 178, y: 98, r: 44 }, feature: "violet-blue head & red beak",
+  { id: "lorikeet", tier: "legendary", name: "Rainbow Lorikeet", focal: { x: 178, y: 98, r: 44 }, feature: "violet-blue head & red beak",
     fact: "Rainbow Lorikeets have brush-tipped tongues for lapping up nectar and pollen." },
   { id: "africangrey", name: "African Grey Parrot", focal: { x: 120, y: 240, r: 40 }, feature: "bright red tail",
     fact: "African Greys are famous talkers; some learn hundreds of words and use them to ask for things." },
@@ -262,7 +262,7 @@ export const VARIANTS = [
   ["chicken", "buff", "Buff Orpington", "Buff Orpingtons are fluffy, golden, and famously cuddly."],
   ["chicken", "speckled", "Speckled Sussex", "Speckled Sussex hens get more white speckles every time they molt."],
   ["chicken", "barred", "Barred Rock", "Barred Rocks wear black-and-white stripes from beak to tail."],
-  // the drawn pet birds: Heather and friends in the common tier (ui/BirdArtVariants.js PET_LOOKS)
+  // the drawn pet birds: Heather and friends in the legendary tier (ui/BirdArtVariants.js PET_LOOKS)
   ["cockatiel", "heather", "Cartoon Heather", "Heather, drawn mid-glare. She's not mad at you. Probably."],
   ["canary", "canariana", "Cartoon Canariana", "Canariana Grande, drawn after the Baldnary incident. The feathers are growing back. Slowly."],
   ["budgie", "espresso", "Cartoon Espresso", "Espresso in periwinkle. She'd be hiding from the artist if she could."],
@@ -273,7 +273,7 @@ export const VARIANTS = [
   ["budgie", "wednesday", "Cartoon Wednesday", "Wednesday in white and blue. Her witchy side wouldn't fit on the page."],
   ["budgie", "butterfly", "Cartoon Butterfly", "Butterfly, drawn spot by spot. Every one of them counted."],
   ["budgie", "pearl", "Cartoon Pearl", "Pearl in soft tan, with ruby eyes. The whole aviary's gonna know his name."],
-].map(([base, look, name, fact]) => ({ id: `${base}-${look}`, base, name, fact }));
+].map(([base, look, name, fact]) => ({ id: `${base}-${look}`, base, name, fact, ...(name.startsWith("Cartoon ") ? { tier: "legendary" } : {}) }));
 /** A drawn bird or colour morph by id (for its name and fact on Aviary cards). */
 export const drawnBird = (id) => BIRDS.find((b) => b.id === id) ?? VARIANTS.find((v) => v.id === id) ?? BARN_BIRDS.find((b) => `barn:${b.id}` === id);
 

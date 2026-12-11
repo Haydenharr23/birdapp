@@ -22,7 +22,11 @@ test("collection: drawn birds keep their tier (common unless marked uncommon), m
   const items = C.collection(pets);
   const { VARIANTS } = await_birdination;
   const drawnCommon = BIRDS.filter((b) => !b.tier).length;
-  assert.equal(items.filter((i) => i.tier === "common").length, drawnCommon + VARIANTS.length);
+  const cartoon = VARIANTS.filter((v) => v.tier === "legendary");
+  assert.equal(cartoon.length, 10); // (the Cartoon pet birds are legendary)
+  assert.equal(items.filter((i) => i.tier === "common").length, drawnCommon + VARIANTS.length - cartoon.length);
+  assert.equal(items.find((i) => i.id === "lorikeet").tier, "legendary");
+  for (const v of cartoon) assert.equal(items.find((i) => i.id === v.id).tier, "legendary", v.id);
   for (const id of ["kiwi", "lyrebird", "nightjar", "shoebill", "heron", "potoo", "hoatzin", "gibber", "cassowary"]) assert.equal(items.find((i) => i.id === id).tier, "uncommon", id);
   assert.ok(!items.some((i) => i.id === "pheasant") && items.find((i) => i.id === "barn:pheasant").tier === "rare");
   assert.ok(items.find((i) => i.id === "barn:buttonquail").eggOnly);
@@ -40,9 +44,10 @@ test("collection: pricier eggs cost more and favour rare and legendary birds", (
 });
 
 test("collection: tiers with no birds are skipped and their share spread out", () => {
-  const onlyDrawn = C.eggOdds(C.EGGS[1], C.collection([])); // (no pets: just drawn commons and uncommons; barn birds are egg-only)
-  assert.deepEqual(Object.keys(onlyDrawn), ["common", "uncommon"]);
-  assert.ok(Math.abs(onlyDrawn.common - 45 / 80) < 1e-9);
+  const onlyDrawn = C.eggOdds(C.EGGS[1], C.collection([])); // (no pets: just drawn commons, uncommons and legendaries; barn birds are egg-only)
+  assert.deepEqual(Object.keys(onlyDrawn), ["common", "uncommon", "legendary"]);
+  const o = C.EGGS[1].odds;
+  assert.ok(Math.abs(onlyDrawn.common - o.common / (o.common + o.uncommon + o.legendary)) < 1e-9);
   const all = C.eggOdds(C.EGGS[1], C.collection(pets));
   assert.ok(Math.abs(Object.values(all).reduce((s, p) => s + p, 0) - 1) < 1e-9);
 });

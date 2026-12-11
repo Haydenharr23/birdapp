@@ -19,16 +19,26 @@ export const MEMBERS = {
   Birdyella: { color: 0x4a9cff, css: "#4a9cff", magic: "blue" },
   Birdchae: { color: 0xff5fb0, css: "#ff5fb0", magic: "pink" },
   Birdphia: { color: 0xa64dff, css: "#a64dff", magic: "purple" },
-  Birdon: { color: 0xf2d16b, css: "#f2d16b", magic: "gold" },
+  Birdon: { color: 0xffe02a, css: "#ffe02a", magic: "yellow" },
 };
+/** Hot pink, like Bird'dela's gauntlet: her magic (and Birdcole's). */
+export const GAUNTLET_PINK = { color: 0xff2fa8, css: "#ff2fa8", magic: "hot pink" };
 
 // The skins the BIRDSSEED Egg hatches (and nothing else hatches): rare and legendary.
 const RARE = ["Birda", "Birdyella", "Birdgan", "Birdchae", "Birdphia", "Birdon"];
 const FROOT = ["Birda", "Birdyella", "Birdgan", "Birdchae", "Birdphia"];
+// the Birdy Froot skins' lines (in their Aviary cards)
+const FROOT_LINES = {
+  Birdphia: "Lets play some tweet or seed",
+  Birdgan: "Birdy Frooty, nice and seedy",
+  Birda: "oh we outta the cage tonight, tweet tweet, so we in a flock tonight tweet tweet",
+  Birdchae: "and yes, seed bless even the mean birds",
+  Birdyella: "Havent you chirped, im the tweeternet seed",
+};
 const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 export const PACK_SKINS = [
   ...RARE.map((bird) => ({ id: `pet:${slug(bird)}:${slug(bird)}:rare`, bird, skin: bird, name: bird, tier: "rare", art: bird })),
-  ...FROOT.map((bird) => ({ id: `pet:${slug(bird)}:birdy-froot-${slug(bird)}:legendary`, bird, skin: `Birdy Froot ${bird}`, name: `Birdy Froot ${bird}`, tier: "legendary", art: `Birdy Froot ${bird}`, froot: true })),
+  ...FROOT.map((bird) => ({ id: `pet:${slug(bird)}:birdy-froot-${slug(bird)}:legendary`, bird, skin: `Birdy Froot ${bird}`, name: `Birdy Froot ${bird}`, tier: "legendary", art: `Birdy Froot ${bird}`, froot: true, description: FROOT_LINES[bird] })),
 ].map((s) => ({ ...s, pack: PACK, eggOnly: true, key: `pet-${s.id}` }));
 export const FROOT_IDS = PACK_SKINS.filter((s) => s.froot).map((s) => s.id);
 export const WILD_BIRD_TOUR = "secret:bs-wild-bird-tour";
@@ -53,21 +63,25 @@ export const BIRDSSEED_SWAP_EGG = {
   odds: { common: 0, uncommon: 0, rare: 75, legendary: 25 },
 };
 
-// Super Birda, Birdgan, Birdyella and Birdchae: one for each win of BIRDSSEED, DEBUT!
+// Super Birda, Birdgan, Birdyella, Birdchae and Birdon: one for each win of BIRDSSEED, DEBUT!
 // (in any order); Super Birdphia, the villain, always last.
-export const DEBUT_HEROES = ["Birda", "Birdgan", "Birdyella", "Birdchae"];
+export const DEBUT_HEROES = ["Birda", "Birdgan", "Birdyella", "Birdchae", "Birdon"];
 // the Super skins' lines (in their Aviary cards)
 const SUPER_LINES = {
   Birda: "Earthly and Divine",
   Birdgan: "That evil eye can see your soul.",
   Birdyella: "Some say she's from Atlantis",
   Birdchae: "Birdly Torch",
+  Birdon: "Fresh off Birdatus",
   Birdphia: "She just wanted a little time off.",
 };
+// the Super skins' pictures (file names in BIRDSSEED/Secret); Super Birdon shows her rare picture until hers is added
+const SUPER_ART = { Birdyella: "Super Birdyella", Birdon: "Super Birdon" };
 export const debutSecretId = (bird) => `secret:bs-${slug(bird)}`;
 const DEBUT_SKINS = [...DEBUT_HEROES, "Birdphia"].map((bird) => ({
-  id: debutSecretId(bird), name: `Super ${bird}`, bird, art: `Secret ${bird}`, // (art: the picture's file name)
-  found: bird === "Birdphia" ? "Beat BIRDSSEED, DEBUT! with all four members." : "Beat Birdphia in BIRDSSEED, DEBUT!",
+  id: debutSecretId(bird), name: `Super ${bird}`, bird, art: SUPER_ART[bird] ?? `Secret ${bird}`, // (art: the picture's file name)
+  ...(bird === "Birdon" ? { fallbackArt: "rare/Birdon" } : {}),
+  found: bird === "Birdphia" ? "Beat BIRDSSEED, DEBUT! with all five members." : "Beat Birdphia in BIRDSSEED, DEBUT!",
   description: SUPER_LINES[bird],
 }));
 
@@ -84,6 +98,17 @@ export const BIRDDELA_WINS = 5; // Grand Birdano wins in total → Bird'dela
 export const CONCUSSED_LOSSES = 10; // Grand Birdano losses in total → Concussed
 export const DEBUT_LOSS_STREAK = 5; // BIRDSSEED, DEBUT! (the hiatus game) lost this many times in a row → Birdriella's run to Hiatus Station
 
+// BIRDSSEED, ENCORE! (the custom DEBUT: your own five birds and villain) opens once you own all six DEBUT skins.
+// Win it with Bird'dela on your team and she turns on everyone: the Fantastic Flock (your other four birds) has to stop her.
+export const BIRDCOLE = "secret:bs-birdcole"; // (Super Bird'dela's skin: won by beating her)
+export const SUPER_HEATHER = "secret:bs-super-heather"; // (… with a Heather in the Fantastic Flock)
+export const BIRDDELA = "secret:bs-birddela";
+export const ENCORE_TEAM = 5;
+/** Every DEBUT skin (the five Super members and Super Birdphia). */
+export const DEBUT_IDS = [...DEBUT_HEROES, "Birdphia"].map(debutSecretId);
+/** Does this wallet open BIRDSSEED, ENCORE!: all six DEBUT skins? */
+export const encoreOpen = (owned = []) => DEBUT_IDS.every((id) => owned.includes(id));
+
 export const PACK_SECRETS = [
   ...DEBUT_SKINS,
   { id: "secret:bs-birddela", name: "Bird'dela", bird: "Bird'dela", art: "Bird'dela", description: "The baddest birds ain't in a cage.", found: `Won Grand Birdano ${BIRDDELA_WINS} times.` },
@@ -92,6 +117,8 @@ export const PACK_SECRETS = [
   { id: "secret:bs-wild-bird-tour", name: "WILD BIRD TOUR", bird: "WILD BIRD TOUR", art: "WILD BIRD TOUR", description: "Da Fruta. Nobirdy knows you're out of control, keep your feathers up because you tweet like an animal.", found: "Collected every Birdy Froot skin." },
   { id: "secret:bs-birdly", name: "Birdly", bird: "Birdly", art: "Birdly", description: "Everything Birdly.", found: "Tapped the green tile in Grand Birdano, then cleared 10 rows of green blocks." },
   { id: "secret:bs-birdriella", name: "Birdriella", bird: "Birdon", art: "Birdriella", description: "Hands off Birdriella.", found: `Lost BIRDSSEED, DEBUT! ${DEBUT_LOSS_STREAK} times in a row, then got Birdriella to Hiatus Station.` },
+  { id: BIRDCOLE, name: "Birdcole", bird: "Bird'dela", art: "Birdcole", description: "Every single night, i tweet that my feathers sitting right, I feel like birdcole", found: "Beat Super Bird'dela with the Fantastic Flock." },
+  { id: SUPER_HEATHER, name: "Super Heather", bird: "Heather", art: "Super Heather", description: "The bird who saved BIRDSSEED.", found: "Beat Super Bird'dela with Heather in the Fantastic Flock." },
   { id: "secret:bs-concussed", name: "Concussed", bird: "Concussed", art: "Concussed", description: "Ow.", found: `Lost Grand Birdano ${CONCUSSED_LOSSES} times.` },
 ].map((s) => ({ ...s, pack: PACK, fixed: true }));
 
@@ -120,6 +147,17 @@ export const PACK_SECRET_GAMES = {
     words: ["debut", "birdsseed debut", "birdphia"], pack: PACK,
     scene: "DebutScene",
     intro: { secretPic: "secret:bs-birdphia", storm: true, line: "BIRDSSEED, DEBUT!", sub: "Birdphia is trying to go on hiatus! Drag to move and shoot. Switch members to hit every health bar. Each member has 3 hearts, and she only hurts the one you're playing. Knocked-out members are back in 12 seconds." },
+  },
+  encore: {
+    secret: null, // (no secret for a plain win: see Fantastic Flock)
+    words: ["encore", "birdsseed encore"], pack: PACK,
+    scene: "DebutScene",
+    intro: { secretPic: "secret:bs-birdphia", storm: true, line: "BIRDSSEED, ENCORE!", sub: "BIRDSSEED needs your help! Pick five of your birds and a villain to fight, or shuffle. 💧 beats 🔥 beats 🌿 beats 🌪 beats 💧, and rarer birds hit harder." },
+  },
+  fantastic: {
+    secret: BIRDCOLE, words: ["fantastic flock", "fantastic", "birdcole"], pack: PACK,
+    scene: "DebutScene",
+    intro: { secretPic: BIRDCOLE, storm: true, line: "Fantastic Flock", sub: "Super Bird'dela has all six BIRDSSEED powers! Your four birds are the Fantastic Flock. She keeps changing her type, so switch to the bird that beats it." },
   },
   brooke: {
     secret: "secret:bs-birdie-brooke", words: ["brooke", "birdie brooke", "hoops"], pack: PACK,

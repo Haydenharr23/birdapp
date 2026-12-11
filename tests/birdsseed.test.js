@@ -14,11 +14,12 @@ const plainPets = [
 const items = C.collection([...plainPets, ...P.PACK_SKINS]);
 function seeded(seed) { let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
 
-test("birdsseed: no names say Reg; 6 rare and 5 Birdy Froot legendary skins, 12 secrets", () => {
+test("birdsseed: no names say Reg; 6 rare and 5 Birdy Froot legendary skins (with their lines), 15 secrets", () => {
   for (const s of [...P.PACK_SKINS, ...P.PACK_SECRETS]) assert.ok(!/\breg\b/i.test(s.name), s.name);
   assert.equal(P.PACK_SKINS.filter((s) => s.tier === "rare").length, 6);
   assert.deepEqual(P.PACK_SKINS.filter((s) => s.tier === "legendary").map((s) => s.name), ["Birdy Froot Birda", "Birdy Froot Birdyella", "Birdy Froot Birdgan", "Birdy Froot Birdchae", "Birdy Froot Birdphia"]);
-  assert.equal(P.PACK_SECRETS.length, 12);
+  assert.equal(P.PACK_SECRETS.length, 15);
+  for (const s of P.PACK_SKINS.filter((x) => x.froot)) assert.ok(s.description, s.name);
   for (const s of P.PACK_SECRETS) assert.ok(C.secretById(s.id) && s.fixed && s.pack === P.PACK, s.id);
 });
 
@@ -34,9 +35,11 @@ test("birdsseed: only the BIRDSSEED Egg hatches the pack's skins, never its secr
   assert.deepEqual(Object.keys(C.eggOdds(egg, items)).sort(), ["legendary", "rare"]);
 });
 
-test("birdsseed: DEBUT gives the four heroes first (any order), Super Birdphia last, then nothing", () => {
+test("birdsseed: DEBUT gives the five heroes (Super Birdon too) first (any order), Super Birdphia last, then nothing", () => {
   const owned = [];
-  for (let k = 0; k < 4; k++) {
+  assert.ok(P.DEBUT_HEROES.includes("Birdon"));
+  for (let k = 0; k < 5; k++) {
+    assert.ok(!P.encoreOpen(owned));
     const id = P.nextDebutSecret(owned, seeded(k + 3));
     assert.ok(P.DEBUT_HEROES.map(P.debutSecretId).includes(id) && !owned.includes(id));
     owned.push(id);
@@ -44,6 +47,35 @@ test("birdsseed: DEBUT gives the four heroes first (any order), Super Birdphia l
   assert.equal(P.nextDebutSecret(owned), "secret:bs-birdphia");
   owned.push("secret:bs-birdphia");
   assert.equal(P.nextDebutSecret(owned), null);
+  assert.ok(P.encoreOpen(owned)); // (all six: BIRDSSEED, ENCORE! opens)
+});
+
+test("birdsseed: ENCORE! shuffles five owned birds (never a Super member) against an Espresso; Bird'dela turns", async () => {
+  const E = await import("../BIRDSSEED/Encore.js");
+  const all = C.collection([...plainPets, ...P.PACK_SKINS, { id: "pet:espresso:default:uncommon", tier: "uncommon", bird: "Espresso", name: "Espresso" }]);
+  const owned = all.filter((i) => i.tier !== "secret" || P.DEBUT_IDS.includes(i.id) || i.id === P.BIRDDELA).map((i) => i.id);
+  const pool = E.encorePool(all, owned);
+  assert.ok(!pool.some((i) => P.DEBUT_IDS.includes(i.id)));
+  for (let k = 0; k < 30; k++) {
+    const { team, villain } = E.shuffleCast(pool, all, seeded(k + 1));
+    assert.equal(team.length, P.ENCORE_TEAM);
+    assert.equal(villain.bird, "Espresso");
+    assert.ok(!team.includes(villain) && team.every((i) => owned.includes(i.id)));
+  }
+  // secrets hit hardest, commons least; types work like SCP: H1128
+  assert.ok(E.encoreDamage("secret", "water", null) > E.encoreDamage("legendary", "water", null));
+  assert.ok(E.encoreDamage("common", "water", null) < E.encoreDamage("uncommon", "water", null));
+  assert.equal(E.encoreDamage("rare", "water", "fire"), 2 * E.encoreDamage("rare", "water", null));
+  // magic: Birdon yellow, Bird'dela and Birdcole hot pink
+  assert.equal(E.magicOf({ bird: "Birdon", tier: "rare" }).magic, "yellow");
+  assert.equal(E.magicOf({ id: P.BIRDDELA, bird: "Bird'dela" }).css, P.GAUNTLET_PINK.css);
+  assert.equal(E.magicOf({ id: P.BIRDCOLE, bird: "Bird'dela" }).css, P.GAUNTLET_PINK.css);
+  // Bird'dela on the team: the Fantastic Flock is the other four
+  const birddela = all.find((i) => i.id === P.BIRDDELA);
+  const team = [birddela, ...pool.filter((i) => i !== birddela).slice(0, 4)];
+  assert.ok(E.hasBirddela(team) && !E.hasBirddela(team.slice(1)));
+  assert.deepEqual(E.fantasticFlock(team), team.slice(1));
+  for (const t of ["water", "fire", "earth", "air"]) assert.notEqual(E.nextType(t), t);
 });
 
 test("grand birdano: every song's bars add up and every note is a real note", () => {

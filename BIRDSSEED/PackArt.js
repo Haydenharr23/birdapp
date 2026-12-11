@@ -22,5 +22,8 @@ export const PACK_PETS = PACK_SKINS
 
 /** secret id → picture URL */
 export const PACK_SECRET_ART = Object.fromEntries(PACK_SECRETS
-  .map((s) => [s.id, byName[`secret/${slug(s.art)}`]])
+  .map((s) => [s.id, byName[`secret/${slug(s.art)}`] ?? (s.fallbackArt ? byName[s.fallbackArt.replace(/[^/]+$/, slug)] : undefined)])
   .filter(([, url]) => url));
+
+/** Pictures that aren't skins (BIRDSSEED/Assets): Bird'dela's gauntlet. */
+export const GAUNTLET_URL = byName["assets/gauntlet"] ?? null;

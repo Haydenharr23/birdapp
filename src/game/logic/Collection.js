@@ -4,6 +4,7 @@
 //   common     — the drawn Birdination birds (logic/Birdination.js), and
 //                their colour morphs (VARIANTS: Lutino Cockatiel…)
 //   uncommon   — drawn birds marked `tier: "uncommon"` (Kiwi, Shoebill…), plus…
+//   legendary  — also the Rainbow Lorikeet and the Cartoon pet birds (drawn, but legendary)
 //   uncommon / rare / legendary — the pet birds, one entry per picture in
 //                "Unlockable Skins/<Tier>/" (see ui/PetArt.js)
 //   secret     — special versions only earned by doing something (SECRETS
@@ -265,7 +266,7 @@ export function pickSecret(id, owned = [], hasArt = () => true, random = Math.ra
  */
 export function collection(pets = [], hasArt = () => true) {
   const drawn = BIRDS.map((b) => ({ id: b.id, name: b.name, tier: b.tier ?? "common", key: `bn-${b.id}`, drawn: true }));
-  const morphs = VARIANTS.map((v) => ({ id: v.id, name: v.name, tier: "common", key: `bn-${v.id}`, drawn: true, variantOf: v.base }));
+  const morphs = VARIANTS.map((v) => ({ id: v.id, name: v.name, tier: v.tier ?? "common", key: `bn-${v.id}`, drawn: true, variantOf: v.base }));
   const known = pets.filter((p) => TIERS.includes(p.tier) && p.tier !== "common");
   const secrets = SECRETS.filter((s) => hasArt(s.id)).map((s) => ({ ...s, tier: "secret" }));
   return [...drawn, ...morphs, ...known, ...BARN_ITEMS, ...secrets];

@@ -14,7 +14,7 @@ const SIZE = 512;
 // [originals, copies, which tier folders] (null: every folder)
 const SETS = [
   ["Unlockable Skins", "src/assets/skins", null],
-  ["BIRDSSEED", "BIRDSSEED/skins", ["Rare", "Legendary", "Secret"]],
+  ["BIRDSSEED", "BIRDSSEED/skins", ["Rare", "Legendary", "Secret", "Assets"]], // (Assets: pictures that aren't skins, e.g. the gauntlet)
   // Once Upon a Seed...: ONCEUPONASEED/Skins and ONCEUPONASEED/Secret → ONCEUPONASEED/art/skins and art/secret (ONCEUPONASEED/CastleArt.js)
   ["ONCEUPONASEED", "ONCEUPONASEED/art", ["Skins", "Secret"]],
 ];

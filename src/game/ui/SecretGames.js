@@ -21,7 +21,7 @@ import { birdPicture } from "./Players.js";
 import { setSecretStarter, setSecretWanted } from "./SecretHook.js";
 import { watchReplay } from "./Replay.js";
 import { getWallet } from "./Points.js";
-import { DEBUT_HEROES, PACK_SECRET_GAMES, debutSecretId } from "../../../BIRDSSEED/PackData.js";
+import { DEBUT_IDS, PACK_SECRET_GAMES, encoreOpen } from "../../../BIRDSSEED/PackData.js";
 import { ownsPack } from "../../../BIRDSSEED/Owned.js";
 import { CASTLE_SECRET_GAMES } from "../../../ONCEUPONASEED/PackData.js";
 
@@ -114,7 +114,7 @@ export const MINIGAME_TITLES = {
   espresso: "MiEspresso's House", heather: "SCP: H1128 Battle", birdmantha: "Birdmantha's Storm", wednesday: "La Bruja's Duel",
   herbie: "Big Mama", treetrunks: "ElectTrunks' Storm", canariana: "Baldnary's Berries", maysilee: "Maysisourus Hide & Seek",
   butterfly: "JokerFly Pinball", puffin: "Lovin's Lights", pearl: "Pearl's Barn", birdrielle: "Birdrielle's Flight",
-  hh24: "HH24's Mall", lorikeet: "Lori's Cats", debut: "BIRDSSEED, DEBUT!", brooke: "Birdie Brooke's Hoops",
+  hh24: "HH24's Mall", lorikeet: "Lori's Cats", debut: "BIRDSSEED, DEBUT!", encore: "BIRDSSEED, ENCORE!", fantastic: "Fantastic Flock", brooke: "Birdie Brooke's Hoops",
   birdly: "Everything Birdly", birdriella: "Hiatus Station", jungle: "Prehistoric Jungle",
 };
 
@@ -123,10 +123,11 @@ export const MINIGAME_TITLES = {
  * of its skins), in SECRET_GAMES order. The pack's only while you own it.
  */
 export function unlockedMiniGames(owned = []) {
-  const debut = [...DEBUT_HEROES, "Birdphia"].map(debutSecretId);
+  const debut = DEBUT_IDS;
   return Object.keys(SECRET_GAMES).filter((name) => {
     const g = SECRET_GAMES[name];
     if (g.pack && !ownsPack(g.pack)) return false;
+    if (name === "encore") return encoreOpen(owned);
     return name === "debut" ? debut.some((id) => owned.includes(id)) : owned.includes(g.secret);
   });
 }
