@@ -28,7 +28,7 @@ import { ownsPack } from "../../../BIRDSSEED/Owned.js";
 import { CASTLE } from "../../../ONCEUPONASEED/PackData.js";
 
 /** The pack's music map, on top of a game's classic look. */
-const music = (base) => ({ id: "music", name: "🎵 Music Hall", pack: true, base });
+const music = (base) => ({ id: "music", name: "🎵 Music Hall", pack: true, ...(base ? { base } : {}) });
 /** Once Upon a Seed...'s castle map, on top of a game's classic look. */
 const castle = (base) => ({ id: "castle", name: "🏰 Castle", pack: CASTLE, ...(base ? { base } : {}) });
 /** A mini-game as a map: shows once its secret is yours; the game itself draws its classic look (`base`) if started some other way. */
@@ -39,7 +39,7 @@ export const MAPS = {
     { id: "house", name: "The House" },
     { id: "garden", name: "Garden", supporter: true },
     { id: "midnight", name: "Midnight", supporter: true },
-    music("house"), castle(), // (Retreat and Cage Round Up draw their own castle: their scenery hides the hall)
+    music(), castle(), // (Retreat draws its own Music Hall and castle, and Cage Round Up its own castle: their scenery hides the stage and the hall)
     mini("jungle", "🦖 Jungle", "secret:ca-65-million-seeds-ago", "house", CASTLE),
   ],
   colorflock: [

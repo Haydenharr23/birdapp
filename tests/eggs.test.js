@@ -50,21 +50,21 @@ test("incubator: buy packs, hatch one at a time, repeats refund", () => {
   assert.equal(r.refund, REPEAT_REFUND); // 3rd copy: 150 back
 });
 
-test("magic egg: 25,000 ★ for a random bird egg, 1 in 4 for the Egg secret (bought only)", async () => {
+test("magic egg: 8,500 ★ for a random bird egg, 1 in 4 for the Egg secret (bought only)", async () => {
   const { MAGIC_EGG, MAGIC_EGG_SECRET, MAGIC_EGG_SECRET_CHANCE, secretById } = await import("../src/game/logic/Collection.js");
   const { buyMagicEgg } = await import("../src/game/logic/Wallet.js");
-  assert.equal(MAGIC_EGG.cost, 25000);
+  assert.equal(MAGIC_EGG.cost, 8500);
   assert.equal(MAGIC_EGG_SECRET_CHANCE, 0.25);
   assert.equal(secretById(MAGIC_EGG_SECRET).name, "Egg");
   assert.equal(secretById(MAGIC_EGG_SECRET).description, "egg.");
-  assert.equal(buyMagicEgg({ ...emptyWallet(), points: 24999 }), null);
+  assert.equal(buyMagicEgg({ ...emptyWallet(), points: 8499 }), null);
   const rolls = [0.95, 0.1];
-  const r = buyMagicEgg({ ...emptyWallet(), points: 30000 }, () => rolls.shift());
-  assert.equal(r.wallet.points, 5000);
+  const r = buyMagicEgg({ ...emptyWallet(), points: 10000 }, () => rolls.shift());
+  assert.equal(r.wallet.points, 1500);
   assert.equal(r.egg.id, BIRD_EGGS[9].id);
   assert.equal(eggCount(r.wallet, r.egg.id), 1);
   assert.equal(r.secret, true);
-  assert.equal(buyMagicEgg({ ...emptyWallet(), points: 25000 }, () => 0.5).secret, false);
+  assert.equal(buyMagicEgg({ ...emptyWallet(), points: 8500 }, () => 0.5).secret, false);
   // a free Magic Egg (Grand Birdano's prize) is never the Egg secret
   const { magicEgg } = await import("../src/game/logic/Wallet.js");
   for (let k = 0; k < 50; k++) assert.equal(magicEgg(emptyWallet(), () => 0).secret, false);

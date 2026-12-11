@@ -43,7 +43,49 @@ const COCKATIEL_WING = [125, 170, 30, 55, 0.4];
 const COCKATIEL_BODY = [140, 165, 52, 72, 0.35];
 const CHICKEN_BODY = [140, 192, 64, 54, 0];
 
+// The drawn pet birds (the common tier's versions of Heather and friends): a cockatiel, a canary and eight budgies
+const BUDGIE_BODY = [156, 176, 46, 64, 0.2];
+const BUDGIE_BACK = [130, 160, 36, 54, 0.35];
+export const PET_LOOKS = {
+  // Heather: the classic grey cockatiel, glaring (thick eyebrows slanting down toward her beak)
+  "cockatiel-heather": {
+    after: (ctx) => {
+      ctx.lineCap = "round";
+      ctx.strokeStyle = "#1d1a14"; ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.moveTo(173, 74); ctx.quadraticCurveTo(186, 76, 198, 85); ctx.stroke();
+      // (a little furrow between brow and beak)
+      ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(199, 79); ctx.lineTo(203, 74); ctx.stroke();
+    },
+  },
+  // Canariana Grande: a yellow canary... with a bald, pink, goose-bumpy head (the Baldnary look)
+  "canary-canariana": {
+    head: "#f4c2b4",
+    headMarks: (c, g) => {
+      c.fillStyle = "rgba(200,120,110,0.45)";
+      for (const [dx, dy] of [[-10, -10], [-2, -16], [6, -12], [-14, 0], [2, -6], [-6, 6]]) { c.beginPath(); c.arc(g.hx + dx, g.hy + dy, 1.6, 0, Math.PI * 2); c.fill(); }
+      // one brave little feather left on top
+      c.strokeStyle = "#f8dc30"; c.lineWidth = 3; c.lineCap = "round";
+      c.beginPath(); c.moveTo(g.hx - 4, g.hy - g.hr + 1); c.quadraticCurveTo(g.hx - 2, g.hy - g.hr - 12, g.hx + 6, g.hy - g.hr - 14); c.stroke();
+      // a rosy blush
+      c.fillStyle = "rgba(240,120,120,0.35)"; c.beginPath(); c.ellipse(g.hx + 6, g.hy + 8, 6, 4, 0, 0, Math.PI * 2); c.fill();
+    },
+  },
+  // the budgies
+  "budgie-espresso": { body: "#8a94cc", back: "#e8eaf4", face: "#eef0f8", tail: "#4a548e", cheek: "#5a5aa8", bars: "#2a2a3a" }, // periwinkle
+  "budgie-puffin": { body: "#2f7fc8", back: "#e2eaf4", face: "#f4f6fa", tail: "#1f4f9a", cheek: "#2a3a9a" }, // ocean blue, black-barred wings
+  "budgie-treetrunks": { body: "#a8d040", back: "#ece27a", face: "#f2ea72", tail: "#5a8a2a", bars: "#3a3a1a" }, // lime green
+  "budgie-herbie": { body: "#33b4a2", back: "#ece066", face: "#f6e45a", tail: "#1f6f8a" }, // teal, sunny face
+  "budgie-maysilee": { body: "#4cb83a", back: "#f0de48", face: "#f6e45a", tail: "#2a5ab0" }, // bright green
+  "budgie-wednesday": { body: "#3a7ae0", back: "#ffffff", face: "#ffffff", tail: "#2a5ab0", bars: "#b8c4d4", spots: "#9aa8bc", cheek: "#8a9ae0" }, // white top, blue bottom
+  "budgie-butterfly": {
+    body: "#d8ecf8", back: "#ffffff", face: "#ffffff", tail: "#8ab0d8", bars: "#c8d2de", spots: "#3a3a4a", cheek: "#8a9ae0",
+    after: (ctx) => { dots(...BUDGIE_BODY, 9, "#3a7ae0", 6, 21)(ctx); dots(...BUDGIE_BACK, 7, "#1d1a14", 5, 33)(ctx); }, // blue and black spots
+  },
+  "budgie-pearl": { body: "#e6d6bc", back: "#f6efe2", face: "#fbf6ec", tail: "#a88a6a", bars: "#b89a78", spots: "#c0a080", cheek: "#c8b0d0", eye: "#a8202a", cere: "#e0b8a8" }, // soft tan, ruby eyes
+};
+
 export const VARIANT_LOOKS = {
+  ...PET_LOOKS,
   // ---------- Cockatiel ----------
   "cockatiel-lutino": { body: "#f6efd6", wing: "#f2e6c0", tail: "#efe2b8", patch: "#fffdf4", head: "#f8de6a", eye: "#a8202a", beak: "#e8c8a8", feet: "#e8b8a8" },
   "cockatiel-whiteface": { head: "#f4f4f0", crest: "#f4f4f0", crest2: "#d8d8d4", cheek: null, body: "#8e8e94", wing: "#76767c", tail: "#6e6e74" },

@@ -116,7 +116,7 @@ export const ALL_EGGS = [...EGGS, ...BIRD_EGGS, ...SWAP_EGGS, BIRDSSEED_EGG, BIR
  * itself: buying one puts a random bird egg there instead (logic/Wallet.js
  * buyMagicEgg), and each one has a MAGIC_EGG_SECRET_CHANCE of the "Egg" secret.
  */
-export const MAGIC_EGG = { id: "magic", name: "Magic Egg", emoji: "🔮", cost: 25000 };
+export const MAGIC_EGG = { id: "magic", name: "Magic Egg", emoji: "🔮", cost: 8500 };
 export const MAGIC_EGG_SECRET = "secret:egg";
 export const MAGIC_EGG_SECRET_CHANCE = 1 / 4; // (bought Magic Eggs only: never a prize, daily or pack egg)
 export const eggById = (id) => ALL_EGGS.find((e) => e.id === id) ?? EGGS[0];

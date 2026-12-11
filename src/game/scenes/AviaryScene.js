@@ -7,7 +7,7 @@
 //     legendary are the pet birds from "Unlockable Skins". Secrets are only
 //     earned by doing things — no hints, ever.
 //   • Three eggs at the bottom, each with its own price and odds
-//     (logic/Collection.js EGGS), plus the 25,000 ★ Magic Egg (a random bird
+//     (logic/Collection.js EGGS), plus the 8,500 ★ Magic Egg (a random bird
 //     egg, and a 1 in 4 chance of the "Egg" secret), bought in packs of 1, 3 or 5 into
 //     🥚 The Incubator (the last tab), along with any bird eggs won in daily
 //     puzzles. Hatch them one at a time or all back to back; every 3rd copy

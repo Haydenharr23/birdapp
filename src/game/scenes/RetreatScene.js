@@ -15,7 +15,7 @@ import { getSettings, setSetting } from "../ui/Settings.js";
 import { levelOf, tierOf } from "../logic/Difficulty.js";
 import { startQuickGame } from "../ui/QuickGame.js";
 import { flap, step as footstep, trill, warn } from "../ui/Sfx.js";
-import { MID_H, WALL_H, buildRetreatCastleTextures, buildRetreatMapTextures, buildRetreatTextures } from "../ui/RetreatArt.js";
+import { MID_H, WALL_H, buildRetreatCastleObstacles, buildRetreatCastleTextures, buildRetreatMapTextures, buildRetreatMusicTextures, buildRetreatTextures } from "../ui/RetreatArt.js";
 import { mapFor } from "../ui/Maps.js";
 import { earnPoints, payoutText } from "../ui/Points.js";
 import { fitPiece, pieceKey } from "../ui/Pieces.js";
@@ -93,11 +93,12 @@ export default class RetreatScene extends Phaser.Scene {
 
     // Room: wall, furniture, floor (parallax layers), in the chosen map (ui/Maps.js)
     const map = mapFor("retreat");
-    if (map === "castle") buildRetreatCastleTextures(this);
+    if (map === "castle") { buildRetreatCastleTextures(this); buildRetreatCastleObstacles(this, OVERHEAD_LEN); }
+    else if (map === "music") buildRetreatMusicTextures(this, OVERHEAD_LEN);
     else if (map !== "house") buildRetreatMapTextures(this, OVERHEAD_LEN);
     const sfx = map === "house" ? "" : `-${map}`;
-    this.sfx = map === "castle" ? "" : sfx; // the obstacles are drawn for the map too (the castle keeps the house's)
-    const backWall = this.add.rectangle(0, PLAY_TOP, GAME_WIDTH, FLOOR_Y - PLAY_TOP, { house: 0xf6e7cf, garden: 0x9fd4f2, midnight: 0x2a2f5a, castle: 0xb8b0c4 }[map]).setOrigin(0);
+    this.sfx = sfx; // the obstacles are drawn for the map too (same sizes and hitboxes everywhere)
+    const backWall = this.add.rectangle(0, PLAY_TOP, GAME_WIDTH, FLOOR_Y - PLAY_TOP, { house: 0xf6e7cf, garden: 0x9fd4f2, midnight: 0x2a2f5a, castle: 0xb8b0c4, music: 0x2a1a4a }[map] ?? 0xf6e7cf).setOrigin(0);
     this.wall = this.add.tileSprite(0, FLOOR_Y - WALL_H, GAME_WIDTH, WALL_H, `rt-wall${sfx}`).setOrigin(0);
     this.mid = this.add.tileSprite(0, FLOOR_Y - MID_H, GAME_WIDTH, MID_H, `rt-mid${sfx}`).setOrigin(0);
     this.floor = this.add.tileSprite(0, FLOOR_Y, GAME_WIDTH, 80, `rt-floor${sfx}`).setOrigin(0);
@@ -365,7 +366,7 @@ export default class RetreatScene extends Phaser.Scene {
       case "curtain": c.add(this.add.image(-1, FLOOR_Y - OVERHANG, `rt-curtain${this.sfx}`).setOrigin(0, 1)); break;
       case "table":
         // back legs, faded, so it reads as a table you can run under
-        { const leg = { "": 0x5a3a1e, "-garden": 0x8a6a3a, "-midnight": 0x3a2a3a }[this.sfx];
+        { const leg = { "": 0x5a3a1e, "-garden": 0x8a6a3a, "-midnight": 0x3a2a3a, "-castle": 0x4a3220, "-music": 0x1d1a20 }[this.sfx] ?? 0x5a3a1e;
           c.add(this.add.rectangle(8, FLOOR_Y, 6, OVERHANG, leg, 0.45).setOrigin(0, 1));
           c.add(this.add.rectangle(o.w - 14, FLOOR_Y, 6, OVERHANG, leg, 0.45).setOrigin(0, 1)); }
         c.add(this.add.image(-2, FLOOR_Y - OVERHANG + 2, `rt-table${this.sfx}`).setOrigin(0, 1));

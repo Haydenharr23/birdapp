@@ -33,6 +33,7 @@ const DRAW = {
     eye(ctx, 186, 88, 5, p.eye ?? "#111");
     path(ctx, [[204, 94], [218, 102], [204, 110]]); fill(ctx, p.beak ?? "#9a8a8a");
     feet(ctx, [142, 162], 236, p.feet);
+    p.after?.(ctx); // (the drawn pet birds' extras: Heather's angry eyebrows)
   },
   bluejay(ctx) {
     perch(ctx);
@@ -138,6 +139,7 @@ const DRAW = {
     path(ctx, [[198, 100], [208, 108], [198, 114]]); fill(ctx, "#e8b860");
     circle(ctx, 196, 96, 4, p.cere ?? "#7a9ad8", false); // blue cere
     feet(ctx, [144, 164], 236, "#b0a0c0");
+    p.after?.(ctx); // (the drawn pet birds' extras: Butterfly's spots)
   },
   cardinal(ctx) {
     perch(ctx);

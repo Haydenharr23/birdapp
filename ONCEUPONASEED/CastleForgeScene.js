@@ -66,7 +66,7 @@ export default class CastleForgeScene extends CastleBase {
   spawnKink() {
     if (!this.running || this.ended) return;
     const prog = this.fixed / (this.diff.kinks ?? KINKS_TO_WIN);
-    const life = Phaser.Math.Linear(2.6, 1.4, prog) * this.diff.time; // seconds it stays hot
+    const life = Phaser.Math.Linear(2.25, 1.2, prog) * this.diff.time; // seconds it stays hot (a tad shorter than it used to be)
     let x;
     for (let tries = 0; tries < 10; tries++) {
       x = BLADE.x + 20 + Math.random() * (BLADE.w - 40);
@@ -80,7 +80,7 @@ export default class CastleForgeScene extends CastleBase {
     this.kinks.push(k);
     this.tweens.add({ targets: [glow], scale: 1.15, duration: 250, yoyo: true, repeat: -1 });
     // the next one: sooner as you go, and sometimes two at once
-    const gap = Phaser.Math.Linear(1500, 750, prog) * this.diff.time;
+    const gap = Phaser.Math.Linear(1300, 640, prog) * this.diff.time; // (a little quicker than before)
     this.time.delayedCall(gap, () => this.spawnKink());
   }
 
@@ -114,7 +114,7 @@ export default class CastleForgeScene extends CastleBase {
     this.tweens.add({ targets: this.hammer, angle: 10, duration: 90, yoyo: true, onComplete: () => this.hammer.setVisible(false) });
     const onBlade = x > BLADE.x - 10 && x < BLADE.x + BLADE.w + 40 && y > BLADE.y - 50 && y < BLADE.y + BLADE.h + 50;
     if (!onBlade) return;
-    const k = this.kinks.find((q) => Math.abs(q.x - x) < 34);
+    const k = this.kinks.find((q) => Math.abs(q.x - x) < 28); // (you have to hit a bit closer)
     if (k) {
       tock();
       for (let s = 0; s < 8; s++) {

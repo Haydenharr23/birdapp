@@ -611,3 +611,246 @@ export function buildRetreatCastleTextures(scene) {
     ctx.fillStyle = "rgba(255,255,255,0.15)"; ctx.fillRect(0, 0, w, 3);
   });
 }
+
+// ---------- 🏰 the Castle's own obstacles (same sizes and hitboxes as the house's) ----------
+//   dish → a fallen knight's helmet · ball → a rolling cannonball · books → a treasure chest · cord → an iron chain
+//   lamp → a hanging iron lantern · curtain → a royal banner · table → a banquet table (goblet, roast, candle)
+export function buildRetreatCastleObstacles(scene, overheadLen) {
+  canvas(scene, "rt-dish-castle", 40, 20, (ctx) => { // a knight's helmet, tipped on its side
+    ctx.beginPath(); ctx.moveTo(3, 19); ctx.quadraticCurveTo(2, 2, 22, 2); ctx.quadraticCurveTo(38, 3, 38, 19); ctx.closePath();
+    ctx.fillStyle = "#a8acb8"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = OUT; ctx.stroke();
+    ctx.fillStyle = "#2a2a34"; ctx.fillRect(12, 8, 20, 3); ctx.fillRect(12, 13, 20, 2); // the visor slits
+    ctx.fillStyle = "rgba(255,255,255,0.5)"; ctx.fillRect(8, 5, 3, 10);
+    ctx.fillStyle = "#c0303a"; ctx.beginPath(); ctx.ellipse(22, 2, 8, 3, 0, 0, Math.PI * 2); ctx.fill(); // a red plume
+  });
+  canvas(scene, "rt-ball-castle", 32, 32, (ctx) => { // a cannonball, rolling
+    ctx.beginPath(); ctx.arc(16, 16, 14, 0, Math.PI * 2); ctx.fillStyle = "#3a3a44"; ctx.fill();
+    ctx.lineWidth = 2; ctx.strokeStyle = "#141418"; ctx.stroke();
+    ctx.fillStyle = "rgba(255,255,255,0.35)"; ctx.beginPath(); ctx.arc(11, 10, 4, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,0.15)"; ctx.beginPath(); ctx.arc(20, 21, 2, 0, Math.PI * 2); ctx.fill();
+  });
+  canvas(scene, "rt-books-castle", 34, 42, (ctx) => { // a treasure chest, gold spilling out
+    for (const [x, y] of [[6, 10], [14, 6], [22, 9], [28, 12], [10, 13]]) {
+      ctx.fillStyle = "#f5d23a"; ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fill(); ctx.lineWidth = 1; ctx.strokeStyle = "#b08a20"; ctx.stroke();
+    }
+    rr(ctx, 1, 14, 32, 12, 6, "#8a5a32"); // the lid
+    rr(ctx, 1, 24, 32, 17, 2, "#7a4a28");
+    ctx.fillStyle = "#c8a040"; ctx.fillRect(1, 24, 32, 3); ctx.fillRect(6, 14, 3, 27); ctx.fillRect(25, 14, 3, 27);
+    rr(ctx, 13, 26, 8, 8, 2, "#f5d23a"); ctx.fillStyle = "#3a2a1a"; ctx.fillRect(16, 29, 2, 3);
+  });
+  canvas(scene, "rt-cord-castle", 66, 12, (ctx) => { // an iron chain across the floor
+    ctx.lineWidth = 3; ctx.strokeStyle = "#5a5a66";
+    for (let x = 2; x < 60; x += 10) {
+      ctx.beginPath(); ctx.ellipse(x + 5, 7 + ((x / 10) % 2 ? -1 : 1), 6, 3.5, 0, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.lineWidth = 1; ctx.strokeStyle = "rgba(255,255,255,0.35)";
+    for (let x = 2; x < 60; x += 20) { ctx.beginPath(); ctx.moveTo(x + 2, 5); ctx.lineTo(x + 7, 5); ctx.stroke(); }
+    rr(ctx, 56, 1, 9, 10, 3, "#3a3a44"); // an iron ring at the end
+  });
+  canvas(scene, "rt-lamp-castle", 40, overheadLen, (ctx, w, h) => { // a hanging iron lantern with a candle
+    ctx.strokeStyle = "#3a3440"; ctx.lineWidth = 2;
+    for (let y = 0; y < h - 36; y += 8) { ctx.beginPath(); ctx.ellipse(20, y + 4, 2.5, 4, 0, 0, Math.PI * 2); ctx.stroke(); } // a chain
+    const g = ctx.createRadialGradient(20, h - 18, 2, 20, h - 18, 22);
+    g.addColorStop(0, "rgba(255,190,90,0.7)"); g.addColorStop(1, "rgba(255,190,90,0)");
+    ctx.fillStyle = g; ctx.fillRect(0, h - 40, 40, 40);
+    ctx.beginPath(); ctx.moveTo(8, h - 32); ctx.lineTo(32, h - 32); ctx.lineTo(20, h - 40); ctx.closePath(); ctx.fillStyle = "#3a3440"; ctx.fill();
+    rr(ctx, 8, h - 32, 24, 26, 2, "rgba(255,220,140,0.45)", "#3a3440", 3);
+    ctx.fillStyle = "#3a3440"; ctx.fillRect(19, h - 32, 2, 26);
+    ctx.fillStyle = "#f6ecd2"; ctx.fillRect(16, h - 18, 8, 10);
+    ctx.fillStyle = "#ff9a2a"; ctx.beginPath(); ctx.ellipse(20, h - 22, 3, 5, 0, 0, Math.PI * 2); ctx.fill();
+    rr(ctx, 6, h - 6, 28, 5, 2, "#3a3440", OUT);
+  });
+  canvas(scene, "rt-curtain-castle", 56, overheadLen, (ctx, w, h) => { // a royal banner: purple, a gold crown, a swallowtail
+    ctx.fillStyle = "#5a4a3a"; ctx.fillRect(0, 0, w, 6);
+    ctx.beginPath(); ctx.moveTo(3, 6); ctx.lineTo(53, 6); ctx.lineTo(53, h - 2); ctx.lineTo(28, h - 16); ctx.lineTo(3, h - 2); ctx.closePath();
+    ctx.fillStyle = "#6a3fb0"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = OUT; ctx.stroke();
+    ctx.fillStyle = "#f5d23a"; ctx.fillRect(7, 6, 3, h - 14); ctx.fillRect(46, 6, 3, h - 14);
+    const cy = Math.max(40, h - 70);
+    ctx.beginPath(); ctx.moveTo(16, cy + 14); ctx.lineTo(16, cy); ctx.lineTo(22, cy + 8); ctx.lineTo(28, cy - 4); ctx.lineTo(34, cy + 8); ctx.lineTo(40, cy); ctx.lineTo(40, cy + 14); ctx.closePath(); ctx.fill();
+  });
+  canvas(scene, "rt-table-castle", 100, 170, (ctx, w, h) => { // a banquet table: a goblet, a roast and a candlestick
+    rr(ctx, 2, h - 18, 96, 16, 3, "#6a4a2a");
+    ctx.fillStyle = "#c0303a"; ctx.fillRect(8, h - 22, 84, 6); // a red runner
+    ctx.fillStyle = "#f5d23a"; for (let x = 10; x < 90; x += 10) ctx.fillRect(x, h - 17, 4, 3); // gold fringe
+    // a candlestick
+    rr(ctx, 14, h - 26, 16, 4, 2, "#c8a040"); ctx.fillStyle = "#c8a040"; ctx.fillRect(20, h - 52, 4, 26);
+    ctx.fillStyle = "#f6ecd2"; ctx.fillRect(18, h - 72, 8, 20);
+    ctx.fillStyle = "#ffb347"; ctx.beginPath(); ctx.ellipse(22, h - 78, 3.5, 6, 0, 0, Math.PI * 2); ctx.fill();
+    // the roast on a platter
+    ctx.fillStyle = "#d8d8e0"; ctx.beginPath(); ctx.ellipse(54, h - 24, 18, 4, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#b8682a"; ctx.beginPath(); ctx.ellipse(54, h - 32, 14, 9, 0, 0, Math.PI * 2); ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = OUT; ctx.stroke();
+    ctx.fillStyle = "#f6ecd2"; ctx.fillRect(64, h - 40, 8, 3);
+    // a gold goblet
+    ctx.fillStyle = "#e8c040"; ctx.beginPath(); ctx.moveTo(78, h - 46); ctx.lineTo(92, h - 46); ctx.lineTo(87, h - 34); ctx.lineTo(83, h - 34); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillRect(84, h - 34, 2, 8); ctx.fillRect(80, h - 26, 10, 3);
+  });
+}
+
+// ---------- 🎵 the Music Hall (the BIRDSSEED pack, ui/Maps.js): Maysilee runs across a concert stage ----------
+//   "rt-wall-music" / "rt-mid-music" / "rt-floor-music", and its own obstacles:
+//   dish → a fallen cymbal · ball → a rolling tambourine · books → a guitar amp · cord → a row of effect pedals
+//   lamp → a stage spotlight · curtain → a hanging banner of notes · table → a grand piano (run under it)
+export function buildRetreatMusicTextures(scene, overheadLen) {
+  canvas(scene, "rt-wall-music", 780, WALL_H, (ctx, w, h) => {
+    const bg = ctx.createLinearGradient(0, 0, 0, h);
+    bg.addColorStop(0, "#2a1a4a"); bg.addColorStop(1, "#4a2a6a");
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+    // spotlight beams from above
+    for (const [x, tilt, c] of [[120, 60, "rgba(255,120,170,0.18)"], [390, 0, "rgba(255,240,170,0.2)"], [660, -60, "rgba(120,190,255,0.18)"]]) {
+      ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(x - 10, 0); ctx.lineTo(x + 10, 0); ctx.lineTo(x + tilt + 90, h); ctx.lineTo(x + tilt - 90, h); ctx.closePath(); ctx.fill();
+    }
+    // organ pipes behind the stage, gold
+    for (let k = 0; k < 13; k++) {
+      const x = 250 + k * 22, top = 40 + Math.abs(k - 6) * 14;
+      const g = ctx.createLinearGradient(x, 0, x + 16, 0);
+      g.addColorStop(0, "#b08a2a"); g.addColorStop(0.5, "#f5d76a"); g.addColorStop(1, "#a07a20");
+      ctx.fillStyle = g; ctx.fillRect(x, top, 16, 220 - top);
+      ctx.fillStyle = "#3a2a1a"; ctx.beginPath(); ctx.ellipse(x + 8, top + 26, 5, 3, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.lineWidth = 1.5; ctx.strokeStyle = "rgba(60,40,10,0.7)"; ctx.strokeRect(x, top, 16, 220 - top);
+    }
+    rr(ctx, 236, 220, 312, 16, 3, "#6a3a2a");
+    // red velvet curtains drawn back at both ends
+    for (const [x0, dir] of [[0, 1], [w, -1]]) {
+      ctx.fillStyle = "#a8203a"; ctx.beginPath(); ctx.moveTo(x0, 0); ctx.lineTo(x0 + dir * 110, 0);
+      ctx.quadraticCurveTo(x0 + dir * 40, h * 0.5, x0 + dir * 70, h); ctx.lineTo(x0, h); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = "rgba(60,0,20,0.4)"; ctx.lineWidth = 3;
+      for (let k = 1; k < 4; k++) { ctx.beginPath(); ctx.moveTo(x0 + dir * k * 26, 0); ctx.quadraticCurveTo(x0 + dir * k * 12, h * 0.5, x0 + dir * k * 18, h); ctx.stroke(); }
+      ctx.fillStyle = "#f5d23a"; ctx.beginPath(); ctx.arc(x0 + dir * 50, h * 0.55, 8, 0, Math.PI * 2); ctx.fill(); // tassel tie
+    }
+    // a valance across the top
+    ctx.fillStyle = "#8a1a30";
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(w, 0); ctx.lineTo(w, 22);
+    for (let x = w; x > 0; x -= 39) ctx.quadraticCurveTo(x - 19, 44, x - 39, 22);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#f5d23a"; ctx.fillRect(0, 0, w, 4);
+    // floating notes
+    ctx.font = "bold 26px serif"; ctx.textAlign = "center";
+    const cols = ["#ff5a7a", "#4aa8ff", "#f2a93b", "#c08aff", "#3cdc5a"];
+    [[170, 120, "♪"], [600, 90, "♫"], [700, 200, "♩"], [190, 250, "♬"], [560, 270, "♪"]].forEach(([x, y, n], i) => { ctx.fillStyle = cols[i]; ctx.fillText(n, x, y); });
+    // the stage front edge
+    ctx.fillStyle = "#1a1030"; ctx.fillRect(0, h - 26, w, 26);
+    ctx.fillStyle = "#f5d23a"; ctx.fillRect(0, h - 26, w, 3);
+    for (let x = 20; x < w; x += 60) { ctx.fillStyle = "rgba(255,240,170,0.8)"; ctx.beginPath(); ctx.arc(x, h - 12, 3, 0, Math.PI * 2); ctx.fill(); } // footlights
+  });
+  canvas(scene, "rt-mid-music", 900, MID_H, (ctx, w, h) => {
+    ctx.globalAlpha = 0.7;
+    // a drum kit
+    rr(ctx, 40, 80, 90, 90, 45, "#c03a5a", null); // the bass drum
+    ctx.fillStyle = "#f6ecd2"; ctx.beginPath(); ctx.arc(85, 125, 30, 0, Math.PI * 2); ctx.fill();
+    rr(ctx, 130, 70, 50, 26, 8, "#c03a5a", null); rr(ctx, 10, 74, 44, 24, 8, "#c03a5a", null);
+    ctx.fillStyle = "#c8c8d0"; ctx.fillRect(196, 30, 3, h - 30); ctx.beginPath(); ctx.ellipse(197, 30, 30, 5, -0.15, 0, Math.PI * 2); ctx.fill(); // a cymbal on a stand
+    // a speaker stack
+    for (const [y, s] of [[20, 64], [92, 78]]) {
+      rr(ctx, 290, y, 80, s - 4, 6, "#2a2a34", null);
+      ctx.fillStyle = "#4a4a58"; ctx.beginPath(); ctx.arc(330, y + s / 2 - 2, s / 3, 0, Math.PI * 2); ctx.fill();
+    }
+    // music stands with sheet music
+    for (const x of [450, 520]) {
+      ctx.fillStyle = "#3a3440"; ctx.fillRect(x + 18, 70, 4, h - 70);
+      ctx.fillStyle = "#f6f0e0"; ctx.fillRect(x, 40, 40, 30);
+      ctx.strokeStyle = "#3a3440"; ctx.lineWidth = 1; for (let y = 46; y < 68; y += 5) { ctx.beginPath(); ctx.moveTo(x + 3, y); ctx.lineTo(x + 37, y); ctx.stroke(); }
+    }
+    // a harp
+    ctx.strokeStyle = "#c8a040"; ctx.lineWidth = 7;
+    ctx.beginPath(); ctx.moveTo(640, h); ctx.lineTo(640, 20); ctx.quadraticCurveTo(700, 10, 720, 60); ctx.lineTo(680, h); ctx.stroke();
+    ctx.strokeStyle = "rgba(255,255,255,0.7)"; ctx.lineWidth = 1;
+    for (let k = 1; k < 7; k++) { ctx.beginPath(); ctx.moveTo(640, 30 + k * 18); ctx.lineTo(640 + k * 8, h - 10); ctx.stroke(); }
+    // a microphone stand
+    ctx.fillStyle = "#3a3440"; ctx.fillRect(828, 50, 4, h - 50);
+    ctx.beginPath(); ctx.ellipse(830, 44, 7, 10, 0, 0, Math.PI * 2); ctx.fillStyle = "#8a8a98"; ctx.fill();
+    ctx.fillStyle = "#3a3440"; ctx.beginPath(); ctx.moveTo(810, h); ctx.lineTo(850, h); ctx.lineTo(830, h - 14); ctx.closePath(); ctx.fill();
+    ctx.globalAlpha = 1;
+  });
+  canvas(scene, "rt-floor-music", 240, 80, (ctx, w, h) => {
+    // polished stage boards, with a strip of piano keys along the front
+    ctx.fillStyle = "#3a2418"; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = "#4a3020"; for (let y = 0; y < h; y += 16) ctx.fillRect(0, y, w, 8);
+    ctx.fillStyle = "rgba(255,255,255,0.14)"; ctx.fillRect(0, 0, w, 3);
+    const top = 46;
+    ctx.fillStyle = "#fbf8f2"; ctx.fillRect(0, top, w, h - top);
+    ctx.strokeStyle = "#1d1a14"; ctx.lineWidth = 1.5;
+    for (let x = 0; x <= w; x += 20) { ctx.beginPath(); ctx.moveTo(x, top); ctx.lineTo(x, h); ctx.stroke(); }
+    ctx.fillStyle = "#1d1a14";
+    for (let k = 0; k < 12; k++) if (![2, 6, 9].includes(k % 7)) ctx.fillRect(k * 20 + 13, top, 12, 20);
+    ctx.fillRect(0, top - 2, w, 3);
+  });
+
+  // ---- obstacles ----
+  canvas(scene, "rt-dish-music", 40, 20, (ctx) => { // a crash cymbal that's fallen off its stand
+    ctx.beginPath(); ctx.ellipse(20, 13, 19, 6, 0, 0, Math.PI * 2);
+    const g = ctx.createLinearGradient(0, 0, 40, 0); g.addColorStop(0, "#c8902a"); g.addColorStop(0.5, "#ffe08a"); g.addColorStop(1, "#b07a20");
+    ctx.fillStyle = g; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = OUT; ctx.stroke();
+    ctx.strokeStyle = "rgba(120,80,20,0.5)"; ctx.lineWidth = 1;
+    for (const r of [6, 11, 15]) { ctx.beginPath(); ctx.ellipse(20, 13, r, r * 0.3, 0, 0, Math.PI * 2); ctx.stroke(); }
+    ctx.fillStyle = "#8a5a1a"; ctx.beginPath(); ctx.ellipse(20, 12, 3, 2, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#3a3440"; ctx.fillRect(19, 2, 2, 9); // the felt and wing nut
+    rr(ctx, 15, 1, 10, 3, 1, "#c03a5a", null);
+  });
+  canvas(scene, "rt-ball-music", 32, 32, (ctx) => { // a tambourine rolling on its rim
+    ctx.beginPath(); ctx.arc(16, 16, 14, 0, Math.PI * 2); ctx.fillStyle = "#b8742a"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = OUT; ctx.stroke();
+    ctx.beginPath(); ctx.arc(16, 16, 10, 0, Math.PI * 2); ctx.fillStyle = "#fbf3dc"; ctx.fill();
+    for (let k = 0; k < 6; k++) {
+      const a = (k / 6) * Math.PI * 2, x = 16 + Math.cos(a) * 12, y = 16 + Math.sin(a) * 12;
+      ctx.fillStyle = "#e0e0e8"; ctx.beginPath(); ctx.ellipse(x, y, 3, 2, a, 0, Math.PI * 2); ctx.fill(); ctx.lineWidth = 1; ctx.strokeStyle = "#7a7a88"; ctx.stroke();
+    }
+    ctx.fillStyle = "#ff5a7a"; ctx.font = "bold 12px serif"; ctx.textAlign = "center"; ctx.fillText("♪", 16, 20);
+  });
+  canvas(scene, "rt-books-music", 34, 42, (ctx) => { // a guitar amp
+    rr(ctx, 1, 4, 32, 37, 4, "#2a2a34");
+    rr(ctx, 4, 7, 26, 7, 2, "#c8a040", null);
+    ctx.fillStyle = "#1d1a14"; for (const x of [9, 15, 21, 26]) { ctx.beginPath(); ctx.arc(x, 10.5, 1.8, 0, Math.PI * 2); ctx.fill(); } // knobs
+    rr(ctx, 4, 16, 26, 22, 3, "#4a4a58", null);
+    ctx.strokeStyle = "rgba(0,0,0,0.5)"; ctx.lineWidth = 1;
+    for (let y = 19; y < 38; y += 3) { ctx.beginPath(); ctx.moveTo(5, y); ctx.lineTo(29, y); ctx.stroke(); } // the grille cloth
+    ctx.fillStyle = "#f5d23a"; ctx.font = "bold 7px sans-serif"; ctx.textAlign = "center"; ctx.fillText("BS", 17, 30);
+    ctx.fillStyle = "#3a3440"; ctx.fillRect(10, 1, 14, 3); // the handle
+  });
+  canvas(scene, "rt-cord-music", 66, 12, (ctx) => { // a row of guitar effect pedals, cables between them
+    ctx.strokeStyle = "#1d1a14"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(0, 9); ctx.quadraticCurveTo(4, 4, 8, 8); ctx.stroke();
+    const cols = ["#ff5a7a", "#4aa8ff", "#3cdc5a", "#f2a93b"];
+    cols.forEach((c, k) => {
+      const x = 6 + k * 15;
+      rr(ctx, x, 3, 13, 9, 2, c);
+      ctx.fillStyle = "#1d1a14"; ctx.beginPath(); ctx.arc(x + 4, 6, 1.4, 0, Math.PI * 2); ctx.arc(x + 9, 6, 1.4, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#e0e0e8"; ctx.beginPath(); ctx.arc(x + 6.5, 9.5, 1.6, 0, Math.PI * 2); ctx.fill();
+    });
+  });
+  canvas(scene, "rt-lamp-music", 40, overheadLen, (ctx, w, h) => { // a stage spotlight on a rod, shining down
+    ctx.fillStyle = "#3a3440"; ctx.fillRect(18, 0, 4, h - 34);
+    ctx.fillStyle = "rgba(255,240,170,0.35)"; ctx.beginPath(); ctx.moveTo(8, h - 4); ctx.lineTo(32, h - 4); ctx.lineTo(40, h); ctx.lineTo(0, h); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(10, h - 36); ctx.lineTo(30, h - 36); ctx.lineTo(36, h - 6); ctx.lineTo(4, h - 6); ctx.closePath();
+    ctx.fillStyle = "#2a2a34"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = OUT; ctx.stroke();
+    ctx.strokeStyle = "#8a8a98"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(20, h - 26, 12, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke(); // the yoke
+    ctx.fillStyle = "#fff6c0"; ctx.beginPath(); ctx.ellipse(20, h - 5, 15, 4, 0, 0, Math.PI * 2); ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = OUT; ctx.stroke();
+  });
+  canvas(scene, "rt-curtain-music", 56, overheadLen, (ctx, w, h) => { // a hanging banner of music notes
+    ctx.fillStyle = "#3a3440"; ctx.fillRect(0, 0, w, 6);
+    ctx.beginPath(); ctx.moveTo(3, 6); ctx.lineTo(53, 6); ctx.lineTo(53, h - 2);
+    for (let x = 53; x > 3; x -= 10) ctx.lineTo(x - 5, h - 10), ctx.lineTo(x - 10, h - 2);
+    ctx.closePath();
+    ctx.fillStyle = "#ff5a9a"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = OUT; ctx.stroke();
+    ctx.save(); ctx.clip();
+    ctx.strokeStyle = "rgba(29,26,20,0.45)"; ctx.lineWidth = 1;
+    for (let y = 30; y < h - 20; y += 60) for (let k = 0; k < 5; k++) { ctx.beginPath(); ctx.moveTo(3, y + k * 5); ctx.lineTo(53, y + k * 5); ctx.stroke(); }
+    ctx.fillStyle = "#1d1a14"; ctx.font = "bold 18px serif"; ctx.textAlign = "center";
+    for (let y = 44, k = 0; y < h - 10; y += 60, k++) ctx.fillText(["♪", "♫", "♬", "♩"][k % 4], 18 + (k % 2) * 20, y);
+    ctx.restore();
+  });
+  canvas(scene, "rt-table-music", 100, 170, (ctx, w, h) => { // a grand piano: its belly is the overhang, the lid propped open
+    // the open lid, propped on its stick
+    ctx.fillStyle = "#1d1a20"; ctx.beginPath(); ctx.moveTo(10, h - 22); ctx.lineTo(80, h - 92); ctx.lineTo(96, h - 84); ctx.lineTo(40, h - 22); ctx.closePath(); ctx.fill();
+    ctx.lineWidth = 2; ctx.strokeStyle = "#5a5a68"; ctx.stroke();
+    ctx.strokeStyle = "#c8a040"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(60, h - 22); ctx.lineTo(70, h - 70); ctx.stroke();
+    // the curved body
+    ctx.beginPath(); ctx.moveTo(2, h - 2); ctx.lineTo(2, h - 22); ctx.lineTo(70, h - 22); ctx.quadraticCurveTo(98, h - 22, 98, h - 10); ctx.lineTo(98, h - 2); ctx.closePath();
+    ctx.fillStyle = "#1d1a20"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = OUT; ctx.stroke();
+    ctx.fillStyle = "rgba(255,255,255,0.25)"; ctx.fillRect(6, h - 20, 60, 2);
+    // the keys along the front edge
+    ctx.fillStyle = "#fbf8f2"; ctx.fillRect(2, h - 8, 30, 6);
+    ctx.fillStyle = "#1d1a14"; for (let x = 5; x < 32; x += 5) ctx.fillRect(x, h - 8, 2, 3);
+    // a little bird-shaped sheet of music on the stand
+    ctx.fillStyle = "#f6f0e0"; ctx.fillRect(14, h - 36, 16, 12);
+    ctx.fillStyle = "#1d1a14"; ctx.font = "bold 10px serif"; ctx.textAlign = "center"; ctx.fillText("♪", 22, h - 27);
+  });
+}

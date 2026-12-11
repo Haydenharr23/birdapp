@@ -793,8 +793,10 @@ export default class GrandBirdanoScene extends Phaser.Scene {
       c.add(this.text(W / 2, 436, got.length ? got.join("  ") : "No egg this time 🥚", {
         fontSize: got.length > 1 ? "16px" : "20px", fontStyle: "bold", color: "#1d1a14", backgroundColor: got.length ? "#ffe14a" : "#e8d8ff", padding: { x: 14, y: 8 },
       }));
-      const where = got.length ? `in the Aviary's 🥚 Incubator${prize?.birdEgg ? ` (${prize.birdEgg.name ?? "bird egg"})` : ""}` : `${run.mode.name}: ${prizeText(run.mode)}`;
-      c.add(this.text(W / 2, 474, `${where}${prize?.secret ? " · ✨ secret found!" : ""}${stars ? ` · +${stars} ★` : ""}`, { fontSize: "13px", color: this.th.soft, align: "center", wordWrap: { width: 360 } }));
+      // just what this win gave (no odds, no Magic Egg talk unless you actually got one)
+      const where = got.length ? "in the Aviary's 🥚 Incubator" : "";
+      const line = [where, prize?.secret ? "✨ secret found!" : "", stars ? `+${stars} ★` : ""].filter(Boolean).join(" · ");
+      if (line) c.add(this.text(W / 2, 474, line, { fontSize: "13px", color: this.th.soft, align: "center", wordWrap: { width: 360 } }));
       // a song won on Cockatoo can be the game's background music
       if (unlockedTracks().includes(run.song.id)) {
         if (newTrack) c.add(this.text(W / 2, 500, `🎵 Cockatoo win! "${run.song.title}" is now a music track`, { fontSize: "13px", fontStyle: "bold", color: this.th.gold }));
