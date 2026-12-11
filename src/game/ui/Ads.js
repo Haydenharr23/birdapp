@@ -59,27 +59,20 @@ function whenActive() {
 }
 
 const trackingUndecided = async () => (await AdMob.trackingAuthorizationStatus()).status === "notDetermined";
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /**
- * Apple's "Allow tracking?" question, asked first, before anything ads-related starts, and
- * on its own so a failing ad step can never skip it. If iOS still didn't show it (the app
- * wasn't quite active), it's asked again the next time the app comes to the front.
+ * Apple's "Allow tracking?" question. The app asks it natively the moment it's active
+ * (ios/App/App/App.swift); this waits for the player's answer so no ad code runs before it.
+ * If iOS still hasn't shown it after a few seconds, it's asked from here as a backup.
  */
 async function askTracking() {
   try {
     await whenActive();
-    if (!(await trackingUndecided())) return;
-    await AdMob.requestTrackingAuthorization();
-    if (!(await trackingUndecided())) return;
-    const retry = async () => {
-      if (document.visibilityState !== "visible") return;
-      document.removeEventListener("visibilitychange", retry);
-      try {
-        await whenActive();
-        if (await trackingUndecided()) await AdMob.requestTrackingAuthorization();
-      } catch { /* asked as best we can */ }
-    };
-    document.addEventListener("visibilitychange", retry);
+    for (let i = 0; i < 120 && (await trackingUndecided()); i++) {
+      if (i === 6) AdMob.requestTrackingAuthorization().catch(() => {});
+      await wait(500);
+    }
   } catch { /* no tracking question on this device */ }
 }
 
