@@ -334,16 +334,17 @@ export default class HomeScene extends Phaser.Scene {
     this.lockBadges = []; // updaters for locked tabs (fresh each visit)
     this.tabs = this.games.map((g, i) => this.addTab(g, i));
 
-    // Bottom: Quick game across everything, and the Aviary
+    // Bottom: Quick shuffle across everything, the 🛒 Shop and the Aviary (together 348 wide, like the cards)
     const qy = 812;
-    this.add.text(cx - 91, qy, "⚡ Quick shuffle", {
-      fontFamily: FONT, fontSize: "18px", fontStyle: "bold", color: "#1d1a14",
-      backgroundColor: "#f2d16b", padding: { x: 6, y: 13 }, fixedWidth: 166, align: "center",
-    }).setOrigin(0.5).setInteractive({ useHandCursor: true }).onTap(() => startQuickGame(this, "all"));
-    this.aviaryButton = this.add.text(cx + 91, qy, "🐦 Aviary", {
-      fontFamily: FONT, fontSize: "18px", fontStyle: "bold", color: ON_CARD,
-      backgroundColor: "#3a3226", padding: { x: 6, y: 13 }, fixedWidth: 166, align: "center",
-    }).setOrigin(0.5).setInteractive({ useHandCursor: true }).onTap(() => this.scene.start("AviaryScene"));
+    const row = { left: cx - 174, gap: 8, quick: 156, shop: 88 };
+    const aviaryW = 348 - row.quick - row.shop - row.gap * 2;
+    const style = { fontFamily: FONT, fontSize: "17px", fontStyle: "bold", padding: { x: 4, y: 13 }, align: "center" };
+    this.add.text(row.left + row.quick / 2, qy, "⚡ Quick shuffle", { ...style, color: "#1d1a14", backgroundColor: "#f2d16b", fixedWidth: row.quick })
+      .setOrigin(0.5).setInteractive({ useHandCursor: true }).onTap(() => startQuickGame(this, "all"));
+    this.add.text(row.left + row.quick + row.gap + row.shop / 2, qy, "🛒 Shop", { ...style, color: ON_CARD, backgroundColor: "#3a3226", fixedWidth: row.shop })
+      .setOrigin(0.5).setInteractive({ useHandCursor: true }).onTap(() => this.scene.start("ShopScene", { back: "HomeScene" }));
+    this.aviaryButton = this.add.text(cx + 174 - aviaryW / 2, qy, "🐦 Aviary", { ...style, color: ON_CARD, backgroundColor: "#3a3226", fixedWidth: aviaryW })
+      .setOrigin(0.5).setInteractive({ useHandCursor: true }).onTap(() => this.scene.start("AviaryScene"));
 
     this.showStars();
     this.showPage(this.selected);
