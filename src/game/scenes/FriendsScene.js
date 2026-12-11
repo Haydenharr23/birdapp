@@ -597,7 +597,7 @@ export default class FriendsScene extends Phaser.Scene {
     }
   }
 
-  /** 🐦 Their birds: all of them, the ones only they have, or the ones only you have (tap one for its name). */
+  /** 🐦 Their birds: all of them, the ones only they have, or the ones only you have (tap one for its name; birds you haven't unlocked show as a ???? silhouette). */
   async drawFriendBirds(box, p, { x, y, w, bottom }, filter, page) {
     this.friendBirdCache = this.friendBirdCache ?? {};
     let owned = this.friendBirdCache[p.code];
@@ -640,15 +640,17 @@ export default class FriendsScene extends Phaser.Scene {
       const g = this.add.graphics().fillStyle(0xefe2c4, 1).fillRoundedRect(cx - cell / 2 + 3, cy - tileH / 2, cell - 6, tileH, 10)
         .lineStyle(2.5, tier?.color ?? 0x000000, 1).strokeRoundedRect(cx - cell / 2 + 3, cy - tileH / 2, cell - 6, tileH, 10);
       box.add(g);
+      const known = mineSet.has(item.id); // (a bird you haven't unlocked stays a mystery: a silhouette and ????, like the Aviary)
       const img = this.add.image(cx, cy - 8, itemKey(this, item));
       img.setScale(Math.min((cell - 26) / img.width, (cell - 26) / img.height));
+      if (!known) img.setTintFill(0x1d1a14).setAlpha(0.55);
       box.add(img);
       if (filter === "all" && mineSet.has(item.id)) box.add(this.text(cx + cell / 2 - 8, cy - tileH / 2 + 4, "✓", { fontSize: "12px", fontStyle: "bold", color: "#ffffff", backgroundColor: "#4a8a3a", padding: { x: 4, y: 1 } }, [1, 0]));
-      box.add(fitText(this.text(cx, cy + tileH / 2 - 11, item.name, { fontSize: "11px", fontStyle: "bold", align: "center" }), cell - 12, 16, 7));
+      box.add(fitText(this.text(cx, cy + tileH / 2 - 11, known ? item.name : "????", { fontSize: "11px", fontStyle: "bold", align: "center" }), cell - 12, 16, 7));
       box.add(this.add.zone(cx, cy, cell - 6, tileH).setInteractive({ useHandCursor: true }).onTap(() => {
         tick();
         const both = mineSet.has(item.id) && theirSet.has(item.id);
-        this.toast(`${item.name} · ${tier?.name ?? ""}${both ? " · you both have it" : theirSet.has(item.id) ? " · you don't have it yet" : ` · ${p.name} doesn't have it`}`);
+        this.toast(`${known ? item.name : "????"} · ${tier?.name ?? ""}${both ? " · you both have it" : theirSet.has(item.id) ? " · you don't have it yet" : ` · ${p.name} doesn't have it`}`);
       }));
     });
     if (pages > 1) {
