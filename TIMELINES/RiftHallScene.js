@@ -10,9 +10,10 @@ import { GAME_WIDTH as W, GAME_HEIGHT as H } from "../src/game/config.js";
 import { FONT, POPUP_ARM_MS, addButton, addHomeButton, fitText } from "../src/game/ui/Common.js";
 import { chime, step, tick, zap } from "../src/game/ui/Sfx.js";
 import { titleHeatherKey } from "../src/game/ui/HomeBirds.js";
-import { WORLDS, allArtifacts, timelineItem, worldOpen } from "./PackData.js";
+import { getWallet, isDevMode } from "../src/game/ui/Points.js";
+import { WORLDS, allArtifacts, finaleFinished, timelineItem, worldFinished, worldOpen } from "./PackData.js";
 import { WHISPERS, WHISPERS_AFTER, WHISPERS_DONE } from "./Story.js";
-import { checkTimelinesOwed, enterWorld, record, replayGame, replayWorld, saveRecord } from "./Rift.js";
+import { checkTimelinesOwed, enterWorld, grantTimelines, record, replayGame, replayWorld, saveRecord } from "./Rift.js";
 import { charKey, emojiTex, riftKey } from "./RiftArt.js";
 import { STORY_FONT, fit, pick } from "./RiftBase.js";
 
@@ -65,6 +66,7 @@ export default class RiftHallScene extends Phaser.Scene {
         .setOrigin(0.5, 1).setDepth(900).setInteractive({ useHandCursor: true });
       b.on("pointerdown", () => { this.hitSomething = true; setTitleBg(!titleBgOn()); tick(); b.setText(label()); });
     }
+    if (isDevMode()) this.devButtons();
     this.whisperAt = this.time.now + 2200;
     this.events.on("tl-art", () => this.witch?.active && fit(this.witch.setTexture(charKey(this, "witch")), 96));
     this.greet();
@@ -200,7 +202,7 @@ export default class RiftHallScene extends Phaser.Scene {
   tapPedestal(w, k) {
     if (this.panel) return;
     const p = pedestalAt(k);
-    if (!worldOpen(this.rec, w.n)) {
+    if (!worldOpen(this.rec, w.n) && !isDevMode()) { // (dev mode: every rift opens)
       tick();
       return this.say(w.n === 1 ? "" : `That rift won't open until ${WORLDS[k - 1].artifact} is home, Heather.`);
     }
@@ -235,6 +237,23 @@ export default class RiftHallScene extends Phaser.Scene {
     box.add(addButton(this, W / 2, 334, "📖 Play the whole story again", () => { close(); replayWorld(this, w.n); }, { primary: true, fontSize: 16, width: 290, armDelay: POPUP_ARM_MS }));
     w.games.forEach((game, k) => box.add(addButton(this, W / 2, 396 + k * 52, `${k + 1}. ${game.title}`, () => { close(); replayGame(this, w.n, k); }, { fontSize: 15, width: 290, armDelay: POPUP_ARM_MS })));
     box.add(addButton(this, W / 2, 656, "Close", close, { fontSize: 14, width: 120 }));
+  }
+
+  /** 🛠 dev mode: finish the next timeline (its artifact and skin) without playing it, or the finale once all ten are home. */
+  devButtons() {
+    const next = WORLDS.find((w) => !this.rec.done.includes(w.n));
+    const label = next ? `🛠 Finish ${next.name}` : this.after ? null : "🛠 Finish the finale";
+    if (!label) return;
+    const b = this.add.text(W - 14, 60, label, { fontFamily: FONT, fontSize: "13px", fontStyle: "bold", color: "#1d1a14", backgroundColor: "#8affc0", padding: { x: 10, y: 6 } })
+      .setOrigin(1, 0).setDepth(900).setInteractive({ useHandCursor: true });
+    b.on("pointerdown", () => {
+      this.hitSomething = true;
+      const owned = getWallet().birds;
+      const out = next ? worldFinished(record(), next.n, owned) : finaleFinished(record(), owned);
+      saveRecord(out.record);
+      grantTimelines(out.unlock);
+      this.scene.restart(next ? { returned: next.n } : { finale: true });
+    });
   }
 
   // ---------- the witch ----------

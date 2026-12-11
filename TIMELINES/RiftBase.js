@@ -13,6 +13,7 @@ import Phaser from "phaser";
 import { GAME_WIDTH as W, GAME_HEIGHT as H } from "../src/game/config.js";
 import { FONT, POPUP_ARM_MS, addButton, addHomeButton, confirmLeave, fitText, showDialog } from "../src/game/ui/Common.js";
 import { Hearts } from "../src/game/ui/Feedback.js";
+import { isDevMode } from "../src/game/ui/Points.js";
 import { titleHeatherKey } from "../src/game/ui/HomeBirds.js";
 import { chime, tick, trill, warn } from "../src/game/ui/Sfx.js";
 import { advance } from "./Rift.js";
@@ -80,6 +81,12 @@ export default class RiftGame extends Phaser.Scene {
     this.heatherKey = titleHeatherKey(this);
     this.build();
     this.witchCard();
+    // 🛠 dev mode: skip this game as if it were won (to test the story and unlocks)
+    if (isDevMode()) {
+      this.add.text(W - 14, 14, "🛠 Skip ⏭", { fontFamily: FONT, fontSize: "15px", fontStyle: "bold", color: "#1d1a14", backgroundColor: "#8affc0", padding: { x: 10, y: 8 } })
+        .setOrigin(1, 0).setDepth(6000).setInteractive({ useHandCursor: true })
+        .on("pointerdown", () => { if (this.ended || this.dialog) return; this.card?.destroy(); this.paused = false; this.win("Skipped (dev)"); });
+    }
   }
 
   gameNumber() {
@@ -91,6 +98,7 @@ export default class RiftGame extends Phaser.Scene {
   witchCard() {
     this.paused = true;
     const box = this.add.container(0, 0).setDepth(5000);
+    this.card = box;
     box.add(this.add.rectangle(W / 2, H / 2, W, H, 0x000000, 0.72).setInteractive());
     const g = this.add.graphics();
     g.fillStyle(0x140c22, 0.97).fillRoundedRect(22, 230, W - 44, 380, 20);
