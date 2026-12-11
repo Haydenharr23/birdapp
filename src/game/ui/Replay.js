@@ -13,6 +13,10 @@ import { isDailyActive } from "./Daily.js";
 import { SCENE_GAMES } from "./Secrets.js";
 import { tick } from "./Sfx.js";
 
+// A mini-game played on a second copy of its game's screen (ui/SecretGames.js: "HouseTourScene~mini",
+// while the real game sleeps underneath) counts as that screen, but as a mini-game: no daily puzzle.
+const MINI = "~mini";
+const baseKey = (key) => (key?.endsWith(MINI) ? key.slice(0, -MINI.length) : key);
 const SECRET_SCENES = ["BattleScene", "WitchDuelScene", "BerryScene", "HideSeekScene", "PinballScene", "SimonScene", "MallScene"];
 // Where it goes on each screen (it has to miss the titles and the HUD):
 //   right: its right edge, y: its top; cx: centred there instead
@@ -30,9 +34,9 @@ const DEFAULT_SPOT = { right: GAME_WIDTH - 14, y: 14 }; // the top-right corner
  * where that isn't allowed: not a game screen, a 📅 daily puzzle, a 🔮 reading.
  */
 export function replayAction(scene) {
-  const key = scene?.scene?.key;
+  const key = baseKey(scene?.scene?.key);
   if (!key || !(key in SCENE_GAMES || SECRET_SCENES.includes(key))) return null;
-  if (scene.divination || isDailyActive(SCENE_GAMES[key])) return null;
+  if (scene.divination || (scene.scene.key === key && isDailyActive(SCENE_GAMES[key]))) return null;
   return () => scene.scene.restart();
 }
 // every end-of-game dialog (ui/Common.js showDialog) offers "↻ Play again"
@@ -50,9 +54,14 @@ export function installReplay(game) {
   else game.events.once("ready", () => setTimeout(hook, 0)); // (the scenes exist once the scene manager has booted)
 }
 
+/** A screen added after start-up (a mini-game's copy of a game screen): give it the ↻ too. */
+export function watchReplay(scene) {
+  scene.events.on("create", () => { addReplayButton(scene); keepTextClearOfButtons(scene); });
+}
+
 function addReplayButton(scene) {
-  const key = scene.scene.key;
-  if (scene.divination || isDailyActive(SCENE_GAMES[key])) return;
+  const key = baseKey(scene.scene.key);
+  if (scene.divination || (scene.scene.key === key && isDailyActive(SCENE_GAMES[key]))) return;
   const spot = SPOTS[key] ?? DEFAULT_SPOT;
   const btn = scene.add.text(0, spot.y, "↻", {
     fontFamily: FONT, fontSize: "22px", fontStyle: "bold", color: "#f3ead8",

@@ -19,6 +19,7 @@ import { showDialog } from "./Common.js";
 import { showHatefulHeatherEgg, hideHatefulHeatherEgg } from "./Jumpscare.js";
 import { birdPicture } from "./Players.js";
 import { setSecretStarter, setSecretWanted } from "./SecretHook.js";
+import { watchReplay } from "./Replay.js";
 import { getWallet } from "./Points.js";
 import { DEBUT_HEROES, PACK_SECRET_GAMES, debutSecretId } from "../../../BIRDSSEED/PackData.js";
 import { ownsPack } from "../../../BIRDSSEED/Owned.js";
@@ -160,27 +161,51 @@ export const secretCameFrom = () => cameFrom;
 export function backToGame(scene) {
   const from = cameFrom;
   cameFrom = null;
-  // a game that was kept asleep underneath (Nesting): wake it right where it was, score and board and all
+  // the game was kept asleep underneath: wake it right where it was, score and board and all
   if (from?.kept && scene.scene.isSleeping(from.key)) { scene.scene.wake(from.key); scene.scene.stop(); return; }
   if (from) scene.scene.start(from.key, from.data); else scene.scene.start("HomeScene");
 }
 
+// A mini-game that plays on its own game's screen (Espresso's dark house is House Tour, Big Mama is Seed Rush,
+// ElectTrunks is Color Flock, Pearl's barn is Birdination) gets a second copy of that screen, "<key>~mini",
+// so the real game can sleep underneath it instead of being thrown away.
+const MINI = "~mini";
+function miniCopy(scene, key) {
+  const copy = key + MINI;
+  if (!scene.scene.get(copy)) {
+    const Base = scene.scene.get(key).constructor;
+    class Copy extends Base { constructor() { super(); this.sys.settings.key = copy; } }
+    const added = scene.scene.add(copy, Copy, false);
+    if (added) watchReplay(added); // (the ↻ in the corner, like the real screen)
+  }
+  return copy;
+}
+/** The screen a mini-game plays on right now (its copy, if the game it interrupted is asleep on the real one). */
+const miniScene = (name) => (cameFrom?.mini === name && cameFrom.miniKey ? cameFrom.miniKey : SECRET_GAMES[name].scene);
+
 /**
- * keep: the main game sleeps underneath and wakes as it was afterwards (instead of starting over).
+ * keep (the default): the main game sleeps underneath and wakes as it was afterwards ("↩ Back to …"),
+ * instead of starting over. keep: false starts it fresh (Hateful Heather after a loss: you'd already chosen retry or home).
  * onSkip: the pop-up gets a "Skip" button; skipping calls it and the mini-game never starts.
  */
-export function startSecretGame(name, scene, { dev = false, keep = false, onSkip = null } = {}) {
+export function startSecretGame(name, scene, { dev = false, keep = true, onSkip = null } = {}) {
   const game = SECRET_GAMES[name];
   if (!game || !scene?.scene || (game.pack && !ownsPack(game.pack) && !dev)) return false; // (dev mode: the pack's games without owning it)
   const key = scene.scene.key;
   if (MAIN_GAMES[key] && !scene.sys.settings.data?.secretGame) {
     const { secretGame, ...data } = scene.sys.settings.data ?? {};
-    cameFrom = { key, data, title: MAIN_GAMES[key], kept: keep };
-  } else if (!Object.values(SECRET_GAMES).some((g) => g.scene === key)) cameFrom = null; // (a mini-game's own "play again" keeps it)
+    cameFrom = { key, data, title: MAIN_GAMES[key], kept: keep, mini: name, miniKey: null };
+  } else if (!key.endsWith(MINI) && !Object.values(SECRET_GAMES).some((g) => g.scene === key)) cameFrom = null; // (a mini-game's own "play again" keeps it)
   const data = { ...(game.data ?? {}), secretGame: name };
   const go = () => {
-    if (keep && cameFrom?.kept && cameFrom.key === key) { scene.scene.launch(game.scene, data); scene.scene.sleep(); }
-    else scene.scene.start(game.scene, data);
+    if (keep && cameFrom?.kept && cameFrom.key === key) {
+      // the game sleeps as it is; the mini-game runs on top (on a copy of this screen if it's the same one)
+      const target = game.scene === key ? miniCopy(scene, key) : game.scene;
+      cameFrom.miniKey = target;
+      if (scene.scene.isActive(target) || scene.scene.isSleeping(target)) scene.scene.stop(target);
+      scene.scene.launch(target, data);
+      scene.scene.sleep();
+    } else scene.scene.start(miniScene(name), data);
   };
   const skip = onSkip && (() => { if (cameFrom?.key === key) cameFrom = null; onSkip(); });
   const { intro } = game;
@@ -305,7 +330,7 @@ export function secretWon(scene, name, closing = "", then = null, secretId = nul
     e.stopPropagation();
     if (Date.now() - opened < 900) return;
     wrap.style.opacity = "0";
-    setTimeout(() => { wrap.remove(); scene.scene.start(game.scene, { ...(game.data ?? {}), secretGame: name }); }, 250);
+    setTimeout(() => { wrap.remove(); scene.scene.start(miniScene(name), { ...(game.data ?? {}), secretGame: name }); }, 250);
   });
   requestAnimationFrame(() => requestAnimationFrame(() => {
     wrap.style.opacity = "1";
@@ -334,7 +359,7 @@ export function secretLost(scene, name, message = "") {
   return showDialog(scene, {
     title: "So close!",
     message: message || "The secret slipped away… this time.",
-    primary: { label: "Try again", onPress: () => scene.scene.start(game.scene, { ...(game.data ?? {}), secretGame: name }) },
+    primary: { label: "Try again", onPress: () => scene.scene.start(miniScene(name), { ...(game.data ?? {}), secretGame: name }) },
     secondary: cameFrom ? { label: `↩ Back to ${cameFrom.title}`, onPress: () => backToGame(scene) } : { label: "Home", onPress: () => scene.scene.start("HomeScene") },
     depth: 9000,
   });

@@ -151,7 +151,7 @@ export function playJumpscare(scene, {
   const { root, text, video, redTint, buttons, retry, home } = ensureElements();
   // loss streaks and first tries (ui/Secrets.js). The 5th loss in a row: either
   // button hands over to Hateful Heather's battle instead (SCP: H1128).
-  if (recordLoss(scene)) { onRetry = onHome = () => triggerSecretGame("heather", scene); }
+  if (recordLoss(scene)) { onRetry = onHome = () => triggerSecretGame("heather", scene, { keep: false }); } // (you chose retry or home: no game to go back to)
   hideHatefulHeatherEgg(); // just in case
   video.loop = false;
   video.style.filter = "";
