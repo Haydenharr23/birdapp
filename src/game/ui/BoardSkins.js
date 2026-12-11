@@ -38,16 +38,13 @@ export function paintSquare(g, skin, x, y, w, h, i) {
   }
 }
 
-/** Birddoku: a faint texture over a region square (notes on the stage, stone lines in the castle). */
+/** Birddoku: a faint texture over a region square (a few notes on the stage; the castle stays plain). */
 export function textureSquare(g, skin, x, y, w, h, i) {
   if (skin === "music") {
     if (i % 3 !== 0) return;
     g.fillStyle(0xffffff, 0.35);
     g.fillEllipse(x + w * 0.4, y + h * 0.66, w * 0.18, h * 0.13);
     g.fillRect(x + w * 0.48, y + h * 0.3, Math.max(1.5, w * 0.04), h * 0.36);
-  } else if (skin === "castle") {
-    g.lineStyle(1, 0x000000, 0.12);
-    g.lineBetween(x, y + h / 2, x + w, y + h / 2);
-    g.lineBetween(x + w * (i % 2 ? 0.3 : 0.7), y, x + w * (i % 2 ? 0.3 : 0.7), y + h / 2);
   }
+  // (castle: no texture: brick lines made the squares hard to see; its tapestry colours and stone frame are enough)
 }
