@@ -75,12 +75,11 @@ const SUPER_LINES = {
   Birdon: "Fresh off Birdatus",
   Birdphia: "She just wanted a little time off.",
 };
-// the Super skins' pictures (file names in BIRDSSEED/Secret); Super Birdon shows her rare picture until hers is added
+// the Super skins' pictures (file names in BIRDSSEED/Secret)
 const SUPER_ART = { Birdyella: "Super Birdyella", Birdon: "Super Birdon" };
 export const debutSecretId = (bird) => `secret:bs-${slug(bird)}`;
 const DEBUT_SKINS = [...DEBUT_HEROES, "Birdphia"].map((bird) => ({
   id: debutSecretId(bird), name: `Super ${bird}`, bird, art: SUPER_ART[bird] ?? `Secret ${bird}`, // (art: the picture's file name)
-  ...(bird === "Birdon" ? { fallbackArt: "rare/Birdon" } : {}),
   found: bird === "Birdphia" ? "Beat BIRDSSEED, DEBUT! with all five members." : "Beat Birdphia in BIRDSSEED, DEBUT!",
   description: SUPER_LINES[bird],
 }));

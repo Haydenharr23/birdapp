@@ -292,8 +292,8 @@ export default class BirddokuScene extends Phaser.Scene {
       if (marks[i] !== MARK_X && marks[i] !== MARK_WRONG && marks[i] !== MARK_AUTO) continue;
       const wrong = marks[i] === MARK_WRONG;
       const auto = marks[i] === MARK_AUTO; // crossed off by the rules: lighter and thinner than your own X's
-      const r = this.cell * (wrong ? 0.28 : auto ? 0.14 : 0.18);
-      g.lineStyle(wrong ? Math.max(4, this.cell * 0.1) : auto ? 1.5 : 2, wrong ? T.wrong : T.x, wrong ? 1 : auto ? 0.28 : 0.6);
+      const r = this.cell * (wrong ? 0.28 : auto ? 0.16 : 0.19);
+      g.lineStyle(wrong ? Math.max(4, this.cell * 0.1) : auto ? Math.max(2, this.cell * 0.045) : Math.max(2.5, this.cell * 0.06), wrong ? T.wrong : T.x, wrong ? 1 : auto ? 0.6 : 0.9);
       g.lineBetween(this.cx(i) - r, this.cy(i) - r, this.cx(i) + r, this.cy(i) + r);
       g.lineBetween(this.cx(i) - r, this.cy(i) + r, this.cx(i) + r, this.cy(i) - r);
     }

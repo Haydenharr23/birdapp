@@ -130,6 +130,7 @@ export default class PreeningScene extends Phaser.Scene {
     const g = this.ground;
     g.clear();
     const skin = boardSkin("preening"); // 🎵 stage boards / 🏰 flagstones on the DLC maps
+    this.xColor = skin ? 0x2a1e14 : C.x; // (those boards are light: dark ink X's)
     g.fillStyle(tone(bg, SHADES.card), 1);
     for (let i = 0; i < this.size * this.size; i++) {
       const x = this.left + (i % this.size) * this.cell + 1, y = TOP + Math.floor(i / this.size) * this.cell + 1;
@@ -258,8 +259,8 @@ export default class PreeningScene extends Phaser.Scene {
       if (marks[i] !== MARK_X && marks[i] !== MARK_WRONG && marks[i] !== MARK_AUTO) continue;
       const wrong = marks[i] === MARK_WRONG;
       const auto = marks[i] === MARK_AUTO; // crossed off by the rules: lighter and thinner than your own X's
-      const r = this.cell * (wrong ? 0.3 : auto ? 0.15 : 0.2);
-      g.lineStyle(wrong ? Math.max(3.5, this.cell * 0.13) : auto ? 1.5 : 2.5, wrong ? C.wrong : C.x, wrong ? 1 : auto ? 0.4 : 1);
+      const r = this.cell * (wrong ? 0.3 : auto ? 0.17 : 0.2);
+      g.lineStyle(wrong ? Math.max(3.5, this.cell * 0.13) : auto ? Math.max(2, this.cell * 0.05) : Math.max(2.5, this.cell * 0.065), wrong ? C.wrong : this.xColor ?? C.x, wrong ? 1 : auto ? 0.7 : 1);
       g.lineBetween(this.cx(i) - r, this.cy(i) - r, this.cx(i) + r, this.cy(i) + r);
       g.lineBetween(this.cx(i) - r, this.cy(i) + r, this.cx(i) + r, this.cy(i) - r);
     }
