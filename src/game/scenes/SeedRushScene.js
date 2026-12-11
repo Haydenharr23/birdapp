@@ -80,7 +80,7 @@ export default class SeedRushScene extends Phaser.Scene {
     this.add.text(GAME_WIDTH / 2, 58, this.secret ? "Big Mama" : "Seed Rush", {
       fontFamily: FONT, fontSize: "30px", fontStyle: "bold", color: COLORS.ink,
     }).setOrigin(0.5);
-    this.add.text(GAME_WIDTH / 2, 92, this.secret ? "Inside Big Mama · beat the clock!" : `${this.quick ? "⚡ Quick game · " : ""}${numberedName(this.levelNo)}${getLevel(this.levelNo).hardcore ? " · one mistake ends it" : ""}`, {
+    this.add.text(GAME_WIDTH / 2, 92, this.secret ? "Inside Big Mama · beat the clock!" : `${this.quick ? "⚡ Quick shuffle · " : ""}${numberedName(this.levelNo)}${getLevel(this.levelNo).hardcore ? " · one mistake ends it" : ""}`, {
       fontFamily: FONT, fontSize: "15px", color: COLORS.inkSoft,
     }).setOrigin(0.5);
     this.scoreBar = this.add.graphics();

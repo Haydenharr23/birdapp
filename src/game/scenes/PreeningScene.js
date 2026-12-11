@@ -65,7 +65,7 @@ export default class PreeningScene extends Phaser.Scene {
       fontFamily: FONT, fontSize: "30px", fontStyle: "bold", color: COLORS.ink,
     }).setOrigin(0.5);
 
-    this.add.text(GAME_WIDTH / 2, 86, `${this.quick ? "⚡ Quick game · " : ""}${this.size}×${this.size}`, {
+    this.add.text(GAME_WIDTH / 2, 86, `${this.quick ? "⚡ Quick shuffle · " : ""}${this.size}×${this.size}`, {
       fontFamily: FONT, fontSize: "13px", color: COLORS.inkSoft,
     }).setOrigin(0.5);
     this.hearts = new Hearts(this, GAME_WIDTH / 2, 116, START_HEARTS);

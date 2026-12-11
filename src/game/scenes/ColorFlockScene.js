@@ -187,7 +187,7 @@ export default class ColorFlockScene extends Phaser.Scene {
     this.waveText = this.add.text(16, 64, "", hud).setOrigin(0, 0.5);
     this.bestText = this.add.text(GAME_WIDTH - 16, 64, "", hud).setOrigin(1, 0.5);
     if (this.secret) { this.waveText.setColor("#f3ead8"); this.bestText.setColor("#f3ead8"); }
-    this.add.text(GAME_WIDTH / 2, 64, this.quick && !this.storms ? "⚡ Quick game" : "", { ...hud, color: UI.inkSoft }).setOrigin(0.5);
+    this.add.text(GAME_WIDTH / 2, 64, this.quick && !this.storms ? "⚡ Quick shuffle" : "", { ...hud, color: UI.inkSoft }).setOrigin(0.5);
     // storms zap hearts (Cockatiel, Macaw and ElectTrunks — who gives you 4; BirdMantha's bolts are what get you)
     this.stormHearts = !this.storms || this.secret === "birdmantha" ? 0 : this.secret ? 4 : 3;
     if (this.stormHearts) { this.hearts = new Hearts(this, GAME_WIDTH / 2, 64, this.stormHearts); this.hearts.icons.forEach((h) => h.setFontSize(22).setDepth(50)); }

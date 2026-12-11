@@ -79,7 +79,7 @@ export default class BirddokuScene extends Phaser.Scene {
       fontFamily: FONT, fontSize: "30px", fontStyle: "bold", color: T.ink,
     }).setOrigin(0.5);
 
-    this.add.text(GAME_WIDTH / 2, 94, `${this.quick ? "⚡ Quick game · " : ""}${this.size}×${this.size}`, {
+    this.add.text(GAME_WIDTH / 2, 94, `${this.quick ? "⚡ Quick shuffle · " : ""}${this.size}×${this.size}`, {
       fontFamily: FONT, fontSize: "14px", color: T.inkSoft,
     }).setOrigin(0.5);
 

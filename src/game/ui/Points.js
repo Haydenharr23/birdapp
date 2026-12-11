@@ -4,7 +4,8 @@
 import { GAME_WIDTH } from "../config.js";
 import { FONT } from "./Common.js";
 import { getSettings, setSetting } from "./Settings.js";
-import { addPoints, emptyWallet, rewardFor } from "../logic/Wallet.js";
+import { addPoints, emptyWallet, giveEggs, rewardFor } from "../logic/Wallet.js";
+import { CRACKED_EGG } from "../logic/Collection.js";
 import { BACKDROP_COLORS } from "./Backdrop.js";
 import { chime } from "./Sfx.js";
 import { recordWin } from "./Secrets.js";
@@ -229,12 +230,15 @@ export function earnPoints(scene, outcome, { toast = false } = {}) {
   scene.events.once("shutdown", () => { scene.__pointsPaid = false; scene.__payout = null; });
   const amount = Math.round(rewardFor(outcome) * starBoost()); // (supporters earn +25%)
   const perfect = !outcome.mistakes;
-  const wallet = addPoints(getWallet(), amount);
+  // a perfect game in a Quick shuffle also wins a Cracked Egg for the Incubator
+  const cracked = perfect && !!scene.quick;
+  let wallet = addPoints(getWallet(), amount);
   if (perfect) wallet.perfects = (wallet.perfects || 0) + 1;
+  if (cracked) wallet = giveEggs(wallet, CRACKED_EGG.id);
   saveWallet(wallet);
   scene.__payout = { amount, mistakes: Math.max(0, Math.floor(outcome.mistakes || 0)) };
   if (toast) showPointsToast(scene, amount, perfect);
-  if (perfect) celebratePerfect(scene);
+  if (perfect) celebratePerfect(scene, { cracked });
   recordWin(scene, outcome.tier ?? 1); // streaks and first-try secrets
   return amount;
 }
@@ -264,7 +268,7 @@ export function showPointsToast(scene, amount, perfect = false) {
  * of pastel feathers and a chime. It sits above the win dialog's text (the
  * dialog's buttons stay clear) and nothing in it takes taps.
  */
-export function celebratePerfect(scene) {
+export function celebratePerfect(scene, { cracked = false } = {}) {
   const cx = GAME_WIDTH / 2;
   const y = 196;
   chime();
@@ -281,6 +285,12 @@ export function celebratePerfect(scene) {
   box.add(scene.add.text(0, 22, PERFECT_LINES[Math.floor(Math.random() * PERFECT_LINES.length)], {
     fontFamily: FONT, fontSize: "15px", fontStyle: "bold", color: "#3d2a3a", align: "center", wordWrap: { width: 310 },
   }).setOrigin(0.5));
+  if (cracked) {
+    // (above the banner, clear of the win dialog below it)
+    box.add(scene.add.text(0, -76, "+ 🥚 Cracked Egg → Incubator", {
+      fontFamily: FONT, fontSize: "16px", fontStyle: "bold", color: "#1d1a14", backgroundColor: "#efe2c4", padding: { x: 12, y: 6 },
+    }).setOrigin(0.5));
+  }
   box.setScale(0.3).setAlpha(0);
   scene.tweens.add({ targets: box, scale: 1, alpha: 1, duration: 420, ease: "Back.easeOut" });
   scene.tweens.add({ targets: box, angle: { from: -2, to: 2 }, duration: 260, yoyo: true, repeat: 3, delay: 420 });

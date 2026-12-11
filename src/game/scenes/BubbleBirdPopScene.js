@@ -62,7 +62,7 @@ export default class BubbleBirdPopScene extends Phaser.Scene {
     fitText(this.add.text(GAME_WIDTH / 2, 54, "Bubble Bird Pop", {
       fontFamily: FONT, fontSize: "28px", fontStyle: "bold", color: COLORS.ink,
     }).setOrigin(0.5), 2 * (GAME_WIDTH / 2 - 108), 34, 16);
-    this.add.text(GAME_WIDTH / 2, 84, `${this.quick ? "⚡ Quick game · " : ""}${numberedName(this.levelNo)}${getLevel(this.levelNo).hardcore ? " · one mistake ends it" : ""}`, {
+    this.add.text(GAME_WIDTH / 2, 84, `${this.quick ? "⚡ Quick shuffle · " : ""}${numberedName(this.levelNo)}${getLevel(this.levelNo).hardcore ? " · one mistake ends it" : ""}`, {
       fontFamily: FONT, fontSize: "14px", color: COLORS.inkSoft,
     }).setOrigin(0.5);
     const hud = { fontFamily: FONT, fontSize: "15px", fontStyle: "bold", color: COLORS.ink };

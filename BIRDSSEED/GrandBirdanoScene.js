@@ -749,14 +749,22 @@ export default class GrandBirdanoScene extends Phaser.Scene {
     const { best, newBest } = saveBest(run.song.id, run.mode.id, run.score, run.stars);
     const stars = won ? earnPoints(this, { won: true, tier: modeTier(run.mode), mistakes: run.mistakes }) : 0;
     const next = recordBirdano(this, { won, mode: run.mode, as: run.as, song: run.song });
-    this.showOver(won, { best, newBest, stars, newTrack: !!next.newTrack, prize: next.prize });
+    // a loss shows just the score (no buttons) for a few seconds, then "you've angered her…" and Hateful
+    // Heather, like every base game (the 5th loss in a row → her battle); her screen's buttons retry or go home.
+    // (A Birdphia's loss starts DEBUT! instead, so it keeps the card's buttons.)
+    const scare = !won && !next.debut;
+    this.showOver(won, { best, newBest, stars, newTrack: !!next.newTrack, prize: next.prize, buttons: !scare });
     if (next.debut) this.time.delayedCall(1600, () => startPackSecret(this, next));
-    // a loss: "you've angered her…" and Hateful Heather, like every base game (the 5th loss in a row → her battle).
-    // (A Birdphia's loss starts DEBUT! instead.) The game-over card waits underneath.
-    else if (!won) this.time.delayedCall(700, () => playJumpscare(this, { onRetry: () => this.startRun(run.song, run.mode), onHome: () => this.goHome() }));
+    else if (scare) {
+      const card = this.screen;
+      this.time.delayedCall(3000, () => {
+        if (this.state !== "over" || this.screen !== card) return; // (already left the card)
+        playJumpscare(this, { onRetry: () => this.startRun(run.song, run.mode), onHome: () => this.goHome() });
+      });
+    }
   }
 
-  showOver(won, { best, newBest, stars, newTrack = false, prize = null }) {
+  showOver(won, { best, newBest, stars, newTrack = false, prize = null, buttons = true }) {
     this.state = "over";
     const run = this.run;
     const c = this.newScreen();
@@ -795,6 +803,7 @@ export default class GrandBirdanoScene extends Phaser.Scene {
     } else {
       c.add(this.text(W / 2, 440, run.stars ? `You made it through ${run.stars} lap${run.stars === 1 ? "" : "s"}. So close!` : "The tiles got away this time.", { fontSize: "15px", color: this.th.soft }));
     }
+    if (!buttons) return;
     const by = won && unlockedTracks().includes(run.song.id) ? 44 : 0; // (room for the 🎵 music line)
     c.add(addButton(this, W / 2, 560 + by, "↻ Play again", () => this.startRun(run.song, run.mode), { primary: true, fontSize: 22, width: 240 }));
     c.add(addButton(this, W / 2, 626 + by, "🎵 Songs", () => this.showSongs(), { fontSize: 18, width: 240 }));

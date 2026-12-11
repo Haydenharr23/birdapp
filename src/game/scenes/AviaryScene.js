@@ -36,7 +36,7 @@ import { MEMBERS } from "../../../BIRDSSEED/PackData.js";
 import { KINDS, cleanQuery, closeBirdSearch, isDrawn, isOtherBird, kindChip, kindLabel, kindMatches, kindOptions, openBirdSearch, searchMatches } from "../ui/BirdFilter.js";
 import { CASTLE } from "../../../ONCEUPONASEED/PackData.js";
 import { checkCastleComplete } from "../../../ONCEUPONASEED/Castle.js";
-import { ALL_EGGS, EGGS, EGG_PACKS, MAGIC_EGG, MAGIC_EGG_SECRET, SWAP_COPIES, TIERS, aviarySort, PET_BIRDS, TIER_INFO, birdName, eggById, eggOdds, freshForItem, isSwappable, swapEggOf } from "../logic/Collection.js";
+import { ALL_EGGS, EGGS, EGG_PACKS, CRACKED_STARS, MAGIC_EGG, MAGIC_EGG_SECRET, SWAP_COPIES, TIERS, aviarySort, PET_BIRDS, TIER_INFO, birdName, eggById, eggOdds, freshForItem, isSwappable, swapEggOf } from "../logic/Collection.js";
 import { eggTexture } from "../ui/Eggs.js";
 import { cheatBird, getWallet, isDevMode, keepForReal, saveWallet } from "../ui/Points.js";
 import { getSettings, setSetting } from "../ui/Settings.js";
@@ -797,7 +797,7 @@ export default class AviaryScene extends Phaser.Scene {
     const close = () => { this.dialog?.destroy(); this.dialog = null; };
     this.dialog = showDialog(this, {
       title: `${egg.name} ×${n}`,
-      message: `${egg.fresh ? `Always a ${birdName(egg.bird)} you don't have yet!\n` : egg.bird ? `Only ${birdName(egg.bird)} birds hatch from this egg.\n` : ""}${lines}\nEvery 3rd copy of a bird gives ${REPEAT_REFUND} ★ back.`,
+      message: egg.cracked ? `From a perfect Quick shuffle game.\nCommon bird 25% · Nothing 25% · ${CRACKED_STARS} ★ 49.4%\nRare bird 0.5% · Legendary bird 0.1%` : `${egg.fresh ? `Always a ${birdName(egg.bird)} you don't have yet!\n` : egg.bird ? `Only ${birdName(egg.bird)} birds hatch from this egg.\n` : ""}${lines}\nEvery 3rd copy of a bird gives ${REPEAT_REFUND} ★ back.`,
       primary: { label: "🐣 Hatch one", onPress: () => { close(); this.hatchQueue([egg.id]); } },
       secondary: n > 1 ? { label: `Hatch all ${n}`, onPress: () => { close(); this.hatchQueue(Array(n).fill(egg.id)); } } : { label: "Not yet", onPress: close },
       depth: 30,
@@ -815,6 +815,7 @@ export default class AviaryScene extends Phaser.Scene {
     if (!res) return this.toast(egg.bird ? `No ${birdName(egg.bird)} birds to hatch yet!` : "That egg won't hatch right now.");
     saveWallet(keepForReal(res.wallet, res.id)); // (hatching a dev-cheated bird makes it yours for real)
     if (egg.pack) checkPackSecrets(); // (every Birdy Froot skin → WILD BIRD TOUR)
+    if (res.cracked) return this.crackedReveal(egg, res, rest);
     const item = this.items.find((i) => i.id === res.id);
     const info = TIER_INFO[item.tier];
     const cx = GAME_WIDTH / 2;
@@ -900,6 +901,49 @@ export default class AviaryScene extends Phaser.Scene {
         this.tweens.add({ targets: card.img, scale: s, duration: 380, ease: "Back.easeOut" });
       }, { primary: true, armDelay: POPUP_ARM_MS }));
       feedbackCorrect(this);
+    });
+  }
+
+  /** A Cracked Egg that held no bird: a wobble, then empty shell or ★. */
+  crackedReveal(egg, res, rest) {
+    const cx = GAME_WIDTH / 2;
+    const cy = 360;
+    const box = this.add.container(0, 0).setDepth(50);
+    this.dialog = box;
+    box.add(this.add.rectangle(cx, 422, GAME_WIDTH, 844, 0x0d0b08, 0.85).setInteractive());
+    const prompt = this.add.text(cx, 170, "Something's rattling…", { fontFamily: FONT, fontSize: "20px", fontStyle: "bold", color: COLORS.text }).setOrigin(0.5);
+    box.add(prompt);
+    const shellBox = this.add.container(cx, cy);
+    const shell = this.add.image(0, 0, eggTexture(this, egg));
+    shell.setScale(156 / shell.height);
+    shellBox.add(shell);
+    box.add(shellBox);
+    this.tweens.add({
+      targets: shellBox, angle: { from: -10, to: 10 }, duration: 90, yoyo: true, repeat: 4, delay: 300,
+      onStart: () => tock(),
+      onComplete: () => {
+        shellBox.angle = 0;
+        const stars = res.cracked === "stars";
+        this.tweens.add({ targets: shellBox, scale: 1.3, alpha: 0, duration: 220, onComplete: () => shellBox.destroy() });
+        if (stars) {
+          chime();
+          const t = this.add.text(cx, cy, `+${res.stars} ★`, { fontFamily: FONT, fontSize: "56px", fontStyle: "bold", color: "#ffe14a", stroke: "#000000", strokeThickness: 7 }).setOrigin(0.5).setScale(0.2);
+          box.add(t);
+          this.tweens.add({ targets: t, scale: 1, duration: 420, ease: "Back.easeOut" });
+          prompt.setText("Stars inside!");
+        } else {
+          prompt.setText("Nothing inside…");
+          box.add(this.add.text(cx, cy, "Just a bit of shell.\nBetter luck next egg!", { fontFamily: FONT, fontSize: "18px", color: COLORS.muted, align: "center" }).setOrigin(0.5));
+        }
+        this.refresh();
+        if (rest.length) {
+          box.add(addButton(this, cx, 640, `Next egg ▸ (${rest.length} left)`, () => { box.destroy(); this.dialog = null; this.hatchQueue(rest); }, { primary: true, armDelay: POPUP_ARM_MS }));
+          box.add(addButton(this, cx, 704, "Stop for now", () => { box.destroy(); this.dialog = null; this.buildGrid(); this.refresh(); }, { fontSize: 17, armDelay: POPUP_ARM_MS }));
+        } else {
+          box.add(addButton(this, cx, 640, stars ? "Nice!" : "OK", () => { box.destroy(); this.dialog = null; this.buildGrid(); this.refresh(); }, { primary: true, armDelay: POPUP_ARM_MS }));
+        }
+        if (stars) feedbackCorrect(this);
+      },
     });
   }
 

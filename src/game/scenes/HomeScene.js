@@ -336,7 +336,7 @@ export default class HomeScene extends Phaser.Scene {
 
     // Bottom: Quick game across everything, and the Aviary
     const qy = 812;
-    this.add.text(cx - 91, qy, "⚡ Quick game", {
+    this.add.text(cx - 91, qy, "⚡ Quick shuffle", {
       fontFamily: FONT, fontSize: "18px", fontStyle: "bold", color: "#1d1a14",
       backgroundColor: "#f2d16b", padding: { x: 6, y: 13 }, fixedWidth: 166, align: "center",
     }).setOrigin(0.5).setInteractive({ useHandCursor: true }).onTap(() => startQuickGame(this, "all"));

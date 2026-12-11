@@ -385,7 +385,7 @@ export default class RetreatScene extends Phaser.Scene {
 
   updateHud() {
     const run = this.run;
-    this.subtitle.setText(`${this.quick ? "⚡ Quick game · " : ""}${run.mode === "story" ? "Story Run" : "Endless"}`);
+    this.subtitle.setText(`${this.quick ? "⚡ Quick shuffle · " : ""}${run.mode === "story" ? "Story Run" : "Endless"}`);
     this.feathers.forEach((f, k) => f.setAlpha(k < run.feathers ? 1 : 0.18));
     this.distText.setText(`${Math.floor(run.distance).toLocaleString()} m`);
     const best = getSettings().retreatBest;

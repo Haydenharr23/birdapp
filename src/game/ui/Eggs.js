@@ -24,7 +24,8 @@ const PAINT = {
   "bird-pearl": { base: "#ffffff", spots: ["#d83a3a"] }, // pure white, red spots
   "bird-canariana": { base: "#f7d82a" }, // yellow
   "bird-heather": { base: "#9a9a9e", crest: "#f5d23a", dot: "#f28a2a" }, // grey, cockatiel crest, one orange spot
-  birdsseed: { base: "#ff2fa8", paw: "#000000" }, // the BIRDSSEED Egg: bright pink with a black paw print
+  birdsseed: { base: "#ff2fa8", paw: "#000000" },
+  cracked: { base: "#efe2c4", spots: ["#c9b48a"], crack: true }, // the Cracked Egg (a perfect Quick shuffle): plain shell, a zig-zag crack // the BIRDSSEED Egg: bright pink with a black paw print
 };
 
 /** A pet bird's colour, from its bird egg (white eggs use their spots; Heather her crest): the witch duel's magic. */
@@ -80,6 +81,16 @@ export function eggTexture(scene, egg) {
   // a soft shine
   ctx.fillStyle = "rgba(255,255,255,0.28)";
   ctx.beginPath(); ctx.ellipse(-20, -30, 12, 22, -0.4, 0, Math.PI * 2); ctx.fill();
+  if (p.crack) {
+    // a jagged crack across the middle, with a little branch
+    ctx.lineCap = "round"; ctx.lineJoin = "round";
+    const zig = [[-RX, -4], [-34, -18], [-18, 2], [-2, -16], [14, 4], [30, -14], [RX, 0]];
+    [[9, "#000000"], [4, "#5a3e1e"]].forEach(([w, c]) => {
+      ctx.lineWidth = w; ctx.strokeStyle = c;
+      ctx.beginPath(); ctx.moveTo(...zig[0]); zig.slice(1).forEach((pt) => ctx.lineTo(...pt)); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-2, -16); ctx.lineTo(4, -32); ctx.lineTo(-4, -42); ctx.stroke();
+    });
+  }
   ctx.restore();
   ctx.lineWidth = 5; ctx.strokeStyle = "#000000"; eggPath(ctx); ctx.stroke();
   ctx.restore();

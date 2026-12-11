@@ -11,7 +11,7 @@
 // knocks 0.3× off, down to a floor of 0.3×. Losing pays nothing.
 
 import { BIRDS } from "./Birdination.js";
-import { BIRD_EGGS, MAGIC_EGG, MAGIC_EGG_SECRET_CHANCE, SWAP_COPIES, eggById, isSwappable, rollEgg, swapEggOf } from "./Collection.js";
+import { BIRD_EGGS, MAGIC_EGG, MAGIC_EGG_SECRET_CHANCE, SWAP_COPIES, eggById, isSwappable, rollCracked, rollEgg, swapEggOf } from "./Collection.js";
 
 export const REWARD = {
   WIN_BASE: 50,
@@ -97,11 +97,23 @@ export const repeatRefund = (count) => (count >= REPEAT_EVERY && count % REPEAT_
 /**
  * Hatch one egg from the Incubator. A repeat that makes 3, 6, 9… of that
  * bird gives REPEAT_REFUND ★. Returns { wallet, id, tier, repeat, refund, count } or null.
+ * A Cracked Egg can instead give nothing ({ wallet, id: null, cracked: "nothing" }) or
+ * ★ ({ wallet, id: null, cracked: "stars", stars }).
  */
 export function openEgg(wallet, random, id, items, opts) {
   if (eggCount(wallet, id) < 1) return null;
   const egg = eggById(id);
-  const item = rollEgg(egg, items, random, { owned: wallet.birds, ...opts });
+  let item;
+  if (egg.cracked) {
+    const roll = rollCracked(items, random, { owned: wallet.birds, ...opts });
+    if (roll.kind !== "bird") {
+      const eggs = { ...wallet.eggs, [id]: eggCount(wallet, id) - 1 };
+      if (!eggs[id]) delete eggs[id];
+      const stars = roll.stars || 0;
+      return { wallet: { ...wallet, eggs, points: wallet.points + stars, earned: (wallet.earned || 0) + stars }, id: null, cracked: roll.kind, stars };
+    }
+    item = roll.item;
+  } else item = rollEgg(egg, items, random, { owned: wallet.birds, ...opts });
   if (!item) return null;
   const repeat = wallet.birds.includes(item.id);
   const count = countOf(wallet, item.id) + 1;

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { BIRD_EGGS, BIRD_EGG_REFUND, EGGS, eggById, eggOdds, eggPool, rollEgg } from "../src/game/logic/Collection.js";
+import { BIRD_EGGS, BIRD_EGG_REFUND, CRACKED_STARS, EGGS, eggById, eggOdds, eggPool, rollCracked, rollEgg } from "../src/game/logic/Collection.js";
 import { REPEAT_REFUND, buyEggs, emptyWallet, eggCount, giveEggs, openEgg, totalEggs } from "../src/game/logic/Wallet.js";
 
 const pets = [
@@ -73,4 +73,32 @@ test("magic egg: 25,000 ★ for a random bird egg, 1 in 4 for the Egg secret (bo
 test("eggs: the rainbow egg never hatches a common bird", () => {
   assert.equal(eggOdds(eggById("rainbow"), [...pets, { id: "c2", tier: "common" }]).common, undefined);
   for (let k = 0; k < 200; k++) assert.notEqual(rollEgg(eggById("rainbow"), pets, Math.random).tier, "common");
+});
+
+test("cracked egg: common 25%, nothing 25%, rare 0.5%, legendary 0.1%, otherwise 50 ★", () => {
+  const at = (r) => { let first = true; return () => (first ? ((first = false), r) : 0); };
+  assert.equal(rollCracked(pets, at(0.1)).item.tier, "common");
+  assert.equal(rollCracked(pets, at(0.3)).kind, "nothing");
+  assert.equal(rollCracked(pets, at(0.502)).item.tier, "rare");
+  assert.equal(rollCracked(pets, at(0.5055)).item.tier, "legendary");
+  assert.deepEqual(rollCracked(pets, at(0.6)), { kind: "stars", stars: CRACKED_STARS });
+  assert.equal(CRACKED_STARS, 50);
+  // never an egg-only picture or a secret; a tier with no birds pays ★ instead
+  for (let k = 0; k < 300; k++) { const r = rollCracked(pets); if (r.item) assert.ok(!r.item.eggOnly && r.item.tier !== "secret"); }
+  assert.equal(rollCracked([{ id: "c1", tier: "common" }], at(0.502)).kind, "stars");
+});
+
+test("cracked egg: opening it uses the egg, and pays ★ or nothing or a bird", () => {
+  const at = (r) => { let first = true; return () => (first ? ((first = false), r) : 0); };
+  const w = giveEggs({ ...emptyWallet(), points: 10 }, "cracked", 3);
+  const stars = openEgg(w, at(0.9), "cracked", pets);
+  assert.equal(stars.cracked, "stars");
+  assert.equal(stars.wallet.points, 60);
+  assert.equal(eggCount(stars.wallet, "cracked"), 2);
+  const none = openEgg(w, at(0.3), "cracked", pets);
+  assert.equal(none.cracked, "nothing");
+  assert.equal(none.wallet.points, 10);
+  const bird = openEgg(w, at(0.1), "cracked", pets);
+  assert.equal(bird.id, "c1");
+  assert.ok(bird.wallet.birds.includes("c1"));
 });

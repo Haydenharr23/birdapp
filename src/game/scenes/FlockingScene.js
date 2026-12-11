@@ -344,7 +344,7 @@ export default class FlockingScene extends Phaser.Scene {
 
   updateHud() {
     const st = this.state;
-    this.subtitle.setText(`${this.quick ? "⚡ Quick game · " : ""}${st.size}×${st.size} · ${st.cfg.birds} bird${st.cfg.birds > 1 ? "s" : ""}`);
+    this.subtitle.setText(`${this.quick ? "⚡ Quick shuffle · " : ""}${st.size}×${st.size} · ${st.cfg.birds} bird${st.cfg.birds > 1 ? "s" : ""}`);
     this.roundText.setText(`Round ${st.round}/${ROUNDS_TO_WIN}`);
     this.streakText.setText(`Streak ${st.streak}`);
     this.hearts.set(st.lives);

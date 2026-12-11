@@ -86,7 +86,30 @@ export const swapEggOf = (item) => (item?.pack === PACK ? BIRDSSEED_SWAP_EGG : i
 export const isSwappable = (item) => !!item && (item.pack ? item.pack === PACK : PET_BIRDS.includes(item.bird)) && item.tier !== "secret" && item.tier !== "common";
 // The pack egg: the BIRDSSEED Egg (BIRDSSEED/PackData.js, won in Grand Birdano) hatches only that pack's skins.
 // (Once Upon a Seed... has no egg: its skins are all won in CastleCrawl.)
-export const ALL_EGGS = [...EGGS, ...BIRD_EGGS, ...SWAP_EGGS, BIRDSSEED_EGG, BIRDSSEED_SWAP_EGG];
+/**
+ * The Cracked Egg: won only for a perfect game (no mistakes) in a Quick shuffle (ui/Points.js earnPoints).
+ * It isn't sold. Opened, it gives (CRACKED_ODDS): a common bird 25%, nothing 25%,
+ * a rare bird 0.5%, a legendary bird 0.1%, and otherwise (49.4%) CRACKED_STARS ★.
+ * It draws from the same birds as a standard egg; a tier with nothing to give pays the ★ instead.
+ */
+export const CRACKED_STARS = 50;
+export const CRACKED_ODDS = { common: 0.25, nothing: 0.25, rare: 0.005, legendary: 0.001 }; // (the rest: ★)
+export const CRACKED_EGG = { id: "cracked", name: "Cracked Egg", emoji: "🥚", cracked: true, odds: { common: 0, uncommon: 0, rare: 0, legendary: 0 } };
+/** Roll a Cracked Egg: { kind: "bird", item } | { kind: "nothing" } | { kind: "stars", stars }. */
+export function rollCracked(items, random = Math.random, opts) {
+  const r = random();
+  let at = 0;
+  for (const [kind, p] of Object.entries(CRACKED_ODDS)) {
+    at += p;
+    if (r >= at) continue;
+    if (kind === "nothing") return { kind };
+    const pool = eggPool({}, items, opts).filter((i) => i.tier === kind);
+    if (pool.length) return { kind: "bird", item: pool[Math.floor(random() * pool.length)] };
+    break; // (no birds of that tier: the ★ instead)
+  }
+  return { kind: "stars", stars: CRACKED_STARS };
+}
+export const ALL_EGGS = [...EGGS, ...BIRD_EGGS, ...SWAP_EGGS, BIRDSSEED_EGG, BIRDSSEED_SWAP_EGG, CRACKED_EGG];
 
 /**
  * The Magic Egg: the 4th egg in the Aviary. It never sits in the Incubator
