@@ -1,7 +1,7 @@
 // The start-up title screen: "Falling Feathers", Heather, ▶ Play (the game menu) and
 // ⚡ Quick shuffle (all games) in the middle, a row of tiles along the bottom —
 // 🐦 Aviary, 👥 Friends, 🛒 Shop (the packs: BIRDSSEED/ShopScene.js), ⚙ Settings —
-// and 👤 Account in the corner (scenes/FriendsScene.js).
+// and a small 👤 Account button beside Quick shuffle (scenes/FriendsScene.js).
 // Easter egg: press and hold an empty part of the screen (or hold Space) for 5 seconds.
 // Every so often, Heather flashes into a red-filtered angry Heather for a moment.
 // Supporters also see "Happy" turn into a pretty pink "Grateful" now and then.
@@ -97,8 +97,16 @@ export default class TitleScene extends Phaser.Scene {
 
     // Buttons: the two ways to play, big and in the middle…
     addButton(this, cx, 560, "▶  Play", () => whenArtReady(this, () => this.scene.start("HomeScene")), { primary: true, fontSize: 30, padY: 16, width: 280 });
-    addButton(this, cx, 640, "⚡ Quick shuffle", () => whenArtReady(this, () => startQuickGame(this, "all")), { fontSize: 22, padY: 13, width: 280, bold: true });
-    this.add.text(cx, 682, "All games, back to back", { fontFamily: FONT, fontSize: "13px", color: COLORS.inkSoft }).setOrigin(0.5);
+    // ⚡ Quick shuffle, with a small 👤 Account button beside it (the two together span Play's width)
+    const rowL = cx - 140, accW = 52, qsW = 280 - accW - 8;
+    const qs = addButton(this, rowL + qsW / 2, 640, "⚡ Quick shuffle", () => whenArtReady(this, () => startQuickGame(this, "all")), { fontSize: 22, padY: 13, width: qsW, bold: true });
+    this.add.text(rowL + qsW / 2, 682, "All games, back to back", { fontFamily: FONT, fontSize: "13px", color: COLORS.inkSoft }).setOrigin(0.5);
+    // 👤 Account (scenes/FriendsScene.js, Me tab)
+    this.accountButton = this.add.text(cx + 140 - accW / 2, 640, "👤", {
+      fontFamily: FONT, fontSize: "24px", color: COLORS.text, backgroundColor: "#3a3226", fixedWidth: accW, fixedHeight: qs.height, align: "center",
+      padding: { y: Math.max(0, (qs.height - 30) / 2) },
+    }).setOrigin(0.5).setInteractive({ useHandCursor: true })
+      .onTap(() => whenArtReady(this, () => this.scene.start("FriendsScene", { back: "TitleScene", tab: "me" })));
     // …and everything else in one row of tiles along the bottom
     this.addTileRow(772, [
       ["🐦", "Aviary", () => whenArtReady(this, () => this.scene.start("AviaryScene", { back: "TitleScene" }))],
@@ -106,12 +114,6 @@ export default class TitleScene extends Phaser.Scene {
       ["🛒", "Shop", () => whenArtReady(this, () => this.scene.start("ShopScene", { back: "TitleScene" }))], // (the packs: BIRDSSEED/ShopScene.js)
       ["⚙", "Settings", () => openSettingsPanel(this)],
     ]);
-    // 👤 Account (scenes/FriendsScene.js, Me tab): a small button in the corner
-    const account = this.add.text(14, 14, "👤 Account", {
-      fontFamily: FONT, fontSize: "15px", fontStyle: "bold", color: COLORS.text, backgroundColor: "#3a3226", padding: { x: 10, y: 8 },
-    }).setDepth(10).setAlpha(0.92).setInteractive({ useHandCursor: true })
-      .onTap(() => whenArtReady(this, () => this.scene.start("FriendsScene", { back: "TitleScene", tab: "me" })));
-    this.accountButton = account;
     this.setUpEasterEgg();
     // Leaving mid-flash: let go of the scary music
     this.events.once("shutdown", () => scaryMusic(false, "flash"));
