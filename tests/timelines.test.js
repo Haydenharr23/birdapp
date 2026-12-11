@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 const D = await import("../TIMELINES/PackData.js");
 const { TALES, WHISPERS } = await import("../TIMELINES/Story.js");
 
-const ENGINES = ["run", "lanes", "prompts", "memory", "pipes", "maze", "sneak", "arena", "aim", "launch", "hop", "order", "spot", "clash", "jigsaw", "chip", "whack", "rings", "boss", "seal", "collide", "suit", "wiring", "coords", "tumbler", "pairs", "rhythm", "beam", "slide", "assemble", "stack", "steer", "sprint", "dash", "wire", "lasergrid", "iceslide", "throw", "search", "deflect", "surf"];
+const ENGINES = ["run", "lanes", "prompts", "memory", "pipes", "maze", "sneak", "arena", "aim", "launch", "hop", "order", "spot", "clash", "jigsaw", "chip", "whack", "rings", "boss", "seal", "collide", "suit", "wiring", "coords", "tumbler", "pairs", "rhythm", "beam", "slide", "assemble", "stack", "steer", "sprint", "dash", "wire", "lasergrid", "iceslide", "throw", "search", "deflect", "surf", "flock"];
 
 test("timelines: ten worlds in order, five games each, every game playable by an engine", () => {
   assert.equal(D.WORLDS.length, 10);
@@ -34,15 +34,20 @@ test("timelines: the instructions are touch only (it's an iPhone game)", () => {
   for (const g of all) assert.doesNotMatch(g.how, /\b(keys|keyboard|arrow keys|space ?bar|press [A-Z]\b|click)\b/i, g.title);
 });
 
-test("timelines: twelve Heather skins, unique, all secrets of this pack", () => {
-  assert.equal(D.TIMELINE_SECRETS.length, 12);
-  assert.equal(new Set(D.TIMELINE_SECRETS.map((s) => s.id)).size, 12);
+test("timelines: twelve Heather skins and ten friends, unique, all secrets of this pack", () => {
+  assert.equal(D.TIMELINE_SKINS.length, 12);
+  assert.equal(D.TIMELINE_FRIENDS.length, 10);
+  assert.equal(new Set(D.TIMELINE_SECRETS.map((s) => s.id)).size, 22);
   for (const s of D.TIMELINE_SECRETS) {
     assert.ok(s.id.startsWith("secret:tl-"), s.id);
-    assert.equal(s.bird, "Heather");
+    assert.equal(s.bird, s.friend ? s.name : "Heather");
     assert.equal(s.pack, D.TIMELINES);
     assert.ok(s.name && s.description && s.found && s.look.length === 2, s.slug);
   }
+  // a friend in every timeline, and every friend (and the BIRDSSEED birds) answers the witch's call
+  for (const w of D.WORLDS) assert.equal(D.friendOf(w.n)?.slug, w.friend, `world ${w.n}`);
+  assert.equal(D.ALLIES.length, 17);
+  for (const f of D.TIMELINE_FRIENDS) assert.ok(D.allyById(f.slug), f.slug);
   const names = D.TIMELINE_SECRETS.map((s) => s.name);
   for (const n of ["Space-Suit Heather", "Pharaoh Heather", "Monster-Hunter Heather", "Mirror-Image Heather", "Gladiator Heather", "Caveman-Plume Heather", "Frost-Bite Heather", "Birdkini Beach Heather", "Cyber-Punk Heather", "Royal Knight Heather", "Void-Walker Heather", "Ascended Multiverse Guardian Heather"]) {
     assert.ok(names.includes(n), n);
@@ -50,7 +55,7 @@ test("timelines: twelve Heather skins, unique, all secrets of this pack", () => 
 });
 
 test("timelines: every tale the steps need exists, and every line is well formed", () => {
-  const speakers = new Set(["heather", "witch", "entity", "bouncer", "narrator", "canariana", "blacksmith", "baker", "knight", null]);
+  const speakers = new Set(["heather", "witch", "entity", "bouncer", "narrator", "canariana", "blacksmith", "baker", "knight", "friend", "ally", null]);
   for (const w of D.WORLDS) for (const s of D.worldSteps(w.n)) if (s.tale) assert.ok(TALES[s.tale], s.tale);
   for (const s of D.FINALE_STEPS) if (s.tale) assert.ok(TALES[s.tale], s.tale);
   assert.ok(TALES.prologue);
@@ -59,6 +64,8 @@ test("timelines: every tale the steps need exists, and every line is well formed
     for (const l of t.lines) {
       assert.ok(speakers.has(l.who), `${id}: ${l.who}`);
       assert.ok(typeof l.text === "string" && l.text.length, id);
+      if (l.who === "ally") assert.ok(D.allyById(l.ally), `${id}: ${l.ally}`);
+      if (l.who === "friend") assert.ok(/^w\d+-/.test(id), `${id}: a friend only speaks in their own timeline`);
     }
   }
   // it starts on the Castle pack's last words, and ends with THE END
@@ -94,7 +101,7 @@ test("timelines: the rifts open one after another; the finale needs all ten", ()
     assert.ok(D.worldOpen(r, n), `world ${n}`);
     const out = D.worldFinished(r, n, got.map(D.timelineId));
     r = out.record;
-    assert.deepEqual(out.unlock, [D.WORLDS[n - 1].skin]);
+    assert.deepEqual(out.unlock, [D.WORLDS[n - 1].skin, D.WORLDS[n - 1].friend]);
     got.push(...out.unlock);
     if (n < 10) assert.ok(!D.allArtifacts(r));
   }
@@ -108,8 +115,8 @@ test("timelines: the rifts open one after another; the finale needs all ten", ()
 
 test("timelines: what a saved record has earned but the wallet lacks is owed", () => {
   const r = { ...D.emptyRecord(), done: [1, 2], finale: false };
-  assert.deepEqual(D.owedUnlocks(r, []), ["pharaoh-heather", "monster-hunter-heather"]);
-  assert.deepEqual(D.owedUnlocks(r, [D.timelineId("pharaoh-heather")]), ["monster-hunter-heather"]);
+  assert.deepEqual(D.owedUnlocks(r, []), ["pharaoh-heather", "tutankhawk", "monster-hunter-heather", "squawkenstein"]);
+  assert.deepEqual(D.owedUnlocks(r, [D.timelineId("pharaoh-heather"), D.timelineId("tutankhawk")]), ["monster-hunter-heather", "squawkenstein"]);
   assert.deepEqual(D.owedUnlocks({ ...r, done: D.WORLDS.map((w) => w.n), finale: true }, D.TIMELINE_SECRETS.filter((s) => s.slug !== D.GUARDIAN).map((s) => s.id)), [D.GUARDIAN]);
   assert.deepEqual(D.owedUnlocks(undefined, []), []);
 });

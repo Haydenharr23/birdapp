@@ -110,11 +110,14 @@ export default class RiftGame extends Phaser.Scene {
     g.fillStyle(0x140c22, 0.97).fillRoundedRect(22, 230, W - 44, 380, 20);
     g.lineStyle(3, this.look.rift === 0x14101e ? 0xd8c8ff : this.look.rift, 1).strokeRoundedRect(22, 230, W - 44, 380, 20);
     box.add(g);
-    const witch = fit(this.add.image(W / 2, 300, charKey(this, "witch")), 110).setAlpha(0.92);
-    this.events.on("tl-art", () => { if (witch.active) fit(witch.setTexture(charKey(this, "witch")), 110); });
+    // (the witch explains each game; by the very last battle she's gone, and Heather says it herself)
+    const byHeather = this.def.card === "heather";
+    const who = byHeather ? () => this.heatherKey : () => charKey(this, "witch");
+    const witch = fit(this.add.image(W / 2, 300, who()), 110).setAlpha(byHeather ? 1 : 0.92);
+    this.events.on("tl-art", () => { if (witch.active) fit(witch.setTexture(who()), 110); });
     box.add(witch);
-    this.tweens.add({ targets: witch, y: 292, alpha: 0.7, duration: 1100, yoyo: true, repeat: -1, ease: "Sine.easeInOut" }); // (an astral projection: she shimmers)
-    box.add(this.add.text(W / 2, 372, "Ye Ancient Witch", { fontFamily: STORY_FONT, fontSize: "15px", color: "#9be8ff" }).setOrigin(0.5));
+    if (!byHeather) this.tweens.add({ targets: witch, y: 292, alpha: 0.7, duration: 1100, yoyo: true, repeat: -1, ease: "Sine.easeInOut" }); // (an astral projection: she shimmers)
+    box.add(this.add.text(W / 2, 372, byHeather ? "Heather" : "Ye Ancient Witch", { fontFamily: STORY_FONT, fontSize: "15px", color: byHeather ? "#ffd27a" : "#9be8ff" }).setOrigin(0.5));
     box.add(fitText(this.add.text(W / 2, 400, this.def.title, { fontFamily: STORY_FONT, fontSize: "24px", color: "#ffe680" }).setOrigin(0.5), W - 70, 34, 14));
     box.add(fitText(this.add.text(W / 2, 470, this.def.how, { fontFamily: FONT, fontSize: "16px", color: "#f0e8ff", align: "center", wordWrap: { width: W - 80 }, lineSpacing: 3 }).setOrigin(0.5), W - 80, 110, 11));
     box.add(addButton(this, W / 2, 566, "▶ Begin", () => {

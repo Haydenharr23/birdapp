@@ -64,6 +64,7 @@ import { RiftPromptsScene, RiftMemoryScene, RiftPipesScene, RiftMazeScene, RiftO
 import { RiftLaunchScene, RiftClashScene, RiftWhackScene } from "../TIMELINES/games/Skill.js";
 import { RiftBossScene, RiftSealScene, RiftCollideScene } from "../TIMELINES/games/Boss.js";
 import { RiftSuitScene, RiftWiringScene, RiftCoordsScene } from "../TIMELINES/games/Start.js";
+import { RiftFlockScene } from "../TIMELINES/games/Flock.js";
 import { RiftTumblerScene, RiftPairsScene, RiftRhythmScene, RiftBeamScene, RiftSlideScene, RiftAssembleScene, RiftStackScene } from "../TIMELINES/games/More.js";
 import { RiftSteerScene, RiftSprintScene, RiftDashScene, RiftWireScene, RiftLaserGridScene, RiftIceSlideScene, RiftThrowScene, RiftSearchScene, RiftDeflectScene, RiftSurfScene } from "../TIMELINES/games/Motion.js";
 import { restoreNativeCopy } from "./game/ui/SaveBackup.js";
@@ -110,7 +111,7 @@ const game = new Phaser.Game({
     RiftHallScene, RiftTaleScene, RiftShopScene, RiftRunScene, RiftLanesScene, RiftSneakScene, RiftArenaScene, RiftAimScene, RiftHopScene,
     RiftPromptsScene, RiftMemoryScene, RiftPipesScene, RiftMazeScene, RiftOrderScene, RiftSpotScene, RiftJigsawScene, RiftChipScene, RiftRingsScene,
     RiftLaunchScene, RiftClashScene, RiftWhackScene,
-    RiftBossScene, RiftSealScene, RiftCollideScene, RiftSuitScene, RiftWiringScene, RiftCoordsScene,
+    RiftBossScene, RiftSealScene, RiftCollideScene, RiftSuitScene, RiftWiringScene, RiftCoordsScene, RiftFlockScene,
     RiftTumblerScene, RiftPairsScene, RiftRhythmScene, RiftBeamScene, RiftSlideScene, RiftAssembleScene, RiftStackScene,
     RiftSteerScene, RiftSprintScene, RiftDashScene, RiftWireScene, RiftLaserGridScene, RiftIceSlideScene, RiftThrowScene, RiftSearchScene, RiftDeflectScene, RiftSurfScene],
 });

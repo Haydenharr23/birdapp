@@ -22,6 +22,24 @@ Heather wears each one in its world. Until the art is added, she shows her own p
 | Void-Walker Heather.png | The Void |
 | Ascended Multiverse Guardian Heather.png | The finale |
 
+## Timeline friends: `TIMELINES/Secret/` (10)
+Secret birds: each one meets Heather in their timeline, stays behind there, and answers the witch's call in the finale.
+
+| File | Timeline |
+|---|---|
+| Tutankhawk.png | Ancient Egypt |
+| Squawkenstein.png | Monster World |
+| Rehtaeh.png | Mirror Dimension |
+| Julius Seedser.png | Ancient Rome |
+| Archie-opteryx.png | Prehistoric World |
+| Sir Waddlesworth.png | Frozen World |
+| Pelicanna.png | Water World |
+| CHIRP.exe.png | Cyber World |
+| Rebel Canariana.png | Another Featherhold |
+| Twinkle.png | The Void |
+
+The Super BIRDSSEED members and the Fantastic Flock in the finale use their BIRDSSEED pictures, so they need nothing new.
+
 ## Story characters: `TIMELINES/Assets/Characters/`
 - Ye Ancient Witch.png: her plain, weary look (she borrows her Once Upon a Seed picture until then)
 - The Entity.png

@@ -14,3 +14,18 @@ The game swaps the placeholder for your picture straight away.
   Royal Knight Heather.png
   Void-Walker Heather.png
   Ascended Multiverse Guardian Heather.png
+
+The friends Heather meets in each timeline (secret birds, also in this folder):
+
+  Tutankhawk.png         (Ancient Egypt)
+  Squawkenstein.png      (Monster World)
+  Rehtaeh.png            (Mirror Dimension)
+  Julius Seedser.png     (Ancient Rome)
+  Archie-opteryx.png     (Prehistoric World)
+  Sir Waddlesworth.png   (Frozen World)
+  Pelicanna.png          (Water World)
+  CHIRP.exe.png          (Cyber World)
+  Rebel Canariana.png    (Another Featherhold)
+  Twinkle.png            (The Void)
+
+(Only the part before the brackets is the file name.)

@@ -15,7 +15,7 @@ import { setSetting } from "../src/game/ui/Settings.js";
 import { onPackChange, ownsPack } from "../BIRDSSEED/Owned.js";
 import { STORY_FONT, fit } from "./RiftBase.js";
 import { riftKey } from "./RiftArt.js";
-import { FINALE_GAMES, TIMELINES, TIMELINES_NAME, TIMELINES_WEB_PRICE, TIMELINE_SECRETS, WORLDS, gamesOf } from "./PackData.js";
+import { FINALE_GAMES, TIMELINES, TIMELINES_NAME, TIMELINES_WEB_PRICE, TIMELINE_FRIENDS, TIMELINE_SKINS, WORLDS, gamesOf } from "./PackData.js";
 
 const CARD = { x: 16, y: 104, w: W - 32, h: 700 };
 
@@ -49,7 +49,7 @@ export default class RiftShopScene extends Phaser.Scene {
       ["🌀", "Torn from her cage and dropped at the edge of existence, Heather must team up with an olde foe before every timeline goes dark."],
       ["🏛️", "Ten timelines to brave: Ancient Egypt, Rome, the Frozen World, Cyber World, the Void and more."],
       ["🎲", `${gameCount} mini-games, a boss battle at the end of every timeline, and a five-part final showdown.`],
-      ["✨", `${TIMELINE_SECRETS.length} secret Heather skins to win.`],
+      ["✨", `${TIMELINE_SKINS.length} secret Heather skins and ${TIMELINE_FRIENDS.length} secret friends to win.`],
     ];
     let y = CARD.y + 194;
     for (const [icon, line] of bullets) {

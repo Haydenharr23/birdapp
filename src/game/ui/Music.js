@@ -369,3 +369,86 @@ function setScary(on) {
 export function musicState() {
   return { context: ctx?.state ?? "none", tunePlaying: !!timer, ducked, scary: !!scary };
 }
+
+// ---------- Action mode (A Tear Through Timelines: "BIRDS, FLOCKSEMBLE!") ----------
+// A dramatic action-movie cue: a driving low string ostinato in D minor at 140 BPM,
+// brassy sawtooth stabs on Dm – B♭ – C – A, and big war drums on the downbeats.
+
+let action = null; // { gain, timer }
+const ACTION_STEP = 60 / 140 / 2; // eighth notes
+const ACTION_CHORDS = [[50, 53, 57], [46, 50, 53], [48, 52, 55], [45, 49, 52]]; // Dm, B♭, C, A (MIDI)
+const midi = (n) => 440 * 2 ** ((n - 69) / 12);
+
+function actionNote(out, t, freq, len, level, type = "sawtooth", cutoff = 1800) {
+  const o = ctx.createOscillator(), f = ctx.createBiquadFilter(), env = ctx.createGain();
+  o.type = type; o.frequency.value = freq;
+  f.type = "lowpass"; f.frequency.value = cutoff;
+  env.gain.setValueAtTime(0.0001, t);
+  env.gain.exponentialRampToValueAtTime(level, t + 0.01);
+  env.gain.exponentialRampToValueAtTime(0.0001, t + len);
+  o.connect(f).connect(env).connect(out);
+  o.start(t); o.stop(t + len + 0.05);
+}
+
+function warDrum(out, t, strength) {
+  const o = ctx.createOscillator(), env = ctx.createGain();
+  o.type = "sine";
+  o.frequency.setValueAtTime(110, t);
+  o.frequency.exponentialRampToValueAtTime(42, t + 0.25);
+  env.gain.setValueAtTime(0.0001, t);
+  env.gain.exponentialRampToValueAtTime(strength, t + 0.008);
+  env.gain.exponentialRampToValueAtTime(0.0001, t + 0.45);
+  o.connect(env).connect(out);
+  o.start(t); o.stop(t + 0.5);
+  // the skin's slap: a burst of noise
+  const len = 0.12, buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * len), ctx.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = (cosmeticRandom() * 2 - 1) * (1 - i / d.length) ** 2;
+  const n = ctx.createBufferSource(), ng = ctx.createGain(), nf = ctx.createBiquadFilter();
+  n.buffer = buf; nf.type = "lowpass"; nf.frequency.value = 1400; ng.gain.value = strength * 0.5;
+  n.connect(nf).connect(ng).connect(out);
+  n.start(t);
+}
+
+/** The action-movie music on (the normal tune fades out underneath) or off. */
+export function actionMusic(on) {
+  if (!ctx) return;
+  if (on) {
+    if (action) return;
+    duckMusic(true);
+    if (!getSettings().music) return; // Music off in Settings → just silence
+    const now = ctx.currentTime;
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(0.55, now + 0.6);
+    gain.connect(ctx.destination);
+    let step = 0, next = now + 0.1;
+    const timer = setInterval(() => {
+      while (next < ctx.currentTime + 0.3) {
+        const bar = Math.floor(step / 8) % ACTION_CHORDS.length, beat = step % 8, chord = ACTION_CHORDS[bar];
+        // the ostinato: root, root, fifth, root… in low octaves, never stopping
+        const pattern = [0, 0, 2, 0, 0, 1, 2, 0];
+        actionNote(gain, next, midi(chord[pattern[beat]] - 12), ACTION_STEP * 0.9, 0.12, "sawtooth", 900);
+        actionNote(gain, next, midi(chord[0] - 24), ACTION_STEP * 0.9, 0.1, "triangle", 400);
+        // the brass: a stab on the downbeat and the "and" of 3, the whole chord
+        if (beat === 0 || beat === 5) for (const n of chord) actionNote(gain, next, midi(n + 12), beat === 0 ? 0.55 : 0.3, 0.05, "sawtooth", 2600);
+        // war drums: 1, 3, and a roll at the end of every other bar
+        if (beat === 0 || beat === 4) warDrum(gain, next, beat === 0 ? 0.9 : 0.6);
+        if (bar % 2 === 1 && beat >= 6) { warDrum(gain, next, 0.45); warDrum(gain, next + ACTION_STEP / 2, 0.5); }
+        next += ACTION_STEP; step += 1;
+      }
+    }, 60);
+    action = { gain, timer };
+  } else {
+    if (action) {
+      const { gain, timer } = action;
+      action = null;
+      clearInterval(timer);
+      const now = ctx.currentTime;
+      gain.gain.cancelScheduledValues(now);
+      gain.gain.setValueAtTime(gain.gain.value, now);
+      gain.gain.linearRampToValueAtTime(0.0001, now + 0.8);
+      setTimeout(() => gain.disconnect(), 1000);
+    }
+    duckMusic(false);
+  }
+}

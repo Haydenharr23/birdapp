@@ -32,7 +32,7 @@ const secretId = (slug) => `secret:tl-${slug}`;
 export const WORLDS = [
   {
     n: 1, slug: "egypt", name: "Ancient Egypt", rift: 0xe8c25a, riftName: "sandish-yellow",
-    artifact: "Ankh of Life", artifactIcon: "☥", skin: "pharaoh-heather",
+    artifact: "Ankh of Life", artifactIcon: "☥", skin: "pharaoh-heather", friend: "tutankhawk",
     sky: [0xffd27a, 0xffb347], ground: 0xe0b060, accent: "#ffe08a", dark: 0x3a2a10,
     games: [
       { engine: "run", title: "Sandstorm Run", how: "Tap to jump over fallen obelisks. Swipe down to duck. Don't let the sandstorm catch you!", obstacles: ["obelisk", "🪨", "🏺"], chaser: "🌪️", chaserName: "the sandstorm", goal: 900 },
@@ -44,7 +44,7 @@ export const WORLDS = [
   },
   {
     n: 2, slug: "monster", name: "Monster World", rift: 0x6ae84a, riftName: "slime-green",
-    artifact: "Fang of the Titan", artifactIcon: "🦷", skin: "monster-hunter-heather",
+    artifact: "Fang of the Titan", artifactIcon: "🦷", skin: "monster-hunter-heather", friend: "squawkenstein",
     sky: [0x2a1a4a, 0x4a2a6a], ground: 0x3a3048, accent: "#9cff7a", dark: 0x120a1e,
     games: [
       { engine: "sneak", title: "Monster Alley", how: "Hold to creep forward, let go to hide. Never move while a guard's flashlight is on you!", mode: "guards", guard: "Patrol Monster", hide: ["trash-can", "crate"], goal: 10 },
@@ -56,7 +56,7 @@ export const WORLDS = [
   },
   {
     n: 3, slug: "mirror", name: "Mirror Dimension", rift: 0xd23a4a, riftName: "crimson-silver",
-    artifact: "Shard of Truth", artifactIcon: "🔻", skin: "mirror-image-heather",
+    artifact: "Shard of Truth", artifactIcon: "🔻", skin: "mirror-image-heather", friend: "rehtaeh",
     sky: [0x1a1a2a, 0x4a4a6a], ground: 0x8a8aa8, accent: "#ffb0c0", dark: 0x0e0e18,
     games: [
       { engine: "hop", title: "Illusion Bridge", how: "Some glass tiles are only illusions. Their reflection in the water below gives them away. Tap to hop to the next row; swipe left or right to move.", mode: "illusion", rows: 9 },
@@ -68,7 +68,7 @@ export const WORLDS = [
   },
   {
     n: 4, slug: "rome", name: "Ancient Rome", rift: 0x7a3ab8, riftName: "imperial purple",
-    artifact: "Laurel of Victory", artifactIcon: "🌿", skin: "gladiator-heather",
+    artifact: "Laurel of Victory", artifactIcon: "🌿", skin: "gladiator-heather", friend: "julius-seedser",
     sky: [0x8ad0ff, 0xd8f0ff], ground: 0xe8dcc8, accent: "#e0b8ff", dark: 0x2a1a3a,
     games: [
       { engine: "pipes", title: "Aqueduct Repair", how: "The water is already flowing! Tap the stone channels to turn them and build a path to the fountain before the water runs out of channel and spills.", mode: "water", source: "💧", sink: "⛲" },
@@ -80,7 +80,7 @@ export const WORLDS = [
   },
   {
     n: 5, slug: "prehistoric", name: "Prehistoric World", rift: 0xe8902a, riftName: "jungle-amber",
-    artifact: "Primal Amber Egg", artifactIcon: "🥚", skin: "caveman-plume-heather",
+    artifact: "Primal Amber Egg", artifactIcon: "🥚", skin: "caveman-plume-heather", friend: "archie-opteryx",
     sky: [0x7ad07a, 0x2a8a4a], ground: 0x5a4a2a, accent: "#ffc070", dark: 0x142a14,
     games: [
       { engine: "run", title: "Vine & Chomper Hop", how: "Tap to jump. Hop the gaps and the snapping flytraps through the jungle canopy!", obstacles: ["Venus Flytrap", "🌵"], gaps: true, goal: 900 },
@@ -92,7 +92,7 @@ export const WORLDS = [
   },
   {
     n: 6, slug: "frozen", name: "Frozen World", rift: 0x7ad8ff, riftName: "ice-blue",
-    artifact: "Frostfire Core", artifactIcon: "💠", skin: "frost-bite-heather",
+    artifact: "Frostfire Core", artifactIcon: "💠", skin: "frost-bite-heather", friend: "sir-waddlesworth",
     sky: [0xc8e8ff, 0x7ab0d8], ground: 0xeaf6ff, accent: "#bfefff", dark: 0x0e2234,
     games: [
       { engine: "iceslide", title: "Thin-Ice Crossing", how: "Swipe to slide. You can't stop on the ice until you hit a rock! Reach the crystal before the ice runs out of moves and cracks." },
@@ -104,7 +104,7 @@ export const WORLDS = [
   },
   {
     n: 7, slug: "beach", name: "Water World", rift: 0x2ad8c8, riftName: "ocean-turquoise",
-    artifact: "Tidal Pearl", artifactIcon: "🦪", skin: "birdkini-beach-heather",
+    artifact: "Tidal Pearl", artifactIcon: "🦪", skin: "birdkini-beach-heather", friend: "pelicanna",
     sky: [0x5ad0e8, 0x1a7ab0], ground: 0xf4e0a8, accent: "#9ff4ea", dark: 0x0a2a3a,
     games: [
       { engine: "lanes", title: "Coral Reef Swim", how: "Swipe or tap left and right to swim through the reef. Dodge the clams and jellyfish, and grab air bubbles to keep breathing!", mode: "swim", obstacles: ["Giant Clam", "Jellyfish", "Hermit Crab"], goal: 70 },
@@ -116,7 +116,7 @@ export const WORLDS = [
   },
   {
     n: 8, slug: "cyber", name: "Cyber World", rift: 0xff2ad8, riftName: "neon-magenta",
-    artifact: "Quantum Seed", artifactIcon: "🌰", skin: "cyber-punk-heather",
+    artifact: "Quantum Seed", artifactIcon: "🌰", skin: "cyber-punk-heather", friend: "chirp-exe",
     sky: [0x0a0a2a, 0x2a0a4a], ground: 0x1a1a3a, accent: "#ff7af0", dark: 0x06061a,
     games: [
       { engine: "hop", title: "Hover-Car Skyway", how: "Tap to hop across the sky-highway, swipe to move sideways. Don't get hit by the flying cars!", mode: "road", rows: 10 },
@@ -128,7 +128,7 @@ export const WORLDS = [
   },
   {
     n: 9, slug: "village", name: "Another Featherhold", rift: 0xc89a3a, riftName: "rustic-gold",
-    artifact: "Crown of the Realm", artifactIcon: "👑", skin: "royal-knight-heather",
+    artifact: "Crown of the Realm", artifactIcon: "👑", skin: "royal-knight-heather", friend: "rebel-canariana",
     sky: [0x9ad8ff, 0xe8f6ff], ground: 0x8ac060, accent: "#ffe0a0", dark: 0x2a2010,
     games: [
       { engine: "order", title: "Bakery Cart Sort", how: "Tap the cart each falling treat belongs on: bread, pies or grain. Clear the square!", mode: "sort", items: ["bread", "pie", "wheat"], orders: 18, customer: "Village Baker" },
@@ -140,7 +140,7 @@ export const WORLDS = [
   },
   {
     n: 10, slug: "void", name: "The Void", rift: 0x14101e, riftName: "pitch-black",
-    artifact: "Heart of the Multiverse", artifactIcon: "💖", skin: "void-walker-heather",
+    artifact: "Heart of the Multiverse", artifactIcon: "💖", skin: "void-walker-heather", friend: "twinkle",
     sky: [0x000000, 0x0a0614], ground: 0x1a1428, accent: "#d8c8ff", dark: 0x000000,
     games: [
       { engine: "hop", title: "Shattered Reality", how: "Hop across the fading shards of dead worlds. Tap to hop forward, swipe to move sideways. They dissolve fast!", mode: "shards", rows: 11 },
@@ -201,7 +201,7 @@ export const FINALE_GAMES = [
   { engine: "seal", title: "Seal the Rifts", how: "Monsters from every timeline are climbing out of the rifts! Slash your finger straight across a rift to seal it before its monster gets through.", seals: 14, foes: ["Mummy", "The Monster King", "Evil Heather", "Marble Lion", "T-Rex", "Snow-Monster", "Hermit Crab", "Falcon Mech", "Gargoyle Knight", "Raccoon Bandit"] },
   { engine: "hop", title: "Multiverse Debris", how: "Leap up the spinning debris of all ten timelines! Tap to hop, swipe to move sideways. Reach his core at the top!", mode: "debris", rows: 12 },
   { engine: "collide", title: "Ten Worlds Collide", how: "The Entity throws all ten timelines at you, one after another! Read each quick challenge at the top and do it fast: tap, swipe, mash or dodge." },
-  { engine: "clash", title: "The Final Light", how: "Tap as fast as you can, and right on every golden pulse, to help the witch's barrier push the darkness back!", mode: "mash", foe: "The Entity", hard: true },
+  { engine: "flock", title: "BIRDS, FLOCKSEMBLE", how: "Drag to move, and hold to fire! Tap a friend along the bottom to swap them in. Each friend has 3 hearts, and once they're knocked out they're gone for good, and the next one steps through a portal. Heather's Guardian armor barely gets scratched.", boss: "The Entity", hp: 90, card: "heather" },
 ];
 
 /** The skins: one secret Heather per timeline, and the Guardian for the finale. */
@@ -218,8 +218,39 @@ export const TIMELINE_SECRETS = [
   { slug: "royal-knight-heather", name: "Royal Knight Heather", look: ["👑", "#c89a3a"], description: "Worthy of the crown, says the gargoyle.", found: "Brought the Crown of the Realm back from another Featherhold." },
   { slug: "void-walker-heather", name: "Void-Walker Heather", look: ["🌌", "#3a2a5a"], description: "She stared into the Void, and the Void blinked first.", found: "Brought the Heart of the Multiverse back from the Void." },
   { slug: "guardian-heather", name: "Ascended Multiverse Guardian Heather", look: ["✨", "#ffe680"], description: "The bravest little knight in every world.", found: "Saved the multiverse at the End of All Things." },
-].map((s) => ({ ...s, id: secretId(s.slug), bird: "Heather", art: s.name, pack: TIMELINES, fixed: true }));
+  // the friend Heather meets in each timeline, who comes with her through its story and stays behind (WORLDS[].friend)
+  ...[
+    { slug: "tutankhawk", name: "Tutankhawk", world: 1, look: ["🦅", "#e8c25a"], description: "Boy-King of the Sands. Mummy issues." },
+    { slug: "squawkenstein", name: "Squawkenstein", world: 2, look: ["🧟", "#6ae84a"], description: "Stitched together from six vegetarians. All heart. Six of them, actually." },
+    { slug: "rehtaeh", name: "Rehtaeh", world: 3, look: ["🪞", "#d23a4a"], description: "Heather's reflection. The nice one." },
+    { slug: "julius-seedser", name: "Julius Seedser", world: 4, look: ["🏛️", "#c8a0ff"], description: "I came, I saw, I ate all the seeds." },
+    { slug: "archie-opteryx", name: "Archie-opteryx", world: 5, look: ["🦕", "#e8902a"], description: "The very first bird. Still working on the flying part." },
+    { slug: "sir-waddlesworth", name: "Sir Waddlesworth", world: 6, look: ["🐧", "#7ad8ff"], description: "Impeccable manners. Terrible balance." },
+    { slug: "pelicanna", name: "Pelicanna", world: 7, look: ["🛟", "#2ad8c8"], description: "Lifeguard on duty. Her beak holds three gallons of snacks." },
+    { slug: "chirp-exe", name: "CHIRP.exe", world: 8, look: ["🤖", "#ff2ad8"], description: "99% bird. 1% bugs." },
+    { slug: "rebel-canariana", name: "Rebel Canariana", world: 9, look: ["🏹", "#7ab84a"], description: "In this timeline, the princess saved herself." },
+    { slug: "twinkle", name: "Twinkle", world: 10, look: ["⭐", "#fff4b0"], description: "The last little star in the Void. Small, but she shines." },
+  ].map((f) => ({ ...f, bird: f.name, friend: true, found: `Met in ${["Ancient Egypt", "Monster World", "the Mirror Dimension", "Ancient Rome", "the Prehistoric World", "the Frozen World", "Water World", "Cyber World", "another Featherhold", "the Void"][f.world - 1]}, where they stayed behind.` })),
+].map((s) => ({ bird: "Heather", ...s, id: secretId(s.slug), art: s.name, pack: TIMELINES, fixed: true }));
 export const GUARDIAN = "guardian-heather";
+/** The ten friends (secret birds of this pack), in timeline order. */
+export const TIMELINE_FRIENDS = TIMELINE_SECRETS.filter((s) => s.friend);
+/** The Heather skins. */
+export const TIMELINE_SKINS = TIMELINE_SECRETS.filter((s) => !s.friend);
+/** A timeline's friend (n = 1–10). */
+export const friendOf = (n) => TIMELINE_FRIENDS.find((f) => f.world === n) ?? null;
+/**
+ * Everyone the witch's last spell calls to the End of All Things ("BIRDS, FLOCKSEMBLE"):
+ * the ten friends, then the Super BIRDSSEED members and the Fantastic Flock (the
+ * BIRDSSEED pack's secret birds: their pictures are its own, by secret id).
+ */
+export const ALLIES = [
+  ...TIMELINE_FRIENDS.map((f) => ({ id: f.id, name: f.name, look: f.look })),
+  ...[["birda", "Super Birda", "#5ad85a"], ["birdgan", "Super Birdgan", "#ff9a3a"], ["birdyella", "Super Birdyella", "#4aa8ff"], ["birdchae", "Super Birdchae", "#ff7ad8"], ["birdon", "Super Birdon", "#ffe04a"],
+    ["birdcole", "Birdcole", "#c8a0ff"], ["birdphia", "Super Birdphia", "#a06aff"]]
+    .map(([slug, name, color]) => ({ id: `secret:bs-${slug}`, name, look: ["🦸", color], birdsseed: true })),
+];
+export const allyById = (id) => ALLIES.find((a) => a.id === id || a.id === secretId(id)) ?? null;
 export const timelineItem = (slug) => TIMELINE_SECRETS.find((s) => s.slug === slug) ?? null;
 export const timelineId = (slug) => timelineItem(slug)?.id ?? null;
 
@@ -276,8 +307,8 @@ export function worldFinished(record, n, owned = []) {
   const r = withDefaults(record);
   if (!r.done.includes(n)) r.done = [...r.done, n].sort((a, b) => a - b);
   r.at = { ...r.at, [n]: 0 };
-  const slug = worldInfo(n).skin;
-  return { record: r, unlock: owned.includes(timelineId(slug)) ? [] : [slug] };
+  const w = worldInfo(n);
+  return { record: r, unlock: [w.skin, w.friend].filter((slug) => slug && !owned.includes(timelineId(slug))) };
 }
 
 /** The finale's last tale was read: the Guardian. */
@@ -291,7 +322,7 @@ export function finaleFinished(record, owned = []) {
 /** What a saved record has earned that you don't have (e.g. a world finished on another device). */
 export function owedUnlocks(record, owned = []) {
   const r = withDefaults(record);
-  const slugs = r.done.map((n) => worldInfo(n).skin);
+  const slugs = r.done.flatMap((n) => [worldInfo(n).skin, worldInfo(n).friend].filter(Boolean));
   if (r.startDone) slugs.push(START_WORLD.skin); // (only for really finishing it: older saves can still go and play it)
   if (r.finale) slugs.push(GUARDIAN);
   return slugs.filter((s) => !owned.includes(timelineId(s)));

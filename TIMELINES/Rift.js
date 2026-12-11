@@ -94,7 +94,7 @@ export const ENGINE_SCENES = {
   pipes: "RiftPipesScene", maze: "RiftMazeScene", sneak: "RiftSneakScene", arena: "RiftArenaScene",
   aim: "RiftAimScene", launch: "RiftLaunchScene", hop: "RiftHopScene", order: "RiftOrderScene",
   spot: "RiftSpotScene", clash: "RiftClashScene", jigsaw: "RiftJigsawScene", chip: "RiftChipScene",
-  whack: "RiftWhackScene", rings: "RiftRingsScene", boss: "RiftBossScene", seal: "RiftSealScene", collide: "RiftCollideScene", suit: "RiftSuitScene", wiring: "RiftWiringScene", coords: "RiftCoordsScene",
+  whack: "RiftWhackScene", rings: "RiftRingsScene", boss: "RiftBossScene", seal: "RiftSealScene", collide: "RiftCollideScene", suit: "RiftSuitScene", wiring: "RiftWiringScene", coords: "RiftCoordsScene", flock: "RiftFlockScene",
   tumbler: "RiftTumblerScene", pairs: "RiftPairsScene", rhythm: "RiftRhythmScene", beam: "RiftBeamScene", slide: "RiftSlideScene", assemble: "RiftAssembleScene", stack: "RiftStackScene",
   steer: "RiftSteerScene", sprint: "RiftSprintScene", dash: "RiftDashScene", wire: "RiftWireScene", lasergrid: "RiftLaserGridScene", iceslide: "RiftIceSlideScene", throw: "RiftThrowScene", search: "RiftSearchScene", deflect: "RiftDeflectScene", surf: "RiftSurfScene",
 };

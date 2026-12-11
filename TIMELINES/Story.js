@@ -657,15 +657,47 @@ export const TALES = {
     { who: "heather", text: "No. No, we said TOGETHER! You promised!" },
     { who: null, text: "The Ancient Witch raises her arms. All ten artifacts tear free of their pedestals and pour their blinding light into her, and her old magic blazes back to life for one final, brilliant second.", do: "absorb" },
     { who: "witch", text: "Forgive me for the cages, little knight. Fly true." },
-    { who: null, text: "She throws a vast barrier of golden light around Heather just as the Entity unleashes its beam. The two forces collide in the center of the hall with a sound like the world breaking.", do: "barrier" },
-    { who: "witch", text: "Channel the last of my magic with me, Heather! Don't let go! Whatever happens… don't let go!" },
+    { who: "witch", text: "I can't hold him back alone. But then… you never once went into a timeline alone, did you?" },
+    { who: null, text: "Every ounce of her magic, every year of her long, long life, pours out of her in a blazing golden storm that bursts through the broken window and races out across the multiverse.", do: "call" },
+    { who: "witch", text: "One last spell, little knight. A call. To every friend you ever made." },
+    { who: null, text: "Then she turns and lays her hand on Heather's wing. Armor of pure starlight unfolds across her feathers, and a crown of light settles on her crest.", do: "outfit", outfit: "guardian-heather" },
+    { who: "heather", text: "Witch… what is this? I feel like I could hold up the sky." },
+    { who: "witch", text: "My last gift. The Multiverse Guardian. It was always meant to be yours." },
+    { who: null, text: "The witch's glow flickers. She is fading, thinner and thinner, like morning mist." },
+    { who: "heather", text: "No. No, no, no. Stay. Please. We said together!" },
+    { who: "witch", text: "We are together. Look around you." },
+    { who: null, text: "She smiles one last time, and then she's gone. Her empty cloak drifts to the floor, and a single glowing feather floats down beside it.", do: "cloak" },
+    { who: "entity", text: "Alone at last, little bird.", do: "entity" },
+    { who: null, text: "Then, all around Heather, the air rips open. One portal. Then five. Then dozens, in every color of every timeline, spinning open around her in a ring.", do: "portals" },
+    { who: "ally", ally: "tutankhawk", text: "The Boy-King of the Sands answers the call!" },
+    { who: "ally", ally: "squawkenstein", text: "Squawkenstein here! Me bring all six hearts!" },
+    { who: "ally", ally: "rehtaeh", text: "!ereh m'I …Sorry. I'm HERE!" },
+    { who: "ally", ally: "julius-seedser", text: "Rome stands with you, Heather! No charge. …Seven percent." },
+    { who: "ally", ally: "archie-opteryx", text: "I FLEW HERE! Okay, I fell through a portal. Same thing!" },
+    { who: "ally", ally: "sir-waddlesworth", text: "Madam. I have come to be dignified at this monster." },
+    { who: "ally", ally: "pelicanna", text: "Lifeguard's on duty, hon! Nobody drowns in darkness on my watch!" },
+    { who: "ally", ally: "chirp-exe", text: "FRIEND.EXE HAS ARRIVED. DELETING ENTITY: 0 PERCENT… LOADING…" },
+    { who: "ally", ally: "rebel-canariana", text: "The resistance fights for you, knight. In every timeline." },
+    { who: "ally", ally: "twinkle", text: "I found you, Heather! And I'm shining as hard as I can!" },
+    { who: null, text: "A blazing pink portal splits the air, and five figures stride out in perfect formation, capes snapping: the Super BIRDSSEED members, with the Fantastic Flock right behind them.", do: "portals" },
+    { who: "ally", ally: "secret:bs-birda", text: "Earthly and divine. And right on time." },
+    { who: "ally", ally: "secret:bs-birdgan", text: "That evil eye can see your soul, Entity. It is NOT impressed." },
+    { who: "ally", ally: "secret:bs-birdyella", text: "Some say I'm from Atlantis. Today, I'm from wherever you need me." },
+    { who: "ally", ally: "secret:bs-birdchae", text: "Torches lit. Let's light this place up!" },
+    { who: "ally", ally: "secret:bs-birdon", text: "Fresh off Birdatus, and ready to rumble!" },
+    { who: "ally", ally: "secret:bs-birdcole", text: "The Fantastic Flock never leaves a bird behind." },
+    { who: "ally", ally: "secret:bs-birdphia", text: "I was on hiatus. This seemed important." },
+    { who: "heather", text: "You came. You all came. …She called you. With the very last of her magic, she called you." },
+    { who: "entity", text: "Insects. More insects. I will put out every one of you." },
+    { who: "heather", text: "No. You're going to meet every one of them." },
+    { who: null, text: "Heather rises into the air at the heart of the hall, golden light blazing from her wings. Around her, every friend she ever made forms a great roaring circle, spinning faster and faster, a hurricane of feathers and light.", do: "circle" },
+    { who: "heather", text: "BIRDS… FLOCKSEMBLE!!!", do: "flocksemble" },
   ] },
   "f-3": { place: "hall", title: "A New Dawn", lines: [
-    { who: null, text: "With one final surge of golden light, the barrier erupts, and the Entity is obliterated in a silent, blinding flash of pure starlight.", do: "flash" },
+    { who: null, text: "Every friend from every timeline strikes at once. The Entity's core cracks, and splits, and with a silent, blinding flash of pure starlight, it is gone.", do: "flash" },
     { who: null, text: "As the light fades, the galaxies and the colorful timelines return outside the castle window, brighter than they have ever been.", do: "dawn" },
-    { who: null, text: "Heather lands softly on the stone floor, coughing away a puff of golden dust. Where the Ancient Witch stood, there is only her empty cloak, and a single, gently glowing feather drifting in the air.", do: "cloak" },
-    { who: "heather", text: "…Witch?" },
-    { who: null, text: "Silence fills the hall. Heather walks slowly to the cloak and nudges the glowing feather with her beak. It is still warm." },
+    { who: null, text: "One by one, her friends step back through their portals, each with a wave, a bow or a very loud goodbye, until the great hall is quiet again." },
+    { who: null, text: "Heather lands softly beside the empty cloak, and nudges the glowing feather with her beak. It is still warm.", do: "cloak" },
     { who: "heather", text: "You saw this ending all along, didn't you? And you stayed anyway." },
     { who: "heather", text: "You really did keep your word. Even if you were a pain in the tail feathers." },
     { who: null, text: "A warm, familiar golden rift opens beside her. Through it lies the sunny courtyard of Featherhold, where Princess Canariana, the Blacksmith, the Baker and the Haunted Knight are still waiting, right where she was taken.", do: "featherhold" },
@@ -698,6 +730,212 @@ export const TALES = {
     { who: null, text: "THE END", do: "theend" },
   ] },
 };
+
+// ---------- the friend Heather meets in each timeline (PackData TIMELINE_FRIENDS) ----------
+// Each one turns up in the timeline's first tale (`meet`, just before the witch's first
+// instructions), has a word to say before games 3 and 5 and the boss (`say`, just before
+// each tale's last line), and stays behind when Heather goes home (`bye`, before the rift).
+// They speak as "friend": whichever friend the tale's timeline has. (meetAt / byeAt: how many
+// lines from the end they come in, where the default, 1, would cut into something.)
+const FRIEND_LINES = {
+  1: {
+    meetAt: 4,
+    meet: [
+      { who: null, text: "A small hawk in an enormous golden headdress pops up from behind a dune, spitting out sand.", do: "friend" },
+      { who: "friend", text: "HALT! Who dares wear the royal eyeliner without permission from Tutankhawk, Boy-King of the Sands?!" },
+      { who: "heather", text: "The timeline dressed me. Take it up with management." },
+      { who: "friend", text: "…Fine. You may be my royal bodyguard. That pyramid is my family's, and I'm not allowed in on my own. Mummy issues." },
+      { who: "heather", text: "You and me both, your majesty. Stick close." },
+    ],
+    say: {
+      2: "My great-great-great-grandfather built this floor. He was a VERY annoying man.",
+      4: "That's Great-Uncle Ramses! He's been grumpy for four thousand years. RUN!",
+      b: "The Sphinx! It always asks a riddle first. …It's skipping the riddle.",
+    },
+    bye: [
+      { who: "friend", text: "You're leaving? But you're the best bodyguard I ever had! You're the ONLY bodyguard I ever had!" },
+      { who: "heather", text: "Somebody's got to stay and rule this place. Keep the Sphinx in line, your majesty." },
+      { who: "friend", text: "I shall carve you into every wall in Egypt! …Small. In the corner. But there!" },
+    ],
+  },
+  2: {
+    meet: [
+      { who: null, text: "Something enormous lurches out of an alley: a bird stitched together from mismatched feathers, with a bolt through its neck and very kind eyes.", do: "friend" },
+      { who: "friend", text: "Hello! Me Squawkenstein. You smell like… outside. Me like outside." },
+      { who: "heather", text: "Hi, big guy. You're, uh… not going to eat me, are you?" },
+      { who: "friend", text: "Me vegetarian. Also me made of six vegetarians." },
+      { who: "heather", text: "That's the most comforting and most disturbing thing I've ever heard. Want to come along?" },
+    ],
+    say: {
+      2: "Me fit through pipe! …Me not fit through pipe. You go. Me cheer.",
+      4: "Ooh! Bone music! Me have many bones. Which ones mine? …Don't answer.",
+      b: "King mean to Squawkenstein. King mean to everyone. Get him, tiny friend!",
+    },
+    bye: [
+      { who: "friend", text: "You go home now? Squawkenstein stay. Somebody must be king now. …Me? ME king?!" },
+      { who: "heather", text: "King Squawkenstein the First. Long may you lurch." },
+      { who: "friend", text: "Goodbye, tiny friend. You live in my heart now. All six of them." },
+    ],
+  },
+  3: {
+    meetAt: 3,
+    meet: [
+      { who: null, text: "One of the mirror-Heathers doesn't step back into her glass. She waves. Heather didn't wave.", do: "friend" },
+      { who: "friend", text: "!olleH …Sorry. Hello! I'm Rehtaeh. Your reflection. The nice one, I promise." },
+      { who: "heather", text: "My reflection is nicer than me? That's just insulting." },
+      { who: "friend", text: "Somebody had to be. Let me show you the way. Everything here is backward, but so am I, so it evens out." },
+    ],
+    say: {
+      2: "Tip from a reflection: the ceiling's just the floor having a bad day.",
+      4: "That's not me! That's the one who stayed in the dark too long. Whatever she does, do the opposite!",
+      b: "She's every bad mood you've ever had, Heather. And you've survived every single one of those.",
+    },
+    bye: [
+      { who: "friend", text: "I have to stay. Somebody has to keep the mirrors honest." },
+      { who: "heather", text: "Will I ever see you again?" },
+      { who: "friend", text: "Every time you look in a mirror. Just smile first, okay? It's nicer from this side." },
+    ],
+  },
+  4: {
+    meetAt: 2,
+    meet: [
+      { who: null, text: "A plump pigeon in a toga sweeps out of a bakery, wearing a laurel made of breadsticks.", do: "friend" },
+      { who: "friend", text: "A gladiator! At last! I am Julius Seedser: senator, poet, and the best-fed bird in Rome. And I need a champion!" },
+      { who: "heather", text: "For what? The breadstick-eating championship?" },
+      { who: "friend", text: "I came, I saw, I ate them all. No! For the Emperor's Games! I'll be your manager. Ten percent." },
+      { who: "heather", text: "Five." },
+      { who: "friend", text: "Seven, and I carry the snacks. Deal!" },
+    ],
+    say: {
+      2: "Careful with that helmet! It was my uncle Pompeius's. A very small, very brave pigeon.",
+      4: "Et tu, lion?! Who brings a clockwork lion to a perfectly nice gladiator fight?!",
+      b: "An ELEPHANT?! That was NOT in the contract! Seven percent is not enough for this!",
+    },
+    bye: [
+      { who: "friend", text: "Rome will sing of you, Heather! I'll write the songs myself. Mostly about me, but you'll be in the chorus." },
+      { who: "heather", text: "You're not coming?" },
+      { who: "friend", text: "Somebody has to run for Emperor! Vote Seedser: a breadstick in every beak!" },
+    ],
+  },
+  5: {
+    meet: [
+      { who: null, text: "Something half-dinosaur, half-bird drops out of a tree, flapping wildly, and lands face-first at Heather's feet.", do: "friend" },
+      { who: "friend", text: "Ow. I'm FINE! Hi! I'm Archie! Archie-opteryx! The very first bird! Well, I'm trying to be. The flying part is going badly." },
+      { who: "heather", text: "Wait. So you're my great-great-great… a-million-times grandpa?" },
+      { who: "friend", text: "I'm a GRANDPA?! Nobody tells me anything! Teach me to fly, and I'll show you the way up the volcano!" },
+    ],
+    say: {
+      2: "I'd carry you over the lava, but I'd drop you. Then me. Then we'd both be toast.",
+      4: "RUN! I'll flap! Flapping is like running, but louder!",
+      b: "Great-Aunt Rexie gets really cranky before breakfast. And YOU look like breakfast!",
+    },
+    bye: [
+      { who: null, text: "Archie takes a run-up, flaps harder than he's ever flapped, and lifts off the ground. Just a little. Just for a second." },
+      { who: "friend", text: "I FLEW! Did you see that?! That was FLYING! I'm going to teach EVERYONE!" },
+      { who: "heather", text: "Stay here and teach them, Grandpa Archie. The whole future's counting on you." },
+    ],
+  },
+  6: {
+    meet: [
+      { who: null, text: "A penguin in a tiny tailcoat skids across the ice, spins three times, and bows deeply. He falls over. He gets up. He bows again.", do: "friend" },
+      { who: "friend", text: "Sir Waddlesworth, at your service, madam. Do forgive the entrance. Ice is not my forte. Which is unfortunate, given… everything." },
+      { who: "heather", text: "A penguin who can't skate?" },
+      { who: "friend", text: "A penguin who has been asked that a thousand times. I know the way to the citadel, madam. Quietly. Very, very quietly." },
+    ],
+    say: {
+      2: "Gentle taps, madam. I sneezed here once. We do not speak of what happened.",
+      4: "Madam, I must insist we leave at once! Running is not dignified, but neither is being eaten!",
+      b: "Good heavens. I shall distract it with my dignity. You do the hitting part.",
+    },
+    bye: [
+      { who: "friend", text: "This is where we part, madam. Someone must keep the monsters company now the ice is thawing. I shall read them poetry." },
+      { who: "heather", text: "That's either really sweet or really scary." },
+      { who: "friend", text: "Both, madam. Always both. Do mind the ice on your way out." },
+    ],
+  },
+  7: {
+    meetAt: 2,
+    meet: [
+      { who: null, text: "A pelican in a red swimsuit and sunglasses dives in after her, scoops her up in her enormous beak, and spits her out onto a rock.", do: "friend" },
+      { who: "friend", text: "LIFEGUARD ON DUTY! You okay, hon? You were sinking like a pigeon. Which, to be fair, you are." },
+      { who: "heather", text: "I was… handling it." },
+      { who: "friend", text: "Sure you were! I'm Pelicanna. You're entering the festival? Fabulous! I'll be your coach. My beak holds three gallons of snacks and a first-aid kit." },
+    ],
+    say: {
+      2: "Sandcastles are all about the base, hon. Like friendships. And snacks.",
+      4: "That crab owes me money! GET HIM!",
+      b: "Okay, THAT is above my pay grade. Lifeguard's off duty. Coach says: hit it in the face!",
+    },
+    bye: [
+      { who: "friend", text: "Go save the world, hon! I've got a whole beach to watch. And a clownfish to have a word with." },
+      { who: "heather", text: "Thanks for fishing me out, Pelicanna." },
+      { who: "friend", text: "Anytime! Wear a life jacket next time. Over the birdkini. It's a look!" },
+    ],
+  },
+  8: {
+    meet: [
+      { who: null, text: "A tiny robot bird drops down from a drainpipe on a pair of whirring propellers and blinks two pixel eyes at her.", do: "friend" },
+      { who: "friend", text: "HELLO. I AM CHIRP.EXE. VERSION 0.9. I AM 99 PERCENT BIRD AND 1 PERCENT BUGS." },
+      { who: "heather", text: "Hi, CHIRP. You're adorable. Are you going to sell me out to the giant evil computer?" },
+      { who: "friend", text: "NEGATIVE. MAINFRAME DELETED MY FRIENDS. I WOULD LIKE TO DELETE MAINFRAME. WOULD YOU LIKE TO BE FRIENDS? Y/N" },
+      { who: "heather", text: "Y. Definitely Y." },
+    ],
+    say: {
+      2: "I HAVE CALCULATED OUR ODDS OF SUCCESS. I HAVE DECIDED NOT TO TELL YOU.",
+      4: "A FALCON MECH. ITS SOFTWARE IS VERY OLD. LIKE YOUR JOKES.",
+      b: "MAINFRAME. YOU DELETED MY FRIENDS. NOW MY FRIEND WILL DELETE YOU.",
+    },
+    bye: [
+      { who: "friend", text: "SYSTEM REPORT: CITY FREE. FRIENDS RESTORED FROM BACKUP. HAPPINESS: 100 PERCENT." },
+      { who: "heather", text: "You're staying?" },
+      { who: "friend", text: "SOMEONE MUST RUN THE CITY NOW. I WILL BE A GOOD MAINFRAME. GOODBYE, HEATHER. SAVING YOU TO MY FAVORITES." },
+    ],
+  },
+  9: {
+    byeAt: 5,
+    meet: [
+      { who: null, text: "An arrow thunks into the mud at a bandit's feet. Up on a rooftop stands a canary in a patched green cloak, a bow in her wing.", do: "friend" },
+      { who: "friend", text: "Back off, bandits! …And you. Shiny armor. Who are you, and why are you wearing a crown?" },
+      { who: "heather", text: "Canariana?! It's me! It's… oh. Right. You've never met me either." },
+      { who: "friend", text: "I was a princess, once. Now I lead the resistance. Whoever you are, you fight like you mean it. Help me take back my castle?" },
+      { who: "heather", text: "Your Highness. It would be an honor. Again." },
+    ],
+    say: {
+      2: "The keep's key was melted down years ago. Forge us a new one. I'll keep watch.",
+      4: "The gargoyle is honor-bound to guard the keep. Win his respect, and he'll let us pass.",
+      b: "Dragonspresso. She's burned this kingdom for years, and nobody's ever beaten her. …Then again, nobody's ever been you.",
+    },
+    bye: [
+      { who: "friend", text: "Heather. Whoever you are, wherever you're from… thank you. I'll rebuild this kingdom. A better one." },
+      { who: "heather", text: "I know you will. You did it in my timeline too." },
+      { who: "friend", text: "Then I'm glad she has you. Go on, knight. I'll take it from here." },
+    ],
+  },
+  10: {
+    meet: [
+      { who: null, text: "In the endless dark, something tiny flickers. A little bird made of starlight, no bigger than a seed, flutters up to Heather's beak.", do: "friend" },
+      { who: "friend", text: "Oh! Oh! Somebody's HERE! I'm Twinkle! I'm the last little star in the Void! Everyone else went out!" },
+      { who: "heather", text: "Hi, Twinkle. I'm Heather. Can you light the way?" },
+      { who: "friend", text: "I can try! I'm only small. But I shine REALLY hard when I'm brave!" },
+    ],
+    say: {
+      2: "The rings hum when they're close! Hmmmm. Hmmmm! …Sorry, that was me.",
+      4: "I'll shine with you, Heather! Every little bit helps!",
+      b: "That's the thing that ate all my stars! I'm scared… but I'm shining anyway!",
+    },
+    bye: [
+      { who: "friend", text: "Go, Heather! I'll stay. Somebody has to be the first star when the Void lights up again!" },
+      { who: "heather", text: "Twinkle, no! It's collapsing!" },
+      { who: "friend", text: "Then it's the perfect time to shine. Bye, Heather! Look up sometimes!" },
+    ],
+  },
+};
+for (const [n, f] of Object.entries(FRIEND_LINES)) {
+  const before = (id, lines, fromEnd = 1) => { const t = TALES[id].lines; t.splice(t.length - fromEnd, 0, ...lines); };
+  before(`w${n}-0`, f.meet, f.meetAt);
+  for (const [k, text] of Object.entries(f.say)) before(`w${n}-${k}`, [{ who: "friend", text }]);
+  before(`w${n}-5`, f.bye, f.byeAt);
+}
 
 /** What the witch whispers at the end of the hall, now and then. */
 export const WHISPERS = [
