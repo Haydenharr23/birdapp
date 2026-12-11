@@ -11,31 +11,33 @@ import { addCastleHall } from "./CastleMap.js";
 
 // 20 light pastels — all light enough that dark text stays readable on them
 // (Some are named after the pet birds. Saves keep a colour by its place in the list, so renaming one changes nothing.)
+// (the bird colours first, then the rest)
 export const BACKDROP_COLORS = [
-  { name: "Maysilee sage", color: 0xc5d6b0 },
+  { name: "Maysilee green", color: 0xa8cc8c }, // (a deeper green: still light enough for the dark text)
   { name: "Wednesday blue", color: 0xbcd9ee },
+  { name: "Espresso periwinkle", color: 0xc3c6f0 },
+  { name: "Canariana yellow", color: 0xf4e4a1 },
+  { name: "Herbie teal", color: 0xbde6e6 },
+  { name: "Heather's cheeks", color: 0xf9d3a5 },
+  { name: "Butterfly blue", color: 0xd4e9f7 },
+  { name: "TreeTrunks lime", color: 0xd3e4b4 },
+  { name: "Birdrielle orange", color: 0xf2ac6e }, // (a deeper orange: still light enough for the dark text)
   { name: "Lilac", color: 0xdcc8ec },
   { name: "Mint", color: 0xb5e2cf },
   { name: "Peach", color: 0xf7cdb0 },
-  { name: "Espresso periwinkle", color: 0xc3c6f0 },
-  { name: "Canariana yellow", color: 0xf4e4a1 },
   { name: "Dusty rose", color: 0xe6b8bc },
   { name: "Bubblegum pink", color: 0xf5bfd9 },
   { name: "Soft coral", color: 0xf2b3a2 },
-  { name: "Herbie teal", color: 0xbde6e6 },
   { name: "Lavender grey", color: 0xd3cde0 },
-  { name: "Heather's cheeks", color: 0xf9d3a5 },
   { name: "Seafoam", color: 0xb8e0c4 },
-  { name: "Butterfly blue", color: 0xd4e9f7 },
   { name: "Lemon chiffon", color: 0xf6f0b0 },
   { name: "Blush", color: 0xf3c9c9 },
-  { name: "TreeTrunks lime", color: 0xd3e4b4 },
   { name: "Wisteria", color: 0xcbbbe6 },
   { name: "Sand", color: 0xead9bf },
 ];
 const COLORS = BACKDROP_COLORS.map((c) => c.color);
 
-// 10 more for supporters (logic/Supporter.js): picked by index 20…29, and in the rotation once you're a supporter
+// 10 more for supporters (logic/Supporter.js): picked by index 21…30, and in the rotation once you're a supporter
 export const SUPPORTER_COLORS = [
   { name: "Cotton candy", color: 0xf7c6e6 },
   { name: "Pearl white", color: 0xf4f2ec }, // (was Robin's egg, 0xb9e4ea: too close to Herbie teal)
@@ -59,6 +61,21 @@ export const isCustomColor = (k) => typeof k === "string" && /^#[0-9a-f]{6}$/i.t
 let preview = null;
 export function previewBackdrop(hex) { preview = isCustomColor(hex) ? parseInt(hex.slice(1), 16) : null; }
 
+// A fixed colour is saved as its index, so a colour picked before the list was
+// reordered (bird colours first, Birdrielle orange added) is moved to its new place.
+const OLD_ORDER = ["Maysilee sage", "Wednesday blue", "Lilac", "Mint", "Peach", "Espresso periwinkle", "Canariana yellow", "Dusty rose", "Bubblegum pink", "Soft coral",
+  "Herbie teal", "Lavender grey", "Heather's cheeks", "Seafoam", "Butterfly blue", "Lemon chiffon", "Blush", "TreeTrunks lime", "Wisteria", "Sand",
+  "Cotton candy", "Pearl white", "Honeydew", "Marigold", "Orchid", "Glacier", "Melon", "Key lime", "Heather grey", "Rose gold"];
+export function migrateBackdropIndex(old) {
+  if (typeof old !== "number") return old;
+  const name = OLD_ORDER[old] === "Maysilee sage" ? "Maysilee green" : OLD_ORDER[old];
+  const k = [...BACKDROP_COLORS, ...SUPPORTER_COLORS].findIndex((c) => c.name === name);
+  return k >= 0 ? k : "rotate";
+}
+if (getSettings().backdropOrder !== 2) {
+  try { setSetting("backdrop", migrateBackdropIndex(getSettings().backdrop)); setSetting("backdropOrder", 2); } catch { /* no storage */ }
+}
+
 // "rotate" or a colour index — read once, updated by setBackdropChoice()
 let choice = getSettings().backdrop;
 
@@ -71,7 +88,7 @@ export function setBackdropChoice(value) {
   setSetting("backdrop", value);
 }
 const HOLD_MS = 2500; // stay on each colour…
-const FADE_MS = 3500; // …then blend into the next (20 colours ≈ a 2-minute loop; 30 for supporters)
+const FADE_MS = 3500; // …then blend into the next (21 colours ≈ a 2-minute loop; 31 for supporters)
 
 function mix(a, b, t) {
   const ch = (shift) => Math.round(((a >> shift) & 255) + ((((b >> shift) & 255) - ((a >> shift) & 255)) * t));

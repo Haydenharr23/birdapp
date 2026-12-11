@@ -71,9 +71,9 @@ export function openSettingsPanel(scene) {
   }).setOrigin(0.5));
   // (the last 10 are supporter colours, and the last swatch is the custom colour wheel: 💛 until you've donated)
   const options = ["rotate", ...BACKDROP_COLORS.map((_, k) => k), ...SUPPORTER_COLORS.map((_, k) => BACKDROP_COLORS.length + k), "custom"];
-  const cols = 8;
-  const r = 17;
-  const gap = 8;
+  const cols = 9; // (33 swatches: four rows)
+  const r = 16;
+  const gap = 6;
   const allColors = [...BACKDROP_COLORS, ...SUPPORTER_COLORS];
   const startX = cx - ((cols - 1) * (2 * r + gap)) / 2;
   const startY = panelTop + 348;

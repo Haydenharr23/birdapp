@@ -275,11 +275,12 @@ test("background: rotates through the pastels and blends smoothly between them",
   assert.ok(!colors.includes(mid)); // a mix, not a jump
 });
 
-test("background: 20 different colours, all light enough for dark text", async () => {
+test("background: 21 different colours, bird colours first, all light enough for dark text", async () => {
   const { BACKDROP_COLORS, brightness } = await import("../src/game/ui/Backdrop.js");
-  assert.equal(BACKDROP_COLORS.length, 20);
-  assert.equal(new Set(BACKDROP_COLORS.map((c) => c.color)).size, 20);
-  assert.equal(new Set(BACKDROP_COLORS.map((c) => c.name)).size, 20);
+  assert.equal(BACKDROP_COLORS.length, 21);
+  assert.equal(new Set(BACKDROP_COLORS.map((c) => c.color)).size, 21);
+  assert.equal(new Set(BACKDROP_COLORS.map((c) => c.name)).size, 21);
+  assert.deepEqual(BACKDROP_COLORS.slice(0, 9).map((c) => c.name), ["Maysilee green", "Wednesday blue", "Espresso periwinkle", "Canariana yellow", "Herbie teal", "Heather's cheeks", "Butterfly blue", "TreeTrunks lime", "Birdrielle orange"]);
   for (const c of BACKDROP_COLORS) assert.ok(brightness(c.color) >= 0.72, `${c.name} is too dark`);
 });
 
@@ -290,6 +291,16 @@ test("background: cards come out equally dark on every colour (white text stays 
       assert.ok(Math.abs(brightness(tone(c.color, target)) - target) < 0.02, `${c.name} @ ${target}`);
     }
   }
+});
+
+test("background: a colour saved in the old order keeps the same colour", async () => {
+  const { BACKDROP_COLORS, SUPPORTER_COLORS, migrateBackdropIndex } = await import("../src/game/ui/Backdrop.js");
+  const all = [...BACKDROP_COLORS, ...SUPPORTER_COLORS];
+  assert.equal(all[migrateBackdropIndex(2)].name, "Lilac"); // (was 3rd)
+  assert.equal(all[migrateBackdropIndex(0)].name, "Maysilee green"); // (Maysilee sage, now darker)
+  assert.equal(all[migrateBackdropIndex(20)].name, "Cotton candy"); // (the first supporter colour)
+  assert.equal(migrateBackdropIndex("rotate"), "rotate");
+  assert.equal(migrateBackdropIndex("#123456"), "#123456");
 });
 
 test("settings: background defaults to rotate", async () => {

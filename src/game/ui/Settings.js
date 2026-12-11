@@ -43,7 +43,8 @@ const DEFAULTS = {
   skinIds: 0, // which renamed-skin steps have been applied (ui/Points.js migrateSkinIds)
   wallet: null, // collective points + collected birds (see ui/Points.js)
   homeTab: "nest", // the game tab last opened on the home screen
-  backdrop: "rotate", // "rotate", or the index of one fixed backdrop colour
+  backdrop: "rotate", // "rotate", or the index of one fixed backdrop colour (ui/Backdrop.js)
+  backdropOrder: 2, // (which order those indexes are in: ui/Backdrop.js migrateBackdropIndex)
   sfx: true, // sound effects (screech, hiss, scream)
   music: true, // background music
 };
