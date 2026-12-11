@@ -69,7 +69,7 @@ export function openSettingsPanel(scene) {
   box.add(scene.add.text(cx, panelTop + 304, "Background color", {
     fontFamily: FONT, fontSize: "17px", fontStyle: "bold", color: COLORS.ink,
   }).setOrigin(0.5));
-  // (the last 10 are supporter colours, and the last swatch is the custom colour wheel: 💛 until you've donated)
+  // (the last 8 are supporter colours, and the last swatch is the custom colour wheel: 💛 until you've donated)
   const options = ["rotate", ...BACKDROP_COLORS.map((_, k) => k), ...SUPPORTER_COLORS.map((_, k) => BACKDROP_COLORS.length + k), "custom"];
   const cols = 9; // (33 swatches: four rows)
   const r = 16;

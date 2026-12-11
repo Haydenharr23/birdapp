@@ -9,7 +9,7 @@ import { MAP_SCENES, onCastleMap, onMusicMap } from "./Maps.js";
 import { addMusicStage } from "./MusicMap.js";
 import { addCastleHall } from "./CastleMap.js";
 
-// 20 light pastels — all light enough that dark text stays readable on them
+// 23 light pastels — all light enough that dark text stays readable on them
 // (Some are named after the pet birds. Saves keep a colour by its place in the list, so renaming one changes nothing.)
 // (the bird colours first, then the rest)
 export const BACKDROP_COLORS = [
@@ -19,9 +19,11 @@ export const BACKDROP_COLORS = [
   { name: "Canariana yellow", color: 0xf4e4a1 },
   { name: "Herbie teal", color: 0xbde6e6 },
   { name: "Heather's cheeks", color: 0xf9d3a5 },
+  { name: "Heather grey", color: 0xd9d9de },
   { name: "Butterfly blue", color: 0xd4e9f7 },
   { name: "TreeTrunks lime", color: 0xd3e4b4 },
   { name: "Birdrielle orange", color: 0xf2ac6e }, // (a deeper orange: still light enough for the dark text)
+  { name: "Pearl white", color: 0xf4f2ec },
   { name: "Lilac", color: 0xdcc8ec },
   { name: "Mint", color: 0xb5e2cf },
   { name: "Peach", color: 0xf7cdb0 },
@@ -37,17 +39,15 @@ export const BACKDROP_COLORS = [
 ];
 const COLORS = BACKDROP_COLORS.map((c) => c.color);
 
-// 10 more for supporters (logic/Supporter.js): picked by index 21…30, and in the rotation once you're a supporter
+// 8 more for supporters (logic/Supporter.js): picked by index 23…30, and in the rotation once you're a supporter
 export const SUPPORTER_COLORS = [
   { name: "Cotton candy", color: 0xf7c6e6 },
-  { name: "Pearl white", color: 0xf4f2ec }, // (was Robin's egg, 0xb9e4ea: too close to Herbie teal)
   { name: "Honeydew", color: 0xdff2c4 },
   { name: "Marigold", color: 0xf8d68e },
   { name: "Orchid", color: 0xe7c3ef },
   { name: "Glacier", color: 0xc7dcf2 },
   { name: "Melon", color: 0xf9c8b4 },
   { name: "Key lime", color: 0xe6f0a6 },
-  { name: "Heather grey", color: 0xd9d9de },
   { name: "Rose gold", color: 0xf0cdc2 },
 ];
 const ALL_COLORS = [...COLORS, ...SUPPORTER_COLORS.map((c) => c.color)];
@@ -62,18 +62,24 @@ let preview = null;
 export function previewBackdrop(hex) { preview = isCustomColor(hex) ? parseInt(hex.slice(1), 16) : null; }
 
 // A fixed colour is saved as its index, so a colour picked before the list was
-// reordered (bird colours first, Birdrielle orange added) is moved to its new place.
+// reordered is moved to its new place. Order 1: the first list; order 2: bird colours
+// first and Birdrielle orange added; order 3 (now): Heather grey and Pearl white join the bird colours.
 const OLD_ORDER = ["Maysilee sage", "Wednesday blue", "Lilac", "Mint", "Peach", "Espresso periwinkle", "Canariana yellow", "Dusty rose", "Bubblegum pink", "Soft coral",
   "Herbie teal", "Lavender grey", "Heather's cheeks", "Seafoam", "Butterfly blue", "Lemon chiffon", "Blush", "TreeTrunks lime", "Wisteria", "Sand",
   "Cotton candy", "Pearl white", "Honeydew", "Marigold", "Orchid", "Glacier", "Melon", "Key lime", "Heather grey", "Rose gold"];
-export function migrateBackdropIndex(old) {
+const ORDER_2 = ["Maysilee green", "Wednesday blue", "Espresso periwinkle", "Canariana yellow", "Herbie teal", "Heather's cheeks", "Butterfly blue", "TreeTrunks lime", "Birdrielle orange",
+  "Lilac", "Mint", "Peach", "Dusty rose", "Bubblegum pink", "Soft coral", "Lavender grey", "Seafoam", "Lemon chiffon", "Blush", "Wisteria", "Sand",
+  "Cotton candy", "Pearl white", "Honeydew", "Marigold", "Orchid", "Glacier", "Melon", "Key lime", "Heather grey", "Rose gold"];
+const BACKDROP_ORDER = 3;
+export function migrateBackdropIndex(old, from = 1) {
   if (typeof old !== "number") return old;
-  const name = OLD_ORDER[old] === "Maysilee sage" ? "Maysilee green" : OLD_ORDER[old];
+  const list = from === 2 ? ORDER_2 : OLD_ORDER;
+  const name = list[old] === "Maysilee sage" ? "Maysilee green" : list[old];
   const k = [...BACKDROP_COLORS, ...SUPPORTER_COLORS].findIndex((c) => c.name === name);
   return k >= 0 ? k : "rotate";
 }
-if (getSettings().backdropOrder !== 2) {
-  try { setSetting("backdrop", migrateBackdropIndex(getSettings().backdrop)); setSetting("backdropOrder", 2); } catch { /* no storage */ }
+if (getSettings().backdropOrder !== BACKDROP_ORDER) {
+  try { setSetting("backdrop", migrateBackdropIndex(getSettings().backdrop, getSettings().backdropOrder ?? 1)); setSetting("backdropOrder", BACKDROP_ORDER); } catch { /* no storage */ }
 }
 
 // "rotate" or a colour index — read once, updated by setBackdropChoice()

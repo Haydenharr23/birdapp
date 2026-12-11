@@ -277,10 +277,10 @@ test("background: rotates through the pastels and blends smoothly between them",
 
 test("background: 21 different colours, bird colours first, all light enough for dark text", async () => {
   const { BACKDROP_COLORS, brightness } = await import("../src/game/ui/Backdrop.js");
-  assert.equal(BACKDROP_COLORS.length, 21);
-  assert.equal(new Set(BACKDROP_COLORS.map((c) => c.color)).size, 21);
-  assert.equal(new Set(BACKDROP_COLORS.map((c) => c.name)).size, 21);
-  assert.deepEqual(BACKDROP_COLORS.slice(0, 9).map((c) => c.name), ["Maysilee green", "Wednesday blue", "Espresso periwinkle", "Canariana yellow", "Herbie teal", "Heather's cheeks", "Butterfly blue", "TreeTrunks lime", "Birdrielle orange"]);
+  assert.equal(BACKDROP_COLORS.length, 23);
+  assert.equal(new Set(BACKDROP_COLORS.map((c) => c.color)).size, 23);
+  assert.equal(new Set(BACKDROP_COLORS.map((c) => c.name)).size, 23);
+  assert.deepEqual(BACKDROP_COLORS.slice(0, 11).map((c) => c.name), ["Maysilee green", "Wednesday blue", "Espresso periwinkle", "Canariana yellow", "Herbie teal", "Heather's cheeks", "Heather grey", "Butterfly blue", "TreeTrunks lime", "Birdrielle orange", "Pearl white"]);
   for (const c of BACKDROP_COLORS) assert.ok(brightness(c.color) >= 0.72, `${c.name} is too dark`);
 });
 

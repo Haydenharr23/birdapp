@@ -17,7 +17,7 @@ export const TIERS = [
     id: "supporter", min: 3, title: "Supporter", emoji: "💛", color: 0xf2d16b,
     blurb: "Show your support for the creators and unlock:",
     perks: [
-      "10 more background colors, or pick your own",
+      "8 more background colors, or pick your own",
       "New secret and legendary collectibles",
       "2 new Retreat maps: the Garden and Midnight",
       "A brand new Color Flock map with brand new colors",
