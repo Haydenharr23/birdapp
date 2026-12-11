@@ -19,12 +19,15 @@ import { BIRDCOLE, BIRDDELA, DEBUT_HEROES, GAUNTLET_PINK, MEMBERS, SUPER_HEATHER
 import { fantasticFlock } from "./Encore.js";
 import { GAUNTLET_URL } from "./PackArt.js";
 import { record } from "./Pack.js";
+import { unlockSecret } from "../src/game/ui/Secrets.js";
 
 const BOOK = { x: 22, y: 128, w: W - 44, h: 620 };
 const ART = { x: BOOK.x + 26, y: BOOK.y + 30, w: BOOK.w - 52, h: 300 };
 const SERIF = "Georgia, 'Times New Roman', serif";
 const SUPERS = [...DEBUT_HEROES, "Birdphia"];
 const fit = (img, size) => img.setScale(Math.min(size / img.width, size / img.height));
+/** Any Heather counts for Super Heather: her looks and secrets, Cartoon Heather, a duo with her in it. */
+export const isHeather = (item) => item?.bird === "Heather" || item?.id === "cockatiel-heather" || /\bheather\b/i.test(item?.name ?? "");
 const names = (list) => (list.length < 2 ? list.join("") : `${list.slice(0, -1).join(", ")} and ${list[list.length - 1]}`);
 
 /** The tales: each page is { art, text } (text can use {team}, {villain}, {flock}). */
@@ -170,10 +173,12 @@ export default class DebutTaleScene extends SecretScene {
       return;
     }
     // the ending: Birdcole, then Super Heather (if a Heather flew with the Fantastic Flock)
-    const heather = this.flock.some((i) => i.bird === "Heather");
+    const heather = this.flock.some(isHeather);
+    // (Super Heather is unlocked right away, so it's yours even if you tap ↻ Play again on Birdcole's pop-up)
+    const heatherNew = heather && !!unlockSecret(SUPER_HEATHER, { banner: false });
     const home = () => this.scene.start("HomeScene");
     const line = "BIRDSSEED is free, and you're a super hero!";
-    secretWon(this, "fantastic", line, heather ? () => secretWon(this, "fantastic", "Heather flew with the Fantastic Flock!", home, SUPER_HEATHER) : home, BIRDCOLE);
+    secretWon(this, "fantastic", line, heather ? () => secretWon(this, "fantastic", "Heather flew with the Fantastic Flock!", home, SUPER_HEATHER, { wasNew: heatherNew }) : home, BIRDCOLE);
   }
 
   // ---------- the pictures ----------

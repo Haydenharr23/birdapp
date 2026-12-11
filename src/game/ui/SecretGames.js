@@ -310,11 +310,11 @@ export function showSecretPopup({ line, sub = "", url = null, scary = false, wit
  * optional closing line from the bird. Then home (or `then`). secretId: a
  * different secret than the game's own (BIRDSSEED, DEBUT! gives a new one each win).
  */
-export function secretWon(scene, name, closing = "", then = null, secretId = null) {
+export function secretWon(scene, name, closing = "", then = null, secretId = null, { wasNew = false } = {}) {
   const game = SECRET_GAMES[name];
   const id = secretId ?? game?.secret;
   const secret = secretById(id);
-  const isNew = !!unlockSecret(id, { banner: false });
+  const isNew = !!unlockSecret(id, { banner: false }) || wasNew; // (wasNew: already unlocked just now, e.g. the second of two prizes)
   const url = secretUrl(id);
   const style = secret?.nameFont === "pearl" ? "font-family:Pacifico,cursive;font-style:italic;font-size:44px;color:#e8342a;text-shadow:2px 2px 0 #3a0a06" : "font-weight:700;font-size:28px;color:#fff";
   const wrap = document.createElement("div");
