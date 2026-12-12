@@ -62,10 +62,14 @@ export class RiftBossScene extends RiftGame {
   }
 
   onBoss(p) { return Math.hypot(p.x - this.bx, p.y - this.by) < 78; }
+  onDecoy(p) { return (this.decoys ?? []).some((d) => Math.hypot(p.x - d.x, p.y - d.y) < 70); }
   aim(p) { this.tx = clamp(p.x, 22, W - 22); this.ty = clamp(p.y - 30, TOP, BOTTOM); }
 
   press(p) {
     if (!this.running || this.ended || p.y < 120) return;
+    if (this.state === "dizzy" && !this.onBoss(p) && this.onDecoy(p)) { // (Shattered Heather: a reflection!)
+      tock(); this.banner("Just a reflection!", { size: 20, y: 380, ms: 500, color: "#ff9a8a" }); this.stateT = Math.min(this.stateT, 0.15); return;
+    }
     if (this.onBoss(p)) {
       if (this.state === "dizzy") this.strike();
       else { tock(); this.banner("Not yet! Wait till it's dizzy", { size: 16, y: 380, ms: 400 }); }
@@ -79,7 +83,7 @@ export class RiftBossScene extends RiftGame {
     if (this.windowHits >= 2) return;
     this.windowHits += 1;
     flap();
-    const f = this.addEmoji("🪶", this.hx, this.hy, 36).setDepth(40);
+    const f = this.addEmoji(this.def.ammo ?? "🪶", this.hx, this.hy, 36).setDepth(40); // (something from this world)
     this.tweens.add({
       targets: f, x: this.bx, y: this.by, angle: 360, duration: 220, onComplete: () => {
         f.destroy();
@@ -98,7 +102,7 @@ export class RiftBossScene extends RiftGame {
   }
 
   defeat() {
-    this.clearAttacks();
+    this.clearAttacks(); this.clearDecoys(); this.darkness?.destroy();
     this.stars.setText("");
     this.tweens.add({ targets: this.bossImg, angle: 540, scale: 0, alpha: 0, duration: 1100, ease: "Quad.easeIn" });
     this.win(`${this.def.bossName.replace(/^the /, "The ")} is defeated!`);
@@ -111,19 +115,22 @@ export class RiftBossScene extends RiftGame {
 
   tick(dt, time) {
     // Heather
-    this.hx += (this.tx - this.hx) * Math.min(1, dt * 14);
-    this.hy += (this.ty - this.hy) * Math.min(1, dt * 14);
+    this.slowT = Math.max(0, (this.slowT ?? 0) - dt);
+    const follow = this.def.gimmick === "ice" ? 2.6 : this.slowT > 0 ? 3 : 14; // (slippery ice / wobbly legs after a roar)
+    this.hx += (this.tx - this.hx) * Math.min(1, dt * follow);
+    this.hy += (this.ty - this.hy) * Math.min(1, dt * follow);
+    this.gimmickTick(dt, time);
     this.hero.setPosition(this.hx, this.hy).setAlpha(time < this.invuln ? (Math.floor(time / 80) % 2 ? 0.3 : 1) : 1);
     // the boss's moods
     this.stateT -= dt;
     if (this.state === "intro" && this.stateT <= 0) this.nextAttack();
     else if (this.state === "attack" && this.stateT <= 0) { if (this.queue.length) this.nextAttack(); else this.getDizzy(); }
-    else if (this.state === "dizzy" && this.stateT <= 0) { this.state = "attack"; this.stars.setText(""); this.queue = this.makeCombo(); this.nextAttack(); }
+    else if (this.state === "dizzy" && this.stateT <= 0) { this.state = "attack"; this.stars.setText(""); this.clearDecoys(); this.queue = this.makeCombo(); this.nextAttack(); }
     if (this.state === "dizzy") {
       this.by += (HOME_Y + 50 - this.by) * Math.min(1, dt * 4);
       this.bossImg.setAngle(Math.sin(this.clock * 9) * 12);
     } else if (!this.charging) {
-      this.bx = W / 2 + Math.sin(this.clock * 0.9) * 100;
+      this.bx = clamp(W / 2 + (this.glitchOff ?? 0) + Math.sin(this.clock * 0.9) * 100, 60, W - 60);
       this.by += (HOME_Y + Math.sin(this.clock * 2) * 8 - this.by) * Math.min(1, dt * 4);
       this.bossImg.setAngle(Math.sin(this.clock * 2) * 4);
     }
@@ -148,6 +155,66 @@ export class RiftBossScene extends RiftGame {
     this.stateT = 2.6 / Math.sqrt(this.level);
     this.stars.setText("💫 ⭐ 💫");
     chime();
+    if (this.def.gimmick === "decoy") {
+      // she splits into three: only one is really her (the real one keeps the dizzy stars)
+      const slots = Phaser.Utils.Array.Shuffle([80, W / 2, W - 80]);
+      this.bx = slots[0];
+      this.decoys = slots.slice(1).map((x) => {
+        const img = this.add.image(x, HOME_Y + 50, this.bossImg.texture.key, this.bossImg.frame.name).setScale(this.bossScale).setFlipX(this.bossImg.flipX).setDepth(19);
+        if (this.bossTint) img.setTint(this.bossTint);
+        return img;
+      });
+      this.cameras.main.flash(120, 220, 230, 255);
+    }
+  }
+
+  clearDecoys() { for (const d of this.decoys ?? []) d.destroy(); this.decoys = []; }
+
+  /** Each boss's own twist (def.gimmick), every frame. */
+  gimmickTick(dt, time) {
+    const gm = this.def.gimmick, fx = (this.fxG ??= this.add.graphics().setDepth(16)).clear();
+    this.gimT = (this.gimT ?? 3) - dt;
+    const due = this.gimT <= 0 && this.state !== "intro";
+    if (gm === "wind") {
+      // the sandstorm: a wind that pushes Heather sideways, and shifts
+      this.windDir ??= 1;
+      if (due) { this.gimT = 4 + Math.random() * 2; this.windDir *= -1; this.banner(this.windDir > 0 ? "The wind shifts → !" : "← The wind shifts!", { size: 18, y: 600, ms: 600, color: "#ffe6a0" }); }
+      this.tx = clamp(this.tx + this.windDir * 70 * dt, 22, W - 22);
+      for (let k = 0; k < 10; k++) { const x = ((this.clock * 300 * this.windDir + k * 97) % (W + 80) + W + 80) % (W + 80) - 40, y = TOP + ((k * 61) % (BOTTOM - TOP)); fx.lineStyle(2, 0xfff0c8, 0.5).lineBetween(x, y, x - this.windDir * 40, y); }
+    } else if (gm === "minions" && due) {
+      // the Monster King sends one of his monsters after her
+      this.gimT = 5 + Math.random() * 2;
+      const fromLeft = Math.random() < 0.5;
+      this.shot(fromLeft ? -20 : W + 20, BOTTOM - Math.random() * 200, fromLeft ? 80 : -80, 0, { home: 6, life: 7, size: 44, icon: this.def.minion, spin: 0 });
+      this.banner("A minion!", { size: 16, y: 600, ms: 500, color: "#c8ff8a" });
+    } else if (gm === "trumpet" && due) {
+      // TOOT! the blast shoves Heather back toward the bottom
+      this.gimT = 6 + Math.random() * 2;
+      this.banner("📯 TOOOOT!", { size: 24, y: 380, ms: 600, color: "#ffe6a0" }); warn(); this.cameras.main.shake(200, 0.006);
+      this.ty = clamp(this.ty + 140, TOP, BOTTOM);
+    } else if (gm === "roar") {
+      // ROAR! the ground shakes and Heather's legs go wobbly for a moment
+      if (due) { this.gimT = 6 + Math.random() * 2; this.slowT = 1.4; this.banner("ROOOAR!", { size: 26, y: 380, ms: 700, color: "#ffb08a" }); warn(); this.cameras.main.shake(400, 0.01); }
+    } else if (gm === "ink") {
+      // the Kraken squirts ink: a cloud that hides part of the arena for a while
+      if (due) { this.gimT = 5 + Math.random() * 2; this.inks = [...(this.inks ?? []), { x: 60 + Math.random() * (W - 120), y: TOP + Math.random() * (BOTTOM - TOP), t: 3.2 }]; }
+      for (const k of this.inks ?? []) { k.t -= dt; fx.fillStyle(0x0a0a1a, 0.86 * Math.min(1, k.t)).fillCircle(k.x, k.y, 90).fillCircle(k.x + 50, k.y - 30, 50).fillCircle(k.x - 50, k.y + 30, 55); }
+      this.inks = (this.inks ?? []).filter((k) => k.t > 0);
+      fx.setDepth(36);
+    } else if (gm === "glitch" && due && this.state !== "dizzy" && !this.charging) {
+      // MAINFRAME glitches to somewhere else on the screen
+      this.gimT = 3 + Math.random() * 1.5;
+      this.glitchOff = (Math.random() - 0.5) * 160; zap();
+      this.cameras.main.flash(80, 120, 255, 255);
+    } else if (gm === "dark") {
+      // the dark: only a pool of light round Heather
+      if (!this.darkness) {
+        this.darkness = this.add.rectangle(W / 2, H / 2, W, H, 0x05030c, 0.8).setDepth(34);
+        this.lightG = this.make.graphics({ add: false });
+        this.darkness.setMask(this.lightG.createGeometryMask().setInvertAlpha(true));
+      }
+      this.lightG.clear().fillStyle(0xffffff, 1).fillCircle(this.hx, this.hy, 140).fillCircle(this.bx, this.by, 70);
+    }
   }
 
   hit(time, msg = "Ouch!") {
@@ -162,7 +229,8 @@ export class RiftBossScene extends RiftGame {
   }
 
   shot(x, y, vx, vy, opts = {}) {
-    const sprite = this.addEmoji(pick(this.def.shots), x, y, opts.size ?? 34).setDepth(18);
+    const sprite = this.addEmoji(opts.icon ?? pick(this.def.shots), x, y, opts.size ?? 34).setDepth(18);
+    if (this.def.shotTint && !opts.icon) sprite.setTint(this.def.shotTint);
     this.shots.push({ x, y, vx, vy, r: opts.r ?? 15, home: opts.home ?? 0, life: opts.life ?? 6, sprite, spin: opts.spin ?? 4 });
   }
 
@@ -190,6 +258,19 @@ export class RiftBossScene extends RiftGame {
       z.t += dt;
       const firing = z.t >= z.warn && z.t < z.warn + z.fire;
       const blinkOn = Math.floor(z.t * 14) % 2;
+      if (z.kind === "breath") {
+        // (a wedge from the dragon's mouth; the warning shows where it starts)
+        const f = clamp((z.t - z.warn) / z.fire, 0, 1), ang = z.t < z.warn ? z.from : z.from + (z.to - z.from) * f, len = 640, half = 0.2;
+        const ox = this.bx, oy = this.by + 40;
+        if (z.t < z.warn) g.fillStyle(0x5aff5a, blinkOn ? 0.3 : 0.12).slice(ox, oy, len, ang - half, ang + half).fillPath();
+        else if (firing) {
+          g.fillStyle(0x2ad84a, 0.55).slice(ox, oy, len, ang - half, ang + half).fillPath();
+          g.fillStyle(0xb8ffb0, 0.7).slice(ox, oy, len, ang - half * 0.4, ang + half * 0.4).fillPath();
+          const ha = Math.atan2(this.hy - oy, this.hx - ox);
+          if (Math.abs(Phaser.Math.Angle.Wrap(ha - ang)) < half + 0.04) this.hit(time, "Scorched by green fire!");
+        }
+        continue;
+      }
       if (z.kind === "beam") {
         if (z.t < z.warn) g.lineStyle(2, 0xff4a4a, blinkOn ? 0.8 : 0.3).lineBetween(0, z.y, W, z.y);
         else if (firing) { g.fillStyle(0xff4a4a, 0.45).fillRect(0, z.y - 18, W, 36); g.fillStyle(0xffffff, 0.9).fillRect(0, z.y - 5, W, 10); if (Math.abs(this.hy - z.y) < 26) this.hit(time, "Zapped!"); }
@@ -265,6 +346,14 @@ export class RiftBossScene extends RiftGame {
       });
     });
     return 2.4 / Math.sqrt(m) + 0.4;
+  }
+
+  /** Dragonspresso's green fire breath: a cone of flame that sweeps across the arena. */
+  atk_breath() {
+    const m = this.speed(), fromLeft = Math.random() < 0.5;
+    this.hazards.push({ kind: "breath", t: 0, warn: 0.8 / m, fire: 1.6 / Math.sqrt(m), from: fromLeft ? 0.25 : Math.PI - 0.25, to: fromLeft ? Math.PI - 0.25 : 0.25 });
+    warn();
+    return 2.8 / Math.sqrt(m) + 0.3;
   }
 
   atk_sweep() {
@@ -378,8 +467,8 @@ const OPP = { up: "down", down: "up", left: "right", right: "left" };
 export class RiftCollideScene extends RiftGame {
   constructor() { super("RiftCollideScene"); }
   // (keyboard, on a computer: see Keys.js)
-  keyMode() { return { tap: "snap", catch: "snap", mash: "tap", dodge: "arrow", swipe: "arrow", opposite: "arrow" }[this.kind] ?? "none"; }
-  keyTap() { return { x: W / 2, y: 500 }; }
+  keyMode() { return { tap: "snap", catch: "tap", mash: "tap", dodge: "arrow", swipe: "arrow", opposite: "arrow" }[this.kind] ?? "none"; }
+  keyTap() { return this.kind === "catch" && this.catchImg?.active ? { x: this.catchImg.x, y: this.catchImg.y } : { x: W / 2, y: 500 }; } // (catch: any key grabs it)
   keyArrow(dir, down) { if (down && this.kind !== "dodge") this.swiped(dir); }
   backdropOpts() { return { groundY: H, props: false }; }
 

@@ -40,7 +40,7 @@ export const HINTS = {
   "Chariot Race": "Gold strips first, pillars second, rivals last. Speed solves most problems.",
   "Marble Lion": "Stand right in front of the pillar and wait until it's nearly on you. Then step aside!",
   // Prehistoric World
-  "Vine & Chomper Hop": "Jump when the chomper closes its mouth, not when it opens it.",
+  "Canopy Glide": "Look at the next row, not the one you're in. Glide early, small moves.",
   "Tar Pit Stones": "Pull back the same distance each time and only change your aim a little.",
   "Lava Leap": "Plan your next hop before you land. Standing still is how you get toasted.",
   "Egg Heist": "Slow and steady. The corners are where your wing slips.",
@@ -53,16 +53,16 @@ export const HINTS = {
   "Frostfire Escape": "Walls get a tap ahead, gaps get a tap on the ground. Keep your taps calm.",
   // Water World
   "Coral Reef Swim": "Bubbles before everything. You can dodge a jellyfish, but not running out of air.",
-  "Wave Surf": "Short holds, short drops. Ride the middle of the wave and the crests come to you.",
+  "Shipwreck Dive": "Short holds, short sinks. Stay in the middle and the bubbles come to you.",
   "Sandcastle Sculpt": "Tap when the layer is right above the last one. Watch its edge, not its middle.",
   "Birdkini Volleyball": "Tap as the ball touches the ring, not as it falls in. Early is better than late.",
   "Coconut Toss": "Wait for him to poke his head out. Then throw. Then wait again.",
   // Cyber World
-  "Hover-Car Skyway": "Cars come in waves. Wait for the gap, then go, go, GO.",
+  "Searchlight Rooftops": "Count the drone's turns. It always looks away for a moment: that's your moment.",
   "Laser Grid": "Count the blinks. Move the instant one switches off, never halfway through.",
   "Drone Defense": "Keep your aim moving in slow circles. Most drones fly right into it.",
   "Circuit Hack": "Fix the top row first, then the next one down. Leave the last two rows till the end.",
-  "Falcon Mech": "Swipe as the bolt touches your ring, not before. Watch all three cannons, not just one.",
+  "Falcon Mech": "Tap a bolt as it gets close to your ring. Watch all three cannons, not just one.",
   // Another Featherhold
   "Bakery Cart Sort": "Look at the shape, not the color. Round is pie, long is bread, bundled is grain.",
   "Drawbridge Archery": "Shoot where the rope is going, not where it is.",

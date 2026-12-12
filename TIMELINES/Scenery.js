@@ -7,6 +7,8 @@
 
 import { GAME_WIDTH as W, GAME_HEIGHT as H } from "../src/game/config.js";
 
+import { AREAS } from "./Areas.js";
+
 const rnd = (a, b) => a + Math.random() * (b - a);
 const range = (n) => Array.from({ length: n }, (_, k) => k);
 
@@ -303,8 +305,9 @@ const SCENES = {
     for (const [x, y, w] of [[220, 190, 100], [330, 240, 70]]) g.fillStyle(0xffffff, 0.75).fillEllipse(x, y, w, w * 0.3).fillEllipse(x + w * 0.25, y - 8, w * 0.6, w * 0.3);
     if (!props) return;
     hills(g, gy - 70, 40, 1.3, 0x8ac06a, 1, gy);
-    // the castle of Featherhold far away on its hill
+    // the castle of Featherhold far away on its hill (the hill drawn right under it, so it never floats)
     const cx = 300, cy = gy - 96;
+    g.fillStyle(0x7ab45a, 1).fillEllipse(cx, cy + 80, 240, 160);
     g.fillStyle(0x9a9aa8, 1).fillRect(cx - 34, cy - 30, 68, 34).fillRect(cx - 42, cy - 52, 16, 56).fillRect(cx + 26, cy - 52, 16, 56);
     g.fillStyle(0x6a4a8a, 1).fillTriangle(cx - 46, cy - 52, cx - 22, cy - 52, cx - 34, cy - 74).fillTriangle(cx + 22, cy - 52, cx + 46, cy - 52, cx + 34, cy - 74);
     g.fillStyle(0xd23a4a, 1).fillTriangle(cx - 34, cy - 74, cx - 34, cy - 86, cx - 22, cy - 80);
@@ -361,9 +364,13 @@ const SCENES = {
 };
 
 export function drawScenery(scene, g, look, opts) {
+  if (opts.inside && AREAS[opts.inside]) return AREAS[opts.inside].draw(g, { ...opts, look }); // (a place inside the world: Areas.js)
   const draw = SCENES[opts.inside === "tomb" ? "tomb" : look.slug];
   if (draw) draw(g, opts);
 }
+
+/** The timeline an area (or "tomb") belongs to, or null. */
+export const areaWorld = (place) => (place === "tomb" ? 1 : AREAS[place]?.n ?? null);
 
 /** Worlds with their own night sky (stars are drawn in their scenery). */
 export const DARK_WORLDS = ["monster", "mirror", "cyber", "void", "finale", "space"];

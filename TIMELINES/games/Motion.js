@@ -8,7 +8,7 @@
 //   RiftThrowScene     — swipe up to throw coconuts at the crab (Coconut Toss)
 //   RiftSearchScene    — drag a light through the dark and tap the shadows (Shadow Echoes)
 //   RiftDeflectScene   — swipe toward each bolt to knock it back (Falcon Mech)
-//   RiftSurfScene      — hold to ride up the wave, let go to drop (Wave Surf)
+//   RiftSurfScene      — hold to rise, let go to drop (Shipwreck Dive: under the sea)
 
 import { GAME_WIDTH as W, GAME_HEIGHT as H } from "../../src/game/config.js";
 import { FONT } from "../../src/game/ui/Common.js";
@@ -30,7 +30,7 @@ export class RiftSteerScene extends RiftGame {
   backdropOpts() { return { groundY: 180, props: false }; }
 
   build() {
-    this.add.rectangle(W / 2, 180, W, H, 0xe8dcc8).setOrigin(0.5, 0).setDepth(1);
+    this.add.rectangle(W / 2, 180, W, H, this.def.floor ?? 0xe8dcc8).setOrigin(0.5, 0).setDepth(1);
     this.addHearts(3);
     this.bar = this.progressBar(152);
     this.hx = W / 2; this.tx = W / 2;
@@ -40,7 +40,7 @@ export class RiftSteerScene extends RiftGame {
     const aim = (p) => { if (p.y > 140) this.tx = clamp(p.x, 24, W - 24); };
     this.input.on("pointerdown", aim);
     this.input.on("pointermove", (p) => { if (p.isDown) aim(p); });
-    label(this, W / 2, H - 22, "Drag left and right to steer", 13);
+    label(this, W / 2, H - 22, this.def.hint ?? "Drag left and right to steer", 13);
   }
 
   spawn() {
@@ -160,7 +160,7 @@ export class RiftDashScene extends RiftGame {
     this.spots = [26, ...this.tx.map((x) => x + 22)];
     this.goalX = this.spots[this.n];
     this.addEmoji("💖", this.goalX + 8, 520, 34).setDepth(6);
-    this.tendrils = this.tx.map((x) => ({ x, state: "rest", t: Math.random() * 1.2, rest: 0.6 + Math.random() * 1.2, g: this.add.graphics().setDepth(7) }));
+    this.tendrils = this.tx.map((x) => ({ x, state: "rest", t: Math.random() * 1.2, rest: 0.9 + Math.random() * 1.2, g: this.add.graphics().setDepth(7) }));
     this.at = 0;
     this.hero = this.addHeather(this.spots[0], 540, 40).setDepth(10);
     this.input.on("pointerdown", (p) => { if (p.y > 140) this.dash(); });
@@ -172,14 +172,13 @@ export class RiftDashScene extends RiftGame {
     const t = this.tendrils[this.at];
     this.moving = true; whoosh();
     // hit if it's slamming, or about to, while she passes under it
-    const danger = t.state === "slam" || (t.state === "warn" && t.t > this.warnTime() - 0.24);
+    const danger = t.state === "slam" || (t.state === "warn" && t.t > this.warnTime() - 0.12);
     this.tweens.add({
       targets: this.hero, x: this.spots[this.at + 1], duration: 220, onComplete: () => {
         this.moving = false;
         if (danger) {
           boom();
-          this.hero.setX(this.spots[Math.max(0, this.at - 1)]);
-          this.at = Math.max(0, this.at - 1);
+          this.hero.setX(this.spots[this.at]); // (bounced back to where she was)
           if (this.hurt("A tendril slammed down on you!")) return;
           return;
         }
@@ -190,7 +189,7 @@ export class RiftDashScene extends RiftGame {
     });
   }
 
-  warnTime() { return 0.55 / this.level; }
+  warnTime() { return 0.75 / Math.sqrt(this.level); }
 
   start() {}
 
@@ -199,7 +198,7 @@ export class RiftDashScene extends RiftGame {
       t.t += dt;
       if (t.state === "rest" && t.t > t.rest) { t.state = "warn"; t.t = 0; }
       else if (t.state === "warn" && t.t > this.warnTime()) { t.state = "slam"; t.t = 0; this.cameras.main.shake(60, 0.003); }
-      else if (t.state === "slam" && t.t > 0.45) { t.state = "rest"; t.t = 0; t.rest = (0.5 + Math.random() * 1.3) / this.level; }
+      else if (t.state === "slam" && t.t > 0.4) { t.state = "rest"; t.t = 0; t.rest = (0.9 + Math.random() * 1.2) / Math.sqrt(this.level); }
       const g = t.g.clear();
       const down = t.state === "slam" ? 560 : t.state === "warn" ? 300 + t.t * 120 : 260;
       if (t.state === "warn") g.fillStyle(0xff4a8a, Math.floor(t.t * 12) % 2 ? 0.6 : 0.25).fillEllipse(t.x, 562, 38, 10);
@@ -301,11 +300,14 @@ export class RiftLaserGridScene extends RiftGame {
     this.oy = 216 + this.cs / 2;
     this.addHearts(3);
     const g = this.add.graphics().setDepth(2);
-    for (let r = 0; r < this.rows; r++) for (let c = 0; c < this.cols; c++) g.fillStyle(r === 0 || r === this.rows - 1 ? 0x2a4a3a : (r + c) % 2 ? 0x1a1a3a : 0x14142e, 1).fillRect(this.ox + c * this.cs - this.cs / 2, this.oy + r * this.cs - this.cs / 2, this.cs - 2, this.cs - 2);
+    // (laser rows alternate with safe floor: green rows are always safe to stand on)
+    const safe = (r) => r === 0 || r === this.rows - 1 || r % 2 === 0;
+    for (let r = 0; r < this.rows; r++) for (let c = 0; c < this.cols; c++) g.fillStyle(safe(r) ? 0x2a4a3a : (r + c) % 2 ? 0x1a1a3a : 0x14142e, 1).fillRect(this.ox + c * this.cs - this.cs / 2, this.oy + r * this.cs - this.cs / 2, this.cs - 2, this.cs - 2);
     this.addEmoji("💾", this.ox + 2 * this.cs, this.oy, 40).setDepth(4);
     // each row between the ends: a laser with its own rhythm
     this.lasers = [];
-    for (let r = 1; r < this.rows - 1; r++) this.lasers.push({ r, period: (1.5 + Math.random() * 1.3) / this.level, phase: Math.random() * 3, on: 0.5 });
+    for (let r = 1; r < this.rows - 1; r++) if (!safe(r)) this.lasers.push({ r, period: (2 + Math.random() * 1.2) / this.level, phase: Math.random() * 3, on: 0.38 });
+    this.safeRow = this.rows - 1;
     this.laserG = this.add.graphics().setDepth(6);
     this.pos = { c: 2, r: this.rows - 1 };
     this.hero = this.addHeather(this.px(2), this.py(this.rows - 1), 46).setDepth(8);
@@ -323,6 +325,7 @@ export class RiftLaserGridScene extends RiftGame {
     const [dc, dr] = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] }[d];
     const c = clamp(this.pos.c + dc, 0, this.cols - 1), r = clamp(this.pos.r + dr, 0, this.rows - 1);
     this.pos = { c, r }; step();
+    if (!this.lasers.some((L) => L.r === r)) this.safeRow = r;
     this.tweens.add({ targets: this.hero, x: this.px(c), y: this.py(r), duration: 80 });
     if (r === 0) this.win("The Quantum Seed's vault!");
   }
@@ -339,8 +342,8 @@ export class RiftLaserGridScene extends RiftGame {
       if (s === "on" && this.pos.r === L.r && time >= this.invuln) {
         this.invuln = time + 800; zap();
         if (this.hurt("Alarm tripped!")) return;
-        this.pos = { c: 2, r: this.rows - 1 };
-        this.hero.setPosition(this.px(2), this.py(this.rows - 1));
+        this.pos = { c: this.pos.c, r: this.safeRow }; // (back to the last safe row)
+        this.hero.setPosition(this.px(this.pos.c), this.py(this.safeRow));
       }
     }
     blink(this, this.hero, time);
@@ -572,16 +575,21 @@ export class RiftSearchScene extends RiftGame {
     this.spawnIn -= dt;
     if (this.spawnIn <= 0 && this.shadows.filter((s) => !s.dead).length < 4) {
       this.spawnIn = (1.1 + Math.random() * 0.6) / this.level;
-      const x = 40 + Math.random() * (W - 80), y = 230 + Math.random() * 460;
-      this.shadows.push({ x, y, life: 5 / this.level, sprite: this.addEmoji(this.def.enemy, x, y, 54).setDepth(30).setAlpha(0.85) });
+      const x = 40 + Math.random() * (W - 80), y = 230 + Math.random() * 360;
+      // (each one creeps toward Heather; its red eyes glow through the dark so you can see it coming)
+      const eyes = this.add.container(x, y, [this.add.circle(-7, -4, 3.5, 0xff3a4a), this.add.circle(7, -4, 3.5, 0xff3a4a)]).setDepth(42).setAlpha(0.9);
+      this.shadows.push({ x, y, speed: (60 + Math.random() * 25) * this.level, sprite: this.addEmoji(this.def.enemy, x, y, 54).setDepth(30).setAlpha(0.85), eyes });
     }
+    const hx = this.hero.x, hy = this.hero.y;
     for (const s of this.shadows) {
       if (s.dead) continue;
-      s.life -= dt;
-      s.sprite.setPosition(s.x + Math.sin(this.clock * 3 + s.y) * 6, s.y);
-      if (s.life <= 0) { s.dead = true; s.sprite.destroy(); if (this.hurt("A shadow echo touched you!")) return; }
+      const dx = hx - s.x, dy = hy - s.y, d = Math.hypot(dx, dy);
+      s.x += (dx / d) * s.speed * dt; s.y += (dy / d) * s.speed * dt;
+      const wob = Math.sin(this.clock * 3 + s.speed) * 6;
+      s.sprite.setPosition(s.x + wob, s.y); s.eyes.setPosition(s.x + wob, s.y);
+      if (d < 36) { s.dead = true; s.sprite.destroy(); s.eyes.destroy(); if (this.hurt("A shadow echo reached you!")) return; }
     }
-    this.shadows = this.shadows.filter((s) => !s.dead || s.sprite.active);
+    this.shadows = this.shadows.filter((s) => { if (s.dead && s.eyes.active) s.eyes.destroy(); return !s.dead || s.sprite.active; });
     this.dark.setPosition(this.lx, this.ly);
     this.ring.setPosition(this.lx, this.ly);
   }
@@ -605,8 +613,8 @@ export class RiftDeflectScene extends RiftGame {
     this.add.circle(this.HX, this.HY, 96).setStrokeStyle(4, 0xffffff, 0.35).setDepth(4);
     this.hero = this.addHeather(this.HX, this.HY, 70).setDepth(8);
     this.bolts = []; this.boltIn = 1.2;
-    this.swipes({ onSwipe: (d) => this.swing(d), top: 140 });
-    label(this, W / 2, H - 30, "Swipe toward each bolt as it reaches the ring!", 13);
+    this.swipes({ onSwipe: (d) => this.swing(d), onTap: (p) => this.tapBolt(p), top: 140 });
+    label(this, W / 2, H - 30, "Tap each bolt (or swipe toward it) to knock it back!", 13);
   }
 
   swing(d) {
@@ -615,6 +623,14 @@ export class RiftDeflectScene extends RiftGame {
     if (!near) return tock();
     if (near.dir !== d) { near.gone = true; if (this.hurt("Wrong way! Zapped!")) return; return; }
     near.back = true; note(880, 0.1); this.cameras.main.flash(60, 255, 255, 255);
+  }
+
+  /** A tap on (or right by) a bolt knocks it back. */
+  tapBolt(p) {
+    if (!this.running || this.ended) return;
+    const b = this.bolts.filter((q) => !q.back && !q.gone && Math.hypot(q.sprite.x - p.x, q.sprite.y - p.y) < 46).sort((a, c) => c.f - a.f)[0];
+    if (!b) return tock();
+    b.back = true; note(880, 0.1); this.cameras.main.flash(60, 255, 255, 255);
   }
 
   start() {}
@@ -652,52 +668,57 @@ export class RiftSurfScene extends RiftGame {
   backdropOpts() { return { groundY: H, props: false }; }
 
   build() {
-    this.TOP = 290; this.BOTTOM = 720;
-    const g = this.add.graphics().setDepth(1);
-    g.fillGradientStyle(0x7ae8ff, 0x7ae8ff, 0x1a5ab0, 0x1a5ab0, 1).fillRect(0, this.TOP - 40, W, this.BOTTOM - this.TOP + 80);
-    g.fillStyle(0xffffff, 0.9).fillRect(0, this.TOP - 40, W, 14); // the lip
-    g.fillStyle(0xffffff, 0.6).fillRect(0, this.BOTTOM + 20, W, 30); // the whitewater
+    // under: a dive (the sea all round, the surface and sea floor just stop you); otherwise a surf on a wave
+    this.under = !!this.def.under;
+    this.TOP = this.under ? 230 : 290; this.BOTTOM = this.under ? 740 : 720;
+    if (!this.under) {
+      const g = this.add.graphics().setDepth(1);
+      g.fillGradientStyle(0x7ae8ff, 0x7ae8ff, 0x1a5ab0, 0x1a5ab0, 1).fillRect(0, this.TOP - 40, W, this.BOTTOM - this.TOP + 80);
+      g.fillStyle(0xffffff, 0.9).fillRect(0, this.TOP - 40, W, 14); // the lip
+      g.fillStyle(0xffffff, 0.6).fillRect(0, this.BOTTOM + 20, W, 30); // the whitewater
+    }
     this.addHearts(3);
     this.bar = this.progressBar(152);
     this.tricks = 0;
-    this.trickText = label(this, W - 50, 186, "🌊 0", 15);
+    this.trickText = label(this, W - 50, 186, this.def.under ? "🫧 0" : "🌊 0", 15);
     this.y = 500; this.vy = 0; this.holding = false;
     this.hero = this.addHeather(110, this.y, 54).setDepth(10);
     this.items = []; this.spawnIn = 1; this.invuln = 0;
     this.total = this.def.goal * 0.5;
     this.input.on("pointerdown", (p) => { if (p.y > 140) this.holding = true; });
     this.input.on("pointerup", () => { this.holding = false; });
-    label(this, W / 2, H - 30, "Hold to ride up the wave, let go to drop", 13);
+    label(this, W / 2, H - 30, this.under ? "Hold to swim up, let go to sink" : "Hold to ride up the wave, let go to drop", 13);
   }
 
   start() {}
 
   tick(dt, time) {
-    this.vy += (this.holding ? -900 : 700) * dt;
-    this.vy = clamp(this.vy, -420, 420);
+    this.vy += (this.holding ? (this.under ? -650 : -900) : this.under ? 420 : 700) * dt;
+    this.vy = clamp(this.vy, this.under ? -280 : -420, this.under ? 280 : 420);
     this.y += this.vy * dt;
-    if (this.y < this.TOP || this.y > this.BOTTOM) {
+    if (this.under && (this.y < this.TOP || this.y > this.BOTTOM)) { this.y = clamp(this.y, this.TOP, this.BOTTOM); this.vy = 0; } // (just bumps the surface / the sand)
+    else if (this.y < this.TOP || this.y > this.BOTTOM) {
       this.y = clamp(this.y, this.TOP, this.BOTTOM); this.vy = 0;
       if (time >= this.invuln) { this.invuln = time + 1000; boom(); if (this.hurt(this.y <= this.TOP ? "Went over the lip!" : "Wiped out in the whitewater!")) return; }
     }
     this.hero.setY(this.y).setAngle(this.vy * 0.05);
     blink(this, this.hero, time);
     this.bar(this.clock / this.total);
-    if (this.clock >= this.total) return this.win(`${this.tricks} tricks!`);
+    if (this.clock >= this.total) return this.win(this.under ? "Through the shipwreck!" : `${this.tricks} tricks!`);
     this.spawnIn -= dt;
     if (this.spawnIn <= 0) {
       this.spawnIn = (0.7 + Math.random() * 0.5) / this.level;
       const good = Math.random() < 0.4;
       const y = this.TOP + 30 + Math.random() * (this.BOTTOM - this.TOP - 60);
-      this.items.push({ x: W + 30, y, good, sprite: this.addEmoji(good ? "🌊" : pick(this.def.obstacles), W + 30, y, good ? 40 : 48).setDepth(8) });
+      this.items.push({ x: W + 30, y, good, sprite: this.addEmoji(good ? (this.under ? "🫧" : "🌊") : pick(this.def.obstacles), W + 30, y, good ? 40 : 48).setDepth(8) });
     }
     for (const it of this.items) {
-      it.x -= 260 * this.level * dt;
+      it.x -= (this.under ? 210 : 260) * this.level * dt;
       it.sprite.setX(it.x);
       if (it.done || Math.abs(it.x - 110) > 30 || Math.abs(it.y - this.y) > 34) continue;
       it.done = true;
-      if (it.good) { it.sprite.destroy(); this.tricks += 1; this.trickText.setText(`🌊 ${this.tricks}`); chime(); this.banner(pick(["Rad!", "Tubular!", "Hang ten!"]), { size: 18, y: 250, ms: 300, color: "#9ff4ea" }); }
-      else if (time >= this.invuln) { this.invuln = time + 1000; if (this.hurt("Hit a rock!")) return; }
+      if (it.good) { it.sprite.destroy(); this.tricks += 1; this.trickText.setText(`${this.under ? "🫧" : "🌊"} ${this.tricks}`); chime(); this.banner(pick(this.under ? ["Fresh air!", "Bubbles!", "Blub!"] : ["Rad!", "Tubular!", "Hang ten!"]), { size: 18, y: 250, ms: 300, color: "#9ff4ea" }); }
+      else if (time >= this.invuln) { this.invuln = time + 1000; if (this.hurt(this.under ? "Ouch! Stung!" : "Hit a rock!")) return; }
     }
     this.items = this.items.filter((it) => { if (it.x < -40 || (it.done && it.good)) { if (it.sprite.active) it.sprite.destroy(); return false; } return true; });
   }

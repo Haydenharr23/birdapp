@@ -443,8 +443,9 @@ export class RiftArenaScene extends RiftGame {
       targets: apple, x: b.x, y: 230, duration: 280, onComplete: () => {
         apple.destroy();
         if (b.down) return;
-        b.down = 1.6; pop(); this.hits += 1;
-        b.sprite.setAngle(90).setAlpha(0.5);
+        b.down = 3.5; pop(); this.hits += 1; // (a hit bandit is frozen stiff for a few seconds: no throwing)
+        b.sprite.setTint(0x9ad8ff).setAlpha(0.75);
+        b.ice = this.addEmoji("🧊", b.x + 22, 206, 26).setDepth(7);
         this.bar(this.hits / this.def.hits);
         if (this.hits >= this.def.hits) this.win("Bandits beaten!");
       },
@@ -479,13 +480,13 @@ export class RiftArenaScene extends RiftGame {
     }
     if (this.mode === "shoot") {
       for (const b of this.bosses) {
-        b.x = b.base + Math.sin(this.clock * 1.3 + b.base) * 40;
-        if (b.down > 0) { b.down -= dt; if (b.down <= 0) { b.down = 0; b.sprite.setAngle(0).setAlpha(1); } }
+        if (!b.down) b.x = b.base + Math.sin(this.clock * 1.3 + b.base) * 40; // (frozen ones stand still)
+        if (b.down > 0) { b.down -= dt; if (b.down <= 0) { b.down = 0; b.sprite.clearTint().setAlpha(1); b.ice?.destroy(); b.ice = null; } }
         b.sprite.setPosition(b.x, 230);
       }
       this.attackIn -= dt;
       if (this.attackIn <= 0) {
-        this.attackIn = 0.9 / this.level;
+        this.attackIn = 1.15 / this.level;
         const up = this.bosses.filter((b) => !b.down);
         if (up.length) { const b = pick(up); this.fire(b.x, 260, "bad", pick(d.shots)); }
       }
@@ -493,7 +494,7 @@ export class RiftArenaScene extends RiftGame {
     if (this.mode === "reflect") {
       this.attackIn -= dt;
       if (this.attackIn <= 0) {
-        this.attackIn = 0.85 / this.level;
+        this.attackIn = 0.85 / this.level / (d.pace ?? 1);
         this.orbIn = (this.orbIn ?? 1) - 1;
         if (this.orbIn <= 0) { this.orbIn = 2; this.fire(this.boss.x, this.boss.y + 50, "orb"); } else this.fire(this.boss.x, this.boss.y + 50, "bad");
       }

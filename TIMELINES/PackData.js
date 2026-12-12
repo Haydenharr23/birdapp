@@ -84,7 +84,7 @@ export const WORLDS = [
     artifact: "Primal Amber Egg", artifactIcon: "🥚", skin: "caveman-plume-heather", friend: "archie-opteryx",
     sky: [0x7ad07a, 0x2a8a4a], ground: 0x5a4a2a, accent: "#ffc070", dark: 0x142a14,
     games: [
-      { engine: "run", title: "Vine & Chomper Hop", how: "Tap to jump. Hop the gaps and the snapping flytraps through the jungle canopy!", obstacles: ["Venus Flytrap", "🌵"], gaps: true, goal: 900 },
+      { engine: "steer", title: "Canopy Glide", how: "Drag left and right to glide down through the jungle canopy. Steer through the gap between the flags in each row of treetops, and keep clear of the snapping flytraps!", obstacles: ["🌴", "Venus Flytrap", "🌳"], gates: 18, floor: 0x3a6a2a, hint: "Drag left and right to glide" },
       { engine: "launch", title: "Tar Pit Stones", how: "Drag back and let go to throw a flat stone. Land one in each glowing spot to build a bridge!", mode: "stones", ammo: "🪨", targets: 5, lurker: "Mosasaurus" },
       { engine: "hop", title: "Lava Leap", how: "The stones sink right after you land! Tap to leap to the next row; swipe to move sideways.", mode: "sink", rows: 10 },
       { engine: "wire", title: "Egg Heist", how: "Drag the egg along the winding path out of the nest. Don't touch the sides, or the noise wakes the Pterodactyl (and the dinosaurs dozing beside her)!", guard: "Pterodactyl", sleepers: ["Stegosaurus", "Raptor"] },
@@ -98,7 +98,7 @@ export const WORLDS = [
     games: [
       { engine: "iceslide", title: "Thin-Ice Crossing", how: "Swipe to slide. You can't stop on the ice until you hit a rock! Reach the crystal before the ice runs out of moves and cracks." },
       { engine: "lanes", title: "Avalanche Dodge", how: "Swipe or tap left and right to weave between the pine trees and snowbanks. Outrun the avalanche!", obstacles: ["🌲", "❄️", "⛄"], goal: 70 },
-      { engine: "rhythm", title: "Silent Icicles", how: "Tap each icicle as its falling snowflake reaches it, right on the line. Miss the beat and the noise wakes the frozen monsters!", notes: 22 },
+      { engine: "rhythm", title: "Silent Icicles", how: "Tap each icicle as its falling snowflake reaches it, right on the line. Miss the beat and the noise wakes the frozen monsters!", notes: 20 },
       { engine: "chip", title: "Ice-Chip Puzzle", how: "Tap ice next to an open space to chip it. Clear a path to the Frostfire Core, but never chip the red cracked ice by the monster cages!" },
       { engine: "run", title: "Frostfire Escape", how: "Tap the ice walls ahead to melt them with the core's heat, tap the ground to jump. The Snow-Monster is coming!", mode: "melt", obstacles: ["🧊"], chaser: "Snow-Monster", chaserName: "the Snow-Monster", goal: 900 },
     ],
@@ -109,7 +109,7 @@ export const WORLDS = [
     sky: [0x5ad0e8, 0x1a7ab0], ground: 0xf4e0a8, accent: "#9ff4ea", dark: 0x0a2a3a,
     games: [
       { engine: "lanes", title: "Coral Reef Swim", how: "Swipe or tap left and right to swim through the reef. Dodge the clams and jellyfish, and grab air bubbles to keep breathing!", mode: "swim", obstacles: ["Giant Clam", "Jellyfish", "Hermit Crab"], goal: 70 },
-      { engine: "surf", title: "Wave Surf", how: "Hold to ride up the wave, let go to drop. Grab the wave crests (🌊) for tricks, dodge the rocks, and don't go over the top or into the whitewater!", obstacles: ["🪨", "🪸"], goal: 70 },
+      { engine: "surf", title: "Shipwreck Dive", under: true, how: "Hold to swim up, let go to sink. Dive through the old shipwreck: grab the air bubbles (🫧) and dodge the jellyfish and pufferfish!", obstacles: ["Jellyfish", "🐡", "⚓"], goal: 70 },
       { engine: "stack", title: "Sandcastle Sculpt", how: "Each layer slides back and forth. Tap to drop it onto the tower. Line them up to build the tallest sandcastle before high tide!", layers: 12 },
       { engine: "clash", title: "Birdkini Volleyball", how: "Tap when the ball reaches the ring to bump, set and spike! First to 7 points wins.", mode: "volley", points: 7 },
       { engine: "throw", title: "Coconut Toss", how: "Swipe up to throw coconuts at the giant hermit crab. Bonks off his shell don't count, so wait for him to come out!", target: "Hermit Crab", hide: "shell", hits: 8, ammo: 18 },
@@ -120,11 +120,11 @@ export const WORLDS = [
     artifact: "Quantum Seed", artifactIcon: "🌰", skin: "cyber-punk-heather", friend: "chirp-exe",
     sky: [0x0a0a2a, 0x2a0a4a], ground: 0x1a1a3a, accent: "#ff7af0", dark: 0x06061a,
     games: [
-      { engine: "hop", title: "Hover-Car Skyway", how: "Tap to hop across the sky-highway, swipe to move sideways. Don't get hit by the flying cars!", mode: "road", rows: 10 },
+      { engine: "sneak", title: "Searchlight Rooftops", how: "Hold to creep across the rooftops, let go to hide behind the vents. Never move while the security drone's searchlight is on you!", mode: "guards", guard: "🤖", hide: ["crate", "🛢️"], goal: 10 },
       { engine: "lasergrid", title: "Laser Grid", how: "Swipe or tap the arrows to step across the vault floor. Each laser blinks on and off: wait for it to switch off before you cross!" },
       { engine: "aim", title: "Drone Defense", how: "Drag around the elevator to aim the pulse turret. It fires by itself: shoot down every drone!", enemy: "Security Drone", kills: 24 },
       { engine: "slide", title: "Circuit Hack", how: "Tap a tile next to the empty space to slide it. Put the circuit board back together before the countdown ends!" },
-      { engine: "deflect", title: "Falcon Mech", how: "Plasma bolts fly from three cannons. Swipe toward each one as it reaches your ring to bat it back into the mech!", foe: "Falcon Mech", hits: 10 },
+      { engine: "deflect", title: "Falcon Mech", how: "Plasma bolts fly from three cannons. Tap each bolt (or swipe toward it) to bat it back into the mech!", foe: "Falcon Mech", hits: 10 },
     ],
   },
   {
@@ -135,7 +135,7 @@ export const WORLDS = [
       { engine: "order", title: "Bakery Cart Sort", how: "Tap the cart each falling treat belongs on: bread, pies or grain. Clear the square!", mode: "sort", items: ["bread", "pie", "wheat"], orders: 18, customer: "Village Baker" },
       { engine: "launch", title: "Drawbridge Archery", how: "Drag back to aim and let go to shoot. Snipe both swinging ropes to drop the drawbridge!", mode: "arrows", ammo: "🏹", targets: 2 },
       { engine: "whack", title: "Village Anvil", how: "Tap every glowing spot on the key before the iron cools!", mode: "forge", hits: 14 },
-      { engine: "arena", title: "Banquet Food Fight", how: "Drag to dodge the flying food. Tap a bandit on the rafters to throw an apple back!", mode: "shoot", boss: "Raccoon Bandit", bossName: "the bandits", shots: ["pie", "carrot", "drumstick"], hits: 8 },
+      { engine: "arena", title: "Banquet Food Fight", how: "Drag to dodge the flying food. Tap a bandit on the rafters to throw an apple: a hit bandit freezes for a few seconds!", mode: "shoot", boss: "Raccoon Bandit", bossName: "the bandits", shots: ["pie", "carrot", "drumstick"], hits: 8 },
       { engine: "prompts", title: "Gargoyle's Honor", how: "Block the gargoyle's strikes: tap HIGH, MID or LOW to match each one before it lands.", mode: "block", rounds: 8, foe: "Gargoyle Knight" },
     ],
   },
@@ -148,30 +148,47 @@ export const WORLDS = [
       { engine: "search", title: "Shadow Echoes", how: "It's pitch dark. Drag your light around to find the shadow echoes, and tap each one while it's in the light, before it reaches you!", enemy: "Shadow Echo", kills: 16 },
       { engine: "rings", title: "Frequency Tuner", how: "Tap a ring to turn it. Line up every ring's gap with the beam to open the gate." },
       { engine: "dash", title: "Tendril Gauntlet", how: "Tap to dash past the next tendril. Watch for the glow on the floor: that one's about to slam!" },
-      { engine: "clash", title: "Heart Clash", how: "Tap as fast as you can to push the beam back, and tap right on each golden pulse for a big push!", mode: "mash", foe: "The Shadow Avatar" },
+      { engine: "clash", title: "Heart Clash", how: "Tap as fast as you can to push the beam back. When a golden ring shrinks onto the clash point, tap right as it meets the target ring for a big push!", mode: "mash", foe: "The Shadow Avatar" },
     ],
   },
 ];
 
+// Where in its timeline each game is played (its backdrop: Areas.js): games 1–5, then the boss.
+// (the same places the story moves through, Story.js: game 1 is out in the open world)
+const GAME_AREAS = {
+  1: [null, "pyramid-door", "tomb", "tomb", "tomb", "tomb"],
+  2: [null, "monster-market", "sewer", "monster-arena", "monster-arena", "monster-arena"],
+  3: [null, "mirror-court", "prism", "kaleido", "kaleido", "kaleido"],
+  4: [null, "rome-market", "colosseum-gates", "hippodrome", "colosseum", "colosseum"],
+  5: [null, "tarpit", "lava", "volcano", "volcano", null],
+  6: [null, "snow-slope", "icecave", "icecave", "icecave", null],
+  7: ["underwater", "underwater", null, null, null, null],
+  8: [null, "cyber-balcony", "cyber-shaft", "vault", "vault", "vault"],
+  9: [null, null, "armory", "castle-hall", "castle-hall", "courtyard"],
+  10: [null, "void-bridge", "void-lock", "void-light", "void-light", "void-light"],
+};
+
 /**
  * Each timeline's boss battle (after its fifth game): RiftBossScene (TIMELINES/games/Boss.js).
  * boss: a named picture (RiftArt.js PICTURES; "Shattered Heather" is Heather's own picture, darkened, until hers is added); tint: optional colour;
- * shots: what it throws; patterns: its attacks (rain, ring, beam, slam, chase, charge, sweep); hp: hits to win.
+ * shots: what it throws (shotTint: their colour); patterns: its attacks (rain, ring, beam, slam, chase, charge, sweep, breath); hp: hits to win;
+ * ammo: what Heather throws back (from its world); gimmick: its own twist (wind, minions, decoy, trumpet, roar, ice, ink, glitch, breath, dark).
  */
 const bossHow = (name) => `Drag to dodge everything ${name} throws at you. When it's dizzy (💫), tap it to strike!`;
 export const WORLD_BOSSES = [
-  { title: "The Great Sphinx", bossName: "the Great Sphinx", boss: "The Great Sphinx", tint: 0xe8c25a, shots: ["Scarab"], patterns: ["rain", "beam", "chase"], hp: 6, inside: "tomb" },
-  { title: "The Monster King", bossName: "the Monster King", boss: "The Monster King", shots: ["🦴"], patterns: ["slam", "rain", "charge"], hp: 6 },
-  { title: "Shattered Heather", bossName: "Shattered Heather", boss: "Shattered Heather", shots: ["shard-a", "shard-b"], patterns: ["beam", "ring", "sweep"], hp: 7 },
-  { title: "The War Elephant", bossName: "the war elephant", boss: "The War Elephant", tint: 0xd8c0a0, shots: ["🪨", "🏺"], patterns: ["charge", "slam", "ring"], hp: 7 },
-  { title: "T-Rex Showdown", bossName: "the T-Rex", boss: "T-Rex", shots: ["🔥", "🪨"], patterns: ["charge", "rain", "slam", "ring"], hp: 7 },
-  { title: "The Abominable Snow-Monster", bossName: "the Snow-Monster", boss: "Snow-Monster", tint: 0xcfefff, shots: ["❄️", "icicle"], patterns: ["beam", "rain", "chase", "slam"], hp: 8 },
-  { title: "The Kraken", bossName: "the Kraken", boss: "The Kraken", shots: ["Ink Blob", "🫧"], patterns: ["sweep", "ring", "slam", "chase"], hp: 8 },
-  { title: "MAINFRAME", bossName: "MAINFRAME", boss: "MAINFRAME", shots: ["Lightning Bolt", "Security Drone"], patterns: ["beam", "chase", "ring", "sweep"], hp: 8 },
-  { title: "Dragonspresso, Unbeaten", bossName: "Dragonspresso", boss: "Unbeaten Dragonspresso", shots: ["🔥"], patterns: ["rain", "charge", "beam", "ring"], hp: 9 },
-  { title: "The Shadow Avatar", bossName: "the Shadow Avatar", boss: "The Shadow Avatar", tint: 0x9a6aff, shots: ["Dark Orb", "🌑"], patterns: ["chase", "beam", "ring", "slam", "sweep"], hp: 9 },
+  { title: "The Great Sphinx", bossName: "the Great Sphinx", boss: "The Great Sphinx", tint: 0xe8c25a, shots: ["Scarab"], patterns: ["rain", "beam", "chase"], hp: 6, inside: "tomb", ammo: "🏺", gimmick: "wind" },
+  { title: "The Monster King", bossName: "the Monster King", boss: "The Monster King", shots: ["🦴"], patterns: ["slam", "rain", "charge"], hp: 6, ammo: "🍔", gimmick: "minions", minion: "Patrol Monster" },
+  { title: "Shattered Heather", bossName: "Shattered Heather", boss: "Shattered Heather", shots: ["shard-a", "shard-b"], patterns: ["beam", "ring", "sweep"], hp: 7, ammo: "💎", gimmick: "decoy" },
+  { title: "The War Elephant", bossName: "the war elephant", boss: "The War Elephant", tint: 0xd8c0a0, shots: ["🪨", "🏺"], patterns: ["charge", "slam", "ring"], hp: 7, ammo: "🍇", gimmick: "trumpet" },
+  { title: "T-Rex Showdown", bossName: "the T-Rex", boss: "T-Rex", shots: ["🔥", "🪨"], patterns: ["charge", "rain", "slam", "ring"], hp: 7, ammo: "🦴", gimmick: "roar" },
+  { title: "The Abominable Snow-Monster", bossName: "the Snow-Monster", boss: "Snow-Monster", tint: 0xcfefff, shots: ["❄️", "icicle"], patterns: ["beam", "rain", "chase", "slam"], hp: 8, ammo: "🔥", gimmick: "ice" },
+  { title: "The Kraken", bossName: "the Kraken", boss: "The Kraken", shots: ["Ink Blob", "🫧"], patterns: ["sweep", "ring", "slam", "chase"], hp: 8, ammo: "🐚", gimmick: "ink" },
+  { title: "MAINFRAME", bossName: "MAINFRAME", boss: "MAINFRAME", shots: ["Lightning Bolt", "Security Drone"], patterns: ["beam", "chase", "ring", "sweep"], hp: 8, ammo: "🦠", gimmick: "glitch" },
+  { title: "Dragonspresso, Unbeaten", bossName: "Dragonspresso", boss: "Unbeaten Dragonspresso", shots: ["🔥"], shotTint: 0x5aff5a, patterns: ["breath", "rain", "charge", "breath", "ring"], hp: 9, ammo: "🏹", gimmick: "breath" },
+  { title: "The Shadow Avatar", bossName: "the Shadow Avatar", boss: "The Shadow Avatar", tint: 0x9a6aff, shots: ["Dark Orb", "🌑"], patterns: ["chase", "beam", "ring", "slam", "sweep"], hp: 9, ammo: "✨", gimmick: "dark" },
 ].map((b) => ({ engine: "boss", how: bossHow(b.bossName), ...b }));
 WORLDS.forEach((w, k) => { w.boss = WORLD_BOSSES[k]; });
+WORLDS.forEach((w) => [...w.games, w.boss].forEach((d, k) => { const a = GAME_AREAS[w.n]?.[k]; if (a && !d.inside) d.inside = a; }));
 /** A timeline's six games: its five, then its boss (game 5). */
 export const gamesOf = (w) => [...w.games, w.boss];
 
@@ -186,7 +203,7 @@ export const worldInfo = (n) => WORLDS[Math.max(0, Math.min(WORLDS.length - 1, n
 export const START_GAMES = [
   { engine: "suit", title: "Scattered Space Suit", how: "The space suit's six parts are hidden all over the castle hall. Drag left and right to look around, and tap each part when you spot it. Tapping junk wastes time!", parts: ["🪖", "🦺", "🧤", "🥾", "🎒", "🧯"] },
   { engine: "wiring", title: "Rift Engine Wiring", how: "Drag each wire from the left to the plug of the same color on the right. Three panels to fix. Watch your oxygen: wrong plugs waste it!", panels: [4, 5, 6] },
-  { engine: "boss", title: "The Multiverse Alien", bossName: "the multiverse alien", boss: "Multiverse Alien", tint: 0x8affc0, shots: ["⚡", "🌀"], patterns: ["rain", "chase", "beam"], hp: 4, how: "A multiverse alien wants the Rift Engine for itself! Drag to dodge its zaps. When it's dizzy (💫), tap it to strike!" },
+  { engine: "boss", title: "The Multiverse Alien", bossName: "the multiverse alien", boss: "Multiverse Alien", tint: 0x8affc0, shots: ["⚡", "🌀"], patterns: ["rain", "chase", "beam"], hp: 4, ammo: "🔧", how: "A multiverse alien wants the Rift Engine for itself! Drag to dodge its zaps. When it's dizzy (💫), tap it to strike!" },
   { engine: "coords", title: "Set the Coordinates", how: "Find the blinking star on the chart. Tap the arrows to dial in its X and Y, match the size of its ring with Z, then tap LOCK. Three stars, and your oxygen is running low!", rounds: 3 },
 ];
 export const START_WORLD = {
@@ -198,7 +215,7 @@ export const START_STEPS = [{ tale: "s-0" }, { game: 0 }, { tale: "s-1" }, { gam
 
 /** The finale's five battles (after all ten artifacts), in the order they're fought. */
 export const FINALE_GAMES = [
-  { engine: "arena", title: "Artifact Shield", how: "Drag to move. Your ten-artifact shield bounces the Entity's dark orbs back at him. Deflect them into his chest!", mode: "reflect", boss: "The Entity", bossName: "the Entity", hits: 3 },
+  { engine: "arena", title: "Artifact Shield", how: "Drag to move. Your ten-artifact shield bounces the Entity's dark orbs back at him. Deflect them into his chest!", mode: "reflect", boss: "The Entity", bossName: "the Entity", hits: 5, pace: 1.2 },
   { engine: "seal", title: "Seal the Rifts", how: "Monsters from every timeline are climbing out of the rifts! Slash your finger straight across a rift to seal it before its monster gets through.", seals: 14, foes: ["Mummy", "The Monster King", "Evil Heather", "Marble Lion", "T-Rex", "Raptor", "Snow-Monster", "Hermit Crab", "Falcon Mech", "Gargoyle Knight", "Raccoon Bandit"] },
   { engine: "hop", title: "Multiverse Debris", how: "Leap up the spinning debris of all ten timelines! Tap to hop, swipe to move sideways. Reach his core at the top!", mode: "debris", rows: 12 },
   { engine: "collide", title: "Ten Worlds Collide", how: "The Entity throws all ten timelines at you, one after another! Read each quick challenge at the top and do it fast: tap, swipe, mash or dodge." },

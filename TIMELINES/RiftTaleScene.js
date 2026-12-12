@@ -18,6 +18,7 @@ import { charKey, emojiDisc, emojiTex, hasPicture, outfitKey, riftKey } from "./
 const GHOST_TINT = () => (hasPicture("Ye Ghostly Witch") ? 0xffffff : 0xbfe8ff);
 const GHOST_DIM = () => (hasPicture("Ye Ghostly Witch") ? 0x8a8098 : 0x6a8098);
 import { FINALE_WORLD, STORY_FONT, drawWorld, fit } from "./RiftBase.js";
+import { areaWorld } from "./Scenery.js";
 
 const STAGE_Y = 470; // where the portraits stand
 
@@ -188,8 +189,9 @@ export default class RiftTaleScene extends Phaser.Scene {
     } else if (place === "hall" || place === "finale") {
       this.drawHall(add, place === "finale");
     } else {
-      const n = place === "void-world" ? 10 : place === "space" ? 0 : place === "pyramid" ? 1 : (WORLDS.find((w) => w.slug === place)?.n ?? this.worldN);
-      L.add(drawWorld(this, n, { groundY: 520, props: true, inside: place === "pyramid" ? "tomb" : null }));
+      const inside = place === "pyramid" ? "tomb" : areaWorld(place) ? place : null; // (a place inside a timeline: Areas.js)
+      const n = place === "void-world" ? 10 : place === "space" ? 0 : inside ? areaWorld(inside) : (WORLDS.find((w) => w.slug === place)?.n ?? this.worldN);
+      L.add(drawWorld(this, n, { groundY: 520, props: true, inside }));
       // (drawWorld's props sit on their own: gather them into the layer)
       this.children.list.filter((o) => o.depth === 0 && o !== L && !L.exists(o) && o.type === "Image").forEach((o) => L.add(o));
     }
@@ -246,6 +248,7 @@ export default class RiftTaleScene extends Phaser.Scene {
 
   keyFor(who) {
     if (who === "heather") return this.heatherKey;
+    if (who === "avatar") return emojiTex(this, "The Shadow Avatar", 256); // (in the Void: the Shadow Avatar, never the Entity itself)
     if (who === "friend") return this.friend ? allyKey(this, this.friend) : emojiTex(this, "🐦", 96);
     if (who.startsWith("ally:")) { const a = allyById(who.slice(5)); return a ? allyKey(this, a) : emojiTex(this, "🐦", 96); }
     if (who === "witch" && this.ghost) return charKey(this, "ghost");
@@ -256,7 +259,7 @@ export default class RiftTaleScene extends Phaser.Scene {
   portrait(who) {
     if (this.portraits[who]) return this.portraits[who];
     const spot = SPOT[who] ?? SPOT.witch;
-    const big = who === "entity";
+    const big = who === "entity" || who === "avatar";
     const size = big ? 250 : spot.size ?? 150;
     const img = this.add.image(spot.x, big ? 300 : spot.y ?? STAGE_Y, this.keyFor(who)).setDepth(big ? 40 : spot.y < STAGE_Y ? 45 : 50);
     fit(img, size);
@@ -656,7 +659,7 @@ export default class RiftTaleScene extends Phaser.Scene {
         break;
       }
       case "entity": {
-        const e = this.portrait("entity");
+        const e = this.portrait(this.place?.startsWith("void-") ? "avatar" : "entity"); // (the Void's looming shape is the Shadow Avatar)
         this.tweens.add({ targets: e, scale: e.scale * 1.15, duration: 1400, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
         boom(); this.cameras.main.shake(400, 0.01); hold(700);
         break;
@@ -697,7 +700,7 @@ export default class RiftTaleScene extends Phaser.Scene {
         sky.fillGradientStyle(0xffd27a, 0xffd27a, 0xff9ad8, 0xff9ad8, 1).fillRoundedRect(W / 2 - 104, 86, 208, 290, { tl: 104, tr: 104, bl: 4, br: 4 });
         for (let k = 0; k < 10; k++) sky.fillStyle(WORLDS[k].rift === 0x14101e ? 0xd8c8ff : WORLDS[k].rift, 0.9).fillCircle(W / 2 - 80 + (k % 5) * 40, 180 + Math.floor(k / 5) * 70, 12);
         this.tweens.add({ targets: sky, alpha: 1, duration: 2000 });
-        for (const [who, img] of Object.entries(this.portraits)) if (who === "entity") img.destroy();
+        for (const [who, img] of Object.entries(this.portraits)) if (who === "entity" || who === "avatar") img.destroy();
         delete this.portraits.entity;
         chime(); hold(1500);
         break;

@@ -165,9 +165,9 @@ export class RiftRhythmScene extends RiftGame {
     this.notes = [];
     const n = Math.round((this.def.notes ?? 22) * this.level);
     let t = 1.2;
-    this.queue = Array.from({ length: n }, () => { t += Math.max(0.32, (0.85 - Math.random() * 0.35) / this.level); return { t, lane: Math.floor(Math.random() * 4) }; });
+    this.queue = Array.from({ length: n }, () => { t += Math.max(0.4, (0.95 - Math.random() * 0.35) / this.level); return { t, lane: Math.floor(Math.random() * 4) }; });
     this.total = n; this.resolved = 0;
-    this.speed = 300 * this.level;
+    this.speed = 260 * this.level;
     this.input.on("pointerdown", (p) => { if (p.y > 300) this.tapLane(clamp(Math.floor((p.x - 35) / 80), 0, 3)); });
   }
 
@@ -178,11 +178,11 @@ export class RiftRhythmScene extends RiftGame {
     const ice = this.icicles[lane];
     this.tweens.add({ targets: ice, y: this.HIT + 54, duration: 60, yoyo: true });
     const n = this.notes.filter((q) => !q.done && q.lane === lane).sort((a, b) => Math.abs(a.y - this.HIT) - Math.abs(b.y - this.HIT))[0];
-    if (n && Math.abs(n.y - this.HIT) < 46) {
+    if (n && Math.abs(n.y - this.HIT) < 56) {
       n.done = true; note(PITCH[lane], 0.22);
       this.resolved += 1; this.noise = Math.max(0, this.noise - 0.04);
       this.tweens.add({ targets: n.sprite, scale: 1.8, alpha: 0, duration: 180, onComplete: () => n.sprite.destroy() });
-    } else { this.loud("Too loud!", 0.14); }
+    } else { this.loud("Too loud!", 0.11); }
   }
 
   loud(text, amount) {
@@ -201,10 +201,10 @@ export class RiftRhythmScene extends RiftGame {
       if (n.done) continue;
       n.y += this.speed * dt;
       n.sprite.setY(n.y);
-      if (n.y > this.HIT + 50) { n.done = true; n.sprite.destroy(); this.resolved += 1; this.loud("Missed!", 0.18); if (this.ended) return; }
+      if (n.y > this.HIT + 50) { n.done = true; n.sprite.destroy(); this.resolved += 1; this.loud("Missed!", 0.15); if (this.ended) return; }
     }
     this.notes = this.notes.filter((n) => !n.done || n.sprite.active);
-    this.noise = Math.max(0, this.noise - dt * 0.03);
+    this.noise = Math.max(0, this.noise - dt * 0.04);
     this.noiseBar(this.noise);
     this.bar(this.resolved / this.total);
     if (this.resolved >= this.total && !this.ended) this.win("Not a sound. The lock opens.");

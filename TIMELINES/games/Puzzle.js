@@ -862,19 +862,27 @@ export class RiftChipScene extends RiftGame {
     for (const o of this.objs ?? []) o.destroy();
     this.objs = [];
     const { cols, rows } = this;
-    // a safe winding path from the bottom to the core
+    // a safe path that winds from the bottom up to the core: on most rows it wanders sideways
+    // a few cells first, and the red ice packs in round it, so there's no going straight up
     const start = { x: Math.floor(cols / 2), y: rows - 1 };
-    const core = { x: Math.floor(Math.random() * cols), y: 0 };
     const path = new Set([`${start.x},${start.y}`]);
-    let x = start.x, y = start.y;
-    while (y > 0 || x !== core.x) {
-      if (y > 0 && (x === core.x || Math.random() < 0.55)) y -= 1; else x += Math.sign(core.x - x) || (x > 0 ? -1 : 1);
+    let x = start.x, y = start.y, last = 0;
+    while (y > 0) {
+      if (Math.random() < 0.8) {
+        let dir = last ? -last : Math.random() < 0.5 ? -1 : 1; // (zig one way, then zag back)
+        if (x + dir < 0 || x + dir >= cols) dir = -dir;
+        const run = 1 + Math.floor(Math.random() * 3);
+        for (let k = 0; k < run && x + dir >= 0 && x + dir < cols; k++) { x += dir; path.add(`${x},${y}`); }
+        last = dir;
+      }
+      y -= 1;
       path.add(`${x},${y}`);
     }
+    const core = { x, y: 0 };
     this.cells = [];
     for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
       const onPath = path.has(`${c},${r}`);
-      const cell = { c, r, open: c === start.x && r === start.y, red: !onPath && Math.random() < 0.3, core: c === core.x && r === core.y };
+      const cell = { c, r, open: c === start.x && r === start.y, red: !onPath && Math.random() < 0.72, core: c === core.x && r === core.y };
       const px = this.ox + c * this.cs, py = this.oy + r * this.cs;
       cell.bg = this.add.rectangle(px, py, this.cs - 4, this.cs - 4, cell.open ? 0x0e2234 : cell.red ? 0xf0b0b0 : 0xd8f0ff).setStrokeStyle(2, cell.red ? 0xd02020 : 0x7ab0d8).setDepth(3).setInteractive({ useHandCursor: true });
       cell.bg.on("pointerdown", () => this.chip(cell));
@@ -887,7 +895,7 @@ export class RiftChipScene extends RiftGame {
     for (const cell of this.cells) if (cell.red && Math.random() < 0.3) this.objs.push(this.addEmoji("Frozen Monster", this.ox + cell.c * this.cs + 16, this.oy + cell.r * this.cs - 16, 20).setDepth(4));
     this.hero = this.addHeather(this.ox + start.x * this.cs, this.oy + start.y * this.cs, 44).setDepth(6);
     this.objs.push(this.hero);
-    this.chips = path.size - 1 + 4;
+    this.chips = path.size - 1 + 2;
     this.chipsText.setText(`⛏ ${this.chips} chips left`);
   }
 

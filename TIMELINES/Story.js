@@ -162,19 +162,19 @@ export const TALES = {
     { who: null, text: "The ground trembles. On the horizon, a churning brown wall of sand rises higher and higher, swallowing the sky as it roars toward them.", do: "shake" },
     { who: "witch", text: "Yes. RUN! That sandstorm will bury you alive! Make for the pyramid, and don't stop for anything!" },
   ] },
-  "w1-1": { place: "egypt", lines: [
+  "w1-1": { place: "pyramid-door", lines: [
     { who: null, text: "Heather dives against the pyramid's stone door as the sandstorm slams into the walls behind her, howling like a living thing." },
     { who: "heather", text: "Made it… barely. Okay. Big door. No handle. Ideas?" },
     { who: "witch", text: "An ancient tumbler lock. Each stone pin slides back and forth. Stop each one just as it meets its glowing notch, and the door is yours. Miss, and it resets." },
     { who: "heather", text: "Steady wing. Steady wing…" },
   ] },
-  "w1-2": { place: "egypt", lines: [
+  "w1-2": { place: "pyramid", lines: [
     { who: null, text: "With a deep grinding groan, the door shudders open. Inside, torchlight flickers across a hall whose floor is a grid of carved stone tiles." },
     { who: null, text: "Heather steps forward. Something clicks. A row of bronze spikes snaps up a beak's width from her face.", do: "shake" },
     { who: "heather", text: "…Nope. Nope nope nope." },
     { who: "witch", text: "The floor hides hieroglyphs in matching pairs. Flip the tiles and match every pair to disarm it. But remember what you've seen: guess wrong on a tile you already know, and the spikes return." },
   ] },
-  "w1-3": { place: "egypt", lines: [
+  "w1-3": { place: "pyramid", lines: [
     { who: null, text: "The last pair clicks into place, and the spikes sink into the floor. Beyond lies a round chamber of towering brass mirrors and a single, dusty beam of sunlight." },
     { who: "heather", text: "Dead end. Brilliant. All I see are mirrors and a lot of dust." },
     { who: "witch", text: "The tomb's inner door only opens to pure sunlight. Tilt the mirrors and bounce that beam around the stones, all the way onto the golden scarab seal." },
@@ -212,7 +212,7 @@ export const TALES = {
     { who: "heather", text: "Small, adorable and extremely visible. Perfect." },
     { who: "witch", text: "Then stay out of sight. Creep forward while their backs are turned, and freeze the instant their lanterns swing your way!" },
   ] },
-  "w2-1": { place: "monster", lines: [
+  "w2-1": { place: "monster-market", lines: [
     { who: null, text: "Heather slips out of the alley into a roaring street market. At the bridge to the coliseum, a huge green bouncer in a black suit looms, arms crossed, his beak in the air." },
     { who: "heather", text: "Uh… hi. Excuse me. Just a tiny cockatiel passing through…" },
     { who: "bouncer", text: "NO TICKET. NO CROSSING. ALSO… HUNGRY." },
@@ -220,30 +220,30 @@ export const TALES = {
     { who: "bouncer", text: "SLIME-BURGERS. LOTS OF SLIME-BURGERS." },
     { who: "witch", text: "Quick, take over the slime-burger stand! Serve him exactly what's on his ticket, and fast, before he realizes you're not supposed to be here!" },
   ] },
-  "w2-2": { place: "monster", lines: [
+  "w2-2": { place: "sewer", lines: [
     { who: null, text: "Stuffed and humming happily, the bouncer waves Heather past. But the coliseum's gates are chained shut, and the only way in is a rusted sewer grate." },
     { who: "heather", text: "Of course it's the sewer. It's always the sewer." },
     { who: "witch", text: "Turn the pipes to build a path from the grate to the coliseum floor. Connect it all the way, and you're in." },
   ] },
-  "w2-3": { place: "monster", lines: [
+  "w2-3": { place: "monster-arena", lines: [
     { who: null, text: "Heather pops out of a grate in the middle of the coliseum, right beside a sleeping Cyclops the size of a house: a hulking green brute with a beak, a horn and a club. His eyes snap open.", do: "shake" },
     { who: "heather", text: "Hi. Don't mind me. Just a dream. Go back to—" },
     { who: null, text: "The Cyclops ROARS, hefts his club, and rips a boulder out of the arena wall." },
     { who: "witch", text: "Dodge, Heather! Keep moving and outlast him! He'll wear himself out before long!" },
   ] },
-  "w2-4": { place: "monster", lines: [
+  "w2-4": { place: "monster-arena", lines: [
     { who: null, text: "The Cyclops finally topples over, snoring so loudly the stands shake. On the royal podium, the Fang of the Titan glitters inside a glass case, wired to a ribcage xylophone." },
     { who: "heather", text: "A skeleton piano. Sure. Why not." },
     { who: "witch", text: "Listen closely as the bone-chimes play their tune, then play it back, note for note. One wrong bone and the case stays locked." },
   ] },
-  "w2-b": { place: "monster", lines: [
+  "w2-b": { place: "monster-arena", lines: [
     { who: null, text: "The glass case slides open with a sweet little chime. Heather reaches in… and the entire coliseum quakes beneath her feet.", do: "shake" },
     { who: null, text: "Through the royal gates stalks a towering, bone-thin creature with claws like rakes, a spiked crown jammed on its head: the Monster King himself." },
     { who: "heather", text: "Let me guess. You're the king, and that's your fang." },
     { who: null, text: "The Monster King scrapes his long claws together so hard that dust rains from the stands." },
     { who: "witch", text: "Dodge his stomps and the bones he hurls, and when he gets dizzy, hit him with everything you've got!" },
   ] },
-  "w2-5": { place: "monster", lines: [
+  "w2-5": { place: "monster-arena", lines: [
     { who: null, text: "The Monster King wobbles, sees stars, and topples face-first into the sand with a mighty THUD. Heather plucks the Fang of the Titan from its case.", do: "artifact" },
     { who: "heather", text: "Long live the king. Preferably asleep." },
     { who: "witch", text: "Two artifacts. You're faster than I expected." },
@@ -263,32 +263,32 @@ export const TALES = {
     { who: "heather", text: "And if I step on a fake?" },
     { who: "witch", text: "Then I'd recommend not doing that." },
   ] },
-  "w3-1": { place: "mirror", lines: [
+  "w3-1": { place: "mirror-court", lines: [
     { who: null, text: "Heather reaches a floating courtyard ringed with dozens of warped mirrors. In every one, a Heather stares back. One of them is smiling. Heather isn't." },
     { who: "heather", text: "Okay. That's creepy. That's extremely creepy." },
     { who: "witch", text: "One of those reflections isn't copying you. It's the one with the gate key. Find it before it slips away." },
   ] },
-  "w3-2": { place: "mirror", lines: [
+  "w3-2": { place: "prism", lines: [
     { who: null, text: "The gate swings open into a spinning prism chamber. Then the floor drops out from under her, and suddenly the ceiling is the floor.", do: "shake" },
     { who: "heather", text: "WHICH WAY IS DOWN?!" },
     { who: "witch", text: "Both, every few seconds! Flip between the floor and the ceiling and dodge the mirror shards, all the way to the top!" },
   ] },
-  "w3-3": { place: "mirror", lines: [
+  "w3-3": { place: "kaleido", lines: [
     { who: null, text: "Heather climbs through the upper doorway into the Grand Kaleidoscope. Hundreds of glass shards orbit the Shard of Truth, and the whole chamber groans as it shifts." },
     { who: "witch", text: "The frame around the Shard is broken, and the chamber is tearing itself apart. Swap the pieces back where they belong to rebuild it before it shatters for good." },
   ] },
-  "w3-4": { place: "mirror", lines: [
+  "w3-4": { place: "kaleido", lines: [
     { who: null, text: "The last piece clicks into place. Silence. Then, in the largest mirror, Heather's reflection tilts its head… and steps out of the glass.", do: "shake" },
     { who: null, text: "Its feathers are blood-red, every last one. And it is smiling the smile Heather saw in the courtyard." },
     { who: "heather", text: "Okay. Red is NOT my color." },
     { who: "witch", text: "Your dark reflection! Everything she does, answer with the opposite. Shatter her illusions before she shatters you!" },
   ] },
-  "w3-b": { place: "mirror", lines: [
+  "w3-b": { place: "kaleido", lines: [
     { who: null, text: "Evil Heather bursts into a storm of glass… but the shards don't fall. They hang in the air. Then they swirl together, faster and faster, into a towering, shattered Heather, her feathers splintered into a thousand jagged slivers.", do: "shake" },
     { who: "heather", text: "Seriously?! Even my evil twin won't take a hint!" },
     { who: "witch", text: "Every shard is still her! Dodge the flying glass, and when she wobbles, strike!" },
   ] },
-  "w3-5": { place: "mirror", lines: [
+  "w3-5": { place: "kaleido", lines: [
     { who: null, text: "Shattered Heather lets out a ringing scream and bursts into harmless sparkling light. In the quiet that follows, Heather picks up the Shard of Truth.", do: "artifact" },
     { who: "heather", text: "…Hey, witch. Did you know that was going to happen? The evil me?" },
     { who: "witch", text: "I knew there'd be something. There's always something in the mirrors. Everyone has a reflection they'd rather not meet." },
@@ -308,33 +308,33 @@ export const TALES = {
     { who: null, text: "A great CRACK echoes overhead. The city's aqueduct splits open, and water starts gushing down into the street.", do: "shake" },
     { who: "witch", text: "There's your chance! The water's already flowing. Turn the stone channels and build it a path to the fountain before it spills and floods the plaza!" },
   ] },
-  "w4-1": { place: "rome", lines: [
+  "w4-1": { place: "rome-market", lines: [
     { who: null, text: "The fountain sparkles back to life, and the crowd cheers. A grateful senator presses an invitation into Heather's wing. But between her and the Colosseum lies the busiest market in Rome." },
     { who: "heather", text: "Excuse me! Pardon me! Official champion coming through!" },
     { who: "witch", text: "Steer through the gaps between the stalls, and don't knock over a single pot. Romans take their pottery very seriously." },
   ] },
-  "w4-2": { place: "rome", lines: [
+  "w4-2": { place: "colosseum-gates", lines: [
     { who: null, text: "At the Colosseum gates, a frantic armor-smith is outfitting the contestants. Trumpets blare. The games are about to begin." },
     { who: "heather", text: "Do they have armor in cockatiel size?" },
     { who: "witch", text: "They do now. Drag every piece onto the right spot on the stand and suit up before the horn sounds!" },
   ] },
-  "w4-3": { place: "rome", lines: [
+  "w4-3": { place: "hippodrome", lines: [
     { who: null, text: "Heather marches into the thundering Hippodrome, helmet plume bobbing, and climbs into a tiny bird-drawn chariot. The rival racers sneer at her." },
     { who: "heather", text: "Laugh it up. Let's see what this thing can do." },
     { who: "witch", text: "Steer around the marble pillars, grab the golden boost strips, and leave every rival in your dust!" },
   ] },
-  "w4-4": { place: "rome", lines: [
+  "w4-4": { place: "colosseum", lines: [
     { who: null, text: "Heather blazes across the finish line first! The crowd goes wild, and the Emperor raises the gleaming Shield of Victory… then lowers it, smiling, and snaps his fingers.", do: "shake" },
     { who: null, text: "The arena floor slides open. Out of the darkness prowls a lion carved from white marble, with a bird's beak where its nose should be, its stone eyes glowing." },
     { who: "witch", text: "One last test! Stand in front of a pillar, and when the lion charges, dodge at the very last second so it crashes!" },
   ] },
-  "w4-b": { place: "rome", lines: [
+  "w4-b": { place: "colosseum", lines: [
     { who: null, text: "The marble lion slams into a pillar and bursts apart in a shower of stone chips. But the Emperor isn't finished. He raises his hand, and the great gates swing open.", do: "shake" },
     { who: null, text: "The ground trembles with every step. An enormous war elephant in a horned bronze helmet lumbers into the sand and trumpets a blast that shakes the stands." },
     { who: "heather", text: "Is that an ELEPHANT wearing a HORNED HELMET?! Who keeps giving these people ideas?!" },
     { who: "witch", text: "Dodge its charges and its stomps! When it gets dizzy, strike!" },
   ] },
-  "w4-5": { place: "rome", lines: [
+  "w4-5": { place: "colosseum", lines: [
     { who: null, text: "The war elephant sits down with a dazed little trumpet, and the whole Colosseum erupts. The Emperor himself steps down and places the gleaming Shield of Victory in Heather's wings.", do: "artifact" },
     { who: "heather", text: "Are you not entertained?!" },
     { who: "witch", text: "…Did you just quote a gladiator movie in Ancient Rome?" },
@@ -351,24 +351,24 @@ export const TALES = {
     { who: "heather", text: "And please tell me those are just really, really big birds." },
     { who: "witch", text: "Dinosaurs. Dragonspresso's ancient ancestors rule this timeline. The Primal Amber Egg rests in a nest at the top of that volcano." },
     { who: "heather", text: "The volcano. The angry, smoking volcano. Cool. Cool cool cool." },
-    { who: "witch", text: "First, the jungle canopy. Jump the gaps and the snapping flytraps. Some of those plants are hungrier than the dinosaurs." },
+    { who: "witch", text: "First, down through the jungle canopy. Glide through the gaps in the treetops, and mind the snapping flytraps. Some of those plants are hungrier than the dinosaurs." },
   ] },
-  "w5-1": { place: "prehistoric", lines: [
+  "w5-1": { place: "tarpit", lines: [
     { who: null, text: "Heather reaches the edge of a bubbling tar pit. In the middle, a family of baby Stegosauruses are stuck fast, crying for their mother." },
     { who: "heather", text: "Aw, no. Hang on, little guys! I'm coming!" },
     { who: "witch", text: "Throw flat stones into the glowing spots to build them a bridge. Drag back, aim, and let go. Gently!" },
   ] },
-  "w5-2": { place: "prehistoric", lines: [
+  "w5-2": { place: "lava", lines: [
     { who: null, text: "The babies scramble to safety, and their enormous mother lowers her head to Heather in thanks. She carries Heather up the foothills to a roaring river of molten lava." },
     { who: "heather", text: "Thanks, big mama. Uh… I don't suppose you swim in lava?" },
     { who: "witch", text: "That's as far as she can go. Leap across the magma stones, and don't linger. They sink the moment you land!" },
   ] },
-  "w5-3": { place: "prehistoric", lines: [
+  "w5-3": { place: "volcano", lines: [
     { who: null, text: "At the volcano's rim, curled around a glowing egg of amber, sleeps a Pterodactyl. Every snore sends a puff of ash into the air." },
     { who: "heather", text: "Shhh… easy does it… nobody panic…" },
     { who: "witch", text: "Drag the egg along the narrow path out of the nest. Steady, Heather. Touch the sides and the noise will wake it." },
   ] },
-  "w5-4": { place: "prehistoric", lines: [
+  "w5-4": { place: "volcano", lines: [
     { who: null, text: "Heather eases the egg free. For one perfect second, everything is quiet. Then the volcano ERUPTS.", do: "shake" },
     { who: null, text: "Lava rockets into the sky, and up the ridge, roaring over the blast, charges a strange, blocky T-Rex, all hard square corners, with its eyes locked on the egg under Heather's wing." },
     { who: "witch", text: "RUN! Left foot, right foot, as fast as you can! Jump the lava rocks, and don't look back!" },
@@ -396,21 +396,21 @@ export const TALES = {
     { who: "heather", text: "'Mostly.' I hate 'mostly.'" },
     { who: "witch", text: "First, the frozen lake. Once you start sliding, you won't stop until you hit a rock. Plan every slide, or the ice will crack beneath you." },
   ] },
-  "w6-1": { place: "frozen", lines: [
+  "w6-1": { place: "snow-slope", lines: [
     { who: null, text: "Heather reaches the slope below the citadel. Above her, the snow gives a deep, ominous CRACK, and the whole mountainside starts to move.", do: "shake" },
     { who: "heather", text: "Why does EVERY world try to bury me?!" },
     { who: "witch", text: "Avalanche! Weave between the pines and snowdrifts and don't stop until you reach the citadel!" },
   ] },
-  "w6-2": { place: "frozen", lines: [
+  "w6-2": { place: "icecave", lines: [
     { who: null, text: "Inside, the ice caverns are utterly silent. Frozen monsters line the walls on every side. And blocking the inner door: a frost-lock of hanging icicles." },
     { who: "witch", text: "The lock answers to music. Tap each icicle right as its snowflake reaches the line. A note out of time is too loud, and you don't want to wake the neighbors." },
     { who: "heather", text: "No pressure. Just a recital for monsters." },
   ] },
-  "w6-3": { place: "frozen", lines: [
+  "w6-3": { place: "icecave", lines: [
     { who: null, text: "The door melts away. In the central chamber, the Frostfire Core burns inside a glacier, red and gold through the blue, surrounded by the cages of the biggest monsters yet." },
     { who: "witch", text: "Chip a path through the ice to the Core. But never, ever touch the red cracked ice near the cages." },
   ] },
-  "w6-4": { place: "frozen", lines: [
+  "w6-4": { place: "icecave", lines: [
     { who: null, text: "Heather pulls the warm Frostfire Core free. For a moment, there's only the gentle crackle of its heat.", do: "shake" },
     { who: null, text: "Then a long crack zigzags across the biggest glacier on the wall, and with a deafening ROAR, the Abominable Snow-Monster bursts free." },
     { who: "heather", text: "I KNEW it! I KNEW they wouldn't stay frozen!" },
@@ -431,7 +431,7 @@ export const TALES = {
   ] },
 
   // ---------- LEVEL 7: WATER WORLD ----------
-  "w7-0": { place: "beach", title: "Water World", lines: [
+  "w7-0": { place: "underwater", title: "Water World", lines: [
     { who: null, text: "Heather steps out of the ocean-turquoise rift and straight into deep, crystal-clear water! Sunlight dances through coral reefs, and the witch's projection bobs along inside a floating air bubble.", do: "arrive" },
     { who: "heather", text: "Blub-blub… HEY! A little warning next time?! Cockatiels are NOT built for deep-sea diving!" },
     { who: null, text: "A swirl of bubbles spins around her, and the timeline does its thing.", do: "outfit" },
@@ -440,13 +440,13 @@ export const TALES = {
     { who: "witch", text: "The rift dropped you just offshore. The Tidal Pearl is the grand trophy of the Summer Island Festival, up on the beach. You'll have to swim for it." },
     { who: "witch", text: "Weave through the reef, watch out for the clams and jellyfish, and grab every air bubble you can!" },
   ] },
-  "w7-1": { place: "beach", lines: [
-    { who: null, text: "Heather bursts out of the reef into open, sunlit sea. Ahead lies a perfect tropical island, and between her and the shore, a flock of seagulls rides enormous rolling waves." },
-    { who: "heather", text: "There's the beach! And look: free rides!" },
-    { who: "witch", text: "Grab that driftwood board! Hold to ride up the wave, let go to drop, grab the crests for tricks, and keep away from the rocks!" },
+  "w7-1": { place: "underwater", lines: [
+    { who: null, text: "Past the reef, the seabed drops away into deep blue. Below lies an old sunken ship, broken in two, its hold glittering with jellyfish and grumpy pufferfish." },
+    { who: "heather", text: "The beach is THAT way. And the shipwreck is… in the way. Of course it is." },
+    { who: "witch", text: "Straight through it! Hold to swim up, let go to sink. Grab the air bubbles and stay clear of the stingers!" },
   ] },
   "w7-2": { place: "beach", lines: [
-    { who: null, text: "Heather rides the last wave onto warm white sand, where tropical birds in tiny birdkinis lounge under palm umbrellas beside an enormous sandcastle contest." },
+    { who: null, text: "Heather bursts up out of the waves and paddles ashore onto warm white sand, where tropical birds in tiny birdkinis lounge under palm umbrellas beside an enormous sandcastle contest." },
     { who: "heather", text: "Now THIS is more my speed. Dry sand, sunshine, no monsters." },
     { who: "witch", text: "Don't get comfortable. To enter the tournament, you need the tallest sandcastle on the beach. Drop each layer square on the last one, before the tide comes in!" },
   ] },
@@ -481,32 +481,32 @@ export const TALES = {
     { who: "heather", text: "I'm GLITCHING! Half of me is lagging three seconds behind the other half. I look like a bad video call. …I kind of love it." },
     { who: "heather", text: "Whoa. And look at all the lights! What year IS this?!" },
     { who: "witch", text: "Far in the future. The Quantum Seed is locked in that central skyscraper's mainframe, guarded by an AI that never sleeps." },
-    { who: "witch", text: "First, the sky-highway. Hop across the hover-cars' lanes, and don't get hit!" },
+    { who: "witch", text: "First, across the rooftops. Security drones sweep them with searchlights. Creep while they look away, and hide behind the vents when they turn!" },
   ] },
-  "w8-1": { place: "cyber", lines: [
+  "w8-1": { place: "cyber-balcony", lines: [
     { who: null, text: "Heather lands on the skyscraper's balcony. Between her and the glass doors, rows of red lasers blink on and off in a rhythm only a computer could love." },
     { who: "witch", text: "Step across one row at a time. Wait for each laser to switch off before you cross it, or every alarm in the building goes off." },
   ] },
-  "w8-2": { place: "cyber", lines: [
+  "w8-2": { place: "cyber-shaft", lines: [
     { who: null, text: "Inside, Heather leaps onto a magnetic elevator that rockets up the central shaft. Halfway up, red lights flash, and security drones swarm her from every side." },
     { who: "heather", text: "Incoming! Doesn't ANYONE take the stairs anymore?!" },
     { who: "witch", text: "Aim the elevator's pulse turret! It fires on its own. Just point it at the drones!" },
   ] },
-  "w8-3": { place: "cyber", lines: [
+  "w8-3": { place: "vault", lines: [
     { who: null, text: "At the very top, a holographic firewall seals the server vault. Behind it, the Quantum Seed glows, and a countdown starts ticking." },
     { who: "witch", text: "The circuit board's been scrambled. Slide the tiles back into place before the countdown ends!" },
   ] },
-  "w8-4": { place: "cyber", lines: [
+  "w8-4": { place: "vault", lines: [
     { who: null, text: "The firewall flickers and dies. But as Heather steps toward the Seed, the ceiling splits, and a giant robotic Falcon Mech drops down in front of her, cannons whirring.", do: "shake" },
     { who: "witch", text: "Bat its plasma bolts right back at it! Swipe toward each one just as it reaches you!" },
   ] },
-  "w8-b": { place: "cyber", lines: [
+  "w8-b": { place: "vault", lines: [
     { who: null, text: "The Falcon Mech sparks and powers down. Then every screen in the vault turns red, and on the biggest screen, a bird made of fire glares out: MAINFRAME.", do: "shake" },
     { who: null, text: "\"INTRUDER DETECTED. PROBABILITY OF SURVIVAL: ZERO POINT ZERO ZERO ONE PERCENT. INITIATING DELETION.\"" },
     { who: "heather", text: "Rude. Also, I like those odds." },
     { who: "witch", text: "Dodge its lasers and drones, and hit its core whenever it glitches!" },
   ] },
-  "w8-5": { place: "cyber", lines: [
+  "w8-5": { place: "vault", lines: [
     { who: null, text: "MAINFRAME's flames flicker and break into static. \"ERROR… ERROR… THE COCKATIEL… WAS NOT… IN THE PLAN…\" Heather grabs the glowing Quantum Seed.", do: "artifact" },
     { who: "heather", text: "Witch? Your hologram's breaking up. Witch!" },
     { who: "witch", text: "…I'm here. Something tried to reach through the rift while you were fighting. Something cold." },
@@ -536,29 +536,29 @@ export const TALES = {
     { who: "heather", text: "Lower the bridge, you furry little thieves! That's MY castle! Well. Sort of." },
     { who: "witch", text: "Grab the archery bow! Drag back to aim, and snipe both swinging ropes to drop the drawbridge!" },
   ] },
-  "w9-2": { place: "village", lines: [
+  "w9-2": { place: "armory", lines: [
     { who: null, text: "The drawbridge slams down. Inside, Heather finds the armory, cold and silent, its forge long dead. In this timeline, the Blacksmith was never set free." },
     { who: null, text: "On the anvil lies the vault key, melted into a lump of iron by the bandits.", do: "shake" },
     { who: "heather", text: "He'd have fixed this in a second. Okay. What would the Blacksmith do?" },
     { who: "witch", text: "Hammer out a new key! Strike every glowing spot on the iron before it cools!" },
   ] },
-  "w9-3": { place: "village", lines: [
+  "w9-3": { place: "castle-hall", lines: [
     { who: null, text: "The new key turns. Heather pushes open the doors of the great hall, the very hall where, in her world, her friends threw her a feast. Here, raccoon bandits swing from the rafters, flinging the stolen food at her." },
     { who: "heather", text: "Oh, you did NOT just throw a pie in Canariana's great hall." },
     { who: "witch", text: "Dodge the flying food, and tap a bandit to throw an apple right back! Knock their leader off the chandelier!" },
   ] },
-  "w9-4": { place: "village", lines: [
+  "w9-4": { place: "castle-hall", lines: [
     { who: null, text: "The bandit leader tumbles off the chandelier and surrenders the Crown of the Realm. But as Heather reaches for it, a stone gargoyle from the castle tower cracks open its eyes." },
     { who: null, text: "\"This crown belongs to Featherhold's true protector. None has come in a hundred years. Prove thou art worthy, little knight.\"" },
     { who: "witch", text: "Block his strikes! High, middle or low: match each one before it lands!" },
   ] },
-  "w9-b": { place: "village", lines: [
+  "w9-b": { place: "courtyard", lines: [
     { who: null, text: "The gargoyle lowers his sword and bows. Behind him, the bandit leader grins and blows a sharp whistle. The roof of the keep rips away, and a shadow falls across the hall.", do: "shake" },
     { who: null, text: "Wings like storm clouds. Eyes like embers. A dragon Heather knows all too well." },
     { who: "heather", text: "Dragonspresso?! But I beat you!" },
     { who: "witch", text: "Not this one. In this timeline, nobody ever did. Show her what she missed! Dodge her fire and her dives, and strike when she's dizzy!" },
   ] },
-  "w9-5": { place: "village", lines: [
+  "w9-5": { place: "courtyard", lines: [
     { who: null, text: "Dragonspresso crashes into the courtyard, dizzy, and the raccoon bandits scatter in every direction. Heather lifts the Crown of the Realm.", do: "artifact" },
     { who: null, text: "One by one, the villagers creep out of their boarded-up homes. The Baker steps forward, wringing his apron in his wings." },
     { who: "baker", text: "Who… who art thou, brave bird?" },
@@ -580,30 +580,30 @@ export const TALES = {
     { who: "witch", text: "The Void, the space between realities. The last artifact, the Heart of the Multiverse, is somewhere in this darkness. My magic can barely reach you here. Stay close to the light." },
     { who: "witch", text: "The debris of dead timelines is drifting toward you. Leap across it, and fast. Those fragments dissolve!" },
   ] },
-  "w10-1": { place: "void-world", lines: [
+  "w10-1": { place: "void-bridge", lines: [
     { who: null, text: "Heather lands on a silent obsidian bridge. The darkness around her moves. Whispers. And then she sees them: the shadows of every foe she has ever faced, circling closer." },
     { who: "heather", text: "Get out of my head! I already beat every one of you!" },
     { who: "witch", text: "They're only echoes! Drag your light through the dark, and banish each one while it's in the light!" },
   ] },
-  "w10-2": { place: "void-world", lines: [
+  "w10-2": { place: "void-lock", lines: [
     { who: null, text: "As the last echo fades, a great cosmic lock rises out of the dark: nine empty sockets, pulsing in time with the nine artifacts waiting back at the castle." },
     { who: "witch", text: "Align the timeline frequencies. Turn each ring until its gap lines up with the beam, and the gate will open." },
   ] },
-  "w10-3": { place: "void-world", lines: [
+  "w10-3": { place: "void-light", lines: [
     { who: null, text: "The gate dissolves into starlight. A narrow path of pure light winds toward the blinding Heart of the Multiverse… and from the abyss below, giant tendrils of shadow begin to rise.", do: "shake" },
     { who: "witch", text: "The Void itself is fighting you! Dash past the tendrils, and watch the glow on the floor: that's where the next one will slam!" },
   ] },
-  "w10-4": { place: "void-world", lines: [
+  "w10-4": { place: "void-light", lines: [
     { who: null, text: "Heather throws herself onto the central dais and grabs the Heart of the Multiverse. A shockwave rips through the Void, and a colossal shadow-bird of grey smoke rises to tower over her: an avatar of the thing that's coming.", do: "entity" },
     { who: "heather", text: "Hands OFF! This belongs to Featherhold!" },
     { who: "witch", text: "Channel all ten artifacts at once, Heather! Push its darkness back with everything you've got!" },
   ] },
-  "w10-b": { place: "void-world", lines: [
+  "w10-b": { place: "void-light", lines: [
     { who: null, text: "The avatar staggers back into the dark… then splits the darkness open and returns, bigger than before, blocking the only path back to the rift.", do: "entity" },
     { who: "heather", text: "Not happening. I'm going home, and I'm taking this with me!" },
     { who: "witch", text: "Dodge everything it throws at you! When it flickers, strike!" },
   ] },
-  "w10-5": { place: "void-world", lines: [
+  "w10-5": { place: "void-light", lines: [
     { who: null, text: "With a blinding flash of light, the avatar is blown apart, and Heather holds the Heart of the Multiverse high above her head.", do: "artifact" },
     { who: null, text: "Behind her, the Void begins to collapse in on itself. She runs, and leaps, and blasts back through the pitch-black rift a split second before it slams shut.", do: "home" },
   ] },

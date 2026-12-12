@@ -42,7 +42,7 @@ export function drawWorld(scene, n, { groundY = H - 120, props = true, top = 0, 
   const w = worldLook(n);
   const g = scene.add.graphics().setDepth(0);
   g.fillGradientStyle(w.sky[0], w.sky[0], w.sky[1], w.sky[1], 1).fillRect(0, top, W, H - top);
-  if (groundY < H && inside !== "tomb") g.fillStyle(w.ground, 1).fillRect(0, groundY, W, H - groundY);
+  if (groundY < H && !inside) g.fillStyle(w.ground, 1).fillRect(0, groundY, W, H - groundY); // (an inside place draws its own floor)
   drawScenery(scene, g, w, { groundY, top, props, inside });
   return g;
 }

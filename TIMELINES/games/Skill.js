@@ -194,7 +194,9 @@ export class RiftClashScene extends RiftGame {
       this.p = 0.5;
       this.foe = this.addEmoji(d.foe, W / 2, 230, 130).setDepth(5);
       this.beamG = this.add.graphics().setDepth(3);
+      // a golden ring shrinks onto the clash point; tap as it meets the faint target ring for a big push
       this.ring = this.add.circle(W / 2, 470, 50).setStrokeStyle(6, 0xffe680, 0.9).setDepth(8).setVisible(false);
+      this.target = this.add.circle(W / 2, 470, 50).setStrokeStyle(3, 0xffffff, 0.35).setDepth(7);
       this.pulseIn = 1.5;
       if (this.worldN >= 11) this.witch = this.addEmoji("🔮", W / 2 + 110, 700, 64).setDepth(6);
     }
@@ -285,8 +287,10 @@ export class RiftClashScene extends RiftGame {
     if (this.pulseIn <= 0 && !this.pulse) { this.pulse = { t: 0 }; this.ring.setVisible(true); }
     if (this.pulse) {
       this.pulse.t += dt;
-      this.ring.setScale(2.4 - this.pulse.t * 1.6);
-      if (this.pulse.t > 1.0) { this.pulse = null; this.ring.setVisible(false); this.pulseIn = 1.2 + Math.random(); }
+      const sweet = this.pulse.t > 0.7 && this.pulse.t < 0.95;
+      this.ring.setScale(2.4 - this.pulse.t * 1.6).setStrokeStyle(sweet ? 8 : 6, sweet ? 0xffffff : 0xffe680, 1);
+      this.target.setStrokeStyle(sweet ? 5 : 3, 0xffe680, sweet ? 1 : 0.35);
+      if (this.pulse.t > 1.0) { this.pulse = null; this.ring.setVisible(false); this.target.setStrokeStyle(3, 0xffffff, 0.35); this.pulseIn = 1.2 + Math.random(); }
     }
     this.p = clamp(this.p, 0, 1);
     // the beam: light from Heather (bottom) meets the dark (top) at a point
@@ -295,12 +299,13 @@ export class RiftClashScene extends RiftGame {
       .fillStyle(0x1a0a2a, 0.95).fillRect(W / 2 - 34, 280, 68, Math.max(0, meet - 280))
       .fillStyle(0xfff2a8, 0.95).fillRect(W / 2 - 34, meet, 68, 640 - meet)
       .fillStyle(0xffffff, 1).fillCircle(W / 2, meet, 30 + Math.sin(this.clock * 30) * 5);
+    this.ring.setY(meet); this.target.setY(meet); // (the rings sit on the clash point, wherever the beams meet)
     if (this.p >= 1) return this.win(this.worldN >= 11 ? "The darkness breaks!" : "The Heart is yours!");
     if (this.p <= 0) return this.lose("The darkness pushed through…");
   }
   mashTap() {
     let gain = 0.022;
-    if (this.pulse && this.pulse.t > 0.7 && this.pulse.t < 0.95) { gain = 0.09; this.pulse = null; this.ring.setVisible(false); this.pulseIn = 1 + Math.random(); chime(); this.cameras.main.flash(90, 255, 240, 160); }
+    if (this.pulse && this.pulse.t > 0.7 && this.pulse.t < 0.95) { gain = 0.09; this.pulse = null; this.ring.setVisible(false); this.target.setStrokeStyle(3, 0xffffff, 0.35); this.pulseIn = 1 + Math.random(); chime(); this.cameras.main.flash(90, 255, 240, 160); this.banner("PERFECT PUSH!", { size: 20, y: 700, ms: 350, color: "#ffe680" }); }
     else pop();
     this.p += gain;
   }
