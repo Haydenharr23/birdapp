@@ -191,7 +191,7 @@ function devCodeList(run) {
     list.append(h, grid);
   }
   const tip = document.createElement("div");
-  tip.textContent = "🐦 In the Aviary, double-tap a bird (or a tier) to unlock it until you reload.";
+  tip.textContent = "🐦 In the Aviary, double-tap a bird (or a tier) to unlock it until you reload. Triple-tap a bird to add it for good.";
   Object.assign(tip.style, { fontSize: "11px", color: "#6a5f50", marginTop: "10px" });
   list.append(tip);
   return list;
