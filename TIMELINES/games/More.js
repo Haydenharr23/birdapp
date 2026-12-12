@@ -218,6 +218,9 @@ export class RiftBeamScene extends RiftGame {
     this.cols = 5; this.rows = 7; this.cs = 62;
     this.ox = W / 2 - (this.cols * this.cs) / 2 + this.cs / 2;
     this.oy = 236 + this.cs / 2;
+    this.minMirrors = this.def.minMirrors ?? 4; this.decoys = this.def.decoys ?? 3; this.stones = this.def.stones ?? 3;
+    this.limit = this.def.time ? this.def.time / this.level : 0;
+    if (this.limit) { this.sunBar = this.progressBar(152, 0xffb347); this.sunBar(1); }
     this.makeBoard();
     const g = this.add.graphics().setDepth(2);
     for (let r = 0; r < this.rows; r++) for (let c = 0; c < this.cols; c++) g.fillStyle((r + c) % 2 ? 0xd8b878 : 0xc8a868, 1).fillRect(this.ox + c * this.cs - this.cs / 2, this.oy + r * this.cs - this.cs / 2, this.cs, this.cs);
@@ -250,7 +253,7 @@ export class RiftBeamScene extends RiftGame {
       let ok = false;
       for (let step = 0; step < 40; step++) {
         const nc = c + d[0], nr = r + d[1];
-        if (!this.inside(nc, nr)) { ok = Object.keys(mirrors).length >= 4 && !(nc === -1 && nr === this.sr); this.exit = [nc, nr]; break; }
+        if (!this.inside(nc, nr)) { ok = Object.keys(mirrors).length >= (tries < 250 ? this.minMirrors : 4) && !(nc === -1 && nr === this.sr); this.exit = [nc, nr]; break; }
         const key = `${nc},${nr}`;
         if (used.has(key)) break;
         used.add(key);
@@ -268,8 +271,8 @@ export class RiftBeamScene extends RiftGame {
       this.blocks = new Set();
       const free = [];
       for (let rr = 0; rr < this.rows; rr++) for (let cc = 0; cc < this.cols; cc++) if (!used.has(`${cc},${rr}`)) free.push(`${cc},${rr}`);
-      shuffle(free).slice(0, 3).forEach((k) => { this.mirrors[k] = pick(["/", "\\"]); });
-      shuffle(free).filter((k) => !this.mirrors[k]).slice(0, 3).forEach((k) => this.blocks.add(k));
+      shuffle(free).slice(0, this.decoys).forEach((k) => { this.mirrors[k] = pick(["/", "\\"]); });
+      shuffle(free).filter((k) => !this.mirrors[k]).slice(0, this.stones).forEach((k) => this.blocks.add(k));
       for (const k of Object.keys(this.mirrors)) this.mirrors[k] = pick(["/", "\\"]);
       if (this.trace(true)) for (const k of Object.keys(this.solution)) this.mirrors[k] = this.solution[k] === "/" ? "\\" : "/";
       return;
@@ -320,6 +323,11 @@ export class RiftBeamScene extends RiftGame {
   }
 
   start() {}
+  tick() {
+    if (!this.limit) return;
+    this.sunBar(1 - this.clock / this.limit);
+    if (this.clock >= this.limit) this.lose("The sun went down!");
+  }
 }
 
 // ======================================================================

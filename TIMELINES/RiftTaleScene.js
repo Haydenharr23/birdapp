@@ -29,9 +29,15 @@ const SPOT = {
   heather: { x: 96 }, witch: { x: 296 }, bouncer: { x: 296 }, entity: { x: W / 2 },
   // Heather's friends from Once Upon a Seed... (front row, then back row)
   canariana: { x: 300, size: 124 },
-  friend: { x: 196, y: STAGE_Y + 26, size: 112 }, // (the timeline's friend, between Heather and the witch) blacksmith: { x: 206, y: STAGE_Y + 22, size: 108 },
-  baker: { x: 252, y: STAGE_Y - 96, size: 100 }, knight: { x: 346, y: STAGE_Y - 96, size: 100 },
+  friend: { x: 196, y: STAGE_Y + 26, size: 112 }, // (the timeline's friend, between Heather and the witch)
+  // the back row: the Blacksmith, the Baker and the Haunted Knight, side by side above everyone's heads
+  blacksmith: { x: 160, y: STAGE_Y - 124, size: 94 }, baker: { x: 250, y: STAGE_Y - 124, size: 94 }, knight: { x: 340, y: STAGE_Y - 124, size: 94 },
 };
+// The finale's allies: each steps out between Heather and the witch's cloak to speak, then joins
+// the crowd along the top, in rows where nobody overlaps anybody.
+const ALLY_SPOT = { x: 236, size: 116 };
+const CROWD = { cols: 8, cell: 46, size: 42, top: 108 };
+const CLOAK_X = W - 48;
 const NAME = { heather: "Heather", witch: "Ye Locked Away Witch", entity: "The Entity", bouncer: "Bouncer", narrator: "", canariana: "Princess Canariana", blacksmith: "The Blacksmith", baker: "The Baker", knight: "The Haunted Knight" };
 const NAME_COLOR = { heather: "#ffd27a", witch: "#9be8ff", entity: "#c88aff", bouncer: "#9cff7a", canariana: "#ffe680", blacksmith: "#ffb38a", baker: "#f4d8a8", knight: "#c8d8ff" };
 /** The friends' pictures: the Castle pack's own. */
@@ -182,8 +188,8 @@ export default class RiftTaleScene extends Phaser.Scene {
     } else if (place === "hall" || place === "finale") {
       this.drawHall(add, place === "finale");
     } else {
-      const n = place === "void-world" ? 10 : place === "space" ? 0 : (WORLDS.find((w) => w.slug === place)?.n ?? this.worldN);
-      L.add(drawWorld(this, n, { groundY: 520, props: true }));
+      const n = place === "void-world" ? 10 : place === "space" ? 0 : place === "pyramid" ? 1 : (WORLDS.find((w) => w.slug === place)?.n ?? this.worldN);
+      L.add(drawWorld(this, n, { groundY: 520, props: true, inside: place === "pyramid" ? "tomb" : null }));
       // (drawWorld's props sit on their own: gather them into the layer)
       this.children.list.filter((o) => o.depth === 0 && o !== L && !L.exists(o) && o.type === "Image").forEach((o) => L.add(o));
     }
@@ -276,16 +282,16 @@ export default class RiftTaleScene extends Phaser.Scene {
     // the last one to speak steps back into the crowd
     const prev = this.allies.at(-1);
     if (prev?.active) {
-      const k = this.allies.length - 1, row = Math.floor(k / 9), col = k % 9;
-      this.tweens.add({ targets: prev, x: 30 + col * 41 + (row % 2) * 20, y: 128 + row * 64, scale: 62 / Math.max(prev.width, prev.height), duration: 400, ease: "Quad.easeOut" });
-      prev.setDepth(44 - row);
+      const k = this.allies.length - 1, row = Math.floor(k / CROWD.cols), col = k % CROWD.cols;
+      this.tweens.add({ targets: prev, x: W / 2 + (col - (CROWD.cols - 1) / 2) * CROWD.cell, y: CROWD.top + row * CROWD.cell, scale: CROWD.size / Math.max(prev.width, prev.height), duration: 400, ease: "Quad.easeOut" });
+      prev.setDepth(44);
     }
-    const r = this.add.image(300, STAGE_Y - 30, riftKey(this)).setTint(Phaser.Display.Color.HexStringToColor(a.look[1]).color).setDepth(46).setScale(0.01);
-    this.tweens.add({ targets: r, scale: 150 / r.width, duration: 260, ease: "Back.easeOut" });
+    const r = this.add.image(ALLY_SPOT.x, STAGE_Y - 30, riftKey(this)).setTint(Phaser.Display.Color.HexStringToColor(a.look[1]).color).setDepth(46).setScale(0.01);
+    this.tweens.add({ targets: r, scale: (ALLY_SPOT.size + 20) / r.width, duration: 260, ease: "Back.easeOut" });
     this.tweens.add({ targets: r, scale: 0, delay: 900, duration: 300, onComplete: () => r.destroy() });
-    const img = this.add.image(300, STAGE_Y - 30, allyKey(this, a)).setDepth(50);
-    const s = 130 / Math.max(img.width, img.height);
-    img.size = 130;
+    const img = this.add.image(ALLY_SPOT.x, STAGE_Y - 30, allyKey(this, a)).setDepth(50);
+    const s = ALLY_SPOT.size / Math.max(img.width, img.height);
+    img.size = ALLY_SPOT.size;
     img.setScale(0.01);
     this.tweens.add({ targets: img, scale: s, y: STAGE_Y, duration: 380, delay: 120, ease: "Back.easeOut" });
     zap();
@@ -699,8 +705,8 @@ export default class RiftTaleScene extends Phaser.Scene {
       case "cloak": {
         const w = this.portraits.witch;
         if (w) this.tweens.add({ targets: w, alpha: 0, duration: 1600, onComplete: () => { w.destroy(); delete this.portraits.witch; } });
-        const cloak = fit(this.add.image(SPOT.witch.x, STAGE_Y + 30, emojiTex(this, "🧥", 96)), 80).setDepth(49).setAlpha(0);
-        const feather = fit(this.add.image(SPOT.witch.x + 20, STAGE_Y + 10, emojiTex(this, "🪶", 96)), 44).setDepth(51).setAlpha(0);
+        const cloak = fit(this.add.image(CLOAK_X, STAGE_Y + 30, emojiTex(this, "🧥", 96)), 76).setDepth(49).setAlpha(0);
+        const feather = fit(this.add.image(CLOAK_X + 14, STAGE_Y + 10, emojiTex(this, "🪶", 96)), 40).setDepth(51).setAlpha(0);
         this.tweens.add({ targets: [cloak, feather], alpha: 1, duration: 1200, delay: 900 });
         this.tweens.add({ targets: feather, y: feather.y - 10, duration: 1100, yoyo: true, repeat: -1, delay: 2100, ease: "Sine.easeInOut" });
         this.add.circle(feather.x, feather.y, 22, 0xffe680, 0.3).setDepth(50);

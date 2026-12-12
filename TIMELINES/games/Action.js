@@ -16,6 +16,39 @@ import { emojiTex } from "../RiftArt.js";
 // ======================================================================
 // RUN
 // ======================================================================
+/** Ancient Egypt's obstacles, drawn (they have no emoji): a fallen obelisk, a broken column, a carved stone lintel. */
+function egyptTex(scene, name) {
+  const key = `run-${name}`;
+  if (scene.textures.exists(key)) return key;
+  const g = scene.make.graphics({ x: 0, y: 0 }, false);
+  const SAND = 0xd8b070, EDGE = 0x6a4a20, GOLD = 0xf2c84a, INK = 0x7a5420;
+  if (name === "obelisk") { // lying on its side, tip pointing at Heather
+    g.fillStyle(SAND).fillPoints([{ x: 96, y: 8 }, { x: 22, y: 12 }, { x: 4, y: 24 }, { x: 22, y: 36 }, { x: 96, y: 40 }], true);
+    g.fillStyle(GOLD).fillTriangle(22, 12, 4, 24, 22, 36);
+    g.lineStyle(3, EDGE).strokePoints([{ x: 96, y: 8 }, { x: 22, y: 12 }, { x: 4, y: 24 }, { x: 22, y: 36 }, { x: 96, y: 40 }], true);
+    g.fillStyle(INK); for (let x = 32; x < 90; x += 14) { g.fillCircle(x, 19, 2.5); g.fillRect(x - 3, 26, 6, 2); g.fillRect(x - 1, 29, 2, 5); }
+    g.generateTexture(key, 100, 44);
+  } else if (name === "column") { // a broken lotus column
+    g.fillStyle(SAND).fillRect(10, 14, 36, 50).fillStyle(0xc89a58).fillRect(10, 14, 8, 50);
+    g.fillStyle(0x2a8a8a).fillRect(8, 50, 40, 6).fillStyle(0xb8402a).fillRect(8, 40, 40, 4);
+    g.fillStyle(SAND).fillPoints([{ x: 10, y: 14 }, { x: 18, y: 6 }, { x: 26, y: 12 }, { x: 34, y: 2 }, { x: 46, y: 10 }, { x: 46, y: 14 }], true);
+    g.lineStyle(3, EDGE).strokeRect(10, 14, 36, 50).fillStyle(0xc89a58).fillRect(4, 62, 48, 6);
+    g.generateTexture(key, 56, 70);
+  } else if (name === "lintel") { // a carved slab swinging on two ropes: duck!
+    g.fillStyle(0x9a7a40).fillRect(2, 2, 116, 46).fillStyle(SAND).fillRect(6, 6, 108, 38);
+    g.lineStyle(3, EDGE).strokeRect(2, 2, 116, 46);
+    g.fillStyle(0x2a8a8a).fillRect(6, 6, 108, 5).fillStyle(0xb8402a).fillRect(6, 39, 108, 5);
+    g.fillStyle(INK); // (an eye of Horus and some glyphs)
+    g.fillEllipse(60, 25, 22, 10).fillStyle(SAND).fillCircle(60, 25, 3).fillStyle(INK).fillRect(64, 30, 3, 8);
+    for (const x of [20, 34, 86, 100]) { g.fillCircle(x, 19, 3); g.fillRect(x - 4, 26, 8, 2); g.fillRect(x - 1, 29, 2, 7); }
+    g.generateTexture(key, 120, 50);
+  }
+  g.destroy();
+  return key;
+}
+
+const HIGH_BOTTOM = 40; // how far above the ground hanging things stop: a duck (34 tall) fits under, a stand (62) doesn't
+
 export class RiftRunScene extends RiftGame {
   constructor() { super("RiftRunScene"); }
   backdropOpts() { return { groundY: 640 }; }
@@ -42,7 +75,7 @@ export class RiftRunScene extends RiftGame {
     this.dist = 0;
     this.nextSpawn = 300;
     this.invuln = 0;
-    this.speed = 300 * this.level;
+    this.speed = 300 * this.level * (this.def.pace ?? 1);
     this.swipes({
       onTap: (p) => this.tap(p),
       onSwipe: (dir) => { if (dir === "down") this.duck(); else if (dir === "up") this.tap(null); else this.tap(null); },
@@ -77,7 +110,7 @@ export class RiftRunScene extends RiftGame {
     if (this.flip) kind = "block";
     else if (this.melt) kind = r < 0.55 ? "wall" : "block";
     else if (d.gaps && r < 0.4) kind = "pit";
-    else if ((d.chaser || d.high) && r < (d.high ? 0.45 : 0.28)) kind = "high";
+    else if ((d.chaser || d.high) && r < (d.highChance ?? (d.high ? 0.45 : 0.28))) kind = "high";
     const side = this.flip ? (Math.random() < 0.5 ? 1 : -1) : 1;
     const it = { kind, x: W + 60, side, w: kind === "pit" ? 90 + Math.random() * 40 : 44 };
     if (kind === "pit") {
@@ -85,10 +118,15 @@ export class RiftRunScene extends RiftGame {
     } else if (kind === "wall") {
       it.sprite = this.add.rectangle(it.x, this.GROUND - 70, 40, 140, 0xbfefff).setStrokeStyle(3, 0x5ab0e0).setDepth(8);
     } else if (kind === "high") {
-      it.sprite = this.addEmoji(d.mode === "flip" ? "🔻" : d.chaser === "🌑" ? "🖤" : "🪨", it.x, this.GROUND - 100, 46).setDepth(8);
+      // (it hangs from above, down to just over a ducking Heather's head: jumping won't clear it)
+      const y = this.GROUND - HIGH_BOTTOM - 22;
+      it.sprite = d.overhead === "lintel" ? this.add.image(it.x, y, egyptTex(this, "lintel")).setDisplaySize(84, 36).setDepth(8)
+        : this.addEmoji(d.mode === "flip" ? "🔻" : d.chaser === "🌑" ? "🖤" : "🪨", it.x, y, 46).setDepth(8);
+      it.rope = this.add.graphics().setDepth(7);
     } else {
       const y = side === 1 ? this.GROUND - 22 : this.CEIL + 22;
-      it.sprite = this.addEmoji(pick(d.obstacles ?? ["🪨"]), it.x, y, 48).setDepth(8).setFlipY(side === -1);
+      const what = pick(d.obstacles ?? ["🪨"]);
+      it.sprite = (["obelisk", "column"].includes(what) ? fit(this.add.image(it.x, this.GROUND, egyptTex(this, what)), 56).setOrigin(0.5, 1) : this.addEmoji(what, it.x, y, 48)).setDepth(8).setFlipY(side === -1);
     }
     this.items.push(it);
   }
@@ -100,7 +138,7 @@ export class RiftRunScene extends RiftGame {
     if (this.dist >= this.def.goal) return this.win("Made it!");
     // spawn
     this.nextSpawn -= px;
-    if (this.nextSpawn <= 0) { this.spawn(); this.nextSpawn = (280 + Math.random() * 220) / Math.sqrt(this.level); }
+    if (this.nextSpawn <= 0) { this.spawn(); this.nextSpawn = (280 + Math.random() * 220) * (this.def.pace ?? 1) ** 0.5 / Math.sqrt(this.level); }
     // Heather
     const ducking = time < (this.duckUntil ?? 0);
     if (this.flip) {
@@ -123,12 +161,13 @@ export class RiftRunScene extends RiftGame {
     for (const it of this.items) {
       it.x -= px;
       if (it.kind === "pit") it.sprite.setX(it.x + it.w / 2); else it.sprite.setX(it.x);
+      if (it.rope) it.rope.clear().lineStyle(3, 0x5a3a1a, 1).lineBetween(it.x - 22, 200, it.x - 22, it.sprite.y - 14).lineBetween(it.x + 22, 200, it.x + 22, it.sprite.y - 14);
       if (it.hit || time < this.invuln) continue;
       let hit = false;
       if (it.kind === "pit") hit = this.feet >= this.GROUND - 1 && this.hx > it.x + 14 && this.hx < it.x + it.w - 14;
       else if (Math.abs(it.x - this.hx) < 34) {
         if (this.flip) hit = it.side === this.side;
-        else if (it.kind === "high") hit = top < this.GROUND - 78 && this.feet > this.GROUND - 124;
+        else if (it.kind === "high") hit = top < this.GROUND - HIGH_BOTTOM; // (only a duck gets under)
         else if (it.kind === "wall") hit = !it.melted;
         else hit = this.feet > this.GROUND - 46;
       }
@@ -140,7 +179,7 @@ export class RiftRunScene extends RiftGame {
         if (this.hurt(this.def.chaserName ? `Caught by ${this.def.chaserName}!` : "Ouch! Try again.")) return;
       }
     }
-    this.items = this.items.filter((it) => { if (it.x < -160) { it.sprite.destroy(); return false; } return true; });
+    this.items = this.items.filter((it) => { if (it.x < -160) { it.sprite.destroy(); it.rope?.destroy(); return false; } return true; });
   }
 }
 

@@ -36,11 +36,11 @@ export const WORLDS = [
     artifact: "Ankh of Life", artifactIcon: "☥", skin: "pharaoh-heather", friend: "tutankhawk",
     sky: [0xffd27a, 0xffb347], ground: 0xe0b060, accent: "#ffe08a", dark: 0x3a2a10,
     games: [
-      { engine: "run", title: "Sandstorm Run", how: "Tap to jump over fallen obelisks. Swipe down to duck. Don't let the sandstorm catch you!", obstacles: ["obelisk", "🪨", "🏺"], chaser: "🌪️", chaserName: "the sandstorm", goal: 900 },
+      { engine: "run", title: "Sandstorm Run", how: "Tap to jump over fallen obelisks, broken columns, cobras and scorpions. Swipe down to duck under the swinging stones. Don't let the sandstorm catch you!", obstacles: ["obelisk", "column", "🏺", "🐍", "🦂"], overhead: "lintel", highChance: 0.38, pace: 1.25, chaser: "🌪️", chaserName: "the sandstorm", goal: 1000 },
       { engine: "tumbler", title: "Pyramid Door Lock", how: "The stone tumbler slides back and forth. Tap just as it lines up with the glowing notch to lock each one in place!", tumblers: 5 },
       { engine: "pairs", title: "Hieroglyph Floor", how: "Tap two floor tiles to flip them. Find every matching pair of hieroglyphs. Flip a tile you've already seen into the wrong pair and the spikes come up!", symbols: ["𓂀", "𓆣", "𓃭", "𓅓", "𓋹", "𓇳", "𓆓", "𓁹", "𓃠"] },
-      { engine: "beam", title: "Sunbeam Mirrors", how: "Tap the brass mirrors to tilt them. Bounce the sunbeam around the stones and onto the golden scarab seal!", source: "☀️", sink: "🪲" },
-      { engine: "maze", title: "Mummy Maze", how: "Tap a glowing square, swipe, or use the arrows to move. Find the way out before the Mummy catches you!", chaser: "Mummy", goalIcon: "🚪", size: 9 },
+      { engine: "beam", title: "Sunbeam Mirrors", how: "Tap the brass mirrors to tilt them. Bounce the sunbeam around the stones and onto the golden scarab seal before the sun goes down!", source: "☀️", sink: "🪲", minMirrors: 6, decoys: 6, stones: 4, time: 75 },
+      { engine: "maze", title: "Mummy Maze", how: "Tap a glowing square, swipe, or use the arrows to move. Find the way out before the Mummy catches you!", chaser: "Mummy", goalIcon: "🚪", size: 9, inside: "tomb" },
     ],
   },
   {
@@ -52,7 +52,7 @@ export const WORLDS = [
       { engine: "order", title: "Slime-Burger Rush", how: "Tap the ingredients in the order on the bouncer's ticket. Serve him before the timer runs out!", items: ["bun", "eyeball", "slime", "worm", "cheese", "lettuce"], ticket: 4, orders: 6, customer: "Bouncer" },
       { engine: "pipes", title: "Sewer Pipe Maze", how: "Tap the pipes to turn them. Connect a path from the grate to the coliseum floor!", mode: "pipe", source: "🕳️", sink: "🏟️" },
       { engine: "arena", title: "Cyclops Arena", how: "Drag to dodge the boulders and shockwaves. Hold out until the Cyclops gets dizzy!", boss: "Cyclops", bossName: "the Cyclops", shots: ["🪨"], survive: 30 },
-      { engine: "memory", title: "Bone-Chime Lock", how: "Watch the ribcage xylophone play its tune, then tap the same bones in the same order.", symbols: ["🦴", "🦴", "🦴", "🦴", "🦴", "🦴"], layout: "bars", rounds: 6 },
+      { engine: "memory", title: "Bone-Chime Lock", how: "Watch the ribcage xylophone play its tune, then tap the same bones in the same order.", symbols: ["🦴", "🦴", "🦴", "🦴", "🦴", "🦴"], layout: "bars", rounds: 5, extend: true },
     ],
   },
   {
@@ -160,7 +160,7 @@ export const WORLDS = [
  */
 const bossHow = (name) => `Drag to dodge everything ${name} throws at you. When it's dizzy (💫), tap it to strike!`;
 export const WORLD_BOSSES = [
-  { title: "The Great Sphinx", bossName: "the Great Sphinx", boss: "The Great Sphinx", tint: 0xe8c25a, shots: ["Scarab"], patterns: ["rain", "beam", "chase"], hp: 6 },
+  { title: "The Great Sphinx", bossName: "the Great Sphinx", boss: "The Great Sphinx", tint: 0xe8c25a, shots: ["Scarab"], patterns: ["rain", "beam", "chase"], hp: 6, inside: "tomb" },
   { title: "The Monster King", bossName: "the Monster King", boss: "The Monster King", shots: ["🦴"], patterns: ["slam", "rain", "charge"], hp: 6 },
   { title: "Shattered Heather", bossName: "Shattered Heather", boss: "Shattered Heather", shots: ["shard-a", "shard-b"], patterns: ["beam", "ring", "sweep"], hp: 7 },
   { title: "The War Elephant", bossName: "the war elephant", boss: "The War Elephant", tint: 0xd8c0a0, shots: ["🪨", "🏺"], patterns: ["charge", "slam", "ring"], hp: 7 },
@@ -207,7 +207,7 @@ export const FINALE_GAMES = [
 
 /** The skins: one secret Heather per timeline, and the Guardian for the finale. */
 export const TIMELINE_SECRETS = [
-  { slug: "space-suit-heather", name: "Space-Suit Heather", look: ["🚀", "#bfe8ff"], description: "One small step for a pigeon. One giant leap for pigeonkind.", found: "Got the Rift Engine running at the edge of existence." },
+  { slug: "space-suit-heather", name: "Space-Suit Heather", look: ["🚀", "#bfe8ff"], description: "One small step for a cockatiel. One giant leap for cockatielkind.", found: "Got the Rift Engine running at the edge of existence." },
   { slug: "pharaoh-heather", name: "Pharaoh Heather", look: ["☥", "#e8c25a"], description: "Walk like an Egyptian. Strut like a pharaoh.", found: "Brought the Ankh of Life back from Ancient Egypt." },
   { slug: "monster-hunter-heather", name: "Monster-Hunter Heather", look: ["🦷", "#6ae84a"], description: "Who you gonna call? Not the Cyclops.", found: "Brought the Fang of the Titan back from Monster World." },
   { slug: "mirror-image-heather", name: "Inverted Heather", look: ["🪞", "#d23a4a"], description: "Is it her, or is it her reflection?", found: "Brought the Shard of Truth back from the Mirror Dimension." },

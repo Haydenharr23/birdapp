@@ -157,7 +157,9 @@ export class RiftMemoryScene extends RiftGame {
     if (this.round >= this.def.rounds) return this.win(this.bars ? "The lock clicks open!" : "Safe across!");
     this.round += 1;
     this.bar((this.round - 1) / this.def.rounds);
-    this.seq = Array.from({ length: 2 + this.round }, () => Math.floor(Math.random() * this.tiles.length));
+    const anyBar = () => Math.floor(Math.random() * this.tiles.length);
+    // extend: the same tune as last time, plus one new note (easier to remember)
+    this.seq = this.def.extend && this.seq ? [...this.seq, anyBar()] : Array.from({ length: 2 + this.round }, anyBar);
     this.play();
   }
 

@@ -18,8 +18,9 @@ import { titleHeatherKey } from "../src/game/ui/HomeBirds.js";
 import { chime, tick, trill, warn } from "../src/game/ui/Sfx.js";
 import { advance, record, replayWon } from "./Rift.js";
 import { SPIRIT_CHANCE, SPIRIT_HELLOS, hintFor } from "./Hints.js";
-import { charKey, emojiTex, hasPicture, outfitKey } from "./RiftArt.js";
-import { START_GAMES, START_WORLD, WORLDS, gamesOf, tuning, worldInfo } from "./PackData.js";
+import { charKey, emojiDisc, emojiTex, hasPicture, outfitKey } from "./RiftArt.js";
+import { START_GAMES, START_WORLD, WORLDS, friendOf, gamesOf, tuning, worldInfo } from "./PackData.js";
+import { drawScenery } from "./Scenery.js";
 
 export const STORY_FONT = "Cinzel, Georgia, serif";
 export const fit = (img, size) => img.setScale(Math.min(size / img.width, size / img.height));
@@ -32,36 +33,25 @@ export const pick = (list) => list[Math.floor(Math.random() * list.length) % lis
 export const FINALE_WORLD = { n: 11, slug: "finale", name: "The End of All Things", rift: 0x9a6aff, sky: [0x05030c, 0x2a1048], ground: 0x2a2438, accent: "#d8b8ff", dark: 0x05030c };
 export const worldLook = (n) => (n >= 11 ? FINALE_WORLD : n === 0 ? START_WORLD : worldInfo(n));
 
-// a few props behind each world (placeholders until there's real scenery)
-const PROPS = {
-  egypt: ["🌴", "🐫", "🏜️"], monster: ["🏚️", "🦇", "🕸️"], mirror: ["🪞", "✨", "🔷"], rome: ["🏛️", "⛲", "🏺"],
-  prehistoric: ["🌋", "🌿", "🦕"], frozen: ["🏔️", "❄️", "🧊"], beach: ["🌴", "🐠", "⛱️"], cyber: ["🏙️", "📡", "💾"],
-  village: ["🏘️", "🐔", "🌾"], void: ["✨", "🌌", "🪐"], finale: ["🕯️", "🪐", "✨"], space: ["🛰️", "🪐", "✨"],
-};
-
 /**
- * A world's backdrop: its sky, a band of ground from `groundY` down, stars in the dark worlds,
- * and a few props. Returns the graphics (depth 0).
+ * A world's backdrop: its sky, a band of ground from `groundY` down, and its scenery (Scenery.js).
+ * inside: "tomb" draws the inside of the pyramid instead. Returns the graphics (depth 0).
  */
-export function drawWorld(scene, n, { groundY = H - 120, props = true, top = 0 } = {}) {
+export function drawWorld(scene, n, { groundY = H - 120, props = true, top = 0, inside = null } = {}) {
   const w = worldLook(n);
   const g = scene.add.graphics().setDepth(0);
   g.fillGradientStyle(w.sky[0], w.sky[0], w.sky[1], w.sky[1], 1).fillRect(0, top, W, H - top);
-  const darkWorld = ["monster", "mirror", "cyber", "void", "finale", "space"].includes(w.slug);
-  if (darkWorld) for (let k = 0; k < 60; k++) g.fillStyle(0xffffff, Math.random() * 0.7 + 0.1).fillCircle(Math.random() * W, top + Math.random() * (groundY - top), Math.random() * 1.6 + 0.3);
-  if (w.slug === "cyber") for (let k = 0; k < 9; k++) { const bw = 30 + Math.random() * 40, bh = 120 + Math.random() * 260; g.fillStyle(0x140a30, 1).fillRect(k * 46, groundY - bh, bw, bh); for (let j = 0; j < 12; j++) g.fillStyle([0xff2ad8, 0x2ae8ff, 0xffe02a][j % 3], 0.6).fillRect(k * 46 + 4 + (j % 3) * 9, groundY - bh + 10 + j * 18, 5, 4); }
-  if (groundY < H) g.fillStyle(w.ground, 1).fillRect(0, groundY, W, H - groundY);
-  if (props && PROPS[w.slug]) {
-    PROPS[w.slug].forEach((e, k) => {
-      const img = scene.add.image(50 + k * 145, groundY - 26, emojiTex(scene, e, 80)).setDepth(0).setAlpha(darkWorld ? 0.35 : 0.5);
-      fit(img, 56);
-    });
-  }
+  if (groundY < H && inside !== "tomb") g.fillStyle(w.ground, 1).fillRect(0, groundY, W, H - groundY);
+  drawScenery(scene, g, w, { groundY, top, props, inside });
   return g;
 }
 
 export default class RiftGame extends Phaser.Scene {
   init(data) {
+    // Phaser reuses the scene object for every start (and every "Try again"): forget everything the
+    // last game set on it (a half-finished move, a "busy" flag…), keeping only Phaser's own parts.
+    if (!this.__phaserKeys) this.__phaserKeys = new Set([...Object.keys(this), "__phaserKeys"]);
+    else for (const k of Object.keys(this)) if (!this.__phaserKeys.has(k)) delete this[k];
     this.run = data?.run ?? { world: 1, step: 1, only: true };
     this.def = data?.def ?? WORLDS[0].games[0];
     this.worldN = data?.world ?? 1;
@@ -73,7 +63,7 @@ export default class RiftGame extends Phaser.Scene {
   }
 
   create() {
-    drawWorld(this, this.worldN, this.backdropOpts?.() ?? {});
+    drawWorld(this, this.worldN, { inside: this.def.inside ?? null, ...(this.backdropOpts?.() ?? {}) });
     addHomeButton(this, () => this.askQuit(), "‹ Quit").setDepth(100);
     this.titleText = fitText(this.add.text(W / 2, 74, this.def.title, { fontFamily: STORY_FONT, fontSize: "26px", color: this.look.accent, stroke: "#000", strokeThickness: 5 }).setOrigin(0.5).setDepth(50), W - 30, 40, 14);
     const k = this.gameNumber();
@@ -85,6 +75,7 @@ export default class RiftGame extends Phaser.Scene {
     this.heatherKey = this.worldN >= 1 && this.worldN <= 10 ? outfitKey(this, worldInfo(this.worldN).skin, own)
       : this.worldN === 0 && this.gameNumber() > 1 ? outfitKey(this, START_WORLD.skin, own) : own;
     this.build();
+    this.addWatcher();
     this.witchCard();
     // 🛠 dev mode: skip this game as if it were won (to test the story and unlocks)
     if (isDevMode()) {
@@ -101,6 +92,26 @@ export default class RiftGame extends Phaser.Scene {
   }
 
   /** The witch explains the game (her astral projection), then ▶ Begin. */
+  /** The timeline's friend watches from the top corner, and reacts. */
+  addWatcher() {
+    const f = this.worldN >= 1 && this.worldN <= 10 ? friendOf(this.worldN) : null;
+    if (!f) return;
+    const key = this.textures.exists(`pet-${f.id}`) ? `pet-${f.id}` : emojiDisc(this, f.look[0], f.look[1]);
+    this.watcher = fit(this.add.image(W - 28, 122, key), 38).setDepth(58);
+    this.watcherY = 122;
+    this.tweens.add({ targets: this.watcher, y: this.watcherY - 3, duration: 900, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+  }
+
+  /** The friend says something short (in a little bubble to the left of them). */
+  watcherSays(lines, color = "#ffffff") {
+    if (!this.watcher?.active) return;
+    this.watcherBubble?.destroy();
+    const t = this.add.text(W - 52, this.watcherY, pick(lines), { fontFamily: FONT, fontSize: "12px", fontStyle: "bold", color: "#1d1a14", backgroundColor: color, padding: { x: 6, y: 3 } }).setOrigin(1, 0.5).setDepth(58);
+    this.watcherBubble = t;
+    this.tweens.add({ targets: this.watcher, scale: this.watcher.scale * 1.18, duration: 120, yoyo: true });
+    this.tweens.add({ targets: t, alpha: 0, delay: 1100, duration: 300, onComplete: () => t.destroy() });
+  }
+
   witchCard() {
     this.paused = true;
     const box = this.add.container(0, 0).setDepth(5000);
@@ -196,6 +207,7 @@ export default class RiftGame extends Phaser.Scene {
     this.cameras.main.flash(120, 255, 60, 60);
     warn();
     if (this.heartsLeft <= 0) { this.lose(message); return true; }
+    this.watcherSays(["Ouch!", "Careful!", "Eek!", "Shake it off!", "You've got this!"], "#ffd0c8");
     return false;
   }
 
@@ -223,6 +235,7 @@ export default class RiftGame extends Phaser.Scene {
     this.running = false;
     trill();
     this.banner(text, { color: "#ffe680", size: 38, ms: 1100 });
+    this.watcherSays(["YAY!!", "WOO-HOO!", "You did it!", "Amazing!"], "#fff2a8");
     // (a replay: a Multiversal Egg, and from BIRDS, FLOCKSEMBLE the Entity or a friend: Rift.js replayWon)
     const { egg } = replayWon(this.run, this.def);
     if (egg) this.time.delayedCall(700, () => this.banner("🥚 +1 Multiversal Egg!", { color: "#9be8ff", size: 22, ms: 1400, y: H / 2 + 70 }));
@@ -235,6 +248,7 @@ export default class RiftGame extends Phaser.Scene {
     this.ended = true;
     this.running = false;
     this.banner(message, { color: "#ff9a8a", size: 22, ms: 1100 });
+    this.watcherSays(["Aww… again!", "So close!", "One more go!"], "#e8e0ff");
     this.time.delayedCall(1200, () => {
       if (!this.scene.isActive()) return;
       this.dialog = showDialog(this, {

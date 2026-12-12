@@ -79,7 +79,7 @@ export const TALES = {
       { who: null, text: "She raises a trembling hand. Visions bloom in the air: worlds crumbling into static, skies burning black, and then, flickering at the very end… Featherhold's castle, dissolving into nothing.", do: "illusion" },
       { who: "heather", text: "That's… that's home. That's our castle. Canariana, the Blacksmith, the Baker, the Knight… they're all in there." },
       { who: "witch", text: "In every ending I've seen since the darkness began. Every single one." },
-      { who: "heather", text: "Then send BIRDSSEED! Or the Fantastic Flock! They do multiverse stuff for breakfast! I'm just one pigeon!" },
+      { who: "heather", text: "Then send BIRDSSEED! Or the Fantastic Flock! They do multiverse stuff for breakfast! I'm just one cockatiel!" },
       { who: "witch", text: "They're gone, Heather. Each one fighting their own collapsing world. There's no one left to send. There's only you." },
       { who: null, text: "Heather stares at the dissolving castle for a long, silent moment. Then she smooths down her feathers and lifts her beak." },
       { who: "heather", text: "Fine. I'll get your artifacts. But hear me, witch: if this is another trick, there is no corner of the multiverse dark enough to hide you." },
@@ -113,7 +113,7 @@ export const TALES = {
     { who: null, text: "Heather drags the last piece out from under a pile of dusty spellbooks. She clicks the helmet into place, and the suit hisses as it seals around her." },
     { who: null, text: "The old suit glows, shrinks, and wraps itself snugly around her, from crest to talon.", do: "outfit" },
     { who: "heather", text: "Huh. It shrank to fit me? Fancy." },
-    { who: "heather", text: "One small step for a pigeon… and this helmet smells like a cheese that died. How old IS this suit?!" },
+    { who: "heather", text: "One small step for a cockatiel… and this helmet smells like a cheese that died. How old IS this suit?!" },
     { who: "witch", text: "Older than Featherhold. Breathe through your beak." },
     { who: null, text: "The castle's great airlock grinds open. Beyond it: stars in every direction, the castle's dark walls, and nothing but empty space beneath Heather's feet.", do: "fade", to: "space" },
     { who: "heather", text: "Okay. Okay okay okay. Don't look down. There IS no down. That's worse." },
@@ -123,7 +123,7 @@ export const TALES = {
   ] },
   "s-2": { place: "space", lines: [
     { who: null, text: "The last wire clicks home. The Rift Engine shudders, and a faint violet glow crawls through its crystals." },
-    { who: "heather", text: "Ha! It's working! Who's the electrical genius? This pigeon!" },
+    { who: "heather", text: "Ha! It's working! Who's the electrical genius? This cockatiel!" },
     { who: null, text: "Then something blots out the stars. A sleek, glowing shape glides out from behind the castle tower and hovers right in front of Heather, its many eyes blinking in turn.", do: "shake" },
     { who: null, text: "\"ZORP. THE ENGINE AWAKENS. FINALLY. A RIFT-MAKER… FOR MY COLLECTION.\"" },
     { who: "heather", text: "Your COLLECTION?! I just fixed that! Get your own!" },
@@ -180,13 +180,13 @@ export const TALES = {
     { who: "witch", text: "The tomb's inner door only opens to pure sunlight. Tilt the mirrors and bounce that beam around the stones, all the way onto the golden scarab seal." },
     { who: "heather", text: "So I'm doing interior decorating. In a tomb. Got it." },
   ] },
-  "w1-4": { place: "egypt", lines: [
+  "w1-4": { place: "pyramid", lines: [
     { who: null, text: "Light floods the scarab seal. It clicks open, revealing a winding labyrinth… and a stone sarcophagus at its heart, its lid slowly, slowly sliding aside.", do: "shake" },
     { who: null, text: "A wrapped hand grips the edge. Then a Mummy hauls itself upright with a long, rattling groan." },
     { who: "heather", text: "Oh, come on. Bandages with an attitude. Of course." },
     { who: "witch", text: "The Ankh lies on the far side of this labyrinth! Find the way out, and whatever you do, don't let him corner you!" },
   ] },
-  "w1-b": { place: "egypt", lines: [
+  "w1-b": { place: "pyramid", lines: [
     { who: null, text: "Heather bursts out of the labyrinth just ahead of the Mummy, who trips over his own trailing bandages and unravels into a groaning heap." },
     { who: null, text: "There it is, in the chamber beyond: the Ankh of Life, glowing on its pedestal. She reaches for it, and the whole chamber shudders. Sand pours from the ceiling.", do: "shake" },
     { who: null, text: "Behind the pedestal, a colossal stone Sphinx tears itself free of the wall. Its eyes ignite with molten gold." },
@@ -214,7 +214,7 @@ export const TALES = {
   ] },
   "w2-1": { place: "monster", lines: [
     { who: null, text: "Heather slips out of the alley into a roaring street market. At the bridge to the coliseum, a three-headed bouncer looms, arms crossed, all six eyes narrowed." },
-    { who: "heather", text: "Uh… hi. Excuse me. Just a tiny pigeon passing through…" },
+    { who: "heather", text: "Uh… hi. Excuse me. Just a tiny cockatiel passing through…" },
     { who: "bouncer", text: "NO TICKET. NO CROSSING. ALSO… HUNGRY." },
     { who: "heather", text: "All three of you?" },
     { who: "bouncer", text: "ALL THREE OF US." },
@@ -315,7 +315,7 @@ export const TALES = {
   ] },
   "w4-2": { place: "rome", lines: [
     { who: null, text: "At the Colosseum gates, a frantic armor-smith is outfitting the contestants. Trumpets blare. The games are about to begin." },
-    { who: "heather", text: "Do they have armor in pigeon size?" },
+    { who: "heather", text: "Do they have armor in cockatiel size?" },
     { who: "witch", text: "They do now. Drag every piece onto the right spot on the stand and suit up before the horn sounds!" },
   ] },
   "w4-3": { place: "rome", lines: [
@@ -433,7 +433,7 @@ export const TALES = {
   // ---------- LEVEL 7: WATER WORLD ----------
   "w7-0": { place: "beach", title: "Water World", lines: [
     { who: null, text: "Heather steps out of the ocean-turquoise rift and straight into deep, crystal-clear water! Sunlight dances through coral reefs, and the witch's projection bobs along inside a floating air bubble.", do: "arrive" },
-    { who: "heather", text: "Blub-blub… HEY! A little warning next time?! Pigeons are NOT built for deep-sea diving!" },
+    { who: "heather", text: "Blub-blub… HEY! A little warning next time?! Cockatiels are NOT built for deep-sea diving!" },
     { who: null, text: "A swirl of bubbles spins around her, and the timeline does its thing.", do: "outfit" },
     { who: "heather", text: "A BIRDKINI?! Underwater?! In front of all these FISH?! They're staring! That clownfish is LAUGHING at me!" },
     { who: "witch", text: "You'll fit right in on the beach. Eventually." },
@@ -478,7 +478,7 @@ export const TALES = {
   "w8-0": { place: "cyber", title: "Cyber World", lines: [
     { who: null, text: "Heather lands on a rain-slicked rooftop high above a neon city. Hover-cars streak past, and holograms flicker across every tower. The witch's projection appears as a crackling hologram.", do: "arrive" },
     { who: null, text: "Neon light flickers across her feathers like a glitch, and the timeline downloads a new look.", do: "outfit" },
-    { who: "heather", text: "Glowing jacket, mirror shades, and a mohawk that BLINKS. I look like a pigeon who'd steal your password. …I kind of love it." },
+    { who: "heather", text: "Glowing jacket, mirror shades, and a mohawk that BLINKS. I look like a cockatiel who'd steal your password. …I kind of love it." },
     { who: "heather", text: "Whoa. And look at all the lights! What year IS this?!" },
     { who: "witch", text: "Far in the future. The Quantum Seed is locked in that central skyscraper's mainframe, guarded by an AI that never sleeps." },
     { who: "witch", text: "First, the sky-highway. Hop across the hover-cars' lanes, and don't get hit!" },
@@ -507,7 +507,7 @@ export const TALES = {
     { who: "witch", text: "Dodge its lasers and drones, and hit its core whenever it glitches!" },
   ] },
   "w8-5": { place: "cyber", lines: [
-    { who: null, text: "MAINFRAME's face shatters into static. \"ERROR… ERROR… THE PIGEON… WAS NOT… IN THE PLAN…\" Heather grabs the glowing Quantum Seed.", do: "artifact" },
+    { who: null, text: "MAINFRAME's face shatters into static. \"ERROR… ERROR… THE COCKATIEL… WAS NOT… IN THE PLAN…\" Heather grabs the glowing Quantum Seed.", do: "artifact" },
     { who: "heather", text: "Witch? Your hologram's breaking up. Witch!" },
     { who: "witch", text: "…I'm here. Something tried to reach through the rift while you were fighting. Something cold." },
     { who: "heather", text: "The thing that's coming?" },
@@ -648,7 +648,7 @@ export const TALES = {
   ] },
   "f-2": { place: "finale", lines: [
     { who: null, text: "The last world shatters against Heather's wing. The Entity staggers, cracks of white light spreading across its shadowy form… then it swells to twice its size, gathering every scrap of darkness for one final blast.", do: "entity" },
-    { who: "entity", text: "ENOUGH! If I fall… I take this little pigeon with me!" },
+    { who: "entity", text: "ENOUGH! If I fall… I take this little cockatiel with me!" },
     { who: "heather", text: "Uh, witch?! Little help?! My shield's out of juice!" },
     { who: null, text: "The Ancient Witch looks at the darkness gathering in the Entity's claws. Then at Heather. Then down at her own plain, powerless hands. And a calm, sad smile crosses her face." },
     { who: "witch", text: "You asked me why you should trust me, Heather. You asked how I could ever repay my debt." },
@@ -708,7 +708,7 @@ export const TALES = {
     { who: null, text: "Heather tucks the glowing feather beneath her wing. She looks back one last time at the quiet castle at the end of all things, gives a deep, respectful knight's bow, and steps through the rift toward home.", do: "home" },
   ] },
   "f-4": { place: "featherhold", title: "Home", lines: [
-    { who: null, text: "A golden rift tears open above the feast in the great hall of Featherhold, and one small, dusty, very tired pigeon tumbles out of it… straight into the pudding.", do: "land" },
+    { who: null, text: "A golden rift tears open above the feast in the great hall of Featherhold, and one small, dusty, very tired cockatiel tumbles out of it… straight into the pudding.", do: "land" },
     { who: "canariana", text: "HEATHER?! You're back! You vanished right in the middle of my toast!" },
     { who: "heather", text: "I'm… home? I'm HOME! How long was I gone?! Months? Years?!" },
     { who: "blacksmith", text: "About a minute. Your pudding's not even cold. Well. It was, before you sat in it." },
@@ -861,7 +861,7 @@ const FRIEND_LINES = {
     meetAt: 2,
     meet: [
       { who: null, text: "A pelican in a red swimsuit and sunglasses dives in after her, scoops her up in her enormous beak, and spits her out onto a rock.", do: "friend" },
-      { who: "friend", text: "LIFEGUARD ON DUTY! You okay, hon? You were sinking like a pigeon. Which, to be fair, you are." },
+      { who: "friend", text: "LIFEGUARD ON DUTY! You okay, hon? You were sinking like a rock. Which, to be fair, cockatiels kind of do." },
       { who: "heather", text: "I was… handling it." },
       { who: "friend", text: "Sure you were! You're entering the festival? Fabulous! I'll be your coach. My beak holds three gallons of snacks and a first-aid kit." },
     ],

@@ -59,7 +59,7 @@ export const TALES = {
     stage: 1, extra: "blacksmith",
     lines: [
       { who: "blacksmith", text: "By mine anvil! The lock hath sprung, and I am free! I knew a knight would come." },
-      { who: "blacksmith", text: "Thou hast mended that blade finer than I ever could. Here, take this armor. 'Tis forged for a knight… or a very brave pigeon.", do: "armor" },
+      { who: "blacksmith", text: "Thou hast mended that blade finer than I ever could. Here, take this armor. 'Tis forged for a knight… or a very brave cockatiel.", do: "armor" },
       { who: "heather", text: "It fits like a glove! Well… like a wing." },
       { who: "blacksmith", text: "I shall come with thee! My hammer is ready, and I am feeling quite… steeled for battle.", do: "join:blacksmith" },
     ],
