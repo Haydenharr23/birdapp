@@ -124,7 +124,7 @@ export const TALES = {
   "s-2": { place: "space", lines: [
     { who: null, text: "The last wire clicks home. The Rift Engine shudders, and a faint violet glow crawls through its crystals." },
     { who: "heather", text: "Ha! It's working! Who's the electrical genius? This cockatiel!" },
-    { who: null, text: "Then something blots out the stars. A sleek, glowing shape glides out from behind the castle tower and hovers right in front of Heather, its many eyes blinking in turn.", do: "shake" },
+    { who: null, text: "Then something blots out the stars. A lime-green bird with two eyes wobbling on stalks floats out from behind the castle tower and hovers right in front of Heather.", do: "shake" },
     { who: null, text: "\"ZORP. THE ENGINE AWAKENS. FINALLY. A RIFT-MAKER… FOR MY COLLECTION.\"" },
     { who: "heather", text: "Your COLLECTION?! I just fixed that! Get your own!" },
     { who: "witch", text: "A multiverse alien! They drift between worlds, stealing anything that glows. It wants the engine! Dodge its zaps, and strike when it's dizzy!" },
@@ -152,11 +152,11 @@ export const TALES = {
     { who: null, text: "Heather tumbles out of a sandish-yellow rift onto blistering dunes. The sun hammers down. Far away, a golden pyramid shimmers in the heat, and beside her, the witch's astral projection flickers into being.", do: "arrive" },
     { who: "heather", text: "Hot, hot, HOT! It's like an oven in this space suit! You couldn't drop me somewhere with shade?!" },
     { who: null, text: "Then the air shimmers around her. Gold light swirls up from the sand and wraps her from crest to talon.", do: "outfit" },
-    { who: "heather", text: "Wait. WAIT. What just happened?! Where's my suit?! Why am I wearing EYELINER?!" },
+    { who: "heather", text: "Wait. WAIT. What just happened?! Where's my suit?! Why am I wearing a HEADDRESS?!" },
     { who: "witch", text: "The timeline is rewriting you. Every world has its own rules, and you're breaking all of them just by standing there. So it's… editing you to fit in." },
     { who: "heather", text: "Editing me?! Nobody edits me without asking!" },
     { who: null, text: "Heather catches her reflection in a golden shield half-buried in the sand. A striped royal headdress, and a golden staff topped with a jackal's head." },
-    { who: "heather", text: "…Okay. I look incredible. Walk like an Egyptian, baby." },
+    { who: "heather", text: "…Okay. I look incredible. Bow down, peasants." },
     { who: "witch", text: "Ancient Egypt. The Ankh of Life lies deep within that pyramid, guarded by traps older than the kingdom of Featherhold itself." },
     { who: "heather", text: "Great. Love a good booby-trapped tomb. Anything else I should know?" },
     { who: null, text: "The ground trembles. On the horizon, a churning brown wall of sand rises higher and higher, swallowing the sky as it roars toward them.", do: "shake" },
@@ -182,8 +182,8 @@ export const TALES = {
   ] },
   "w1-4": { place: "pyramid", lines: [
     { who: null, text: "Light floods the scarab seal. It clicks open, revealing a winding labyrinth… and a stone sarcophagus at its heart, its lid slowly, slowly sliding aside.", do: "shake" },
-    { who: null, text: "A wrapped hand grips the edge. Then a Mummy hauls itself upright with a long, rattling groan." },
-    { who: "heather", text: "Oh, come on. Bandages with an attitude. Of course." },
+    { who: null, text: "A bandaged wing grips the edge. Then a Mummy hauls itself upright with a long, rattling groan: a bird wrapped head to talon, only its beak poking out." },
+    { who: "heather", text: "Oh, come on. A bird in bandages with an attitude. Of course." },
     { who: "witch", text: "The Ankh lies on the far side of this labyrinth! Find the way out, and whatever you do, don't let him corner you!" },
   ] },
   "w1-b": { place: "pyramid", lines: [
@@ -203,32 +203,32 @@ export const TALES = {
 
   // ---------- LEVEL 2: MONSTER WORLD ----------
   "w2-0": { place: "monster", title: "Monster World", lines: [
-    { who: null, text: "Heather steps out into a neon-lit metropolis of crooked towers, where huge, goofy beasts stomp down cobblestone streets and the moon glows green. The witch's projection appears.", do: "arrive" },
+    { who: null, text: "Heather steps out into a neon-lit metropolis of crooked towers, where huge, goofy monsters with bird faces stomp down cobblestone streets and the moon glows green. The witch's projection appears.", do: "arrive" },
     { who: null, text: "A flicker of green light crawls up her feathers. It's happening again.", do: "outfit" },
     { who: "heather", text: "Again?! A BEDSHEET with eyeholes and a ghost blaster?! I look like a trick-or-treater who means business." },
     { who: "witch", text: "Monster World thinks you're a ghost who hunts monsters. Don't argue with it. It's a good disguise." },
     { who: "heather", text: "Okay. This place looks like a Halloween party that got wildly out of hand." },
     { who: "witch", text: "Monster World. The Fang of the Titan is locked in the Monster King's coliseum, and every guard in this city will be looking for an intruder exactly your size." },
     { who: "heather", text: "Small, adorable and extremely visible. Perfect." },
-    { who: "witch", text: "Then stay out of sight. Creep forward while their backs are turned, and freeze the instant their flashlights swing your way!" },
+    { who: "witch", text: "Then stay out of sight. Creep forward while their backs are turned, and freeze the instant their lanterns swing your way!" },
   ] },
   "w2-1": { place: "monster", lines: [
-    { who: null, text: "Heather slips out of the alley into a roaring street market. At the bridge to the coliseum, a three-headed bouncer looms, arms crossed, all six eyes narrowed." },
+    { who: null, text: "Heather slips out of the alley into a roaring street market. At the bridge to the coliseum, a huge green bouncer in a black suit looms, arms crossed, his beak in the air." },
     { who: "heather", text: "Uh… hi. Excuse me. Just a tiny cockatiel passing through…" },
     { who: "bouncer", text: "NO TICKET. NO CROSSING. ALSO… HUNGRY." },
-    { who: "heather", text: "All three of you?" },
-    { who: "bouncer", text: "ALL THREE OF US." },
+    { who: "heather", text: "Hungry for what, exactly?" },
+    { who: "bouncer", text: "SLIME-BURGERS. LOTS OF SLIME-BURGERS." },
     { who: "witch", text: "Quick, take over the slime-burger stand! Serve him exactly what's on his ticket, and fast, before he realizes you're not supposed to be here!" },
   ] },
   "w2-2": { place: "monster", lines: [
-    { who: null, text: "Stuffed and humming happily in three-part harmony, the bouncer waves Heather past. But the coliseum's gates are chained shut, and the only way in is a rusted sewer grate." },
+    { who: null, text: "Stuffed and humming happily, the bouncer waves Heather past. But the coliseum's gates are chained shut, and the only way in is a rusted sewer grate." },
     { who: "heather", text: "Of course it's the sewer. It's always the sewer." },
     { who: "witch", text: "Turn the pipes to build a path from the grate to the coliseum floor. Connect it all the way, and you're in." },
   ] },
   "w2-3": { place: "monster", lines: [
-    { who: null, text: "Heather pops out of a grate in the middle of the coliseum, right beside a sleeping Cyclops the size of a house. His one enormous eye snaps open.", do: "shake" },
+    { who: null, text: "Heather pops out of a grate in the middle of the coliseum, right beside a sleeping Cyclops the size of a house: a hulking green brute with a beak, a horn and a club. His eyes snap open.", do: "shake" },
     { who: "heather", text: "Hi. Don't mind me. Just a dream. Go back to—" },
-    { who: null, text: "The Cyclops ROARS and rips a boulder out of the arena wall." },
+    { who: null, text: "The Cyclops ROARS, hefts his club, and rips a boulder out of the arena wall." },
     { who: "witch", text: "Dodge, Heather! Keep moving and outlast him! He'll wear himself out before long!" },
   ] },
   "w2-4": { place: "monster", lines: [
@@ -279,8 +279,8 @@ export const TALES = {
   ] },
   "w3-4": { place: "mirror", lines: [
     { who: null, text: "The last piece clicks into place. Silence. Then, in the largest mirror, Heather's reflection tilts its head… and steps out of the glass.", do: "shake" },
-    { who: null, text: "It wears black armor. Its eyes glow red. And it is smiling the smile Heather saw in the courtyard." },
-    { who: "heather", text: "Okay. That is NOT a good look for me." },
+    { who: null, text: "Its feathers are blood-red, every last one. And it is smiling the smile Heather saw in the courtyard." },
+    { who: "heather", text: "Okay. Red is NOT my color." },
     { who: "witch", text: "Your dark reflection! Everything she does, answer with the opposite. Shatter her illusions before she shatters you!" },
   ] },
   "w3-b": { place: "mirror", lines: [
@@ -319,17 +319,17 @@ export const TALES = {
     { who: "witch", text: "They do now. Drag every piece onto the right spot on the stand and suit up before the horn sounds!" },
   ] },
   "w4-3": { place: "rome", lines: [
-    { who: null, text: "Heather marches into the thundering Hippodrome in full gladiator gear and climbs into a tiny bird-drawn chariot. The rival racers sneer at her." },
+    { who: null, text: "Heather marches into the thundering Hippodrome, helmet plume bobbing, and climbs into a tiny bird-drawn chariot. The rival racers sneer at her." },
     { who: "heather", text: "Laugh it up. Let's see what this thing can do." },
     { who: "witch", text: "Steer around the marble pillars, grab the golden boost strips, and leave every rival in your dust!" },
   ] },
   "w4-4": { place: "rome", lines: [
     { who: null, text: "Heather blazes across the finish line first! The crowd goes wild, and the Emperor raises the gleaming Shield of Victory… then lowers it, smiling, and snaps his fingers.", do: "shake" },
-    { who: null, text: "The arena floor slides open. Out of the darkness clanks a lion of marble and brass, gears grinding, eyes glowing." },
+    { who: null, text: "The arena floor slides open. Out of the darkness prowls a lion carved from white marble, with a bird's beak where its nose should be, its stone eyes glowing." },
     { who: "witch", text: "One last test! Stand in front of a pillar, and when the lion charges, dodge at the very last second so it crashes!" },
   ] },
   "w4-b": { place: "rome", lines: [
-    { who: null, text: "The clockwork lion slams into a pillar and bursts apart in a shower of springs. But the Emperor isn't finished. He raises his hand, and the great gates swing open.", do: "shake" },
+    { who: null, text: "The marble lion slams into a pillar and bursts apart in a shower of stone chips. But the Emperor isn't finished. He raises his hand, and the great gates swing open.", do: "shake" },
     { who: null, text: "The ground trembles with every step. An enormous war elephant in a horned bronze helmet lumbers into the sand and trumpets a blast that shakes the stands." },
     { who: "heather", text: "Is that an ELEPHANT wearing a HORNED HELMET?! Who keeps giving these people ideas?!" },
     { who: "witch", text: "Dodge its charges and its stomps! When it gets dizzy, strike!" },
@@ -348,7 +348,7 @@ export const TALES = {
     { who: null, text: "A puff of jungle steam swirls around her, and when it clears…", do: "outfit" },
     { who: "heather", text: "A whole DINOSAUR suit?! Teeth, tail, tiny arms, the works. I went so far back in time, I turned into one." },
     { who: "witch", text: "In this timeline, that is high fashion." },
-    { who: "heather", text: "And please tell me those are just really, really big pigeons." },
+    { who: "heather", text: "And please tell me those are just really, really big birds." },
     { who: "witch", text: "Dinosaurs. Dragonspresso's ancient ancestors rule this timeline. The Primal Amber Egg rests in a nest at the top of that volcano." },
     { who: "heather", text: "The volcano. The angry, smoking volcano. Cool. Cool cool cool." },
     { who: "witch", text: "First, the jungle canopy. Jump the gaps and the snapping flytraps. Some of those plants are hungrier than the dinosaurs." },
@@ -388,7 +388,7 @@ export const TALES = {
 
   // ---------- LEVEL 6: FROZEN WORLD ----------
   "w6-0": { place: "frozen", title: "Frozen World", lines: [
-    { who: null, text: "A howling blizzard. Towering glaciers. And inside the clear blue ice, dozens of monstrous beasts, frozen mid-roar, their eyes wide open. The witch's projection flickers, weaker than before.", do: "arrive" },
+    { who: null, text: "A howling blizzard. Towering glaciers. And inside the clear blue ice, dozens of furry, bird-faced beasts, frozen mid-roar, their eyes wide open. The witch's projection flickers, weaker than before.", do: "arrive" },
     { who: null, text: "Frost races up her feathers, and in a swirl of snow, the timeline wraps her up.", do: "outfit" },
     { who: "heather", text: "I'm… inside an ICE CUBE?! The timeline froze me SOLID! FINALLY dressed for the weather, and it's THIS?!" },
     { who: "heather", text: "M-m-my beak is still fr-freezing. And please, PLEASE tell me those monsters stay frozen." },
@@ -525,7 +525,7 @@ export const TALES = {
     { who: "witch", text: "This is another Featherhold, from another timeline. One where no knight ever escaped the dungeon. Nobody stopped Dragonspresso. And when the kingdom fell, the raccoon bandits moved in." },
     { who: "heather", text: "So in this world… there was no me." },
     { who: "witch", text: "There was no you. The bandits stole the Crown of the Realm and locked it in the castle keep. It's the artifact we need." },
-    { who: null, text: "In the market square, a familiar round baker kneels in the mud, surrounded by his toppled carts, while the bandits laugh." },
+    { who: null, text: "In the market square, a familiar white-feathered baker in a flour-dusted apron kneels in the mud, surrounded by his toppled carts, while the bandits laugh." },
     { who: "heather", text: "Baker! It's me, it's Heather! …He doesn't recognize me. Of course he doesn't. He never met me." },
     { who: "witch", text: "Help him anyway. Sort every falling treat onto the right cart, and clear the road!" },
   ] },
@@ -560,7 +560,7 @@ export const TALES = {
   ] },
   "w9-5": { place: "village", lines: [
     { who: null, text: "Dragonspresso crashes into the courtyard, dizzy, and the raccoon bandits scatter in every direction. Heather lifts the Crown of the Realm.", do: "artifact" },
-    { who: null, text: "One by one, the villagers creep out of their boarded-up homes. The Baker steps forward, his hat clutched to his chest." },
+    { who: null, text: "One by one, the villagers creep out of their boarded-up homes. The Baker steps forward, wringing his apron in his wings." },
     { who: "baker", text: "Who… who art thou, brave bird?" },
     { who: "heather", text: "Just a knight. Passing through. Take care of this place for me, okay? It's a good kingdom." },
     { who: "heather", text: "Witch… back there, the gargoyle called me 'little knight.' That's what you called me in the dungeon, the night you set me free." },
@@ -617,7 +617,7 @@ export const TALES = {
     { who: null, text: "BOOM. A crack splits the great stained-glass window from top to bottom. Outside, the galaxies begin to go dark, one by one, swallowed by an approaching wall of perfect, pitch-black nothing.", do: "shake" },
     { who: "heather", text: "What's happening?! The stars are going OUT!" },
     { who: "witch", text: "It's here. The timelines just ran out." },
-    { who: null, text: "A colossal silhouette steps out of the darkness beyond the glass, blotting out the last stars. Two cold points of light fix on the castle, and on the small bird inside it.", do: "entity" },
+    { who: null, text: "Beyond the glass, a colossal whirlpool of perfect darkness opens in the sky, a hole punched through everything, swallowing the last stars as it turns toward the castle, and the small bird inside it.", do: "entity" },
     { who: "entity", text: "Ten little sparks in an ocean of ash. Did you truly believe shiny trinkets could stop the end of everything?" },
     { who: "heather", text: "Hey! I worked really hard for those shiny trinkets! Do you have ANY idea how many monsters I had to punch?!" },
     { who: "entity", text: "Every world ends, little bird. I am simply… the ending." },
@@ -627,7 +627,7 @@ export const TALES = {
     { who: "witch", text: "I'm channeling the artifacts into your wing-shield! Hold the line, Heather, and send his shadows right back at him!" },
   ] },
   "f-1": { place: "finale", lines: [
-    { who: null, text: "Three deflected blasts slam into the Entity, driving it back with a metallic roar. Furious, it slams its clawed hands onto the castle floor, and jagged rifts to all ten timelines tear open across the hall.", do: "shake" },
+    { who: null, text: "Three deflected blasts slam into the Entity, driving it back with a deep, rumbling roar. Furious, its whirling darkness lashes the castle floor, and jagged rifts to all ten timelines tear open across the hall.", do: "shake" },
     { who: "heather", text: "Whoa! Watch the floor! Egypt, Rome, the Void… everything's bleeding together!" },
     { who: "entity", text: "If I cannot have this universe… I will tear every timeline apart until nothing remains!" },
     { who: null, text: "And out of every rift, the monsters of all ten timelines begin clawing their way into the castle: mummies, kings, mechs, dragons and worse.", do: "rifts" },
@@ -650,7 +650,7 @@ export const TALES = {
     { who: null, text: "The last world shatters against Heather's wing. The Entity staggers, cracks of white light spreading across its shadowy form… then it swells to twice its size, gathering every scrap of darkness for one final blast.", do: "entity" },
     { who: "entity", text: "ENOUGH! If I fall… I take this little cockatiel with me!" },
     { who: "heather", text: "Uh, witch?! Little help?! My shield's out of juice!" },
-    { who: null, text: "The Ancient Witch looks at the darkness gathering in the Entity's claws. Then at Heather. Then down at her own plain, powerless hands. And a calm, sad smile crosses her face." },
+    { who: null, text: "The Ancient Witch looks at the darkness gathering at the heart of the Entity. Then at Heather. Then down at her own plain, powerless hands. And a calm, sad smile crosses her face." },
     { who: "witch", text: "You asked me why you should trust me, Heather. You asked how I could ever repay my debt." },
     { who: "heather", text: "Wait… what are you doing? Witch? Don't you dare!" },
     { who: "witch", text: "I told you I'd seen every ending. Millions of them. In all those millions… there was only ever one where you survived." },
@@ -694,7 +694,7 @@ export const TALES = {
     { who: "heather", text: "You came. You all came. …She called you. With the very last of her magic, she called you." },
     { who: "entity", text: "Insects. More insects. I will put out every one of you." },
     { who: "heather", text: "No. You're going to meet every one of them." },
-    { who: null, text: "Heather rises into the air at the heart of the hall, golden light blazing from her wings. Around her, every friend she ever made forms a great roaring circle, spinning faster and faster, a hurricane of feathers and light.", do: "circle" },
+    { who: null, text: "Heather rises into the air at the heart of the hall, lightning crackling from her wings. Around her, every friend she ever made forms a great roaring circle, spinning faster and faster, a hurricane of feathers and light.", do: "circle" },
     { who: "heather", text: "BIRDS… FLOCKSEMBLE!!!", do: "flocksemble" },
   ] },
   "f-3": { place: "hall", title: "A New Dawn", lines: [
@@ -746,7 +746,7 @@ const FRIEND_LINES = {
     meetAt: 4,
     meet: [
       { who: null, text: "A little budgie in an enormous striped headdress pops up from behind a dune, spitting out sand.", do: "friend" },
-      { who: "friend", text: "HALT! Who dares wear the royal eyeliner without permission from the Boy-King of the Sands?!" },
+      { who: "friend", text: "HALT! Who dares wear the royal headdress without permission from the Boy-King of the Sands?!" },
       { who: "heather", text: "The timeline dressed me. Take it up with management." },
       { who: "friend", text: "…Fine. You may be my royal bodyguard. That pyramid is my family's, and I'm not allowed in on my own. Mummy issues." },
       { who: "heather", text: "You and me both, your majesty. Stick close." },
@@ -812,7 +812,7 @@ const FRIEND_LINES = {
     ],
     say: {
       2: "Careful with your helmet! Mine was my uncle Pompeius's. A very small, very brave bird.",
-      4: "Et tu, lion?! Who brings a clockwork lion to a perfectly nice gladiator fight?!",
+      4: "Et tu, lion?! Who brings a MARBLE lion to a perfectly nice gladiator fight?!",
       b: "An ELEPHANT?! That was NOT in the contract! Seven percent is not enough for this!",
     },
     bye: [

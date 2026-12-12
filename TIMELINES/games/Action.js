@@ -525,7 +525,7 @@ export class RiftArenaScene extends RiftGame {
     this.waves = this.waves.filter((w) => { if (w.t > 1.1) { w.g.destroy(); return false; } return true; });
   }
 
-  // the clockwork lion: picks where you are, warns, charges straight down; a pillar in its path breaks it a bit
+  // the marble lion: picks where you are, warns, charges straight down; a pillar in its path breaks it a bit
   tickLion(dt, time) {
     const L = this.lion;
     L.t += dt;

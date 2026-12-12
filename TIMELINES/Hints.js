@@ -22,7 +22,7 @@ export const HINTS = {
   "Sunbeam Mirrors": "Work backwards: start with the mirror nearest the scarab and aim it at the light.",
   "Mummy Maze": "Don't dash blind: glance at the whole maze first, then take the path that keeps walls between you and the Mummy.",
   // Monster World
-  "Monster Alley": "Count the flashlight's rhythm. Creep the moment it swings away, and stop a beat early.",
+  "Monster Alley": "Count the lantern's rhythm. Creep the moment it swings away, and stop a beat early.",
   "Slime-Burger Rush": "Read the whole ticket before your first tap. Rushing is how you get slime on your feathers.",
   "Sewer Pipe Maze": "Start from the grate and turn one pipe at a time. Follow the water in your head.",
   "Cyclops Arena": "Small moves dodge better than big ones. Don't run yourself into a corner.",
@@ -38,7 +38,7 @@ export const HINTS = {
   "Piazza Slalom": "Steer toward the next gap as soon as you pass the last one. Small moves win races.",
   "Gladiator Gear": "Helmet up top, sandals at the bottom. Start with the pieces that only fit one place.",
   "Chariot Race": "Gold strips first, pillars second, rivals last. Speed solves most problems.",
-  "Clockwork Lion": "Stand right in front of the pillar and wait until it's nearly on you. Then step aside!",
+  "Marble Lion": "Stand right in front of the pillar and wait until it's nearly on you. Then step aside!",
   // Prehistoric World
   "Vine & Chomper Hop": "Jump when the chomper closes its mouth, not when it opens it.",
   "Tar Pit Stones": "Pull back the same distance each time and only change your aim a little.",

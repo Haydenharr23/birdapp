@@ -48,7 +48,7 @@ export const WORLDS = [
     artifact: "Fang of the Titan", artifactIcon: "🦷", skin: "monster-hunter-heather", friend: "squawkenstein",
     sky: [0x2a1a4a, 0x4a2a6a], ground: 0x3a3048, accent: "#9cff7a", dark: 0x120a1e,
     games: [
-      { engine: "sneak", title: "Monster Alley", how: "Hold to creep forward, let go to hide. Never move while a guard's flashlight is on you!", mode: "guards", guard: "Patrol Monster", hide: ["trash-can", "crate"], goal: 10 },
+      { engine: "sneak", title: "Monster Alley", how: "Hold to creep forward, let go to hide. Never move while a guard's lantern is on you!", mode: "guards", guard: "Patrol Monster", hide: ["trash-can", "crate"], goal: 10 },
       { engine: "order", title: "Slime-Burger Rush", how: "Tap the ingredients in the order on the bouncer's ticket. Serve him before the timer runs out!", items: ["bun", "eyeball", "slime", "worm", "cheese", "lettuce"], ticket: 4, orders: 6, customer: "Bouncer" },
       { engine: "pipes", title: "Sewer Pipe Maze", how: "Tap the pipes to turn them. Connect a path from the grate to the coliseum floor!", mode: "pipe", source: "🕳️", sink: "🏟️" },
       { engine: "arena", title: "Cyclops Arena", how: "Drag to dodge the boulders and shockwaves. Hold out until the Cyclops gets dizzy!", boss: "Cyclops", bossName: "the Cyclops", shots: ["🪨"], survive: 30 },
@@ -76,7 +76,7 @@ export const WORLDS = [
       { engine: "steer", title: "Piazza Slalom", how: "Drag left and right to steer through the gap between the flags in each row of market stalls. Don't knock over the pottery!", obstacles: ["🏺", "🛢️", "Market Shopper"], gates: 20 },
       { engine: "assemble", title: "Gladiator Gear", how: "Drag each piece of armor onto the right spot on the stand. Suit up the gladiator before the horn blows!", items: ["shield", "helmet", "feather", "bolt", "strap", "swords"], orders: 2 },
       { engine: "lanes", title: "Chariot Race", how: "Steer left and right around the pillars. Grab the gold strips for a boost and beat the rival chariots!", mode: "race", obstacles: ["pillar", "🪨"], goal: 90 },
-      { engine: "arena", title: "Clockwork Lion", how: "Drag to stand in front of a pillar. When the lion charges, dodge away at the last second so it crashes!", mode: "charge", boss: "Marble Lion", bossName: "the clockwork lion", hits: 4 },
+      { engine: "arena", title: "Marble Lion", how: "Drag to stand in front of a pillar. When the lion charges, dodge away at the last second so it crashes!", mode: "charge", boss: "Marble Lion", bossName: "the clockwork lion", hits: 4 },
     ],
   },
   {
@@ -207,18 +207,18 @@ export const FINALE_GAMES = [
 
 /** The skins: one secret Heather per timeline, and the Guardian for the finale. */
 export const TIMELINE_SECRETS = [
-  { slug: "space-suit-heather", name: "Space-Suit Heather", look: ["🚀", "#bfe8ff"], description: "One small step for a cockatiel. One giant leap for cockatielkind.", found: "Got the Rift Engine running at the edge of existence." },
-  { slug: "pharaoh-heather", name: "Pharaoh Heather", look: ["☥", "#e8c25a"], description: "Walk like an Egyptian. Strut like a pharaoh.", found: "Brought the Ankh of Life back from Ancient Egypt." },
-  { slug: "monster-hunter-heather", name: "Monster-Hunter Heather", look: ["🦷", "#6ae84a"], description: "Who you gonna call? Not the Cyclops.", found: "Brought the Fang of the Titan back from Monster World." },
+  { slug: "space-suit-heather", name: "Space-Suit Heather", look: ["🚀", "#bfe8ff"], description: "A real astronaut's suit and helmet. One small step for a cockatiel. One giant leap for cockatielkind.", found: "Got the Rift Engine running at the edge of existence." },
+  { slug: "pharaoh-heather", name: "Pharaoh Heather", look: ["☥", "#e8c25a"], description: "A striped royal headdress and a jackal-headed staff. Strut like a pharaoh.", found: "Brought the Ankh of Life back from Ancient Egypt." },
+  { slug: "monster-hunter-heather", name: "Monster-Hunter Heather", look: ["🦷", "#6ae84a"], description: "A bedsheet with eyeholes and one very big ghost blaster.", found: "Brought the Fang of the Titan back from Monster World." },
   { slug: "mirror-image-heather", name: "Inverted Heather", look: ["🪞", "#d23a4a"], description: "Every color flipped inside out. Still unmistakably Heather.", found: "Brought the Shard of Truth back from the Mirror Dimension." },
-  { slug: "gladiator-heather", name: "Gladiator Heather", look: ["🛡️", "#7a3ab8"], description: "Are you not entertained?!", found: "Brought the Shield of Victory back from Ancient Rome." },
-  { slug: "caveman-plume-heather", name: "Dinosaur Heather", look: ["🦖", "#e8902a"], description: "Rawr. (That's dinosaur for \"more seeds, please.\")", found: "Brought the Primal Amber Egg back from the Prehistoric World." },
-  { slug: "frost-bite-heather", name: "Frost-Bite Heather", look: ["❄️", "#7ad8ff"], description: "Ice cold, and that's just her attitude.", found: "Brought the Frostfire Core back from the Frozen World." },
-  { slug: "birdkini-beach-heather", name: "Birdkini Beach Heather", look: ["👙", "#2ad8c8"], description: "Sun's out, wings out.", found: "Brought the Tidal Pearl back from Water World." },
-  { slug: "cyber-punk-heather", name: "Distorted Heather", look: ["📺", "#ff2ad8"], description: "D-d-downloaded. Gl1tched. Still grumpy.", found: "Brought the Quantum Seed back from Cyber World." },
-  { slug: "royal-knight-heather", name: "Peasant Heather", look: ["🌾", "#c89a3a"], description: "No crown, no castle. Just a pitchfork and a dream.", found: "Brought the Crown of the Realm back from another Featherhold." },
-  { slug: "void-walker-heather", name: "Void-Walker Heather", look: ["🌌", "#3a2a5a"], description: "She stared into the Void, and the Void blinked first.", found: "Brought the Heart of the Multiverse back from the Void." },
-  { slug: "guardian-heather", name: "Ascended Multiverse Guardian Heather", look: ["✨", "#ffe680"], description: "The bravest little knight in every world.", found: "Saved the multiverse at the End of All Things." },
+  { slug: "gladiator-heather", name: "Gladiator Heather", look: ["🛡️", "#7a3ab8"], description: "One shiny gladiator's helmet, one very big plume.", found: "Brought the Shield of Victory back from Ancient Rome." },
+  { slug: "caveman-plume-heather", name: "Dinosaur Heather", look: ["🦖", "#e8902a"], description: "A whole dinosaur suit. Rawr. (That's dinosaur for \"more seeds, please.\")", found: "Brought the Primal Amber Egg back from the Prehistoric World." },
+  { slug: "frost-bite-heather", name: "Frost-Bite Heather", look: ["❄️", "#7ad8ff"], description: "Frozen solid in an ice cube. Ice cold, and that's just her attitude.", found: "Brought the Frostfire Core back from the Frozen World." },
+  { slug: "birdkini-beach-heather", name: "Birdkini Beach Heather", look: ["👙", "#2ad8c8"], description: "A bow tie and flip-flops. Sun's out, wings out.", found: "Brought the Tidal Pearl back from Water World." },
+  { slug: "cyber-punk-heather", name: "Distorted Heather", look: ["📺", "#ff2ad8"], description: "Glitching in and out like a bad signal. D-d-downloaded. Gl1tched. Still grumpy.", found: "Brought the Quantum Seed back from Cyber World." },
+  { slug: "royal-knight-heather", name: "Peasant Heather", look: ["🌾", "#c89a3a"], description: "A peasant's tunic, muddy boots and a pitchfork. No crown, no castle, just a dream.", found: "Brought the Crown of the Realm back from another Featherhold." },
+  { slug: "void-walker-heather", name: "Void-Walker Heather", look: ["🌌", "#3a2a5a"], description: "Feathers soaked dark purple by the Void. She stared into it, and it blinked first.", found: "Brought the Heart of the Multiverse back from the Void." },
+  { slug: "guardian-heather", name: "Ascended Multiverse Guardian Heather", look: ["✨", "#ffe680"], description: "Wrapped in a storm of lightning. The bravest little knight in every world.", found: "Saved the multiverse at the End of All Things." },
   // her spirit guide, and the one who tore the multiverse (not Heathers)
   { slug: "ghostly-witch", name: "Ye Ghostly Witch", bird: "Wednesday", look: ["👻", "#bfe8ff"], description: "Locked away no longer. Watching over you from every timeline.", found: "Finished the whole story of A Tear Through Timelines, to the very end." },
   { slug: "the-entity", name: "The Entity", bird: "The Entity", look: ["🌑", "#1a1028"], description: "The end of all things. Defeated, and a little embarrassed about it.", found: "Replayed BIRDS, FLOCKSEMBLE for the first time." },
