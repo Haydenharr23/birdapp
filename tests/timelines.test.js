@@ -48,7 +48,7 @@ test("timelines: twelve Heather skins, the ghost and the Entity are secrets; fri
   const friendBirds = ["Herbie", "Ghost", "Espresso", "Canariana", "TreeTrunks", "Pearl", "Wednesday", "Maysilee", "Butterfly", "Puffin"];
   D.TIMELINE_FRIENDS.forEach((f, k) => {
     assert.equal(f.tier, "legendary");
-    assert.ok(f.noEgg && f.name.endsWith(" Friend"), f.name);
+    assert.ok(f.noEgg && f.name.startsWith("Timeline ") && f.art.endsWith(" Friend"), f.name);
     assert.equal(f.bird, friendBirds[k], f.name);
   });
   const by = (name) => D.TIMELINE_PET_SKINS.find((s) => s.name === name);
