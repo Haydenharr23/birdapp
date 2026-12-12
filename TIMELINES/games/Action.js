@@ -645,8 +645,11 @@ export class RiftHopScene extends RiftGame {
         row.kind = "tiles";
         bg.setFillStyle(this.mode === "crack" ? 0x1a4a7a : 0x1a1a3a, 0.95);
         // a path that wanders up, then some extra tiles
+        // (where the path steps sideways, its old column stays real glass too: hop up, then step across.
+        // Without it, almost half the bridges had no way over.)
+        const was = path;
         path = clamp(path + (Math.random() < 0.5 ? 0 : Math.random() < 0.5 ? -1 : 1), 0, COLS - 1);
-        const real = new Set([path]);
+        const real = new Set([path, was]);
         for (let c = 0; c < COLS; c++) if (Math.random() < 0.35) real.add(c);
         row.path = path;
         for (let c = 0; c < COLS; c++) {
@@ -779,7 +782,7 @@ export class RiftHopScene extends RiftGame {
       if (this.sweepIn <= 0) {
         this.sweepIn = 2.4 / this.level;
         const r = clamp(this.r + (Math.random() < 0.6 ? 0 : 1), 1, this.rowsN);
-        this.sweeps.push({ r, t: 0, g: this.add.graphics().setDepth(9) });
+        if (!this.safeRow(r)) this.sweeps.push({ r, t: 0, g: this.add.graphics().setDepth(9) }); // (the safe rows are a place to catch your breath)
       }
       for (const s of this.sweeps) {
         s.t += dt;
