@@ -94,21 +94,26 @@ export default class RiftGame extends Phaser.Scene {
   }
 
   /** The witch explains the game (her astral projection), then ▶ Begin. */
-  /** The timeline's friend watches from the top corner, and reacts. */
+  /** Heather and the timeline's friend watch from the bottom corners (the friend reacts). */
   addWatcher() {
+    if (this.def.engine === "flock") return; // (everyone's already in that fight)
+    const y = H - 30;
+    const bob = (img, k) => this.tweens.add({ targets: img, y: y - 3, duration: 900 + k * 130, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+    this.spectator = fit(this.add.image(30, y, this.heatherKey), 44).setDepth(58).setAlpha(0.95);
+    bob(this.spectator, 0);
     const f = this.worldN >= 1 && this.worldN <= 10 ? friendOf(this.worldN) : null;
     if (!f) return;
     const key = this.textures.exists(`pet-${f.id}`) ? `pet-${f.id}` : emojiDisc(this, f.look[0], f.look[1]);
-    this.watcher = fit(this.add.image(W - 28, 122, key), 38).setDepth(58);
-    this.watcherY = 122;
-    this.tweens.add({ targets: this.watcher, y: this.watcherY - 3, duration: 900, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+    this.watcher = fit(this.add.image(W - 30, y, key), 44).setDepth(58).setFlipX(true).setAlpha(0.95);
+    this.watcherY = y;
+    bob(this.watcher, 1);
   }
 
   /** The friend says something short (in a little bubble to the left of them). */
   watcherSays(lines, color = "#ffffff") {
     if (!this.watcher?.active) return;
     this.watcherBubble?.destroy();
-    const t = this.add.text(W - 52, this.watcherY, pick(lines), { fontFamily: FONT, fontSize: "12px", fontStyle: "bold", color: "#1d1a14", backgroundColor: color, padding: { x: 6, y: 3 } }).setOrigin(1, 0.5).setDepth(58);
+    const t = this.add.text(W - 56, this.watcherY - 6, pick(lines), { fontFamily: FONT, fontSize: "12px", fontStyle: "bold", color: "#1d1a14", backgroundColor: color, padding: { x: 6, y: 3 } }).setOrigin(1, 0.5).setDepth(58);
     this.watcherBubble = t;
     this.tweens.add({ targets: this.watcher, scale: this.watcher.scale * 1.18, duration: 120, yoyo: true });
     this.tweens.add({ targets: t, alpha: 0, delay: 1100, duration: 300, onComplete: () => t.destroy() });
