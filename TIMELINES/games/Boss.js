@@ -209,11 +209,11 @@ export class RiftBossScene extends RiftGame {
     } else if (gm === "dark") {
       // the dark: only a pool of light round Heather
       if (!this.darkness) {
-        this.darkness = this.add.rectangle(W / 2, H / 2, W, H, 0x05030c, 0.8).setDepth(34);
+        this.darkness = this.add.rectangle(W / 2, H / 2, W, H, 0x05030c, 0.7).setDepth(34);
         this.lightG = this.make.graphics({ add: false });
         this.darkness.setMask(this.lightG.createGeometryMask().setInvertAlpha(true));
       }
-      this.lightG.clear().fillStyle(0xffffff, 1).fillCircle(this.hx, this.hy, 140).fillCircle(this.bx, this.by, 70);
+      this.lightG.clear().fillStyle(0xffffff, 1).fillCircle(this.hx, this.hy, 170).fillCircle(this.bx, this.by, 80);
     }
   }
 

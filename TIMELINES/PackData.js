@@ -185,7 +185,7 @@ export const WORLD_BOSSES = [
   { title: "The Kraken", bossName: "the Kraken", boss: "The Kraken", shots: ["Ink Blob", "🫧"], patterns: ["sweep", "ring", "slam", "chase"], hp: 8, ammo: "🐚", gimmick: "ink" },
   { title: "MAINFRAME", bossName: "MAINFRAME", boss: "MAINFRAME", shots: ["Lightning Bolt", "Security Drone"], patterns: ["beam", "chase", "ring", "sweep"], hp: 8, ammo: "🦠", gimmick: "glitch" },
   { title: "Dragonspresso, Unbeaten", bossName: "Dragonspresso", boss: "Unbeaten Dragonspresso", shots: ["🔥"], shotTint: 0x5aff5a, patterns: ["breath", "rain", "charge", "breath", "ring"], hp: 9, ammo: "🏹", gimmick: "breath" },
-  { title: "The Shadow Avatar", bossName: "the Shadow Avatar", boss: "The Shadow Avatar", tint: 0x9a6aff, shots: ["Dark Orb", "🌑"], patterns: ["chase", "beam", "ring", "slam", "sweep"], hp: 9, ammo: "✨", gimmick: "dark" },
+  { title: "The Shadow Avatar", bossName: "the Shadow Avatar", boss: "The Shadow Avatar", tint: 0x9a6aff, shots: ["Dark Orb", "🌑"], patterns: ["chase", "beam", "ring", "slam", "sweep"], hp: 8, ammo: "✨", gimmick: "dark" },
 ].map((b) => ({ engine: "boss", how: bossHow(b.bossName), ...b }));
 WORLDS.forEach((w, k) => { w.boss = WORLD_BOSSES[k]; });
 WORLDS.forEach((w) => [...w.games, w.boss].forEach((d, k) => { const a = GAME_AREAS[w.n]?.[k]; if (a && !d.inside) d.inside = a; }));
