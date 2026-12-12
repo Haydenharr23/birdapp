@@ -88,7 +88,7 @@ export const WORLDS = [
       { engine: "launch", title: "Tar Pit Stones", how: "Drag back and let go to throw a flat stone. Land one in each glowing spot to build a bridge!", mode: "stones", ammo: "🪨", targets: 5, lurker: "Mosasaurus" },
       { engine: "hop", title: "Lava Leap", how: "The stones sink right after you land! Tap to leap to the next row; swipe to move sideways.", mode: "sink", rows: 10 },
       { engine: "wire", title: "Egg Heist", how: "Drag the egg along the winding path out of the nest. Don't touch the sides, or the noise wakes the Pterodactyl (and the dinosaurs dozing beside her)!", guard: "Pterodactyl", sleepers: ["Stegosaurus", "Raptor"] },
-      { engine: "sprint", title: "T-Rex Escape", how: "Tap the two feet one after the other to run. Tap JUMP to clear the lava rocks. That T-Rex is right behind you!", obstacles: ["🪨", "🔥"], chaser: "T-Rex", chaserName: "the T-Rex", goal: 300 },
+      { engine: "sprint", title: "T-Rex Escape", how: "Tap the two feet one after the other to run. Tap JUMP to clear the lava rocks. That T-Rex is right behind you!", obstacles: ["🪨", "🔥"], chaser: "T-Rex", chaserName: "the T-Rex", goal: 250 },
     ],
   },
   {

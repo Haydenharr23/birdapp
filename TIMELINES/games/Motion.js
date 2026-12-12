@@ -88,7 +88,7 @@ export class RiftSprintScene extends RiftGame {
     this.bar = this.progressBar(152);
     // (a head start: already running, with the T-Rex further back and a little slower than before)
     this.speed = 160; this.dist = 0; this.gap = 32; this.last = null; this.air = 0;
-    this.rexSpeed = 120 * this.level;
+    this.rexSpeed = 100 * this.level;
     this.hero = this.addHeather(240, 560, 60).setOrigin(0.5, 1).setDepth(10);
     this.rex = this.addEmoji(this.def.chaser ?? "🦖", 60, 520, 110).setDepth(9);
     this.rocks = []; this.rockIn = 2.5; this.invuln = 0;
@@ -104,21 +104,21 @@ export class RiftSprintScene extends RiftGame {
 
   press(d) {
     if (d === "jump") { if (this.air <= 0) { this.air = 0.65; flap(); } return; }
-    if (d === this.last) { this.speed = Math.max(0, this.speed - 50); tock(); return; } // (the same foot twice: a stumble)
+    if (d === this.last) { this.speed = Math.max(0, this.speed - 30); tock(); return; } // (the same foot twice: a stumble)
     this.last = d; step(d === "R");
-    this.speed = Math.min(430, this.speed + 34);
+    this.speed = Math.min(430, this.speed + 40);
   }
 
   start() {}
 
   tick(dt, time) {
-    this.speed = Math.max(0, this.speed - 70 * dt);
+    this.speed = Math.max(0, this.speed - 55 * dt);
     this.dist += this.speed * dt / 10;
     this.gap = Math.min(40, this.gap + (this.speed - this.rexSpeed) * dt / 10);
     this.bar(this.dist / this.def.goal);
     if (this.dist >= this.def.goal) return this.win("Escaped the T-Rex!");
     if (this.gap <= 0 && time >= this.invuln) {
-      this.invuln = time + 1400; this.gap = 28; boom();
+      this.invuln = time + 1600; this.gap = 32; boom();
       if (this.hurt(`Caught by ${this.def.chaserName ?? "the T-Rex"}!`)) return;
     }
     this.gapText.setText(this.gap < 10 ? "⚠ It's right behind you!" : "");
@@ -130,12 +130,12 @@ export class RiftSprintScene extends RiftGame {
     blink(this, this.hero, time);
     // lava rocks rolling at her
     this.rockIn -= dt;
-    if (this.rockIn <= 0) { this.rockIn = (1.6 + Math.random() * 1.4) / this.level; this.rocks.push({ x: W + 30, sprite: this.addEmoji(pick(this.def.obstacles), W + 30, 536, 46).setDepth(8) }); }
+    if (this.rockIn <= 0) { this.rockIn = (2 + Math.random() * 1.6) / this.level; this.rocks.push({ x: W + 30, sprite: this.addEmoji(pick(this.def.obstacles), W + 30, 536, 46).setDepth(8) }); }
     for (const r of this.rocks) {
       r.x -= Math.max(this.speed, 140) * dt;
       r.sprite.setX(r.x).setAngle(r.sprite.angle - 5);
       if (!r.hit && Math.abs(r.x - 240) < 26 && lift < 40 && time >= this.invuln) {
-        r.hit = true; this.invuln = time + 900; this.speed *= 0.5; // (a stumble, not a full stop)
+        r.hit = true; this.invuln = time + 900; this.speed *= 0.7; // (a stumble, not a full stop)
         if (this.hurt("Tripped on a lava rock!")) return;
       }
     }
