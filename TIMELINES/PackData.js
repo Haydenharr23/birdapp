@@ -256,18 +256,18 @@ const WORLD_PLACES = ["Ancient Egypt", "Monster World", "the Mirror Dimension", 
 export const TIMELINE_PET_SKINS = [
   // the friend Heather meets in each timeline, who comes with her through its story and stays behind (WORLDS[].friend)
   ...[
-    ["tutankhawk", "Pharaoh Friend", "Herbie", ["🦅", "#e8c25a"], "Boy-King of the Sands. Mummy issues."],
-    ["squawkenstein", "Monster-Hunter Friend", null, ["👻", "#6ae84a"], "A ghost who hunts monsters. Yes, the irony is noted."],
-    ["rehtaeh", "Inverted Friend", "Espresso", ["🪞", "#6ae84a"], "Lives on the other side of the glass. Colors flipped, heart in the right place."],
-    ["julius-seedser", "Gladiator Friend", "Canariana", ["🏛️", "#c8a0ff"], "The smallest gladiator in Rome, in the biggest helmet."],
-    ["archie-opteryx", "Dinosaur Friend", "TreeTrunks", ["🦕", "#e8902a"], "A budgie in a triceratops suit. Three horns, zero bites."],
-    ["sir-waddlesworth", "Frost-Bite Friend", "Pearl", ["🧊", "#7ad8ff"], "Frozen solid in an ice cube. Impeccable manners anyway."],
-    ["pelicanna", "Birdkini Beach Friend", "Wednesday", ["👙", "#2ad8c8"], "Lifeguard on duty, in a birdkini with surprisingly deep pockets."],
-    ["chirp-exe", "Distorted Friend", "Maysilee", ["📺", "#ff2ad8"], "99% bird. 1% bugs. Glitching since the last update."],
-    ["rebel-canariana", "Peasant Friend", "Butterfly", ["🌾", "#c89a3a"], "In this timeline, the princess traded her crown for a sheaf of wheat, and saved herself."],
-    ["twinkle", "Void-Walker Friend", "Puffin", ["🌌", "#b8a8d8"], "The last bird left in the Void. Faded, but not gone."],
-  ].map(([slug, name, bird, look, description], k) => ({
-    slug, name, bird: bird ?? name, look, description, world: k + 1, friend: true, tier: "legendary", noEgg: true,
+    ["tutankhawk", ["Timeline Pharaoh Herbie", "Pharaoh Friend"], "Herbie", ["🦅", "#e8c25a"], "Boy-King of the Sands. Mummy issues."],
+    ["squawkenstein", ["Timeline Ghost Hunter", "Monster-Hunter Friend"], null, ["👻", "#6ae84a"], "A ghost who hunts monsters. Yes, the irony is noted."],
+    ["rehtaeh", ["Timeline Inverted Espresso", "Inverted Friend"], "Espresso", ["🪞", "#6ae84a"], "Lives on the other side of the glass. Colors flipped, heart in the right place."],
+    ["julius-seedser", ["Timeline Gladiator Canariana", "Gladiator Friend"], "Canariana", ["🏛️", "#c8a0ff"], "The smallest gladiator in Rome, in the biggest helmet."],
+    ["archie-opteryx", ["Timeline Dino TreeTrunks", "Dinosaur Friend"], "TreeTrunks", ["🦕", "#e8902a"], "A budgie in a triceratops suit. Three horns, zero bites."],
+    ["sir-waddlesworth", ["Timeline Frost-Bite Pearl", "Frost-Bite Friend"], "Pearl", ["🧊", "#7ad8ff"], "Frozen solid in an ice cube. Impeccable manners anyway."],
+    ["pelicanna", ["Timeline Birdkini Wednesday", "Birdkini Beach Friend"], "Wednesday", ["👙", "#2ad8c8"], "Lifeguard on duty, in a birdkini with surprisingly deep pockets."],
+    ["chirp-exe", ["Timeline Distorted Maysilee", "Distorted Friend"], "Maysilee", ["📺", "#ff2ad8"], "99% bird. 1% bugs. Glitching since the last update."],
+    ["rebel-canariana", ["Timeline Peasant Butterfly", "Peasant Friend"], "Butterfly", ["🌾", "#c89a3a"], "In this timeline, the princess traded her crown for a sheaf of wheat, and saved herself."],
+    ["twinkle", ["Timeline Void-Walker Puffin", "Void-Walker Friend"], "Puffin", ["🌌", "#b8a8d8"], "The last bird left in the Void. Faded, but not gone."],
+  ].map(([slug, [name, art], bird, look, description], k) => ({
+    slug, name, art, bird: bird ?? "Ghost", look, description, world: k + 1, friend: true, tier: "legendary", noEgg: true,
     found: `Met in ${WORLD_PLACES[k]}. Replay BIRDS, FLOCKSEMBLE to bring a friend home.`,
   })),
   { slug: "locked-away-witch", name: "Ye Locked Away Witch", bird: "Wednesday", tier: "legendary", look: ["🔮", "#9be8ff"] },
@@ -284,7 +284,7 @@ export const TIMELINE_PET_SKINS = [
     ["Marble Lion", "🦁"], ["Venus Flytrap", "🪴"], ["Frozen Monster", "👹"], ["Jellyfish", "🪼"], ["Giant Clam", "🐚"], ["Hermit Crab", "🦀"],
     ["Security Drone", "🛸"], ["Falcon Mech", "🤖"], ["Raccoon Bandit", "🦝"], ["Gargoyle Knight", "🗿"], ["Shadow Echo", "👤"]]
     .map(([name, emoji]) => ({ slug: slugOf(name), name, bird: name, tier: "rare", look: [emoji, "#6ae84a"] })),
-].map((s) => ({ ...s, id: petId(s.slug, s.tier), key: `pet-${petId(s.slug, s.tier)}`, skin: s.name, art: s.name, pack: TIMELINES, earned: true }));
+].map((s) => ({ ...s, id: petId(s.slug, s.tier), key: `pet-${petId(s.slug, s.tier)}`, skin: s.name, art: s.art ?? s.name, pack: TIMELINES, earned: true }));
 
 /**
  * The Multiversal Egg: won by replaying any level (a mini-game or boss you've already beaten, or a whole

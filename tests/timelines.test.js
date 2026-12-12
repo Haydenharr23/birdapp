@@ -45,7 +45,7 @@ test("timelines: twelve Heather skins, the ghost and the Entity are secrets; fri
   }
   assert.deepEqual(D.TIMELINE_SECRETS.filter((s) => s.bird !== "Heather").map((s) => s.name), ["Ye Ghostly Witch", "The Entity"]);
   // the friends: named after their timeline's Heather, legendary, never hatched, each its own bird type
-  const friendBirds = ["Herbie", "Monster-Hunter Friend", "Espresso", "Canariana", "TreeTrunks", "Pearl", "Wednesday", "Maysilee", "Butterfly", "Puffin"];
+  const friendBirds = ["Herbie", "Ghost", "Espresso", "Canariana", "TreeTrunks", "Pearl", "Wednesday", "Maysilee", "Butterfly", "Puffin"];
   D.TIMELINE_FRIENDS.forEach((f, k) => {
     assert.equal(f.tier, "legendary");
     assert.ok(f.noEgg && f.name.endsWith(" Friend"), f.name);
