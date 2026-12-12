@@ -60,7 +60,7 @@ export default class RiftGame extends Phaser.Scene {
     this.level = tuning(this.worldN); // a little harder each timeline
     this.startData = data;
     // Phaser reuses the scene object for every start: clear what a last visit left behind
-    Object.assign(this, { ended: false, paused: false, dialog: null, running: false, clock: 0, hearts: null, heartsLeft: 0 });
+    Object.assign(this, { ended: false, paused: false, dialog: null, running: false, clock: 0, hearts: null, heartsLeft: 0, heatherPlays: false, spectator: null });
   }
 
   create() {
@@ -94,17 +94,19 @@ export default class RiftGame extends Phaser.Scene {
   }
 
   /** The witch explains the game (her astral projection), then ▶ Begin. */
-  /** Heather and the timeline's friend watch from the bottom corners (the friend reacts). */
+  /** The timeline's friend watches from the bottom corner (and reacts); Heather watches from the other one when she isn't in the game. */
   addWatcher() {
     if (this.def.engine === "flock") return; // (everyone's already in that fight)
-    const y = H - 30;
+    const y = H - 40;
     const bob = (img, k) => this.tweens.add({ targets: img, y: y - 3, duration: 900 + k * 130, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
-    this.spectator = fit(this.add.image(30, y, this.heatherKey), 44).setDepth(58).setAlpha(0.95);
-    bob(this.spectator, 0);
+    if (!this.heatherPlays) {
+      this.spectator = fit(this.add.image(36, y, this.heatherKey), 56).setDepth(58).setAlpha(0.95);
+      bob(this.spectator, 0);
+    }
     const f = this.worldN >= 1 && this.worldN <= 10 ? friendOf(this.worldN) : null;
     if (!f) return;
     const key = this.textures.exists(`pet-${f.id}`) ? `pet-${f.id}` : emojiDisc(this, f.look[0], f.look[1]);
-    this.watcher = fit(this.add.image(W - 30, y, key), 44).setDepth(58).setFlipX(true).setAlpha(0.95);
+    this.watcher = fit(this.add.image(W - 40, y, key), 68).setDepth(58).setFlipX(true).setAlpha(0.95);
     this.watcherY = y;
     bob(this.watcher, 1);
   }
@@ -113,7 +115,7 @@ export default class RiftGame extends Phaser.Scene {
   watcherSays(lines, color = "#ffffff") {
     if (!this.watcher?.active) return;
     this.watcherBubble?.destroy();
-    const t = this.add.text(W - 56, this.watcherY - 6, pick(lines), { fontFamily: FONT, fontSize: "12px", fontStyle: "bold", color: "#1d1a14", backgroundColor: color, padding: { x: 6, y: 3 } }).setOrigin(1, 0.5).setDepth(58);
+    const t = this.add.text(W - 78, this.watcherY - 10, pick(lines), { fontFamily: FONT, fontSize: "12px", fontStyle: "bold", color: "#1d1a14", backgroundColor: color, padding: { x: 6, y: 3 } }).setOrigin(1, 0.5).setDepth(58);
     this.watcherBubble = t;
     this.tweens.add({ targets: this.watcher, scale: this.watcher.scale * 1.18, duration: 120, yoyo: true });
     this.tweens.add({ targets: t, alpha: 0, delay: 1100, duration: 300, onComplete: () => t.destroy() });
@@ -210,7 +212,10 @@ export default class RiftGame extends Phaser.Scene {
   tick() {}
 
   /** Heather's picture at x, y, fitted to size. */
-  addHeather(x, y, size = 64) { return fit(this.add.image(x, y, this.heatherKey), size); }
+  addHeather(x, y, size = 64) {
+    this.heatherPlays = true; this.spectator?.destroy(); // (she's playing: she isn't watching too)
+    return fit(this.add.image(x, y, this.heatherKey), size);
+  }
   /** An emoji prop / obstacle / enemy as an image. */
   addEmoji(e, x, y, size = 48) { return fit(this.add.image(x, y, emojiTex(this, e, 96)), size); }
 
