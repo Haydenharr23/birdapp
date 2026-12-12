@@ -403,7 +403,20 @@ export default class AviaryScene extends Phaser.Scene {
       g.lineStyle(item.tier === "common" ? 2 : 3.5, item.tier === "common" ? 0x000000 : info.color, 1).strokeRoundedRect(x, y, CARD_W, CARD_H, 12);
     };
     const zone = this.add.zone(x + CARD_W / 2, y + CARD_H / 2, CARD_W, CARD_H).setInteractive({ useHandCursor: true })
-      .onTap((p) => { if (p.y >= VIEW.top && p.y <= VIEW.bottom) this.cardTapped(card); }); // ignore cards scrolled out of view
+      .onTap((p) => { if (p.y >= VIEW.top && p.y <= VIEW.bottom && card.heldFrom !== p.downTime) this.cardTapped(card); }); // ignore cards scrolled out of view
+    // dev mode: a long press on a bird unlocked by double-tap keeps it for good
+    zone.on("pointerdown", (p) => {
+      if (!isDevMode() || this.dialog || p.y < VIEW.top || p.y > VIEW.bottom) return;
+      const timer = this.time.delayedCall(650, () => {
+        zone.off("pointermove", moved);
+        if (!p.isDown || Math.hypot(p.x - p.downX, p.y - p.downY) > 14) return;
+        card.heldFrom = p.downTime; // (so letting go isn't also a tap)
+        this.pendingTap?.timer.remove(); this.pendingTap = null;
+        this.keepBird(card);
+      });
+      const moved = (q) => { if (Math.hypot(q.x - q.downX, q.y - q.downY) > 14) { timer.remove(); zone.off("pointermove", moved); } };
+      zone.on("pointermove", moved);
+    });
     card.parts = [g, img, name, zone];
     card.shown = true;
     this.grid.add(card.parts);
@@ -455,31 +468,26 @@ export default class AviaryScene extends Phaser.Scene {
     this.footer.setText(`${got}/${this.items.length} collected · ${reps} repeat${reps === 1 ? "" : "s"} · ${wallet.earned.toLocaleString()} ★ earned · ${wallet.perfects} perfect`);
   }
 
-  /**
-   * A tap on a card. In dev mode, wait a moment to count the taps: a double-tap unlocks it until
-   * the app reloads, a triple-tap adds it for good (to fix a bird that went missing).
-   */
+  /** A tap on a card. In dev mode, wait a moment to see if it's a double-tap (= unlock it until the app reloads). */
   cardTapped(card) {
     if (this.dialog) return;
     if (!isDevMode()) return this.tapCard(card);
-    const taps = this.pendingTap?.card === card ? this.pendingTap.taps + 1 : 1;
-    this.pendingTap?.timer.remove();
-    if (taps >= 3) { this.pendingTap = null; return this.keepBird(card); }
-    this.pendingTap = { card, taps, timer: this.time.delayedCall(300, () => {
+    if (this.pendingTap?.card === card) {
+      this.pendingTap.timer.remove();
       this.pendingTap = null;
-      if (taps === 2) this.cheat(card); else this.tapCard(card);
-    }) };
+      return this.cheat(card);
+    }
+    this.pendingTap?.timer.remove();
+    this.pendingTap = { card, timer: this.time.delayedCall(300, () => { this.pendingTap = null; this.tapCard(card); }) };
   }
 
-  /** Dev mode, triple-tap: this bird is yours for good (it stays after a reload, and after dev mode ends). */
+  /** Dev mode, a long press on a bird unlocked by double-tap: it's yours for good (stays after a reload, and after dev mode ends). */
   keepBird(card) {
     const { item } = card;
     const wallet = getWallet();
-    const had = wallet.birds.includes(item.id) && !wallet.cheated?.includes(item.id);
-    if (had) { tick(); return this.toast(`You already have ${item.name} for good.`); }
-    const owned = wallet.birds.includes(item.id) ? wallet
-      : { ...wallet, birds: [...wallet.birds, item.id], counts: { ...wallet.counts, [item.id]: Math.max(1, wallet.counts?.[item.id] || 0) } };
-    saveWallet(keepForReal(owned, item.id));
+    if (!wallet.birds.includes(item.id)) { tick(); return this.toast(`Double-tap ${item.name} to unlock it first, then long-press to keep it.`); }
+    if (!wallet.cheated?.includes(item.id)) { tick(); return this.toast(`You already have ${item.name} for good.`); }
+    saveWallet(keepForReal(wallet, item.id));
     chime();
     this.toast(`🛠 ${item.name} added to your Aviary for good`);
     this.refresh();
