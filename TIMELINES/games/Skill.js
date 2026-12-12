@@ -38,9 +38,23 @@ export class RiftLaunchScene extends RiftGame {
     } else {
       this.targetsList = Array.from({ length: d.targets }, (_, k) => 140 + ((k * 47 + Math.random() * 40) % 220));
       this.add.rectangle(W / 2 + 40, 715, W - 80, 40, 0x1a1410).setDepth(2); // (the tar)
-      if (d.lurker) { // (something big swims in the pit: it surfaces now and then)
-        const m = this.addEmoji(d.lurker, 260, 760, 110).setDepth(1.9);
-        this.tweens.add({ targets: m, y: 690, x: 200, duration: 1600, yoyo: true, repeat: -1, repeatDelay: 1800, ease: "Sine.easeInOut" });
+      if (d.lurker) { // (something big swims in the murky lagoon below the tar: only ever seen in the water)
+        const L = 66, R = W - 14, T = 742, B = H - 8;
+        const pool = this.add.graphics().setDepth(1.8);
+        pool.fillStyle(0x5a4020, 1).fillRoundedRect(L - 6, T - 4, R - L + 12, B - T + 8, 18);
+        pool.fillGradientStyle(0x2a8a8a, 0x2a8a8a, 0x0e3a40, 0x0e3a40, 1).fillRoundedRect(L, T, R - L, B - T, 14);
+        for (let k = 0; k < 7; k++) { const x = L + 20 + Math.random() * (R - L - 60), y = T + 10 + Math.random() * (B - T - 20); pool.lineStyle(2, 0xbff4f0, 0.35).lineBetween(x, y, x + 18 + Math.random() * 16, y); }
+        const m = this.addEmoji(d.lurker, L + 60, T + 46, 96).setDepth(1.9);
+        const shape = this.make.graphics({}, false).fillRoundedRect(L, T, R - L, B - T, 14);
+        m.setMask(shape.createGeometryMask());
+        // back and forth along the lagoon, rising to the surface now and then
+        const swim = (toRight) => {
+          if (!m.active) return;
+          m.setFlipX(toRight); // (the picture faces left)
+          this.tweens.add({ targets: m, x: toRight ? R - 60 : L + 60, duration: 2600, ease: "Sine.easeInOut", onComplete: () => swim(!toRight) });
+        };
+        swim(true);
+        this.tweens.add({ targets: m, y: T + 30, duration: 1300, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
       }
       this.spot = this.add.ellipse(0, 714, 56, 20, 0xffe680, 0.6).setStrokeStyle(3, 0xffffff).setDepth(3);
       this.tweens.add({ targets: this.spot, alpha: 0.3, duration: 500, yoyo: true, repeat: -1 });

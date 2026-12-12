@@ -83,14 +83,23 @@ export class RiftSprintScene extends RiftGame {
   build() {
     this.addHearts(3);
     this.bar = this.progressBar(152);
-    this.speed = 0; this.dist = 0; this.gap = 22; this.last = null; this.air = 0;
-    this.rexSpeed = 150 * this.level;
+    // (a head start: already running, with the T-Rex further back and a little slower than before)
+    this.speed = 160; this.dist = 0; this.gap = 32; this.last = null; this.air = 0;
+    this.rexSpeed = 120 * this.level;
     this.hero = this.addHeather(240, 560, 60).setOrigin(0.5, 1).setDepth(10);
     this.rex = this.addEmoji(this.def.chaser ?? "🦖", 60, 520, 110).setDepth(9);
     this.rocks = []; this.rockIn = 2.5; this.invuln = 0;
     this.gapText = label(this, W / 2, 200, "", 15, "#ffb0b0");
     this.buttons([["L", "🦶"], ["jump", "JUMP"], ["R", "🦶"]], (d) => this.press(d), { y: H - 120, size: 100 });
     label(this, W / 2, H - 50, "Tap the feet one after the other to run!", 13);
+    // (on a computer: ← → for the feet, ↑ or space to jump)
+    if (this.input.keyboard) {
+      const key = (d) => { if (this.running && !this.paused && !this.ended) this.press(d); };
+      this.input.keyboard.on("keydown-LEFT", () => key("L"));
+      this.input.keyboard.on("keydown-RIGHT", () => key("R"));
+      this.input.keyboard.on("keydown-UP", () => key("jump"));
+      this.input.keyboard.on("keydown-SPACE", () => key("jump"));
+    }
   }
 
   press(d) {
@@ -103,17 +112,17 @@ export class RiftSprintScene extends RiftGame {
   start() {}
 
   tick(dt, time) {
-    this.speed = Math.max(0, this.speed - 90 * dt);
+    this.speed = Math.max(0, this.speed - 70 * dt);
     this.dist += this.speed * dt / 10;
     this.gap = Math.min(40, this.gap + (this.speed - this.rexSpeed) * dt / 10);
     this.bar(this.dist / this.def.goal);
     if (this.dist >= this.def.goal) return this.win("Escaped the T-Rex!");
     if (this.gap <= 0 && time >= this.invuln) {
-      this.invuln = time + 1200; this.gap = 18; boom();
+      this.invuln = time + 1400; this.gap = 28; boom();
       if (this.hurt(`Caught by ${this.def.chaserName ?? "the T-Rex"}!`)) return;
     }
     this.gapText.setText(this.gap < 10 ? "⚠ It's right behind you!" : "");
-    this.rex.setPosition(clamp(240 - this.gap * 4.5, 30, 200) + Math.sin(this.clock * 9) * 3, 520 + Math.abs(Math.sin(this.clock * 7)) * -8);
+    this.rex.setPosition(clamp(240 - this.gap * 4, 20, 196) + Math.sin(this.clock * 9) * 3, 520 + Math.abs(Math.sin(this.clock * 7)) * -8);
     // jumping
     this.air = Math.max(0, this.air - dt);
     const lift = this.air > 0 ? Math.sin((1 - this.air / 0.65) * Math.PI) * 110 : 0;
@@ -126,7 +135,7 @@ export class RiftSprintScene extends RiftGame {
       r.x -= Math.max(this.speed, 140) * dt;
       r.sprite.setX(r.x).setAngle(r.sprite.angle - 5);
       if (!r.hit && Math.abs(r.x - 240) < 26 && lift < 40 && time >= this.invuln) {
-        r.hit = true; this.invuln = time + 900; this.speed = 0;
+        r.hit = true; this.invuln = time + 900; this.speed *= 0.5; // (a stumble, not a full stop)
         if (this.hurt("Tripped on a lava rock!")) return;
       }
     }
