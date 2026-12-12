@@ -455,17 +455,34 @@ export default class AviaryScene extends Phaser.Scene {
     this.footer.setText(`${got}/${this.items.length} collected · ${reps} repeat${reps === 1 ? "" : "s"} · ${wallet.earned.toLocaleString()} ★ earned · ${wallet.perfects} perfect`);
   }
 
-  /** A tap on a card. In dev mode, wait a moment to see if it's a double-tap (= unlock it). */
+  /**
+   * A tap on a card. In dev mode, wait a moment to count the taps: a double-tap unlocks it until
+   * the app reloads, a triple-tap adds it for good (to fix a bird that went missing).
+   */
   cardTapped(card) {
     if (this.dialog) return;
     if (!isDevMode()) return this.tapCard(card);
-    if (this.pendingTap?.card === card) {
-      this.pendingTap.timer.remove();
-      this.pendingTap = null;
-      return this.cheat(card);
-    }
+    const taps = this.pendingTap?.card === card ? this.pendingTap.taps + 1 : 1;
     this.pendingTap?.timer.remove();
-    this.pendingTap = { card, timer: this.time.delayedCall(300, () => { this.pendingTap = null; this.tapCard(card); }) };
+    if (taps >= 3) { this.pendingTap = null; return this.keepBird(card); }
+    this.pendingTap = { card, taps, timer: this.time.delayedCall(300, () => {
+      this.pendingTap = null;
+      if (taps === 2) this.cheat(card); else this.tapCard(card);
+    }) };
+  }
+
+  /** Dev mode, triple-tap: this bird is yours for good (it stays after a reload, and after dev mode ends). */
+  keepBird(card) {
+    const { item } = card;
+    const wallet = getWallet();
+    const had = wallet.birds.includes(item.id) && !wallet.cheated?.includes(item.id);
+    if (had) { tick(); return this.toast(`You already have ${item.name} for good.`); }
+    const owned = wallet.birds.includes(item.id) ? wallet
+      : { ...wallet, birds: [...wallet.birds, item.id], counts: { ...wallet.counts, [item.id]: Math.max(1, wallet.counts?.[item.id] || 0) } };
+    saveWallet(keepForReal(owned, item.id));
+    chime();
+    this.toast(`🛠 ${item.name} added to your Aviary for good`);
+    this.refresh();
   }
 
   /** Dev mode: unlock every bird in a tab until the app reloads. */

@@ -4,7 +4,7 @@
 //   • +100,000 ★
 //   • Reset ★ to 0
 //   • Unlock all birds
-// and in the Aviary: double-tap a bird to unlock it (secrets too), or
+// and in the Aviary: double-tap a bird to unlock it (secrets too; triple-tap keeps it for good), or
 // double-tap a tier tab or tier bar to unlock that whole tier. Cheated birds
 // vanish on reload; birds you really earned stay.
 //
