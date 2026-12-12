@@ -120,7 +120,7 @@ export const WORLDS = [
     artifact: "Quantum Seed", artifactIcon: "🌰", skin: "cyber-punk-heather", friend: "chirp-exe",
     sky: [0x0a0a2a, 0x2a0a4a], ground: 0x1a1a3a, accent: "#ff7af0", dark: 0x06061a,
     games: [
-      { engine: "sneak", title: "Searchlight Rooftops", how: "Hold to creep across the rooftops, let go to hide behind the vents. Never move while the security drone's searchlight is on you!", mode: "guards", guard: "🤖", hide: ["crate", "🛢️"], goal: 10 },
+      { engine: "sneak", title: "Searchlight Rooftops", how: "Hold to creep across the rooftops, let go to hide behind the vents. Never move while the security drone's searchlight is on you!", mode: "guards", guard: "Security Drone", hide: ["crate", "🛢️"], goal: 10 },
       { engine: "lasergrid", title: "Laser Grid", how: "Swipe or tap the arrows to step across the vault floor. Each laser blinks on and off: wait for it to switch off before you cross!" },
       { engine: "aim", title: "Drone Defense", how: "Drag around the elevator to aim the pulse turret. It fires by itself: shoot down every drone!", enemy: "Security Drone", kills: 24 },
       { engine: "slide", title: "Circuit Hack", how: "Tap a tile next to the empty space to slide it. Put the circuit board back together before the countdown ends!" },

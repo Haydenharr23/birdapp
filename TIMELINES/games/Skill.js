@@ -6,7 +6,8 @@
 import { GAME_WIDTH as W, GAME_HEIGHT as H } from "../../src/game/config.js";
 import { FONT } from "../../src/game/ui/Common.js";
 import { boom, chime, flap, note, pop, tock, whoosh, zap } from "../../src/game/ui/Sfx.js";
-import RiftGame, { clamp, pick } from "../RiftBase.js";
+import RiftGame, { clamp, fit, pick } from "../RiftBase.js";
+import { charKey } from "../RiftArt.js";
 
 const label = (scene, x, y, text, size = 18, color = "#ffffff") =>
   scene.add.text(x, y, text, { fontFamily: FONT, fontSize: `${size}px`, fontStyle: "bold", color, stroke: "#000", strokeThickness: 4, align: "center" }).setOrigin(0.5).setDepth(60);
@@ -198,7 +199,7 @@ export class RiftClashScene extends RiftGame {
       this.ring = this.add.circle(W / 2, 470, 50).setStrokeStyle(6, 0xffe680, 0.9).setDepth(8).setVisible(false);
       this.target = this.add.circle(W / 2, 470, 50).setStrokeStyle(3, 0xffffff, 0.35).setDepth(7);
       this.pulseIn = 1.5;
-      if (this.worldN >= 11) this.witch = this.addEmoji("🔮", W / 2 + 110, 700, 64).setDepth(6);
+      if (this.worldN >= 11) this.witch = fit(this.add.image(W / 2 + 110, 700, charKey(this, "witch")), 72).setDepth(6); // (Ye Locked Away Witch's own picture)
     }
   }
 
