@@ -35,6 +35,9 @@ const allyKey = (scene, a) => (scene.textures.exists(`pet-${a.id}`) ? `pet-${a.i
 
 export class RiftFlockScene extends RiftGame {
   constructor() { super("RiftFlockScene"); }
+  // (keyboard, on a computer: see Keys.js)
+  keyMode() { return "drag"; }
+  keyDrag() { return { x: this.tx, y: this.ty + 40 }; }
   backdropOpts() { return { groundY: H - 110 }; }
 
   build() {
@@ -89,6 +92,7 @@ export class RiftFlockScene extends RiftGame {
       const img = this.add.image(x, BAR_Y - 4, this.heatherKey).setDepth(71);
       const pips = this.add.text(x, BAR_Y + 22, "", { fontFamily: FONT, fontSize: "10px", color: "#ff8a9a", stroke: "#000", strokeThickness: 3 }).setOrigin(0.5).setDepth(72);
       bg.on("pointerdown", () => this.swap(k));
+      this.bindKey(["ONE", "TWO", "THREE", "FOUR", "FIVE", "SIX", "SEVEN", "EIGHT", "NINE"][k], () => this.swap(k));
       return { x, bg, img, pips };
     });
   }

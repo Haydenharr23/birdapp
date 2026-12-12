@@ -226,12 +226,6 @@ export class RiftLanesScene extends RiftGame {
       onSwipe: (dir) => { if (dir === "left") this.move(-1); else if (dir === "right") this.move(1); },
       onTap: (p) => this.move(p.x < W / 2 ? -1 : 1),
     });
-    // (the Chariot Race also steers with the arrow keys, on a computer)
-    if (this.def.mode === "race" && this.input.keyboard) {
-      const key = (d) => { if (this.running && !this.paused && !this.ended) this.move(d); };
-      this.input.keyboard.on("keydown-LEFT", () => key(-1));
-      this.input.keyboard.on("keydown-RIGHT", () => key(1));
-    }
   }
 
   start() { this.banner("Go!", { color: this.look.accent, y: 400 }); }
@@ -310,6 +304,8 @@ export class RiftLanesScene extends RiftGame {
 // ======================================================================
 export class RiftSneakScene extends RiftGame {
   constructor() { super("RiftSneakScene"); }
+  // (keyboard, on a computer: see Keys.js)
+  keyMode() { return "tap"; }
   backdropOpts() { return { groundY: 230, props: false }; }
 
   build() {
@@ -390,6 +386,14 @@ export class RiftSneakScene extends RiftGame {
 // ======================================================================
 export class RiftArenaScene extends RiftGame {
   constructor() { super("RiftArenaScene"); }
+  // (keyboard, on a computer: see Keys.js)
+  keyMode() { return "drag"; }
+  keyDrag() { return { x: this.tx, y: this.ty + 60 }; }
+  keyAction() {
+    if (this.mode !== "shoot") return;
+    const b = this.bosses.filter((q) => !q.down).sort((a, c) => Math.abs(a.x - this.hx) - Math.abs(c.x - this.hx))[0];
+    if (b) this.throwAt(b);
+  }
   backdropOpts() { return { groundY: 470 }; }
 
   build() {
@@ -564,6 +568,8 @@ export class RiftArenaScene extends RiftGame {
 // ======================================================================
 export class RiftAimScene extends RiftGame {
   constructor() { super("RiftAimScene"); }
+  // (keyboard, on a computer: see Keys.js)
+  keyMode() { return "none"; }
 
   build() {
     this.lantern = this.def.mode === "lantern";
@@ -583,6 +589,7 @@ export class RiftAimScene extends RiftGame {
   start() {}
 
   tick(dt) {
+    this.angle += this.arrowsHeld().x * 3.4 * dt; // (← → turn, on a computer)
     // aim line / lantern cone
     const g = this.gun.clear();
     if (this.lantern) {

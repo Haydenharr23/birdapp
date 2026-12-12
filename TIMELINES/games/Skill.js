@@ -16,6 +16,8 @@ const label = (scene, x, y, text, size = 18, color = "#ffffff") =>
 // ======================================================================
 export class RiftLaunchScene extends RiftGame {
   constructor() { super("RiftLaunchScene"); }
+  // (keyboard, on a computer: see Keys.js)
+  keyMode() { return "free"; }
   backdropOpts() { return { groundY: this.def.mode === "arrows" ? 760 : 700 }; }
 
   build() {
@@ -160,6 +162,8 @@ function distToSeg(px, py, ax, ay, bx, by) {
 // ======================================================================
 export class RiftClashScene extends RiftGame {
   constructor() { super("RiftClashScene"); }
+  // (keyboard, on a computer: see Keys.js)
+  keyMode() { return "tap"; }
 
   build() {
     const d = this.def;
@@ -320,6 +324,9 @@ export class RiftClashScene extends RiftGame {
 // ======================================================================
 export class RiftWhackScene extends RiftGame {
   constructor() { super("RiftWhackScene"); }
+  // (keyboard, on a computer: see Keys.js)
+  keyMode() { return "snap"; }
+  keyTargets() { return (this.forge ? this.spots : this.holes).map((h) => ({ x: h.x, y: h.y, w: this.forge ? 60 : 100, h: this.forge ? 60 : 100 })); }
 
   build() {
     const d = this.def;

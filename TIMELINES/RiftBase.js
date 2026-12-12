@@ -21,6 +21,7 @@ import { SPIRIT_CHANCE, SPIRIT_HELLOS, hintFor } from "./Hints.js";
 import { charKey, emojiDisc, emojiTex, hasPicture, outfitKey } from "./RiftArt.js";
 import { START_GAMES, START_WORLD, WORLDS, friendOf, gamesOf, tuning, worldInfo } from "./PackData.js";
 import { drawScenery } from "./Scenery.js";
+import { arrowsHeld, bindKey, setupKeys } from "./Keys.js";
 
 export const STORY_FONT = "Cinzel, Georgia, serif";
 export const fit = (img, size) => img.setScale(Math.min(size / img.width, size / img.height));
@@ -75,6 +76,7 @@ export default class RiftGame extends Phaser.Scene {
     this.heatherKey = this.worldN >= 1 && this.worldN <= 10 ? outfitKey(this, worldInfo(this.worldN).skin, own)
       : this.worldN === 0 && this.gameNumber() > 1 ? outfitKey(this, START_WORLD.skin, own) : own;
     this.build();
+    setupKeys(this); // (arrow keys / space on a computer)
     this.addWatcher();
     this.witchCard();
     // 🛠 dev mode: skip this game as if it were won (to test the story and unlocks)
@@ -131,13 +133,26 @@ export default class RiftGame extends Phaser.Scene {
     box.add(this.add.text(W / 2, 372, byHeather ? "Heather" : "Ye Locked Away Witch", { fontFamily: STORY_FONT, fontSize: "15px", color: byHeather ? "#ffd27a" : "#9be8ff" }).setOrigin(0.5));
     box.add(fitText(this.add.text(W / 2, 400, this.def.title, { fontFamily: STORY_FONT, fontSize: "24px", color: "#ffe680" }).setOrigin(0.5), W - 70, 34, 14));
     box.add(fitText(this.add.text(W / 2, 470, this.def.how, { fontFamily: FONT, fontSize: "16px", color: "#f0e8ff", align: "center", wordWrap: { width: W - 80 }, lineSpacing: 3 }).setOrigin(0.5), W - 80, 110, 11));
-    box.add(addButton(this, W / 2, 566, "▶ Begin", () => {
+    const begin = () => {
+      if (!box.active) return;
       tick();
       box.destroy();
       const go = () => { this.paused = false; this.running = true; this.start(); };
       // after the end of the story: now and then, the witch's ghost drops by with a tip
       if (record().finale && Math.random() < SPIRIT_CHANCE) this.spirit(go); else go();
-    }, { primary: true, fontSize: 20, width: 200, armDelay: POPUP_ARM_MS }));
+    };
+    box.add(addButton(this, W / 2, 566, "▶ Begin", begin, { primary: true, fontSize: 20, width: 200, armDelay: POPUP_ARM_MS }));
+    this.cardKeys(box, begin);
+  }
+
+  /** On a computer, Enter or space closes a card (once it's armed, like its button). */
+  cardKeys(box, then) {
+    const kb = this.input.keyboard;
+    if (!kb) return;
+    const armAt = this.time.now + POPUP_ARM_MS;
+    const go = (e) => { if (e?.repeat || this.time.now < armAt || !box.active || this.dialog) return; kb.off("keydown-ENTER", go); kb.off("keydown-SPACE", go); then(); };
+    kb.on("keydown-ENTER", go); kb.on("keydown-SPACE", go);
+    box.once("destroy", () => { kb.off("keydown-ENTER", go); kb.off("keydown-SPACE", go); });
   }
 
   /** The witch's ghost, Heather's spirit guide: she pops in, whispers a tip for this game, then tap to carry on. */
@@ -167,11 +182,14 @@ export default class RiftGame extends Phaser.Scene {
     box.add(more);
     this.tweens.add({ targets: more, alpha: 1, delay: POPUP_ARM_MS, duration: 300 });
     const armAt = this.time.now + POPUP_ARM_MS;
-    dim.on("pointerdown", () => {
-      if (this.time.now < armAt || !box.active) return;
+    const carryOn = () => {
+      if (this.time.now < armAt || !box.active || box.closing) return;
+      box.closing = true;
       tick();
       this.tweens.add({ targets: box, alpha: 0, duration: 250, onComplete: () => { box.destroy(); then(); } });
-    });
+    };
+    dim.on("pointerdown", carryOn);
+    this.cardKeys(box, carryOn);
   }
 
   update(time, delta) {
@@ -283,7 +301,13 @@ export default class RiftGame extends Phaser.Scene {
       else onTap?.(p);
       start = null;
     });
+    for (const [code, dir] of [["LEFT", "left"], ["RIGHT", "right"], ["UP", "up"], ["DOWN", "down"]]) bindKey(this, code, () => onSwipe?.(dir));
   }
+
+  /** A key for this game (on a computer); see Keys.js. */
+  bindKey(code, onDown, onUp) { return bindKey(this, code, onDown, onUp); }
+  /** The arrows held down right now, as { x, y }. */
+  arrowsHeld() { return arrowsHeld(this); }
 
   /** Big ← → (or any) buttons along the bottom. dirs: [[dir, glyph]]. onPress(dir). */
   buttons(dirs, onPress, { y = H - 66, size = 74 } = {}) {
@@ -297,6 +321,8 @@ export default class RiftGame extends Phaser.Scene {
         bg.setFillStyle(0xfff2a8); this.time.delayedCall(110, () => bg.setFillStyle(0xf2d16b));
         onPress(dir);
       });
+      const code = { left: "LEFT", right: "RIGHT", up: "UP", down: "DOWN" }[dir];
+      if (code) bindKey(this, code, () => { bg.setFillStyle(0xfff2a8); this.time.delayedCall(110, () => bg.setFillStyle(0xf2d16b)); onPress(dir); });
       return { dir, bg, t };
     });
   }

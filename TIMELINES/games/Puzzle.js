@@ -42,6 +42,7 @@ export class RiftPromptsScene extends RiftGame {
       ? [["high", "HIGH"], ["mid", "MID"], ["low", "LOW"]]
       : [["left", "⬅"], ["up", "⬆"], ["down", "⬇"], ["right", "➡"]];
     this.pads = this.buttons(dirs, (dir) => this.press(dir), { y: 640, size: this.mode === "block" ? 100 : 78 });
+    if (this.mode === "block") for (const [code, dir] of [["UP", "high"], ["LEFT", "mid"], ["RIGHT", "mid"], ["DOWN", "low"]]) this.bindKey(code, () => this.press(dir));
   }
 
   start() { this.nextRound(); }
@@ -358,6 +359,8 @@ const STEPS = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] };
 // Heather starts top-left, the way out is bottom-right, and the Mummy wakes in his tomb in the middle.
 export class RiftMazeScene extends RiftGame {
   constructor() { super("RiftMazeScene"); }
+  // (keyboard, on a computer: see Keys.js)
+  keyMode() { return "none"; }
 
   build() {
     const d = this.def;
@@ -918,6 +921,9 @@ export class RiftChipScene extends RiftGame {
 // ======================================================================
 export class RiftRingsScene extends RiftGame {
   constructor() { super("RiftRingsScene"); }
+  // (keyboard, on a computer: see Keys.js)
+  keyMode() { return "snap"; }
+  keyTargets() { return this.radii.map((r) => ({ x: this.cx, y: this.cy - r, w: 40, h: 40 })); }
 
   build() {
     this.cx = W / 2; this.cy = 470;

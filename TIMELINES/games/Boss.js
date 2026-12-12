@@ -23,6 +23,10 @@ const HOME_Y = 262; // where the boss hovers
 
 export class RiftBossScene extends RiftGame {
   constructor() { super("RiftBossScene"); }
+  // (keyboard, on a computer: see Keys.js)
+  keyMode() { return "drag"; }
+  keyDrag() { return { x: this.tx, y: this.ty + 30 }; }
+  keyAction() { this.press({ x: this.bx, y: this.by }); }
   backdropOpts() { return { groundY: H - 40 }; }
 
   build() {
@@ -279,6 +283,9 @@ export class RiftBossScene extends RiftGame {
 // ======================================================================
 export class RiftSealScene extends RiftGame {
   constructor() { super("RiftSealScene"); }
+  // (keyboard, on a computer: see Keys.js)
+  keyMode() { return "free"; }
+  get keySpeed() { return 520; }
 
   build() {
     this.addHearts(3);
@@ -370,6 +377,10 @@ const OPP = { up: "down", down: "up", left: "right", right: "left" };
 
 export class RiftCollideScene extends RiftGame {
   constructor() { super("RiftCollideScene"); }
+  // (keyboard, on a computer: see Keys.js)
+  keyMode() { return { tap: "snap", catch: "snap", mash: "tap", dodge: "arrow", swipe: "arrow", opposite: "arrow" }[this.kind] ?? "none"; }
+  keyTap() { return { x: W / 2, y: 500 }; }
+  keyArrow(dir, down) { if (down && this.kind !== "dodge") this.swiped(dir); }
   backdropOpts() { return { groundY: H, props: false }; }
 
   build() {
@@ -476,6 +487,7 @@ export class RiftCollideScene extends RiftGame {
     const g = this.timerG.clear();
     g.fillStyle(0x000000, 0.5).fillRect(30, 250, W - 60, 10).fillStyle(this.left < 1 ? 0xff5a5a : 0xffffff, 1).fillRect(30, 250, (W - 60) * clamp(this.left / this.limit, 0, 1), 10);
     if (this.kind === "dodge") {
+      this.hx = clamp(this.hx + this.arrowsHeld().x * 380 * dt, 24, W - 24);
       this.hero.setX(this.hx);
       this.dropIn -= dt;
       if (this.dropIn <= 0) { this.dropIn = 0.28 / this.level; const x = 20 + Math.random() * (W - 40); const s = this.addEmoji("☄️", x, 280, 40); this.layer.add(s); this.drops.push({ x, y: 280, s }); }

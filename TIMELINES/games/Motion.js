@@ -24,6 +24,9 @@ const blink = (scene, obj, time) => obj.setAlpha(time < scene.invuln ? (Math.flo
 // ======================================================================
 export class RiftSteerScene extends RiftGame {
   constructor() { super("RiftSteerScene"); }
+  // (keyboard, on a computer: see Keys.js)
+  keyMode() { return "drag"; }
+  keyDrag() { return { x: this.tx, y: 690 }; }
   backdropOpts() { return { groundY: 180, props: false }; }
 
   build() {
@@ -93,13 +96,10 @@ export class RiftSprintScene extends RiftGame {
     this.buttons([["L", "🦶"], ["jump", "JUMP"], ["R", "🦶"]], (d) => this.press(d), { y: H - 120, size: 100 });
     label(this, W / 2, H - 50, "Tap the feet one after the other to run!", 13);
     // (on a computer: ← → for the feet, ↑ or space to jump)
-    if (this.input.keyboard) {
-      const key = (d) => { if (this.running && !this.paused && !this.ended) this.press(d); };
-      this.input.keyboard.on("keydown-LEFT", () => key("L"));
-      this.input.keyboard.on("keydown-RIGHT", () => key("R"));
-      this.input.keyboard.on("keydown-UP", () => key("jump"));
-      this.input.keyboard.on("keydown-SPACE", () => key("jump"));
-    }
+    this.bindKey("LEFT", () => this.press("L"));
+    this.bindKey("RIGHT", () => this.press("R"));
+    this.bindKey("UP", () => this.press("jump"));
+    this.bindKey("SPACE", () => this.press("jump"));
   }
 
   press(d) {
@@ -148,6 +148,8 @@ export class RiftSprintScene extends RiftGame {
 // ======================================================================
 export class RiftDashScene extends RiftGame {
   constructor() { super("RiftDashScene"); }
+  // (keyboard, on a computer: see Keys.js)
+  keyMode() { return "tap"; }
   backdropOpts() { return { groundY: 560 }; }
 
   build() {
@@ -212,6 +214,10 @@ export class RiftDashScene extends RiftGame {
 // ======================================================================
 export class RiftWireScene extends RiftGame {
   constructor() { super("RiftWireScene"); }
+  // (keyboard, on a computer: see Keys.js)
+  keyMode() { return "drag"; }
+  keyDrag() { return { x: this.egg.x, y: this.egg.y }; }
+  get keySpeed() { return 150; }
   backdropOpts() { return { groundY: 200, props: false }; }
 
   build() {
@@ -447,6 +453,10 @@ export class RiftIceSlideScene extends RiftGame {
 // ======================================================================
 export class RiftThrowScene extends RiftGame {
   constructor() { super("RiftThrowScene"); }
+  // (keyboard, on a computer: see Keys.js)
+  keyMode() { return "arrow"; }
+  keyArrow(dir, down) { if (down && dir === "up" && this.running && !this.ended) this.throwNut(this.arrowsHeld().x * 0.45, -1); }
+  keyAction() { if (this.running && !this.ended) this.throwNut(this.arrowsHeld().x * 0.45, -1); }
 
   build() {
     this.bar = this.progressBar(152);
@@ -511,6 +521,13 @@ export class RiftThrowScene extends RiftGame {
 // ======================================================================
 export class RiftSearchScene extends RiftGame {
   constructor() { super("RiftSearchScene"); }
+  // (keyboard, on a computer: see Keys.js)
+  keyMode() { return "drag"; }
+  keyDrag() { return { x: this.lx, y: this.ly }; }
+  keyAction() {
+    const s = this.shadows.filter((q) => !q.dead && Math.hypot(q.x - this.lx, q.y - this.ly) < this.R).sort((a, b) => Math.hypot(a.x - this.lx, a.y - this.ly) - Math.hypot(b.x - this.lx, b.y - this.ly))[0];
+    if (s) this.tap({ x: s.x, y: s.y });
+  }
 
   /** Darkness with a soft round hole in the middle: moved so the hole sits on the light. */
   darkKey() {
@@ -630,6 +647,8 @@ export class RiftDeflectScene extends RiftGame {
 // ======================================================================
 export class RiftSurfScene extends RiftGame {
   constructor() { super("RiftSurfScene"); }
+  // (keyboard, on a computer: see Keys.js)
+  keyMode() { return "tap"; }
   backdropOpts() { return { groundY: H, props: false }; }
 
   build() {

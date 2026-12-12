@@ -22,6 +22,8 @@ const label = (scene, x, y, text, size = 16, color = "#ffffff") =>
 // ======================================================================
 export class RiftTumblerScene extends RiftGame {
   constructor() { super("RiftTumblerScene"); }
+  // (keyboard, on a computer: see Keys.js)
+  keyMode() { return "tap"; }
 
   build() {
     this.n = this.def.tumblers ?? 5;
@@ -146,6 +148,9 @@ const LANE_X = [75, 155, 235, 315];
 const PITCH = [523, 659, 784, 988];
 export class RiftRhythmScene extends RiftGame {
   constructor() { super("RiftRhythmScene"); }
+  // (keyboard, on a computer: see Keys.js)
+  keyMode() { return "arrow"; }
+  keyArrow(dir, down) { if (down) this.tapLane({ left: 0, down: 1, up: 2, right: 3 }[dir]); }
 
   build() {
     this.HIT = 650;
@@ -417,6 +422,8 @@ export class RiftSlideScene extends RiftGame {
 const SLOTS = [[195, 214], [195, 268], [112, 380], [278, 380], [195, 372], [195, 470]];
 export class RiftAssembleScene extends RiftGame {
   constructor() { super("RiftAssembleScene"); }
+  // (keyboard, on a computer: see Keys.js)
+  keyMode() { return "free"; }
 
   build() {
     this.timer = this.progressBar(152, 0xff9a6a);
@@ -488,6 +495,8 @@ export class RiftAssembleScene extends RiftGame {
 // ======================================================================
 export class RiftStackScene extends RiftGame {
   constructor() { super("RiftStackScene"); }
+  // (keyboard, on a computer: see Keys.js)
+  keyMode() { return "tap"; }
 
   build() {
     this.layers = this.def.layers ?? 12;
