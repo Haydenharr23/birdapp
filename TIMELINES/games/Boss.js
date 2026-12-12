@@ -481,7 +481,7 @@ export class RiftCollideScene extends RiftGame {
   backdropOpts() { return { groundY: H, props: false }; }
 
   build() {
-    this.addHearts(3);
+    this.addHearts(5);
     this.bar = this.progressBar(152, 0xffe680);
     this.round = -1;
     this.bg = this.add.graphics().setDepth(1);
