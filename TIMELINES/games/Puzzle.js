@@ -363,7 +363,9 @@ export class RiftMazeScene extends RiftGame {
     for (let y = 0; y < this.n; y++) for (let x = 0; x < this.n; x++) {
       g.fillStyle(this.grid[y][x] ? 0xe8d0a0 : 0x5a4020, 1).fillRect(this.ox + x * this.cs - this.cs / 2, this.oy + y * this.cs - this.cs / 2, this.cs, this.cs);
     }
-    this.mid = Math.floor(this.n / 2) | 1;
+    // (the paths run along the even squares, so the middle has to be one: 4 on a 9×9 maze. It used to be 5, a wall.)
+    this.mid = Math.floor(this.n / 2) & ~1;
+    this.grid[this.mid][this.mid] = true;
     this.goal = this.addEmoji(d.goalIcon, this.px(this.mid), this.py(this.mid), this.cs * 0.9).setDepth(4);
     this.home = { x: 0, y: 0 };
     this.mumHome = { x: this.n - 1, y: this.n - 1 };
