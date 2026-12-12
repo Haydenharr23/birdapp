@@ -226,6 +226,12 @@ export class RiftLanesScene extends RiftGame {
       onSwipe: (dir) => { if (dir === "left") this.move(-1); else if (dir === "right") this.move(1); },
       onTap: (p) => this.move(p.x < W / 2 ? -1 : 1),
     });
+    // (the Chariot Race also steers with the arrow keys, on a computer)
+    if (this.def.mode === "race" && this.input.keyboard) {
+      const key = (d) => { if (this.running && !this.paused && !this.ended) this.move(d); };
+      this.input.keyboard.on("keydown-LEFT", () => key(-1));
+      this.input.keyboard.on("keydown-RIGHT", () => key(1));
+    }
   }
 
   start() { this.banner("Go!", { color: this.look.accent, y: 400 }); }
