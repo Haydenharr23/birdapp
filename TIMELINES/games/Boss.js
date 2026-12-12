@@ -379,7 +379,7 @@ export class RiftSealScene extends RiftGame {
   build() {
     this.addHearts(3);
     this.bar = this.progressBar(152, 0xd8b8ff);
-    this.sealed = 0;
+    this.sealed = 0; this.deck = null;
     this.rifts = []; this.spawnIn = 0.5;
     this.trail = []; this.trailG = this.add.graphics().setDepth(50);
     this.hero = this.addHeather(W / 2, 800, 46).setDepth(30);
@@ -403,7 +403,8 @@ export class RiftSealScene extends RiftGame {
     const full = rift.scale;
     rift.setScale(0);
     this.tweens.add({ targets: rift, scale: full, duration: 300, ease: "Back.easeOut" });
-    const foe = this.addEmoji(pick(this.def.foes), at.x, at.y, 64).setDepth(11).setScale(0);
+    if (!this.deck?.length) this.deck = Phaser.Utils.Array.Shuffle([...this.def.foes]); // (each monster once before any repeats)
+    const foe = this.addEmoji(this.deck.pop(), at.x, at.y, 64).setDepth(11).setScale(0);
     this.rifts.push({ ...at, rift, foe, grow: 0, time: 3.6 / this.level, inside: null });
     zap();
   }
