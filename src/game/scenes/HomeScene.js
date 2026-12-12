@@ -280,7 +280,7 @@ export const GAMES = [
     id: "timelines", tab: "Timelines", icon: "icon-timelines", scene: "RiftHallScene", title: "The End of All Things", pack: TIMELINES, noQuick: true,
     play: (scene) => openTimelines(scene), // (the prologue the first time)
     story: "Save every timeline before they all go dark.",
-    blurb: "The kingdom is saved… so why is Heather back in her cage? A rift tears her out of Featherhold to a castle at the edge of existence, where Ye Locked Away Witch is waiting and the Entity is coming to erase every world. Get the Rift Engine running, brave ten timelines, beat ten bosses and make a new friend in each one. Bring all ten artifacts home, then face the Entity at the End of All Things, with every friend you've made flying beside you.",
+    blurb: "The kingdom is saved… so why is Heather back in her cage? A rift tears her out of Featherhold to a castle at the edge of existence, where Ye Locked Away Witch is waiting and the Entity is coming to erase every world. Get the Rift Engine running, brave ten timelines, beat ten bosses and make a new friend in each one. Bring all ten artifacts home, then face what's waiting at the End of All Things.",
     info: () => {
       const r = timelinesRecord();
       return r.finale ? "✨ The multiverse is saved! Replay any timeline from its pedestal" : `Artifacts brought home: ${r.done.length} / 10`;
@@ -291,9 +291,9 @@ export const GAMES = [
       "How to play is explained before every mini-game starts. Each one is played with taps, holds, swipes or drags.",
       "Bring the artifact home and it appears on its pedestal, the next rift opens, and a secret Heather skin is yours.",
       "Replay any level you've beaten (one game, or a whole timeline) to win a 🥚 Multiversal Egg. It hatches the pack's monsters, dinosaurs, bosses and Ye Locked Away Witch.",
-      "Replay BIRDS, FLOCKSEMBLE to bring the friends you met home to your Aviary, one each time.",
+      "Replay the story's very last battle to bring the friends you met home to your Aviary, one each time.",
       "Leave in the middle of a timeline and it picks up where you left off.",
-      "With all ten artifacts home, the End of All Things opens in the middle of the hall: five showdowns with the Entity, ending in BIRDS, FLOCKSEMBLE, where your friends, the Super BIRDSSEED members and the Fantastic Flock fly in to help.",
+      "With all ten artifacts home, the End of All Things opens in the middle of the hall.",
       "Replay any finished timeline's story, or just one of its mini-games, from its pedestal.",
     ],
   },

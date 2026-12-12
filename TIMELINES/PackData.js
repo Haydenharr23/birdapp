@@ -238,7 +238,7 @@ export const TIMELINE_SECRETS = [
   { slug: "guardian-heather", name: "Ascended Multiverse Guardian Heather", look: ["✨", "#ffe680"], description: "Wrapped in a storm of lightning. The bravest little knight in every world.", found: "Saved the multiverse at the End of All Things." },
   // her spirit guide, and the one who tore the multiverse (not Heathers)
   { slug: "ghostly-witch", name: "Ye Ghostly Witch", bird: "Wednesday", look: ["👻", "#bfe8ff"], description: "Locked away no longer. Watching over you from every timeline.", found: "Finished the whole story of A Tear Through Timelines, to the very end." },
-  { slug: "the-entity", name: "The Entity", bird: "The Entity", look: ["🌑", "#1a1028"], description: "The end of all things. Defeated, and a little embarrassed about it.", found: "Replayed BIRDS, FLOCKSEMBLE for the first time." },
+  { slug: "the-entity", name: "The Entity", bird: "The Entity", look: ["🌑", "#1a1028"], description: "The end of all things. Defeated, and a little embarrassed about it.", found: "Replayed the story's very last battle for the first time." },
 ].map((s) => ({ bird: "Heather", ...s, id: secretId(s.slug), art: s.name, pack: TIMELINES, fixed: true }));
 export const GUARDIAN = "guardian-heather";
 export const GHOST_WITCH = "ghostly-witch";
@@ -268,7 +268,7 @@ export const TIMELINE_PET_SKINS = [
     ["twinkle", ["Timeline Void-Walker Puffin", "Void-Walker Friend"], "Puffin", ["🌌", "#b8a8d8"], "The last bird left in the Void. Faded, but not gone."],
   ].map(([slug, [name, art], bird, look, description], k) => ({
     slug, name, art, bird: bird ?? "Ghost", look, description, world: k + 1, friend: true, tier: "legendary", noEgg: true,
-    found: `Met in ${WORLD_PLACES[k]}. Replay BIRDS, FLOCKSEMBLE to bring a friend home.`,
+    found: `Met in ${WORLD_PLACES[k]}. Replay the story's very last battle to bring a friend home.`,
   })),
   { slug: "locked-away-witch", name: "Ye Locked Away Witch", bird: "Wednesday", tier: "legendary", look: ["🔮", "#9be8ff"] },
   // the bosses

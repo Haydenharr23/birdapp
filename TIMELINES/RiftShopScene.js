@@ -47,7 +47,7 @@ export default class RiftShopScene extends Phaser.Scene {
     const bullets = [
       ["🌀", "Torn from her cage and dropped at the edge of existence, Heather must team up with an olde foe and get the Rift Engine running before every timeline goes dark."],
       ["🏛️", "Ten timelines to brave: Ancient Egypt, Monster World, Rome, the Prehistoric World, Water World, Cyber World, the Void and more."],
-      ["🎲", `${gameCount} mini-games, a boss in every timeline, and a five-part showdown with the Entity that ends with all your friends in BIRDS, FLOCKSEMBLE.`],
+      ["🎲", `${gameCount} mini-games, a boss in every timeline, and one last stand at the End of All Things.`],
       ["✨", `${TIMELINE_SKINS.length} secret Heather skins, ${TIMELINE_FRIENDS.length} friends, and ${TIMELINE_PET_SKINS.length - TIMELINE_FRIENDS.length} monster, dinosaur and boss skins from the Multiversal Egg.`],
     ];
     let y = CARD.y + 194;
