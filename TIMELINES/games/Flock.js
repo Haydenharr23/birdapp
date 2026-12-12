@@ -2,12 +2,13 @@
 // The witch's last spell called every friend Heather ever made to the End of All Things.
 //
 //   • You play Heather, the Ascended Multiverse Guardian: drag below the Entity to move, hold to fire.
-//   • Three friends fly beside her and fire on their own. Every few seconds one of them steps back
+//   • Five friends fly round her and fire on their own. Every few seconds one of them steps back
 //     through a portal and the next friend in line steps in: everyone takes a turn.
 //   • The Entity fights in three phases, each with new attacks (and a moment where he can't be hurt
 //     while he changes). Only Heather can be hit: her Guardian armor holds for a while, but not forever.
-//   • Now and then he sends out void echoes: the screen dims until Heather shines her light on every
-//     one (tap it, or hit it with a shot), and an echo that reaches her hurts.
+//   • Now and then he sends out void echoes: the screen dims, and Heather's spotlight (just above her:
+//     move her to steer it) has to hold on each echo for a moment to burn it away before it reaches her.
+//   • Hits take her armor first (it slowly mends while she isn't being hit), then her 3 hearts.
 
 import Phaser from "phaser";
 import { GAME_WIDTH as W, GAME_HEIGHT as H } from "../../src/game/config.js";
@@ -21,10 +22,14 @@ import RiftGame, { clamp, fit } from "../RiftBase.js";
 
 const TOP = 400, BOTTOM = 700; // where Heather can go
 const BOSS_Y = 250;
-const ON_FIELD = 3; // friends fighting beside her at once
+const ON_FIELD = 5; // friends fighting beside her at once
 const ROTATE_EVERY = 5; // s: then one steps out and the next steps in
 const ARMOR = 12; // Heather's Guardian armor (each hit takes 1)
-const FORMATION = [[-78, 30], [78, 30], [0, 78]]; // where the friends fly, beside and behind Heather
+const MEND_AFTER = 3, MEND_EVERY = 8; // s: armor mends 1 every MEND_EVERY s, once she's gone MEND_AFTER s without a hit
+const SPOT_UP = 150, SPOT_R = 72, BURN = 0.6; // the spotlight: how far above Heather, how big, how long it must hold on an echo
+const FORMATION = [[-88, 6], [88, 6], [-54, 60], [54, 60], [0, 92]]; // where the friends fly, all round Heather (never in front of her shots)
+const FRIEND_SIZE = 40;
+const HEARTS = 3; // Heather herself, once the armor is broken
 const PHASE_NAMES = { 2: "PHASE 2: THE STORM", 3: "FINAL PHASE: THE ENDING" };
 const PHASE_TINT = { 1: null, 2: 0xd8a8ff, 3: 0xff8aa8 };
 
@@ -55,14 +60,14 @@ export class RiftFlockScene extends RiftGame {
     this.events.on("tl-art", () => { if (this.boss.active) { fit(this.boss.setTexture(charKey(this, "entity")), 150); this.bossScale = this.boss.scale; this.boss.setScale(this.bossScale * this.growth()); } });
     this.lastPhase = 1; this.shieldT = 0;
     // Heather
-    this.armor = ARMOR;
+    this.armor = ARMOR; this.life = HEARTS;
     this.px = W / 2; this.py = 620; this.tx = this.px; this.ty = this.py;
     this.player = fit(this.add.image(this.px, this.py, this.heatherKey), 70).setDepth(30);
     this.nameTag = label(this, this.px, this.py - 52, "Heather", 13, "#ffe680");
     this.armorText = label(this, W / 2, H - 92, "", 15, "#ffe680");
     this.invuln = 0;
     this.firing = false; this.fireT = 0;
-    // the friends: three on the field, everyone else waiting their turn
+    // the friends: five on the field, everyone else waiting their turn
     this.queue = shuffle(ALLIES);
     this.friends = [];
     for (let k = 0; k < ON_FIELD; k++) this.callFriend(k, false);
@@ -77,8 +82,6 @@ export class RiftFlockScene extends RiftGame {
     this.refreshHud();
     this.input.on("pointerdown", (p) => {
       if (!this.running || this.ended || p.y < 120) return;
-      const e = this.echoes.find((q) => Math.hypot(q.x - p.x, q.y - p.y) < 44);
-      if (e) return this.shine(e); // (a tap on an echo shines Heather's light on it)
       this.aim(p); this.firing = true;
     });
     this.input.on("pointermove", (p) => { if (p.isDown && this.firing) this.aim(p); });
@@ -90,7 +93,7 @@ export class RiftFlockScene extends RiftGame {
   growth() { return 1 + (this.phase() - 1) * 0.18; }
 
   refreshHud() {
-    this.armorText.setText(`🛡 Guardian armor ${"▮".repeat(Math.max(0, this.armor))}${"▯".repeat(ARMOR - Math.max(0, this.armor))}`);
+    this.armorText.setText(`🛡 ${"▮".repeat(Math.max(0, this.armor))}${"▯".repeat(ARMOR - Math.max(0, this.armor))}   ${"❤️".repeat(this.life)}${"🖤".repeat(HEARTS - this.life)}`);
     this.nextText.setText(this.queue.length ? `Next to step in: ${this.queue[0].name}` : "");
   }
 
@@ -102,7 +105,7 @@ export class RiftFlockScene extends RiftGame {
     if (!a) return;
     const [ox, oy] = FORMATION[k];
     const x = clamp(this.px + ox, 24, W - 24), y = clamp(this.py + oy, TOP, BOTTOM + 60);
-    const img = fit(this.add.image(x, y, allyKey(this, a)), 50).setDepth(29);
+    const img = fit(this.add.image(x, y, allyKey(this, a)), FRIEND_SIZE).setDepth(29);
     this.friends[k] = { ally: a, img, x, y, fireT: Math.random() * 0.4, slot: k };
     if (fanfare) {
       const r = this.add.image(x, y, riftKey(this)).setDepth(28).setScale(0.01).setTint(color(a.look[1]));
@@ -155,7 +158,7 @@ export class RiftFlockScene extends RiftGame {
       if (!f) continue;
       const [ox, oy] = FORMATION[f.slot];
       f.x += (clamp(this.px + ox, 24, W - 24) - f.x) * Math.min(1, dt * 5);
-      f.y += (clamp(this.py + oy, TOP, BOTTOM + 60) - f.y) * Math.min(1, dt * 5);
+      f.y += (clamp(this.py + oy, TOP, BOTTOM + 70) - f.y) * Math.min(1, dt * 5);
       f.img.setPosition(f.x, f.y + Math.sin(this.clock * 4 + f.slot) * 4);
       f.fireT -= dt;
       if (f.fireT <= 0) { f.fireT = 0.5; this.shoot(f.x, f.y - 24, 6, color(f.ally.look[1])); }
@@ -163,11 +166,10 @@ export class RiftFlockScene extends RiftGame {
     this.rotateT -= dt;
     if (this.rotateT <= 0) { this.rotateT = ROTATE_EVERY; this.rotate(); }
     this.echoTick(dt, time);
+    this.mend(dt);
     // bolts
     for (const b of this.bolts) {
       b.y -= 720 * dt;
-      const e = this.echoes.find((q) => Math.hypot(q.x - b.x, q.y - b.y) < 30);
-      if (e) { b.hit = true; this.shine(e); continue; }
       if (Math.abs(b.x - bx) < 62 * this.growth() && Math.abs(b.y - by) < 60 * this.growth()) { b.hit = true; this.damage(1); }
     }
     this.bolts = this.bolts.filter((b) => { if (b.hit || b.y < 120) { b.destroy(); return false; } return true; });
@@ -185,40 +187,52 @@ export class RiftFlockScene extends RiftGame {
       this.echoT -= dt;
       if (this.echoT <= 0) this.sendEchoes();
     }
+    // Heather's spotlight, just above her (she steers it by moving)
+    const sx = this.px, sy = this.py - SPOT_UP, g = this.lightG.clear();
+    if (this.echoes.length) {
+      g.fillStyle(0xfff2b0, 0.16).fillTriangle(this.px - 10, this.py - 30, sx - SPOT_R, sy, sx + SPOT_R, sy);
+      g.fillStyle(0xfff8d8, 0.28).fillCircle(sx, sy, SPOT_R).lineStyle(2, 0xffffff, 0.6).strokeCircle(sx, sy, SPOT_R);
+    }
     for (const e of this.echoes) {
       // they drift in toward Heather, swaying
       const dx = this.px - e.x, dy = this.py - e.y, d = Math.hypot(dx, dy) || 1;
-      e.x += (dx / d) * e.speed * dt + Math.cos(this.clock * 2 + e.seed) * 30 * dt;
+      e.x += (dx / d) * e.speed * dt + Math.cos(this.clock * 2 + e.seed) * 40 * dt;
       e.y += (dy / d) * e.speed * dt;
       e.img.setPosition(e.x, e.y); e.eyes.setPosition(e.x, e.y - 6);
-      if (d < 34) { this.banish(e, false); this.hit(time); }
+      // in the spotlight long enough, it burns away (out of it, it slowly recovers)
+      if (Math.hypot(e.x - sx, e.y - sy) < SPOT_R) {
+        e.burn += dt;
+        e.img.setTint(0xfff2b0).setAlpha(0.9 - (e.burn / BURN) * 0.6);
+        g.lineStyle(4, 0xffffff, 0.9).beginPath().arc(e.x, e.y, 34, -Math.PI / 2, -Math.PI / 2 + (e.burn / BURN) * Math.PI * 2).strokePath();
+        if (e.burn >= BURN) this.shine(e);
+      } else { e.burn = Math.max(0, e.burn - dt * 0.5); e.img.clearTint().setAlpha(0.9); }
+      if (!e.gone && d < 34) { this.banish(e, false); this.hit(time); }
     }
     this.echoes = this.echoes.filter((e) => !e.gone);
     // the screen dims while any echo is out
-    const want = this.echoes.length ? 0.62 : 0;
+    const want = this.echoes.length ? 0.72 : 0;
     this.dim.setAlpha(this.dim.alpha + (want - this.dim.alpha) * Math.min(1, dt * 3));
   }
 
   sendEchoes() {
-    const ph = this.phase(), n = 1 + ph;
-    this.echoT = 13 - ph * 2;
-    this.banner("Void echoes! Shine your light on them!", { size: 17, y: 440, ms: 1100, color: "#d8c8ff" });
+    const ph = this.phase(), n = 2 + ph;
+    this.echoT = 12 - ph * 2;
+    this.banner("Void echoes! Hold your spotlight on them!", { size: 17, y: 440, ms: 1100, color: "#d8c8ff" });
     warn();
     for (let k = 0; k < n; k++) {
-      const x = 40 + Math.random() * (W - 80), y = 300 + Math.random() * 60;
+      const x = 30 + ((k + Math.random() * 0.6) / n) * (W - 60), y = 290 + Math.random() * 70;
       const img = fit(this.add.image(x, y, emojiTex(this, "Shadow Echo", 96)), 58).setDepth(31).setAlpha(0);
       this.tweens.add({ targets: img, alpha: 0.9, duration: 400 });
       const eyes = this.add.container(x, y - 6, [this.add.circle(0, 6, 30, 0x9a6aff, 0.12).setStrokeStyle(2, 0xc88aff, 0.7), this.add.circle(-8, 0, 3.5, 0xff3a4a), this.add.circle(8, 0, 3.5, 0xff3a4a)]).setDepth(32);
-      this.echoes.push({ x, y, img, eyes, speed: (34 + Math.random() * 16) * Math.sqrt(this.level), seed: Math.random() * 6 });
+      this.echoes.push({ x, y, img, eyes, speed: (52 + Math.random() * 22) * Math.sqrt(this.level), seed: Math.random() * 6, burn: 0 });
     }
   }
 
-  /** Heather's light falls on an echo: it's gone. */
+  /** The spotlight has burned an echo away. */
   shine(e) {
     if (e.gone) return;
-    const g = this.lightG;
-    g.clear().lineStyle(14, 0xfff2b0, 0.5).lineBetween(this.px, this.py - 20, e.x, e.y).lineStyle(5, 0xffffff, 0.9).lineBetween(this.px, this.py - 20, e.x, e.y).fillStyle(0xfff8d8, 0.6).fillCircle(e.x, e.y, 40);
-    g.setAlpha(1); this.tweens.killTweensOf(g); this.tweens.add({ targets: g, alpha: 0, duration: 300 });
+    const flash = this.add.circle(e.x, e.y, 40, 0xfff8d8, 0.8).setDepth(33);
+    this.tweens.add({ targets: flash, scale: 1.8, alpha: 0, duration: 300, onComplete: () => flash.destroy() });
     chime();
     this.banish(e, true);
     if (!this.echoes.some((q) => !q.gone)) this.banner("The light's back!", { size: 16, y: 440, ms: 500, color: "#fff2b0" });
@@ -347,15 +361,33 @@ export class RiftFlockScene extends RiftGame {
     this.beams = this.beams.filter((b) => b.t < b.warn + b.fire);
   }
 
+  /** Her armor slowly mends while she isn't being hit. */
+  mend(dt) {
+    this.sinceHit = (this.sinceHit ?? 99) + dt;
+    if (this.armor >= ARMOR || this.sinceHit < MEND_AFTER) { this.mendT = 0; return; }
+    this.mendT = (this.mendT ?? 0) + dt;
+    if (this.mendT < MEND_EVERY) return;
+    this.mendT = 0; this.armor += 1; this.refreshHud();
+    this.banner("+1 🛡", { size: 16, y: this.py - 80, ms: 400, color: "#9cff7a" });
+  }
+
   /** Heather is hit: her armor takes it. */
   hit(time) {
     if (this.ended || time < this.invuln) return;
     this.invuln = time + 1000;
-    this.armor -= 1;
+    this.sinceHit = 0;
     this.cameras.main.shake(120, 0.007);
-    if (this.armor > 0) { chime(); this.banner(this.armor <= 3 ? "The armor's cracking!" : "The armor holds!", { size: 16, y: this.py - 80, ms: 400, color: this.armor <= 3 ? "#ff9a8a" : "#ffe680" }); }
+    if (this.armor > 0) {
+      // the armor takes it first…
+      this.armor -= 1; chime();
+      this.banner(this.armor === 0 ? "The armor broke! Careful!" : this.armor <= 3 ? "The armor's cracking!" : "The armor holds!", { size: 16, y: this.py - 80, ms: this.armor === 0 ? 900 : 400, color: this.armor <= 3 ? "#ff9a8a" : "#ffe680" });
+    } else {
+      // …then Heather herself
+      this.life -= 1; warn(); this.cameras.main.flash(120, 255, 60, 60);
+      this.banner(this.life > 0 ? "Ouch! Heather's hurt!" : "", { size: 16, y: this.py - 80, ms: 500, color: "#ff8a8a" });
+    }
     this.refreshHud();
-    if (this.armor <= 0) { this.clearAttacks(); this.lose("Even the Guardian's armor broke… Try again!"); }
+    if (this.life <= 0) { this.clearAttacks(); this.lose("Heather's out of hearts… Try again!"); }
   }
 
   clearAttacks() {
