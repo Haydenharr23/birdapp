@@ -67,7 +67,9 @@ export class RiftPromptsScene extends RiftGame {
     this.tweens.add({ targets: this.prompt, scale: 1, duration: 140, ease: "Back.easeOut" });
     this.sub.setText(this.mode === "reverse" ? "Tap the OPPOSITE!" : this.mode === "block" ? `A ${m.toUpperCase()} strike!` : `${this.at + 1} / ${this.seq.length}`);
     if (this.foe) this.tweens.add({ targets: this.foe, y: 250, duration: 90, yoyo: true });
-    this.limit = Math.max(0.75, (this.mode === "arrows" ? 1.7 : 1.5) / this.level - this.round * 0.04);
+    this.limit = this.mode === "reverse" // (a little more time to think backwards)
+      ? Math.max(0.95, 1.85 / this.level - this.round * 0.03)
+      : Math.max(0.75, (this.mode === "arrows" ? 1.7 : 1.5) / this.level - this.round * 0.04);
     this.left = this.limit;
     this.waiting = true;
   }
