@@ -21,8 +21,8 @@ import { POPUP_ARM_MS, fitText } from "../ui/Common.js";
 const HINT_W = 156; // the hint's width between the two perched birds
 import { earnPoints, payoutText } from "../ui/Points.js";
 import { addPlayers, swoopStarBird } from "../ui/Players.js";
-import { mapFor } from "../ui/Maps.js";
-import { setPieceSet } from "../ui/PieceArt.js";
+import { chosenMap, mapFor } from "../ui/Maps.js";
+import { buildPieceTextures, preloadMapPieces, setPieceSet } from "../ui/PieceArt.js";
 import { secretGameWanted, triggerSecretGame } from "../ui/SecretHook.js";
 
 const DEFAULT_HINT = "Drag a piece to move it (or tap it, then an arrow). Drag a combo onto matching pieces.";
@@ -37,6 +37,9 @@ const MOVE_NAMES = { X: "diagonally", O: "up and down", L: "left and right", T: 
 export const ROCK_TAPS = 10;
 const PIECE_NAMES = { X: "Feathers", O: "Paper", L: "Straw", V: "Sticks", T: "Seeds" };
 
+/** Which tiles the board uses: the Music Hall and Castle maps have their own, the rest follow the look (Meadow, Forest Floor). */
+const tileMap = () => (["music", "castle"].includes(chosenMap("nest")) ? chosenMap("nest") : mapFor("nest"));
+
 export default class NestBuildingScene extends Phaser.Scene {
   constructor() {
     super("NestBuildingScene");
@@ -48,8 +51,14 @@ export default class NestBuildingScene extends Phaser.Scene {
     this.quick = data?.quick ?? null; // "all" / "nest" when playing a Quick game
   }
 
+  /** The Music Hall / Castle maps' own tiles load here, only when that map is chosen. */
+  preload() {
+    preloadMapPieces(this, tileMap());
+  }
+
   create() {
-    setPieceSet(mapFor("nest")); // Meadow or Forest Floor (ui/Maps.js)
+    buildPieceTextures(this); // (the map's own tiles, just loaded)
+    setPieceSet(tileMap()); // Meadow, Forest Floor, Music Hall or Castle (ui/Maps.js)
     // Heather and Canariana perch on the board's top corners, either side of the HUD
     // (the combo tray fills the bottom of the screen, so Heather doesn't sit down there)
     addPlayers(this, "nest", { heather: [48, 214, 104, { depth: 20 }], watcher: [338, 211, 132, { flip: true }] }); // (ui/Players.js)

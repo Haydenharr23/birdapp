@@ -12,7 +12,11 @@ import { titleHeatherKey } from "../src/game/ui/HomeBirds.js";
 import { TALES } from "./Story.js";
 import { CHARACTERS, GUARDIAN, START_WORLD, WORLDS, allyById, friendOf } from "./PackData.js";
 import { advance, goTo, prologueDone, recapDone, recapSeen } from "./Rift.js";
-import { charKey, emojiDisc, emojiTex, outfitKey, riftKey } from "./RiftArt.js";
+import { charKey, emojiDisc, emojiTex, hasPicture, outfitKey, riftKey } from "./RiftArt.js";
+
+// the ghost: her own picture once it's added (Ye Ghostly Witch); until then her living one, tinted pale blue
+const GHOST_TINT = () => (hasPicture("Ye Ghostly Witch") ? 0xffffff : 0xbfe8ff);
+const GHOST_DIM = () => (hasPicture("Ye Ghostly Witch") ? 0x8a8098 : 0x6a8098);
 import { FINALE_WORLD, STORY_FONT, drawWorld, fit } from "./RiftBase.js";
 
 const STAGE_Y = 470; // where the portraits stand
@@ -28,7 +32,7 @@ const SPOT = {
   friend: { x: 196, y: STAGE_Y + 26, size: 112 }, // (the timeline's friend, between Heather and the witch) blacksmith: { x: 206, y: STAGE_Y + 22, size: 108 },
   baker: { x: 252, y: STAGE_Y - 96, size: 100 }, knight: { x: 346, y: STAGE_Y - 96, size: 100 },
 };
-const NAME = { heather: "Heather", witch: "Ye Ancient Witch", entity: "The Entity", bouncer: "Bouncer", narrator: "", canariana: "Princess Canariana", blacksmith: "The Blacksmith", baker: "The Baker", knight: "The Haunted Knight" };
+const NAME = { heather: "Heather", witch: "Ye Locked Away Witch", entity: "The Entity", bouncer: "Bouncer", narrator: "", canariana: "Princess Canariana", blacksmith: "The Blacksmith", baker: "The Baker", knight: "The Haunted Knight" };
 const NAME_COLOR = { heather: "#ffd27a", witch: "#9be8ff", entity: "#c88aff", bouncer: "#9cff7a", canariana: "#ffe680", blacksmith: "#ffb38a", baker: "#f4d8a8", knight: "#c8d8ff" };
 /** The friends' pictures: the Castle pack's own. */
 const FRIEND_ART = { canariana: "Princess Canariana", blacksmith: "Ye Old Blacksmith", baker: "Ye Old Baker", knight: "Ye Old Haunted Knight" };
@@ -238,6 +242,7 @@ export default class RiftTaleScene extends Phaser.Scene {
     if (who === "heather") return this.heatherKey;
     if (who === "friend") return this.friend ? allyKey(this, this.friend) : emojiTex(this, "🐦", 96);
     if (who.startsWith("ally:")) { const a = allyById(who.slice(5)); return a ? allyKey(this, a) : emojiTex(this, "🐦", 96); }
+    if (who === "witch" && this.ghost) return charKey(this, "ghost");
     if (FRIEND_ART[who]) { const k = `recap-${FRIEND_ART[who]}`; return this.textures.exists(k) ? k : emojiTex(this, "🐦", 96); }
     return charKey(this, who);
   }
@@ -314,7 +319,7 @@ export default class RiftTaleScene extends Phaser.Scene {
     for (const [k, img] of Object.entries(this.portraits)) {
       if (!img.active) continue;
       const on = k === who;
-      img.setTint(k === "witch" && this.ghost ? (on || !who ? 0xbfe8ff : 0x6a8098) : on || !who ? 0xffffff : 0x8a8098);
+      img.setTint(k === "witch" && this.ghost ? (on || !who ? GHOST_TINT() : GHOST_DIM()) : on || !who ? 0xffffff : 0x8a8098);
       if (on) this.tweens.add({ targets: img, scaleX: img.scaleX * 1.05, scaleY: img.scaleY * 1.05, duration: 110, yoyo: true });
     }
   }
@@ -338,7 +343,7 @@ export default class RiftTaleScene extends Phaser.Scene {
     this.speak(who);
     const isAction = !who;
     const pal = ally ?? (who === "friend" ? this.friend : null);
-    this.nameText.setText(pal ? pal.name : who ? NAME[who] ?? "" : "").setColor(pal ? pal.look[1] : NAME_COLOR[who] ?? "#ffd27a");
+    this.nameText.setText(pal ? pal.name : who === "witch" && this.ghost ? "Ye Ghostly Witch" : who ? NAME[who] ?? "" : "").setColor(pal ? pal.look[1] : NAME_COLOR[who] ?? "#ffd27a");
     this.lineText.setText(line.text)
       .setFontStyle(isAction ? "italic" : who === "narrator" ? "bold" : "normal")
       .setColor(isAction ? "#c8b8e8" : who === "narrator" ? "#ffe6a8" : "#f4eeff")
@@ -468,10 +473,12 @@ export default class RiftTaleScene extends Phaser.Scene {
         // portals in every timeline's color tear open all around her
         const tints = WORLDS.map((w) => (w.rift === 0x14101e ? 0x6a5a9a : w.rift)).concat(0xff7ad8, 0xffe680);
         this.portalImgs ??= [];
-        const n = this.portalImgs.length ? 4 : 10;
+        this.portalWave = (this.portalWave ?? 0) + 1; // (1: the friends; 2: the Super BIRDSSEED members, pink; 3: the Fantastic Flock, blue)
+        const n = this.portalWave === 1 ? 10 : 4;
+        const waveTint = this.portalWave === 2 ? 0xff7ad8 : 0x4a8aff;
         for (let k = 0; k < n; k++) {
           const a = Math.random() * Math.PI * 2, x = W / 2 + Math.cos(a) * (110 + Math.random() * 60), y = 330 + Math.sin(a) * (140 + Math.random() * 40);
-          const r = this.add.image(x, y, riftKey(this)).setTint(this.portalImgs.length ? 0xff7ad8 : tints[k % tints.length]).setDepth(35).setScale(0.01);
+          const r = this.add.image(x, y, riftKey(this)).setTint(this.portalWave > 1 ? waveTint : tints[k % tints.length]).setDepth(35).setScale(0.01);
           this.tweens.add({ targets: r, scale: (54 + Math.random() * 26) / r.width, duration: 400, delay: k * 120, ease: "Back.easeOut" });
           this.tweens.add({ targets: r, angle: 360, duration: 4000 + Math.random() * 3000, repeat: -1 });
           this.portalImgs.push(r);
@@ -551,8 +558,9 @@ export default class RiftTaleScene extends Phaser.Scene {
         this.ghost = true;
         const w = this.portrait("witch");
         this.tweens.killTweensOf(w);
+        fit(w.setTexture(this.keyFor("witch")), w.size); // (Ye Ghostly Witch)
         const s = w.scale;
-        w.setScale(s * 2.4).setPosition(W / 2, 330).setAlpha(0).setTint(0xbfe8ff);
+        w.setScale(s * 2.4).setPosition(W / 2, 330).setAlpha(0).setTint(GHOST_TINT());
         this.cameras.main.flash(160, 220, 240, 255);
         this.cameras.main.shake(320, 0.014);
         boom();

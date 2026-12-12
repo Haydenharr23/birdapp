@@ -18,7 +18,7 @@ import { titleHeatherKey } from "../src/game/ui/HomeBirds.js";
 import { chime, tick, trill, warn } from "../src/game/ui/Sfx.js";
 import { advance, record } from "./Rift.js";
 import { SPIRIT_CHANCE, SPIRIT_HELLOS, hintFor } from "./Hints.js";
-import { charKey, emojiTex, outfitKey } from "./RiftArt.js";
+import { charKey, emojiTex, hasPicture, outfitKey } from "./RiftArt.js";
 import { START_GAMES, START_WORLD, WORLDS, gamesOf, tuning, worldInfo } from "./PackData.js";
 
 export const STORY_FONT = "Cinzel, Georgia, serif";
@@ -117,7 +117,7 @@ export default class RiftGame extends Phaser.Scene {
     this.events.on("tl-art", () => { if (witch.active) fit(witch.setTexture(who()), 110); });
     box.add(witch);
     if (!byHeather) this.tweens.add({ targets: witch, y: 292, alpha: 0.7, duration: 1100, yoyo: true, repeat: -1, ease: "Sine.easeInOut" }); // (an astral projection: she shimmers)
-    box.add(this.add.text(W / 2, 372, byHeather ? "Heather" : "Ye Ancient Witch", { fontFamily: STORY_FONT, fontSize: "15px", color: byHeather ? "#ffd27a" : "#9be8ff" }).setOrigin(0.5));
+    box.add(this.add.text(W / 2, 372, byHeather ? "Heather" : "Ye Locked Away Witch", { fontFamily: STORY_FONT, fontSize: "15px", color: byHeather ? "#ffd27a" : "#9be8ff" }).setOrigin(0.5));
     box.add(fitText(this.add.text(W / 2, 400, this.def.title, { fontFamily: STORY_FONT, fontSize: "24px", color: "#ffe680" }).setOrigin(0.5), W - 70, 34, 14));
     box.add(fitText(this.add.text(W / 2, 470, this.def.how, { fontFamily: FONT, fontSize: "16px", color: "#f0e8ff", align: "center", wordWrap: { width: W - 80 }, lineSpacing: 3 }).setOrigin(0.5), W - 80, 110, 11));
     box.add(addButton(this, W / 2, 566, "▶ Begin", () => {
@@ -137,7 +137,7 @@ export default class RiftGame extends Phaser.Scene {
     const dim = this.add.rectangle(W / 2, H / 2, W, H, 0x0a1428, 0).setInteractive();
     box.add(dim);
     this.tweens.add({ targets: dim, fillAlpha: 0.6, duration: 400 });
-    const ghost = fit(this.add.image(W / 2, 330, charKey(this, "witch")), 150).setTint(0xbfe8ff).setAlpha(0).setFlipX(true);
+    const ghost = fit(this.add.image(W / 2, 330, charKey(this, "ghost")), 150).setTint(hasPicture("Ye Ghostly Witch") ? 0xffffff : 0xbfe8ff).setAlpha(0).setFlipX(true);
     box.add(ghost);
     const s = ghost.scale;
     // BOO! (she swoops in close, then settles back, see-through)
@@ -149,7 +149,7 @@ export default class RiftGame extends Phaser.Scene {
     g.fillStyle(0x0e1a2e, 0.95).fillRoundedRect(28, 430, W - 56, 220, 18);
     g.lineStyle(2, 0xbfe8ff, 0.9).strokeRoundedRect(28, 430, W - 56, 220, 18);
     box.add(g);
-    box.add(this.add.text(W / 2, 456, "👻 Ye Ancient Witch", { fontFamily: STORY_FONT, fontSize: "16px", color: "#bfe8ff" }).setOrigin(0.5));
+    box.add(this.add.text(W / 2, 456, "👻 Ye Ghostly Witch", { fontFamily: STORY_FONT, fontSize: "16px", color: "#bfe8ff" }).setOrigin(0.5));
     box.add(this.add.text(W / 2, 486, SPIRIT_HELLOS[Math.floor(Math.random() * SPIRIT_HELLOS.length)], { fontFamily: FONT, fontSize: "15px", fontStyle: "italic", color: "#d8f0ff", align: "center", wordWrap: { width: W - 90 } }).setOrigin(0.5, 0));
     box.add(fitText(this.add.text(W / 2, 572, hintFor(this.def), { fontFamily: FONT, fontSize: "17px", color: "#ffffff", align: "center", wordWrap: { width: W - 90 }, lineSpacing: 3 }).setOrigin(0.5), W - 90, 72, 11));
     const more = this.add.text(W / 2, 636, "tap to carry on", { fontFamily: FONT, fontSize: "12px", color: "#9ab8d8" }).setOrigin(0.5).setAlpha(0);

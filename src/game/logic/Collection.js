@@ -133,7 +133,7 @@ export const eggPool = (egg, items, { supporter = false, owned = [] } = {}) => {
   const pool = items.filter((i) => i.tier !== "secret" && (supporter || !i.supporterOnly)
     && (!i.needsSecret || owned.includes(i.needsSecret)) // (Sad Puffin hatches only once you have Lovin)
     && (egg.pack ? i.pack === egg.pack && !i.noEgg // (a pack's egg: only that pack's skins, and no other egg hatches them)
-      : !i.pack && (egg.bird ? i.bird === egg.bird && i.tier !== "common" : !i.eggOnly)));
+      : !i.pack && (egg.bird ? (i.bird ?? i.eggBird) === egg.bird && i.tier !== "common" : !i.eggOnly)));
   if (!egg.fresh) return pool;
   // a swap egg: only birds you don't have (if you've since got them all, it hatches like a plain bird egg)
   const fresh = pool.filter((i) => !owned.includes(i.id));
@@ -269,7 +269,9 @@ export function pickSecret(id, owned = [], hasArt = () => true, random = Math.ra
  */
 export function collection(pets = [], hasArt = () => true) {
   const drawn = BIRDS.map((b) => ({ id: b.id, name: b.name, tier: b.tier ?? "common", key: `bn-${b.id}`, drawn: true }));
-  const morphs = VARIANTS.map((v) => ({ id: v.id, name: v.name, tier: v.tier ?? "common", key: `bn-${v.id}`, drawn: true, variantOf: v.base }));
+  // (a Cartoon pet bird also hatches from that bird's own egg: eggBird, so it isn't treated as one of that bird's pictures anywhere else)
+  const morphs = VARIANTS.map((v) => ({ id: v.id, name: v.name, tier: v.tier ?? "common", key: `bn-${v.id}`, drawn: true, variantOf: v.base,
+    ...(v.name.startsWith("Cartoon ") ? { eggBird: v.name.slice("Cartoon ".length) } : {}) }));
   const known = pets.filter((p) => TIERS.includes(p.tier) && p.tier !== "common");
   const secrets = SECRETS.filter((s) => hasArt(s.id)).map((s) => ({ ...s, tier: "secret" }));
   return [...drawn, ...morphs, ...known, ...BARN_ITEMS, ...secrets];

@@ -46,10 +46,10 @@ export default class RiftShopScene extends Phaser.Scene {
     });
     const gameCount = WORLDS.reduce((n, w) => n + gamesOf(w).length, 0) + FINALE_GAMES.length;
     const bullets = [
-      ["🌀", "Torn from her cage and dropped at the edge of existence, Heather must team up with an olde foe before every timeline goes dark."],
-      ["🏛️", "Ten timelines to brave: Ancient Egypt, Rome, the Frozen World, Cyber World, the Void and more."],
-      ["🎲", `${gameCount} mini-games, a boss battle at the end of every timeline, and a five-part final showdown.`],
-      ["✨", `${TIMELINE_SKINS.length} secret Heather skins and ${TIMELINE_FRIENDS.length} secret friends to win.`],
+      ["🌀", "Torn from her cage and dropped at the edge of existence, Heather must team up with an olde foe and get the Rift Engine running before every timeline goes dark."],
+      ["🏛️", "Ten timelines to brave: Ancient Egypt, Monster World, Rome, the Prehistoric World, Water World, Cyber World, the Void and more."],
+      ["🎲", `${gameCount} mini-games, a boss in every timeline, and a five-part showdown with the Entity that ends with all your friends in BIRDS, FLOCKSEMBLE.`],
+      ["✨", `${TIMELINE_SKINS.length} secret Heather skins, ${TIMELINE_FRIENDS.length} new friends to meet, and ten artifacts to bring home.`],
     ];
     let y = CARD.y + 194;
     for (const [icon, line] of bullets) {

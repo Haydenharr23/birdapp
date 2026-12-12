@@ -22,18 +22,33 @@ export const FOREST_IMAGES = {
   V: "forest/sticks",
   T: "forest/rock",
 };
-const SETS = { "": PIECE_IMAGES, "forest-": FOREST_IMAGES };
+// The Music Hall and Castle maps have their own tiles (nest-building/music/, nest-building/castle/),
+// loaded only when you play on that map (NestBuildingScene's preload: preloadMapPieces)
+const packSet = (dir) => Object.fromEntries(Object.entries(PIECE_IMAGES).map(([t, name]) => [t, `${dir}/${name}`]));
+const SETS = { "": PIECE_IMAGES, "forest-": FOREST_IMAGES, "music-": packSet("music"), "castle-": packSet("castle") };
+const BOOT_SETS = ["", "forest-"];
+const MAP_SETS = { forest: "forest-", music: "music-", castle: "castle-" };
 
 const TEXTURE_SIZE = 256;
 
 // which set the pieces are drawn from right now ("" = the classic Meadow; NestBuildingScene sets it)
 let pieceSet = "";
-export function setPieceSet(map) { pieceSet = map === "forest" ? "forest-" : ""; }
+export function setPieceSet(map) { pieceSet = MAP_SETS[map] ?? ""; }
 
-/** Load the raw images (call from a scene's preload). */
+/** Load the raw images for the classic and Forest tiles (BootScene's preload). */
 export function preloadPieceImages(scene) {
-  for (const set of Object.values(SETS)) for (const name of Object.values(set)) {
+  for (const prefix of BOOT_SETS) for (const name of Object.values(SETS[prefix])) {
     scene.load.image(name, `assets/images/nest-building/${name}.png`);
+  }
+}
+
+/** A map's own tiles (Music Hall, Castle): load them in the game's preload, only when that map is chosen (then buildPieceTextures in create). */
+export function preloadMapPieces(scene, map) {
+  const prefix = MAP_SETS[map];
+  if (!prefix || BOOT_SETS.includes(prefix)) return;
+  const dir = prefix.slice(0, -1);
+  for (const name of [...Object.values(SETS[prefix]), `${dir}/strawberry`]) {
+    if (!scene.textures.exists(name)) scene.load.image(name, `assets/images/nest-building/${name}.png`);
   }
 }
 
@@ -48,7 +63,7 @@ export function buildPieceTextures(scene) {
 
   for (const [prefix, set] of Object.entries(SETS)) for (const [type, name] of Object.entries(set)) {
     const key = `piece-${prefix}${type}`;
-    if (scene.textures.exists(key)) continue;
+    if (scene.textures.exists(key) || !scene.textures.exists(name)) continue; // (a map's tiles: built once they've loaded)
 
     const tex = scene.textures.createCanvas(key, size, size);
     const ctx = tex.getContext();
@@ -82,6 +97,7 @@ function roundedRect(ctx, x, y, w, h, r) {
 
 /** A piece image of `type`, `size` pixels square, centred on its position. */
 export function createPieceSprite(scene, type, size) {
-  if (type === "berry") return scene.add.image(0, 0, buildBerryTile(scene)).setDisplaySize(size, size);
-  return scene.add.image(0, 0, `piece-${pieceSet}${type}`).setDisplaySize(size, size);
+  if (type === "berry") return scene.add.image(0, 0, buildBerryTile(scene, pieceSet.slice(0, -1))).setDisplaySize(size, size);
+  const key = `piece-${pieceSet}${type}`;
+  return scene.add.image(0, 0, scene.textures.exists(key) ? key : `piece-${type}`).setDisplaySize(size, size); // (a map's tile that didn't load → the classic one)
 }

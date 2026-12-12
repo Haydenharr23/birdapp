@@ -5,6 +5,7 @@ import { ownsPack, rememberOwnedPacks } from "../../../BIRDSSEED/Owned.js";
 import { CASTLE } from "../../../ONCEUPONASEED/PackData.js";
 import { TIMELINES } from "../../../TIMELINES/PackData.js";
 import { checkTimelinesOwed } from "../../../TIMELINES/Rift.js";
+import { defineTimelineArt } from "../../../TIMELINES/RiftArt.js";
 import Phaser from "phaser";
 import { buildPieceTextures, preloadPieceImages } from "../ui/PieceArt.js";
 import { preloadFeedback } from "../ui/Feedback.js";
@@ -43,6 +44,7 @@ export default class BootScene extends Phaser.Scene {
     // Every bird picture is a lazy texture (ui/LazyArt.js): it loads when something first draws it, and is let
     // go again once nobody has for a while. Only your title-screen birds load now, and stay in.
     defineLazyPets(this);
+    defineTimelineArt(this.textures); // (A Tear Through Timelines' monsters, bosses, artifacts and characters)
     let titleBirds = [];
     try { titleBirds = homeBirds().map((h) => h.item); } catch (e) { console.error(e); }
     preloadPetArt(this, titleBirds); // (Heather in the middle, and the birds flying past)
@@ -57,7 +59,7 @@ export default class BootScene extends Phaser.Scene {
     this.load.image("icon-birddoku", "assets/images/icons/birddoku.png");
     this.load.image("icon-preening", "assets/images/icons/preening.png");
     this.load.image("icon-cage-round-up", "assets/images/icons/cage-round-up.png");
-    for (const name of ["seed-rush", "bubble-bird-pop", "retreat", "flocking", "color-flock", "house-tour", "birdination", "birditaire", "grand-birdano", "mini-games", "castle-crawl"]) {
+    for (const name of ["seed-rush", "bubble-bird-pop", "retreat", "flocking", "color-flock", "house-tour", "birdination", "birditaire", "grand-birdano", "mini-games", "castle-crawl", "timelines"]) {
       this.load.image(`icon-${name}`, `assets/images/icons/${name}.png`);
     }
     // Right/wrong sounds + angry Heather, used by every game

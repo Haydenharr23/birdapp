@@ -26,7 +26,7 @@ test("timelines: ten worlds in order, five games each, every game playable by an
   for (const w of D.WORLDS) assert.ok(w.boss && ENGINES.includes(w.boss.engine) && w.boss.hp > 0 && w.boss.patterns.length, `${w.name}'s boss`);
   for (const g of D.FINALE_GAMES) assert.ok(ENGINES.includes(g.engine), g.title);
   // the artifacts, as the story names them
-  assert.deepEqual(D.WORLDS.map((w) => w.artifact), ["Ankh of Life", "Fang of the Titan", "Shard of Truth", "Laurel of Victory", "Primal Amber Egg", "Frostfire Core", "Tidal Pearl", "Quantum Seed", "Crown of the Realm", "Heart of the Multiverse"]);
+  assert.deepEqual(D.WORLDS.map((w) => w.artifact), ["Ankh of Life", "Fang of the Titan", "Shard of Truth", "Shield of Victory", "Primal Amber Egg", "Frostfire Core", "Tidal Pearl", "Quantum Seed", "Crown of the Realm", "Heart of the Multiverse"]);
 });
 
 test("timelines: the instructions are touch only (it's an iPhone game)", () => {
@@ -46,10 +46,10 @@ test("timelines: twelve Heather skins and ten friends, unique, all secrets of th
   }
   // a friend in every timeline, and every friend (and the BIRDSSEED birds) answers the witch's call
   for (const w of D.WORLDS) assert.equal(D.friendOf(w.n)?.slug, w.friend, `world ${w.n}`);
-  assert.equal(D.ALLIES.length, 17);
+  assert.equal(D.ALLIES.length, 20);
   for (const f of D.TIMELINE_FRIENDS) assert.ok(D.allyById(f.slug), f.slug);
   const names = D.TIMELINE_SECRETS.map((s) => s.name);
-  for (const n of ["Space-Suit Heather", "Pharaoh Heather", "Monster-Hunter Heather", "Mirror-Image Heather", "Gladiator Heather", "Caveman-Plume Heather", "Frost-Bite Heather", "Birdkini Beach Heather", "Cyber-Punk Heather", "Royal Knight Heather", "Void-Walker Heather", "Ascended Multiverse Guardian Heather"]) {
+  for (const n of ["Space-Suit Heather", "Pharaoh Heather", "Monster-Hunter Heather", "Inverted Heather", "Gladiator Heather", "Dinosaur Heather", "Frost-Bite Heather", "Birdkini Beach Heather", "Distorted Heather", "Peasant Heather", "Void-Walker Heather", "Ascended Multiverse Guardian Heather"]) {
     assert.ok(names.includes(n), n);
   }
 });

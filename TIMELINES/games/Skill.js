@@ -38,6 +38,10 @@ export class RiftLaunchScene extends RiftGame {
     } else {
       this.targetsList = Array.from({ length: d.targets }, (_, k) => 140 + ((k * 47 + Math.random() * 40) % 220));
       this.add.rectangle(W / 2 + 40, 715, W - 80, 40, 0x1a1410).setDepth(2); // (the tar)
+      if (d.lurker) { // (something big swims in the pit: it surfaces now and then)
+        const m = this.addEmoji(d.lurker, 260, 760, 110).setDepth(1.9);
+        this.tweens.add({ targets: m, y: 690, x: 200, duration: 1600, yoyo: true, repeat: -1, repeatDelay: 1800, ease: "Sine.easeInOut" });
+      }
       this.spot = this.add.ellipse(0, 714, 56, 20, 0xffe680, 0.6).setStrokeStyle(3, 0xffffff).setDepth(3);
       this.tweens.add({ targets: this.spot, alpha: 0.3, duration: 500, yoyo: true, repeat: -1 });
       this.nextTarget();

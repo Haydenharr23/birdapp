@@ -412,3 +412,12 @@ test("pieces: a DLC pack's birds only play on that pack's own map of each game",
   assert.ok(P.gamesFor(bs).length > 0); // (the Aviary still lists every game it can play in)
   setSetting("maps", {}); setSetting("packs", {});
 });
+
+test("each pet bird's egg can hatch its Cartoon drawing", () => {
+  const items = C.collection();
+  for (const bird of ["Heather", "Canariana", "Espresso", "Puffin", "TreeTrunks", "Herbie", "Maysilee", "Wednesday", "Butterfly", "Pearl"]) {
+    const pool = C.eggPool({ bird }, items);
+    assert.ok(pool.some((i) => i.name === `Cartoon ${bird}`), bird);
+    assert.ok(!pool.some((i) => i.name.startsWith("Cartoon ") && i.name !== `Cartoon ${bird}`), bird);
+  }
+});

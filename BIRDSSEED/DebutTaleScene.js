@@ -15,7 +15,8 @@ import { fullCollection, itemKey } from "../src/game/ui/PetArt.js";
 import { buildBirdinationTextures } from "../src/game/ui/BirdArt.js";
 import { boom, chime, rustle, zap } from "../src/game/ui/Sfx.js";
 import SecretScene from "../src/game/scenes/secret/SecretScene.js";
-import { BIRDCOLE, BIRDDELA, DEBUT_HEROES, GAUNTLET_PINK, MEMBERS, SUPER_HEATHER, debutSecretId } from "./PackData.js";
+import { BIRDCOLE, BIRDDELA, DEBUT_HEROES, GAUNTLET_PINK, MEMBERS, SUPER_HEATHER, debutSecretId, nextFantasticSecret } from "./PackData.js";
+import { getWallet } from "../src/game/ui/Points.js";
 import { fantasticFlock } from "./Encore.js";
 import { GAUNTLET_URL } from "./PackArt.js";
 import { record } from "./Pack.js";
@@ -174,9 +175,12 @@ export default class DebutTaleScene extends SecretScene {
     }
     // the ending: Birdcole, then Super Heather (if a Heather flew with the Fantastic Flock)
     const heather = this.flock.some(isHeather);
+    // (already had Birdcole + Super Heather before this win → the next Fantastic Flock member)
+    const member = nextFantasticSecret(getWallet().birds);
     // (Super Heather is unlocked right away, so it's yours even if you tap ↻ Play again on Birdcole's pop-up)
     const heatherNew = heather && !!unlockSecret(SUPER_HEATHER, { banner: false });
-    const home = () => this.scene.start("HomeScene");
+    const goHome = () => this.scene.start("HomeScene");
+    const home = member ? () => secretWon(this, "fantastic", "A new member joins the Fantastic Flock!", goHome, member) : goHome;
     const line = "BIRDSSEED is free, and you're a super hero!";
     secretWon(this, "fantastic", line, heather ? () => secretWon(this, "fantastic", "Heather flew with the Fantastic Flock!", home, SUPER_HEATHER, { wasNew: heatherNew }) : home, BIRDCOLE);
   }

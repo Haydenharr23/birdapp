@@ -108,6 +108,20 @@ export const DEBUT_IDS = [...DEBUT_HEROES, "Birdphia"].map(debutSecretId);
 /** Does this wallet open BIRDSSEED, ENCORE!: all six DEBUT skins? */
 export const encoreOpen = (owned = []) => DEBUT_IDS.every((id) => owned.includes(id));
 
+// The Fantastic Flock: once you own Birdcole AND Super Heather, every Fantastic Flock win gives the next of these four.
+const FLOCK_LINES = {
+  Invisibird: ["You can't see me. That's kind of the whole point.", "invisibird"],
+  "Birdly Torch": ["Flame on! (Mind the feathers.)", "birdly-torch"],
+  Stretchtastic: ["Can reach the top shelf. Can reach EVERY shelf.", "stretchtastic"],
+  "The Rock": ["Rock solid. Ready to roll.", "the-rock"],
+};
+export const FANTASTIC_FLOCK = Object.keys(FLOCK_LINES).map((name) => `secret:bs-${FLOCK_LINES[name][1]}`);
+/** Which Fantastic Flock bird a win gives (in order), or null: not open yet (needs Birdcole + Super Heather) or you have all four. */
+export function nextFantasticSecret(owned = []) {
+  if (!owned.includes(BIRDCOLE) || !owned.includes(SUPER_HEATHER)) return null;
+  return FANTASTIC_FLOCK.find((id) => !owned.includes(id)) ?? null;
+}
+
 export const PACK_SECRETS = [
   ...DEBUT_SKINS,
   { id: "secret:bs-birddela", name: "Bird'dela", bird: "Bird'dela", art: "Bird'dela", description: "The baddest birds ain't in a cage.", found: `Won Grand Birdano ${BIRDDELA_WINS} times.` },
@@ -118,6 +132,10 @@ export const PACK_SECRETS = [
   { id: "secret:bs-birdriella", name: "Birdriella", bird: "Birdon", art: "Birdriella", description: "Hands off Birdriella.", found: `Lost BIRDSSEED, DEBUT! ${DEBUT_LOSS_STREAK} times in a row, then got Birdriella to Hiatus Station.` },
   { id: BIRDCOLE, name: "Birdcole", bird: "Bird'dela", art: "Birdcole", description: "Every single night, i tweet that my feathers sitting right, I feel like birdcole", found: "Beat Super Bird'dela with the Fantastic Flock." },
   { id: SUPER_HEATHER, name: "Super Heather", bird: "Heather", art: "Super Heather", description: "The bird who saved BIRDSSEED.", found: "Beat Super Bird'dela with Heather in the Fantastic Flock." },
+  ...Object.entries(FLOCK_LINES).map(([name, [description, id]]) => ({
+    id: `secret:bs-${id}`, name, bird: name, art: name, description,
+    found: "Won the Fantastic Flock again after getting Birdcole and Super Heather (one new member each win).",
+  })),
   { id: "secret:bs-concussed", name: "Concussed", bird: "Concussed", art: "Concussed", description: "Ow.", found: `Lost Grand Birdano ${CONCUSSED_LOSSES} times.` },
 ].map((s) => ({ ...s, pack: PACK, fixed: true }));
 

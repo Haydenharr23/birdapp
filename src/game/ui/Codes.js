@@ -9,6 +9,8 @@
 //   EGG       → one of every egg into the Incubator: Speckled, Golden, Rainbow,
 //               each pet bird's, and each pack's egg once that pack is owned (website only)
 //   QUEEN     → the Once Upon a Seed... pack (website only: ONCEUPONASEED/PackData.js CASTLE_CODE)
+//   SUPER BIRDSSEED → gives back all six Super BIRDSSEED skins (the DEBUT skins), for pack owners whose
+//               save lost them (website only)
 //   brooke    → Birdie Brooke's pop-up, then the microphone hoops (BIRDSSEED pack owners only)
 //   the supporter code (website only) → every supporter perk (ui/Supporter.js)
 //   the dev password (website only) → dev mode (ui/DevMode.js); the box then
@@ -25,7 +27,8 @@ import { MINIGAME_TITLES, SECRET_GAMES, secretGameFor, startSecretGame } from ".
 import { getWallet, isDevMode, saveWallet } from "./Points.js";
 import { BIRD_EGGS, EGGS } from "../logic/Collection.js";
 import { giveEggs } from "../logic/Wallet.js";
-import { BIRDSSEED_EGG } from "../../../BIRDSSEED/PackData.js";
+import { BIRDSSEED_EGG, DEBUT_IDS } from "../../../BIRDSSEED/PackData.js";
+import { unlockSecret } from "./Secrets.js";
 import { devCode, devCommandRows, tryDevPassword } from "./DevMode.js";
 import { isSupportCode, redeemSupportCode } from "./Supporter.js";
 import { APP_STORE } from "../Release.js";
@@ -79,6 +82,13 @@ export function runCode(text) {
     saveWallet(eggs.reduce((w, e) => giveEggs(w, e.id), getWallet()));
     onChange?.();
     return `🥚 ${eggs.length} eggs are in the Aviary's Incubator: one of every kind!${ownsPack() ? "" : " (Get the BIRDSSEED pack for its egg too.)"}`;
+  }
+  // SUPER BIRDSSEED (website only, BIRDSSEED owners): the six Super skins back, if a save lost them
+  if (!APP_STORE && ["super birdsseed", "superbirdsseed"].includes(code.replace(/[^a-z ]/g, "").trim())) {
+    if (!ownsPack()) return "🎤 That one needs the BIRDSSEED pack.";
+    const back = DEBUT_IDS.filter((id) => unlockSecret(id, { banner: false }));
+    onChange?.();
+    return back.length ? `🎤 ${back.length} Super BIRDSSEED skin${back.length === 1 ? " is" : "s are"} back in your Aviary!` : "🎤 You already have every Super BIRDSSEED skin.";
   }
   if (isPackCode(code)) {
     if (ownsPack()) return "🎤 You already have the BIRDSSEED pack!";

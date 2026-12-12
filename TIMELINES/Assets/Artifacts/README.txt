@@ -5,7 +5,7 @@ The game swaps the placeholder for your picture straight away.
   Ankh of Life.png
   Fang of the Titan.png
   Shard of Truth.png
-  Laurel of Victory.png
+  Shield of Victory.png
   Primal Amber Egg.png
   Frostfire Core.png
   Tidal Pearl.png

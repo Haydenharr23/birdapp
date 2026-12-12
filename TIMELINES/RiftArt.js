@@ -1,12 +1,13 @@
 // A Tear Through Timelines' pictures. Real pictures go in TIMELINES/Secret/
 // (the Heather skins, named like the skin: "Pharaoh Heather.png") and
-// TIMELINES/Assets/ (characters and the rift: "Ye Ancient Witch.png",
+// TIMELINES/Assets/ (characters and the rift: "Ye Locked Away Witch.png",
 // "The Entity.png", "rift.png"); `npm run skins` makes the game-sized copies in
 // TIMELINES/art/ that this file picks up. Until then everything is a drawn
 // placeholder, so the whole pack can be played now.
 
 import { CHARACTERS, TIMELINE_SECRETS, WORLDS } from "./PackData.js";
-import { lazyReady } from "../src/game/ui/LazyArt.js";
+import { CASTLE_PETS } from "../ONCEUPONASEED/CastleArt.js";
+import { defineLazyPicture, lazyReady } from "../src/game/ui/LazyArt.js";
 
 // (import.meta.env only exists under Vite; the Node tests get no pictures)
 const files = import.meta.env
@@ -26,7 +27,7 @@ export const PICTURES = {
   "Market Shopper": "🧍", "Rival Chariot Racer": "🐎", "Marble Lion": "🦁", "Venus Flytrap": "🪴", "Pterodactyl": "🦅",
   "T-Rex": "🦖", "Frozen Monster": "👹", "Snow-Monster": "👹", "Jellyfish": "🪼", "Giant Clam": "🐚", "Hermit Crab": "🦀",
   "Beach Bird": "🐦", "Security Drone": "🛸", "Falcon Mech": "🤖", "Village Baker": "🧑‍🍳", "Raccoon Bandit": "🦝",
-  "Gargoyle Knight": "🗿", "Shadow Echo": "👤",
+  "Gargoyle Knight": "🗿", "Shadow Echo": "👤", "Stegosaurus": "🦕", "Raptor": "🦖", "Mosasaurus": "🐊",
   // the bosses (TIMELINES/Assets/Bosses; the T-Rex and the Snow-Monster are the monsters above)
   "The Great Sphinx": "🦁", "The Monster King": "🧌", "Shattered Heather": "🦹", "The War Elephant": "🐘", "The Kraken": "🦑",
   "MAINFRAME": "🖥️", "Unbeaten Dragonspresso": "🐉", "The Shadow Avatar": "🌑", "The Entity": "🌑",
@@ -36,15 +37,18 @@ export const PICTURES = {
   // the artifacts (TIMELINES/Assets/Artifacts)
   ...Object.fromEntries(WORLDS.map((w) => [w.artifact, w.artifactIcon])),
 };
-// (start loading every real picture now, so it's ready when a game asks)
-const realImg = {};
-if (typeof Image !== "undefined") for (const [k, url] of Object.entries(real)) realImg[k] = Object.assign(new Image(), { src: url });
+// (every real picture is a lazy texture, "tl-pic-<name>": it loads the first time something draws it,
+// and is let go again once nothing has for a while: ui/LazyArt.js. defineTimelineArt, at start-up.)
 // (until her own picture is added, this timeline's Dragonspresso borrows the Castle pack's)
 const borrowed = import.meta.env
   ? { "Unbeaten Dragonspresso": Object.values(import.meta.glob("/ONCEUPONASEED/art/skins/Legendary/Dragonspresso.png", { eager: true, query: "?url", import: "default" }))[0] }
   : {};
-const borrowedImg = {};
-if (typeof Image !== "undefined") for (const [name, url] of Object.entries(borrowed)) if (url) borrowedImg[name] = Object.assign(new Image(), { src: url });
+// Monsters that wear a bird's own picture (a pet or pack skin, by its texture key)
+const WEARS = {
+  "Evil Heather": () => "pet-pet:heather:red-hot-heather:rare", // (the Red Hot Heather skin: "Unlockable Skins/Rare/Heather - Red Hot Heather.png")
+  "Beach Bird": () => `pet-${TIMELINE_SECRETS.find((f) => f.slug === "pelicanna")?.id}`, // (Water World's friend, Pelicanna)
+  "Village Baker": () => CASTLE_PETS.find((p) => p.slug === "baker")?.key, // (Once Upon a Seed...'s Ye Olde Baker)
+};
 /**
  * Heather in a timeline's outfit (its secret skin, by slug): the skin's real picture once it's added;
  * until then her own picture (baseKey) wearing the skin's badge. Returns a texture key.
@@ -52,16 +56,7 @@ if (typeof Image !== "undefined") for (const [name, url] of Object.entries(borro
 export function outfitKey(scene, skinSlug, baseKey) {
   const item = TIMELINE_SECRETS.find((s) => s.slug === skinSlug);
   if (!item) return baseKey;
-  const realKey = `tl-outfit-real-${skinSlug}`;
-  if (scene.textures.exists(realKey)) return realKey;
-  const img = realImg[slug(item.art)];
-  if (img?.complete && img.naturalWidth) {
-    const scale = 256 / Math.max(img.naturalWidth, img.naturalHeight);
-    const tex = scene.textures.createCanvas(realKey, Math.round(img.naturalWidth * scale), Math.round(img.naturalHeight * scale));
-    tex.getContext().drawImage(img, 0, 0, tex.width, tex.height);
-    tex.refresh();
-    return realKey;
-  }
+  if (real[slug(item.art)] && scene.textures.exists(`pet-${item.id}`)) return `pet-${item.id}`; // (the skin's own picture: a lazy texture, ui/PetArt.js)
   const key = `tl-outfit-${skinSlug}-${baseKey}`;
   if (scene.textures.exists(key)) return key;
   const src = lazyReady(scene, baseKey) ? scene.textures.get(baseKey).getSourceImage() : null; // (a bird picture that isn't loaded: her plain picture, ui/LazyArt.js)
@@ -86,13 +81,18 @@ export const hasPicture = (name) => !!real[slug(name)];
 function pictureKey(scene, name) {
   const key = `tl-pic-${slug(name)}`;
   if (scene.textures.exists(key)) return key;
-  const img = realImg[slug(name)] ?? borrowedImg[name];
-  if (!img || !img.complete || !img.naturalWidth) return null;
-  const scale = 256 / Math.max(img.naturalWidth, img.naturalHeight);
-  const tex = scene.textures.createCanvas(key, Math.round(img.naturalWidth * scale), Math.round(img.naturalHeight * scale));
-  tex.getContext().drawImage(img, 0, 0, tex.width, tex.height);
-  tex.refresh();
-  return key;
+  const worn = WEARS[name]?.();
+  return worn && scene.textures.exists(worn) ? worn : null;
+}
+
+/**
+ * Call once, as the game starts (BootScene): every real Timelines picture (monsters, bosses, artifacts,
+ * attacks, characters) as a lazy texture. They take no memory until a Timelines screen draws them.
+ */
+export function defineTimelineArt(textures) {
+  for (const [name, url] of Object.entries(real)) defineLazyPicture(textures, `tl-pic-${name}`, url);
+  for (const [name, url] of Object.entries(borrowed)) if (url && !real[slug(name)]) defineLazyPicture(textures, `tl-pic-${slug(name)}`, url);
+  for (const who of Object.keys(CHARACTERS)) { const url = charUrl(who); if (url) defineLazyPicture(textures, `tl-char-${who}`, url); }
 }
 
 // ---------- the official textures (TIMELINES/Assets/Textures/*.svg, scripts/gen-timeline-textures.mjs) ----------
@@ -180,17 +180,16 @@ export const assetUrl = (name) => real[slug(name)] ?? null;
 const castleWitch = import.meta.env
   ? Object.values(import.meta.glob("/ONCEUPONASEED/art/skins/Legendary/Ye Ancient Witch.png", { eager: true, query: "?url", import: "default" }))[0]
   : null;
-const charImages = {}; // who → <img>, loading from the start so the first screen already has them
-const charUrl = (who) => { const c = CHARACTERS[who]; return (c?.art && assetUrl(c.art)) || (who === "witch" ? castleWitch : null); };
-if (typeof Image !== "undefined") for (const who of Object.keys(CHARACTERS)) { const url = charUrl(who); if (url) { const img = new Image(); img.src = url; charImages[who] = img; } }
+// (the ghost borrows her living picture until hers is added)
+function charUrl(who) {
+  const c = CHARACTERS[who];
+  return (c?.art && assetUrl(c.art)) || (who === "ghost" && assetUrl(CHARACTERS.witch.art)) || (who === "witch" || who === "ghost" ? castleWitch : null);
+}
 
 export function charKey(scene, who) {
   const c = CHARACTERS[who] ?? CHARACTERS.narrator;
   const key = `tl-char-${who}`;
   if (scene.textures.exists(key)) return key;
-  const img = charImages[who];
-  if (img?.complete && img.naturalWidth) { scene.textures.addImage(key, img); return key; }
-  if (img) img.addEventListener("load", () => { if (!scene.textures.exists(key)) scene.textures.addImage(key, img); scene.events.emit("tl-art", key); }, { once: true });
   return emojiDisc(scene, c.look[0], c.look[1]);
 }
 

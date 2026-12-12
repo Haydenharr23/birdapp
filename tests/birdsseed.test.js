@@ -18,7 +18,7 @@ test("birdsseed: no names say Reg; 6 rare and 5 Birdy Froot legendary skins (wit
   for (const s of [...P.PACK_SKINS, ...P.PACK_SECRETS]) assert.ok(!/\breg\b/i.test(s.name), s.name);
   assert.equal(P.PACK_SKINS.filter((s) => s.tier === "rare").length, 6);
   assert.deepEqual(P.PACK_SKINS.filter((s) => s.tier === "legendary").map((s) => s.name), ["Birdy Froot Birda", "Birdy Froot Birdyella", "Birdy Froot Birdgan", "Birdy Froot Birdchae", "Birdy Froot Birdphia"]);
-  assert.equal(P.PACK_SECRETS.length, 15);
+  assert.equal(P.PACK_SECRETS.length, 19);
   for (const s of P.PACK_SKINS.filter((x) => x.froot)) assert.ok(s.description, s.name);
   for (const s of P.PACK_SECRETS) assert.ok(C.secretById(s.id) && s.fixed && s.pack === P.PACK, s.id);
 });
@@ -235,4 +235,16 @@ test("Birdriella: losing BIRDSSEED, DEBUT! 5 times in a row sets her off (a win 
   for (let k = 1; k < 5; k++) assert.equal(P.recordDebut(false), false);
   assert.equal(P.recordDebut(false), true); // the 5th in a row
   assert.equal(P.record().debutLosses, 0); // (and the count starts again)
+});
+
+test("Fantastic Flock members: one per win, only after Birdcole + Super Heather", () => {
+  assert.equal(P.nextFantasticSecret([]), null);
+  assert.equal(P.nextFantasticSecret([P.BIRDCOLE]), null);
+  const owned = [P.BIRDCOLE, P.SUPER_HEATHER];
+  for (const id of P.FANTASTIC_FLOCK) {
+    assert.equal(P.nextFantasticSecret(owned), id);
+    assert.ok(C.secretById(id), id);
+    owned.push(id);
+  }
+  assert.equal(P.nextFantasticSecret(owned), null);
 });

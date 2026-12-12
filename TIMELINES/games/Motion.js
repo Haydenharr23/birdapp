@@ -218,6 +218,7 @@ export class RiftWireScene extends RiftGame {
     const path = (w, c) => { g.lineStyle(w, c, 1).beginPath().moveTo(...this.pts[0]); this.pts.slice(1).forEach((p) => g.lineTo(...p)); g.strokePath(); };
     path(this.width + 10, 0x1d1a14); path(this.width, 0xd8c098);
     this.addEmoji(this.def.guard, 320, 230, 70).setDepth(4);
+    (this.def.sleepers ?? []).forEach((who, k) => this.addEmoji(who, 170 + k * 75, 236, 58).setDepth(4).setFlipX(k % 2 === 0)); // (more dinosaurs, fast asleep)
     this.zz = label(this, 352, 196, "💤", 22);
     this.addEmoji("🪹", this.pts[0][0], this.pts[0][1], 56).setDepth(4);
     this.egg = this.addEmoji("🥚", this.pts[0][0], this.pts[0][1], 34).setDepth(8).setInteractive({ useHandCursor: true });

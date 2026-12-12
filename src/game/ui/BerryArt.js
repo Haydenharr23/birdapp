@@ -19,21 +19,26 @@ export function buildBerryTexture(scene) {
   tex.refresh();
 }
 
-/** A square Nesting tile with the strawberry on it (key "piece-berry"). */
-export function buildBerryTile(scene) {
-  if (scene.textures.exists("piece-berry")) return "piece-berry";
+/**
+ * A square Nesting tile with the strawberry on it (key "piece-berry").
+ * dir: a map with its own strawberry ("music", "castle": nest-building/<dir>/strawberry.png) → "piece-berry-<dir>".
+ */
+export function buildBerryTile(scene, dir = "") {
+  const picture = dir && dir !== "forest" && scene.textures.exists(`${dir}/strawberry`) ? `${dir}/strawberry` : "strawberry-tile";
+  const key = picture === "strawberry-tile" ? "piece-berry" : `piece-berry-${dir}`;
+  if (scene.textures.exists(key)) return key;
   buildBerryTexture(scene);
   const size = 128;
-  const tex = scene.textures.createCanvas("piece-berry", size, size);
+  const tex = scene.textures.createCanvas(key, size, size);
   const ctx = tex.getContext();
   const r = 18, b = 5;
   ctx.beginPath();
   ctx.moveTo(r + b, b); ctx.arcTo(size - b, b, size - b, size - b, r); ctx.arcTo(size - b, size - b, b, size - b, r);
   ctx.arcTo(b, size - b, b, b, r); ctx.arcTo(b, b, size - b, b, r); ctx.closePath();
-  if (scene.textures.exists("strawberry-tile")) {
+  if (scene.textures.exists(picture)) {
     // the strawberry picture (public/assets/images/nest-building/strawberry.png), clipped to the tile
     ctx.save(); ctx.clip();
-    ctx.drawImage(scene.textures.get("strawberry-tile").getSourceImage(), 0, 0, size, size);
+    ctx.drawImage(scene.textures.get(picture).getSourceImage(), 0, 0, size, size);
     ctx.restore();
   } else {
     const g = ctx.createLinearGradient(0, 0, 0, size);
@@ -43,5 +48,5 @@ export function buildBerryTile(scene) {
   }
   ctx.lineWidth = b; ctx.strokeStyle = "rgba(20, 16, 10, 0.85)"; ctx.stroke();
   tex.refresh();
-  return "piece-berry";
+  return key;
 }

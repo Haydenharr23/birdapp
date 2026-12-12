@@ -68,7 +68,7 @@ export const WORLDS = [
   },
   {
     n: 4, slug: "rome", name: "Ancient Rome", rift: 0x7a3ab8, riftName: "imperial purple",
-    artifact: "Laurel of Victory", artifactIcon: "🌿", skin: "gladiator-heather", friend: "julius-seedser",
+    artifact: "Shield of Victory", artifactIcon: "🛡️", skin: "gladiator-heather", friend: "julius-seedser",
     sky: [0x8ad0ff, 0xd8f0ff], ground: 0xe8dcc8, accent: "#e0b8ff", dark: 0x2a1a3a,
     games: [
       { engine: "pipes", title: "Aqueduct Repair", how: "The water is already flowing! Tap the stone channels to turn them and build a path to the fountain before the water runs out of channel and spills.", mode: "water", source: "💧", sink: "⛲" },
@@ -84,9 +84,9 @@ export const WORLDS = [
     sky: [0x7ad07a, 0x2a8a4a], ground: 0x5a4a2a, accent: "#ffc070", dark: 0x142a14,
     games: [
       { engine: "run", title: "Vine & Chomper Hop", how: "Tap to jump. Hop the gaps and the snapping flytraps through the jungle canopy!", obstacles: ["Venus Flytrap", "🌵"], gaps: true, goal: 900 },
-      { engine: "launch", title: "Tar Pit Stones", how: "Drag back and let go to throw a flat stone. Land one in each glowing spot to build a bridge!", mode: "stones", ammo: "🪨", targets: 5 },
+      { engine: "launch", title: "Tar Pit Stones", how: "Drag back and let go to throw a flat stone. Land one in each glowing spot to build a bridge!", mode: "stones", ammo: "🪨", targets: 5, lurker: "Mosasaurus" },
       { engine: "hop", title: "Lava Leap", how: "The stones sink right after you land! Tap to leap to the next row; swipe to move sideways.", mode: "sink", rows: 10 },
-      { engine: "wire", title: "Egg Heist", how: "Drag the egg along the winding path out of the nest. Don't touch the sides, or the noise wakes the Pterodactyl!", guard: "Pterodactyl" },
+      { engine: "wire", title: "Egg Heist", how: "Drag the egg along the winding path out of the nest. Don't touch the sides, or the noise wakes the Pterodactyl (and the dinosaurs dozing beside her)!", guard: "Pterodactyl", sleepers: ["Stegosaurus", "Raptor"] },
       { engine: "sprint", title: "T-Rex Escape", how: "Tap the two feet one after the other to run. Tap JUMP to clear the lava rocks. That T-Rex is right behind you!", obstacles: ["🪨", "🔥"], chaser: "T-Rex", chaserName: "the T-Rex", goal: 300 },
     ],
   },
@@ -198,7 +198,7 @@ export const START_STEPS = [{ tale: "s-0" }, { game: 0 }, { tale: "s-1" }, { gam
 /** The finale's five battles (after all ten artifacts), in the order they're fought. */
 export const FINALE_GAMES = [
   { engine: "arena", title: "Artifact Shield", how: "Drag to move. Your ten-artifact shield bounces the Entity's dark orbs back at him. Deflect them into his chest!", mode: "reflect", boss: "The Entity", bossName: "the Entity", hits: 3 },
-  { engine: "seal", title: "Seal the Rifts", how: "Monsters from every timeline are climbing out of the rifts! Slash your finger straight across a rift to seal it before its monster gets through.", seals: 14, foes: ["Mummy", "The Monster King", "Evil Heather", "Marble Lion", "T-Rex", "Snow-Monster", "Hermit Crab", "Falcon Mech", "Gargoyle Knight", "Raccoon Bandit"] },
+  { engine: "seal", title: "Seal the Rifts", how: "Monsters from every timeline are climbing out of the rifts! Slash your finger straight across a rift to seal it before its monster gets through.", seals: 14, foes: ["Mummy", "The Monster King", "Evil Heather", "Marble Lion", "T-Rex", "Raptor", "Snow-Monster", "Hermit Crab", "Falcon Mech", "Gargoyle Knight", "Raccoon Bandit"] },
   { engine: "hop", title: "Multiverse Debris", how: "Leap up the spinning debris of all ten timelines! Tap to hop, swipe to move sideways. Reach his core at the top!", mode: "debris", rows: 12 },
   { engine: "collide", title: "Ten Worlds Collide", how: "The Entity throws all ten timelines at you, one after another! Read each quick challenge at the top and do it fast: tap, swipe, mash or dodge." },
   { engine: "flock", title: "BIRDS, FLOCKSEMBLE", how: "Drag to move, and hold to fire! Tap a friend along the bottom to swap them in. Each friend has 3 hearts, and once they're knocked out they're gone for good, and the next one steps through a portal. Heather's Guardian armor barely gets scratched.", boss: "The Entity", hp: 90, card: "heather" },
@@ -209,13 +209,13 @@ export const TIMELINE_SECRETS = [
   { slug: "space-suit-heather", name: "Space-Suit Heather", look: ["🚀", "#bfe8ff"], description: "One small step for a pigeon. One giant leap for pigeonkind.", found: "Got the Rift Engine running at the edge of existence." },
   { slug: "pharaoh-heather", name: "Pharaoh Heather", look: ["☥", "#e8c25a"], description: "Walk like an Egyptian. Strut like a pharaoh.", found: "Brought the Ankh of Life back from Ancient Egypt." },
   { slug: "monster-hunter-heather", name: "Monster-Hunter Heather", look: ["🦷", "#6ae84a"], description: "Who you gonna call? Not the Cyclops.", found: "Brought the Fang of the Titan back from Monster World." },
-  { slug: "mirror-image-heather", name: "Mirror-Image Heather", look: ["🪞", "#d23a4a"], description: "Is it her, or is it her reflection?", found: "Brought the Shard of Truth back from the Mirror Dimension." },
-  { slug: "gladiator-heather", name: "Gladiator Heather", look: ["🛡️", "#7a3ab8"], description: "Are you not entertained?!", found: "Brought the Laurel of Victory back from Ancient Rome." },
-  { slug: "caveman-plume-heather", name: "Caveman-Plume Heather", look: ["🦴", "#e8902a"], description: "Ooga booga. Seed good.", found: "Brought the Primal Amber Egg back from the Prehistoric World." },
+  { slug: "mirror-image-heather", name: "Inverted Heather", look: ["🪞", "#d23a4a"], description: "Is it her, or is it her reflection?", found: "Brought the Shard of Truth back from the Mirror Dimension." },
+  { slug: "gladiator-heather", name: "Gladiator Heather", look: ["🛡️", "#7a3ab8"], description: "Are you not entertained?!", found: "Brought the Shield of Victory back from Ancient Rome." },
+  { slug: "caveman-plume-heather", name: "Dinosaur Heather", look: ["🦖", "#e8902a"], description: "Rawr. (That's dinosaur for \"more seeds, please.\")", found: "Brought the Primal Amber Egg back from the Prehistoric World." },
   { slug: "frost-bite-heather", name: "Frost-Bite Heather", look: ["❄️", "#7ad8ff"], description: "Ice cold, and that's just her attitude.", found: "Brought the Frostfire Core back from the Frozen World." },
   { slug: "birdkini-beach-heather", name: "Birdkini Beach Heather", look: ["👙", "#2ad8c8"], description: "Sun's out, wings out.", found: "Brought the Tidal Pearl back from Water World." },
-  { slug: "cyber-punk-heather", name: "Cyber-Punk Heather", look: ["🕶️", "#ff2ad8"], description: "Downloaded. Upgraded. Still grumpy.", found: "Brought the Quantum Seed back from Cyber World." },
-  { slug: "royal-knight-heather", name: "Royal Knight Heather", look: ["👑", "#c89a3a"], description: "Worthy of the crown, says the gargoyle.", found: "Brought the Crown of the Realm back from another Featherhold." },
+  { slug: "cyber-punk-heather", name: "Distorted Heather", look: ["📺", "#ff2ad8"], description: "D-d-downloaded. Gl1tched. Still grumpy.", found: "Brought the Quantum Seed back from Cyber World." },
+  { slug: "royal-knight-heather", name: "Peasant Heather", look: ["🌾", "#c89a3a"], description: "No crown, no castle. Just a pitchfork and a dream.", found: "Brought the Crown of the Realm back from another Featherhold." },
   { slug: "void-walker-heather", name: "Void-Walker Heather", look: ["🌌", "#3a2a5a"], description: "She stared into the Void, and the Void blinked first.", found: "Brought the Heart of the Multiverse back from the Void." },
   { slug: "guardian-heather", name: "Ascended Multiverse Guardian Heather", look: ["✨", "#ffe680"], description: "The bravest little knight in every world.", found: "Saved the multiverse at the End of All Things." },
   // the friend Heather meets in each timeline, who comes with her through its story and stays behind (WORLDS[].friend)
@@ -241,13 +241,15 @@ export const TIMELINE_SKINS = TIMELINE_SECRETS.filter((s) => !s.friend);
 export const friendOf = (n) => TIMELINE_FRIENDS.find((f) => f.world === n) ?? null;
 /**
  * Everyone the witch's last spell calls to the End of All Things ("BIRDS, FLOCKSEMBLE"):
- * the ten friends, then the Super BIRDSSEED members and the Fantastic Flock (the
+ * the ten friends, then the six Super BIRDSSEED members and the Fantastic Flock (the
  * BIRDSSEED pack's secret birds: their pictures are its own, by secret id).
  */
 export const ALLIES = [
   ...TIMELINE_FRIENDS.map((f) => ({ id: f.id, name: f.name, look: f.look })),
   ...[["birda", "Super Birda", "#5ad85a"], ["birdgan", "Super Birdgan", "#ff9a3a"], ["birdyella", "Super Birdyella", "#4aa8ff"], ["birdchae", "Super Birdchae", "#ff7ad8"], ["birdon", "Super Birdon", "#ffe04a"],
-    ["birdcole", "Birdcole", "#c8a0ff"], ["birdphia", "Super Birdphia", "#a06aff"]]
+    ["birdphia", "Super Birdphia", "#a06aff"],
+    // the Fantastic Flock (BIRDSSEED/PackData.js FANTASTIC_FLOCK)
+    ["invisibird", "Invisibird", "#9ad8ff"], ["birdly-torch", "Birdly Torch", "#ff7a2a"], ["stretchtastic", "Stretchtastic", "#4a7aff"], ["the-rock", "The Rock", "#c89a6a"]]
     .map(([slug, name, color]) => ({ id: `secret:bs-${slug}`, name, look: ["🦸", color], birdsseed: true })),
 ];
 export const allyById = (id) => ALLIES.find((a) => a.id === id || a.id === secretId(id)) ?? null;
@@ -256,7 +258,8 @@ export const timelineId = (slug) => timelineItem(slug)?.id ?? null;
 
 /** The characters' placeholder looks (TIMELINES/RiftArt.js): emoji on a disc. A picture in TIMELINES/Assets/ named like `art` replaces one. */
 export const CHARACTERS = {
-  witch: { name: "Ye Ancient Witch", look: ["🔮", "#9be8ff"], art: "Ye Ancient Witch" },
+  witch: { name: "Ye Locked Away Witch", look: ["🔮", "#9be8ff"], art: "Ye Locked Away Witch" },
+  ghost: { name: "Ye Ghostly Witch", look: ["👻", "#bfe8ff"], art: "Ye Ghostly Witch" }, // (the ending, and her visits as your spirit guide)
   entity: { name: "The Entity", look: ["🌑", "#1a1028"], art: "The Entity" },
   bouncer: { name: "Bouncer", look: ["👺", "#6ae84a"], art: "Bouncer" },
   narrator: { name: "", look: ["📖", "#c8b8e8"] },
