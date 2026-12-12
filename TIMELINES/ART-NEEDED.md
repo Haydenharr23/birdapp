@@ -3,14 +3,11 @@
 Save each one as a PNG with a see-through background, named EXACTLY as written, in the folder shown.
 Then run `npm run skins` and the game uses it straight away.
 
-## Boss attacks: `TIMELINES/Assets/Attacks/` (4)
-Still emoji placeholders:
-- Scarab.png (the Great Sphinx)
-- Ink Blob.png (the Kraken)
-- Lightning Bolt.png (MAINFRAME)
-- Dark Orb.png (the Shadow Avatar)
+Nothing! Every picture is in.
 
 ## Already done
+- The 4 boss attacks keep their drawn-in looks (🪲 Scarab, ⚫ Ink Blob, ⚡ Lightning Bolt, 🖤 Dark Orb). A PNG dropped in
+  `Assets/Attacks/` with that name would still replace one.
 - rift.png (the official rift)
 - All 12 Heather skins and the 10 timeline friends (`TIMELINES/Secret/`). The friends' files are named after them
   (Tutankhawk.png…), not "Pharaoh Friend".
