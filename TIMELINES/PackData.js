@@ -136,7 +136,7 @@ export const WORLDS = [
       { engine: "launch", title: "Drawbridge Archery", how: "Drag back to aim and let go to shoot. Snipe both swinging ropes to drop the drawbridge!", mode: "arrows", ammo: "🏹", targets: 2 },
       { engine: "whack", title: "Village Anvil", how: "Tap every glowing spot on the key before the iron cools!", mode: "forge", hits: 14 },
       { engine: "arena", title: "Banquet Food Fight", how: "Drag to dodge the flying food. Tap a bandit on the rafters to throw an apple: a hit bandit freezes for a few seconds!", mode: "shoot", boss: "Raccoon Bandit", bossName: "the bandits", shots: ["pie", "carrot", "drumstick"], hits: 8 },
-      { engine: "prompts", title: "Gargoyle's Honor", how: "Block the gargoyle's strikes: tap HIGH, MID or LOW to match each one before it lands.", mode: "block", rounds: 8, foe: "Gargoyle Knight" },
+      { engine: "prompts", title: "Gargoyle's Honor", how: "Block the gargoyle's strikes: tap HIGH, MID or LOW to match each one before it lands.", mode: "block", rounds: 6, foe: "Gargoyle Knight" },
     ],
   },
   {
