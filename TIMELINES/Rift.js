@@ -44,15 +44,16 @@ export function isReplay(run) {
 }
 
 /**
- * A mini-game or boss was won. On a replay: a Multiversal Egg, and replaying BIRDS, FLOCKSEMBLE
+ * A mini-game or boss was won. On a replay: a 50% chance of a Multiversal Egg, and replaying BIRDS, FLOCKSEMBLE
  * gives the Entity the first time, then a friend each time. Returns what was given: { egg, prize }.
  */
-export function replayWon(run, def) {
+export function replayWon(run, def, roll = Math.random()) {
   if (!isReplay(run)) return { egg: false, prize: null };
-  saveWallet(giveEggs(getWallet(), MULTIVERSAL_EGG.id, 1));
+  const egg = roll < MULTIVERSAL_EGG.drop; // (a 50% chance each replay win)
+  if (egg) saveWallet(giveEggs(getWallet(), MULTIVERSAL_EGG.id, 1));
   const prize = def?.engine === "flock" ? nextFlockPrize(owned()) : null;
   if (prize) grantTimelines([prize]);
-  return { egg: true, prize };
+  return { egg, prize };
 }
 
 /** On start-up and in the hall: anything the record has earned that the wallet doesn't have. */

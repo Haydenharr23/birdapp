@@ -293,6 +293,7 @@ export const TIMELINE_PET_SKINS = [
 export const MULTIVERSAL_EGG = {
   id: "multiversal", name: "Multiversal Egg", emoji: "🥚", pack: TIMELINES,
   odds: { common: 0, uncommon: 0, rare: 70, legendary: 30 },
+  drop: 0.5, // (the chance a replay win gives one)
 };
 /** Old saves: the friends were secrets once (secret:tl-<slug>); they're legendary skins now. old id → new id. */
 export const OLD_FRIEND_IDS = Object.fromEntries(TIMELINE_PET_SKINS.filter((s) => s.friend).map((f) => [secretId(f.slug), f.id]));

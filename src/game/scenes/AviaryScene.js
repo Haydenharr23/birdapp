@@ -524,7 +524,7 @@ export default class AviaryScene extends Phaser.Scene {
       if (item.variantOf) return this.toast("A colour morph! It only hatches from eggs.");
       if (item.drawn) return this.toast("Hatch an egg or ask the 🔮 Feather Oracle to get this bird!");
       if (item.pack === TIMELINES && item.friend) return this.toast("🌀 A Timelines friend! Beat the story, then replay its very last battle to bring one home.");
-      if (item.pack === TIMELINES) return this.toast("🌀 A Timelines skin! It hatches from the Multiversal Egg: replay any level at the End of All Things to win one.");
+      if (item.pack === TIMELINES) return this.toast("🌀 A Timelines skin! It hatches from the Multiversal Egg: replay any level at the End of All Things for a 50% chance at one.");
       if (item.pack === CASTLE) return this.toast("🏰 A CastleCrawl skin! Win it in the castle: free friends, beat floors and replay rooms.");
       if (item.pack) return this.toast(`A BIRDSSEED bird! Only the BIRDSSEED Egg hatches it: win Grand Birdano to earn them.`);
       return this.toast(`A ${TIER_INFO[item.tier].name.toLowerCase()} bird!${item.eggOnly ? ` Only hatches from the ${item.bird} Egg.` : ` Rainbow Eggs and ${item.bird ? `the ${item.bird} Egg` : "bird eggs"} have the best odds.`}`);

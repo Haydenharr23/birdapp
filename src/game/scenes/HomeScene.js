@@ -290,7 +290,7 @@ export const GAMES = [
       "Tap the open pedestal in the castle hall to step through its rift. Each timeline has five mini-games and a boss battle, with the story in between.",
       "How to play is explained before every mini-game starts. Each one is played with taps, holds, swipes or drags.",
       "Bring the artifact home and it appears on its pedestal, the next rift opens, and a secret Heather skin is yours.",
-      "Replay any level you've beaten (one game, or a whole timeline) to win a 🥚 Multiversal Egg. It hatches the pack's monsters, dinosaurs, bosses and Ye Locked Away Witch.",
+      "Replay any level you've beaten (one game, or a whole timeline) for a 50% chance at a 🥚 Multiversal Egg. It hatches the pack's monsters, dinosaurs, bosses and Ye Locked Away Witch.",
       "Replay the story's very last battle to bring the friends you met home to your Aviary, one each time.",
       "Leave in the middle of a timeline and it picks up where you left off.",
       "With all ten artifacts home, the End of All Things opens in the middle of the hall.",
