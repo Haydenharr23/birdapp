@@ -421,3 +421,14 @@ test("each pet bird's egg can hatch its Cartoon drawing", () => {
     assert.ok(!pool.some((i) => i.name.startsWith("Cartoon ") && i.name !== `Cartoon ${bird}`), bird);
   }
 });
+
+test("a maxed-out bird's copies trade for stars (you keep one)", () => {
+  const items = C.collection().filter((i) => i.drawn && i.tier !== "common" && !i.pack).slice(0, 1);
+  const item = { ...items[0], bird: "TreeTrunks", tier: "rare" };
+  let w = { ...W.emptyWallet(), birds: [item.id], counts: { [item.id]: 2 } };
+  assert.equal(W.swapForStars(w, item), null); // only 2
+  w = { ...w, counts: { [item.id]: 4 } };
+  const next = W.swapForStars(w, item);
+  assert.equal(next.points, w.points + W.SWAP_STARS);
+  assert.equal(next.counts[item.id], 2);
+});

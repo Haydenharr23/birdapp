@@ -29,7 +29,7 @@ import { SHADES, addPastelBackdrop, currentBackdropColor, followBackdrop, tone }
 import { feedbackCorrect } from "../ui/Feedback.js";
 import { chime, chirp, tick, tock } from "../ui/Sfx.js";
 import { drawnBird } from "../logic/Birdination.js";
-import { DIVINATION, REPEAT_EVERY, REPEAT_REFUND, buyEggs, buyMagicEgg, countOf, divinationOpen, eggCount, openEgg, startDivination, swapForEgg, totalEggs } from "../logic/Wallet.js";
+import { DIVINATION, REPEAT_EVERY, REPEAT_REFUND, buyEggs, buyMagicEgg, countOf, divinationOpen, eggCount, openEgg, startDivination, swapForEgg, swapForStars, SWAP_STARS, totalEggs } from "../logic/Wallet.js";
 import { checkPackSecrets } from "../../../BIRDSSEED/Pack.js";
 import { ownsPack } from "../../../BIRDSSEED/Owned.js";
 import { MEMBERS } from "../../../BIRDSSEED/PackData.js";
@@ -563,9 +563,22 @@ export default class AviaryScene extends Phaser.Scene {
       const packName = item.pack === CASTLE ? "Castle" : item.pack === TIMELINES ? "Timelines" : item.pack ? "BIRDSSEED" : null;
       const egg = swapEggOf(item), who = packName ?? birdName(item.bird);
       const left = freshForItem(item, this.items, { supporter: isSupporter(), owned: wallet.birds }).length;
-      const ready = n >= SWAP_COPIES && left > 0;
-      const swap = addButton(this, GAME_WIDTH / 2, 422 + 172, `🥚 Swap ${SWAP_COPIES} for a ${packName ?? item.bird} Egg (${Math.min(n, SWAP_COPIES)}/${SWAP_COPIES})`, () => {
-        if (!left) { tick(); return this.toast(`You already have every ${who} bird an egg can hatch!`); }
+      const ready = n >= SWAP_COPIES;
+      // (maxed out: every bird that egg could hatch is already yours, so the copies trade for ★ instead)
+      const maxed = left === 0;
+      const swapText = maxed
+        ? `⭐ Trade ${SWAP_COPIES} for ${SWAP_STARS} ★ (${Math.min(n, SWAP_COPIES)}/${SWAP_COPIES})`
+        : `🥚 Swap ${SWAP_COPIES} for a ${packName ?? item.bird} Egg (${Math.min(n, SWAP_COPIES)}/${SWAP_COPIES})`;
+      const swap = addButton(this, GAME_WIDTH / 2, 422 + 172, swapText, () => {
+        if (maxed) {
+          if (n < SWAP_COPIES) { tick(); return this.toast(`You have every ${who} bird an egg can hatch! Get ${SWAP_COPIES} of ${item.name} to trade them for ${SWAP_STARS} ★.`); }
+          const paid = swapForStars(getWallet(), item);
+          if (!paid) return tick();
+          saveWallet(paid);
+          chime(); close();
+          this.refresh();
+          return this.toast(`You kept one ${item.name} and got ${SWAP_STARS} ★!`);
+        }
         if (n < SWAP_COPIES) { tick(); return this.toast(`Get ${SWAP_COPIES} of ${item.name} to swap them for a ${egg.name} that always hatches a ${who} bird you don't have.`); }
         const next = swapForEgg(getWallet(), item);
         if (!next) return tick();

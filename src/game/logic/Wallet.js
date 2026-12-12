@@ -149,6 +149,17 @@ export function swapForEgg(wallet, item) {
   return giveEggs({ ...wallet, counts: { ...(wallet.counts || {}), [item.id]: n - (SWAP_COPIES - 1) } }, egg.id);
 }
 
+/**
+ * Maxed out (a swap egg would have nothing left to hatch): trade SWAP_COPIES copies of a picture for
+ * SWAP_STARS ★ instead. You keep one copy, like a swap. Returns the new wallet, or null if it can't be traded.
+ */
+export const SWAP_STARS = 300;
+export function swapForStars(wallet, item) {
+  const n = countOf(wallet, item?.id);
+  if (!isSwappable(item) || n < SWAP_COPIES) return null;
+  return addPoints({ ...wallet, counts: { ...(wallet.counts || {}), [item.id]: n - (SWAP_COPIES - 1) } }, SWAP_STARS);
+}
+
 /** How many of a bird you have (eggs can hatch repeats). */
 export function countOf(wallet, id) {
   if (!wallet.birds.includes(id)) return 0;
