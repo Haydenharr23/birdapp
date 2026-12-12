@@ -40,7 +40,7 @@ export const WORLDS = [
       { engine: "tumbler", title: "Pyramid Door Lock", how: "The stone tumbler slides back and forth. Tap just as it lines up with the glowing notch to lock each one in place!", tumblers: 5 },
       { engine: "pairs", title: "Hieroglyph Floor", how: "Tap two floor tiles to flip them. Find every matching pair of hieroglyphs. Flip a tile you've already seen into the wrong pair and the spikes come up!", symbols: ["𓂀", "𓆣", "𓃭", "𓅓", "𓋹", "𓇳", "𓆓", "𓁹", "𓃠"] },
       { engine: "beam", title: "Sunbeam Mirrors", how: "Tap the brass mirrors to tilt them. Bounce the sunbeam around the stones and onto the golden scarab seal!", source: "☀️", sink: "🪲" },
-      { engine: "maze", title: "Mummy Maze", how: "Swipe or use the arrows to move. Reach the Ankh at the center before the Mummy catches you!", chaser: "Mummy", goalIcon: "☥", size: 9 },
+      { engine: "maze", title: "Mummy Maze", how: "Tap a glowing square, swipe, or use the arrows to move. Find the way out before the Mummy catches you!", chaser: "Mummy", goalIcon: "🚪", size: 9 },
     ],
   },
   {

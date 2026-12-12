@@ -181,14 +181,14 @@ export const TALES = {
     { who: "heather", text: "So I'm doing interior decorating. In a tomb. Got it." },
   ] },
   "w1-4": { place: "egypt", lines: [
-    { who: null, text: "Light floods the scarab seal. It clicks open, revealing a winding labyrinth… and a stone sarcophagus in its doorway, its lid slowly, slowly sliding aside.", do: "shake" },
+    { who: null, text: "Light floods the scarab seal. It clicks open, revealing a winding labyrinth… and a stone sarcophagus at its heart, its lid slowly, slowly sliding aside.", do: "shake" },
     { who: null, text: "A wrapped hand grips the edge. Then a Mummy hauls itself upright with a long, rattling groan." },
     { who: "heather", text: "Oh, come on. Bandages with an attitude. Of course." },
-    { who: "witch", text: "The Ankh rests at the heart of the labyrinth! Find your way to the center, and whatever you do, don't let him corner you!" },
+    { who: "witch", text: "The Ankh lies on the far side of this labyrinth! Find the way out, and whatever you do, don't let him corner you!" },
   ] },
   "w1-b": { place: "egypt", lines: [
-    { who: null, text: "Heather bursts into the heart of the labyrinth just ahead of the Mummy, who trips over his own trailing bandages and unravels into a groaning heap." },
-    { who: null, text: "There it is: the Ankh of Life, glowing on its pedestal. She reaches for it, and the whole chamber shudders. Sand pours from the ceiling.", do: "shake" },
+    { who: null, text: "Heather bursts out of the labyrinth just ahead of the Mummy, who trips over his own trailing bandages and unravels into a groaning heap." },
+    { who: null, text: "There it is, in the chamber beyond: the Ankh of Life, glowing on its pedestal. She reaches for it, and the whole chamber shudders. Sand pours from the ceiling.", do: "shake" },
     { who: null, text: "Behind the pedestal, a colossal stone Sphinx tears itself free of the wall. Its eyes ignite with molten gold." },
     { who: "heather", text: "Oh, come ON! It was RIGHT THERE!" },
     { who: "witch", text: "The Great Sphinx guards the Ankh! Dodge its scarab swarms and its eye beams, and the moment it staggers, strike!" },

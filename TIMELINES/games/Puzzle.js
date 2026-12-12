@@ -2,7 +2,7 @@
 //   RiftPromptsScene — tap the button the prompt asks for, fast (modes: arrows, reverse, block)
 //   RiftMemoryScene  — watch a sequence light up, then repeat it (layouts: grid, bars)
 //   RiftPipesScene   — turn tiles to join the source to the goal (modes: beam, pipe, water, circuit)
-//   RiftMazeScene    — swipe through a maze to the goal; something chases you
+//   RiftMazeScene    — find the way out of a maze; something chases you
 //   RiftOrderScene   — tap items in a ticket's order (or sort falling items into carts: mode sort)
 //   RiftSpotScene    — tap the one Heather that moves differently
 //   RiftJigsawScene  — swap pieces to rebuild a picture
@@ -348,6 +348,12 @@ export class RiftPipesScene extends RiftGame {
 // ======================================================================
 // MAZE
 // ======================================================================
+const MUM_WAIT = 3.5;  // seconds before the Mummy wakes (and after he catches you)
+const MUM_STEP = 0.7;  // seconds per Mummy step (faster in later worlds)
+const WALKER = 0.45;   // a steady player's pace, for checking each maze is fair
+const STEPS = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] };
+
+// Heather starts top-left, the way out is bottom-right, and the Mummy wakes in his tomb in the middle.
 export class RiftMazeScene extends RiftGame {
   constructor() { super("RiftMazeScene"); }
 
@@ -358,30 +364,83 @@ export class RiftMazeScene extends RiftGame {
     this.ox = W / 2 - (this.n * this.cs) / 2 + this.cs / 2;
     this.oy = 200 + this.cs / 2;
     this.addHearts(3);
-    this.grid = this.carve();
-    const g = this.add.graphics().setDepth(2);
-    for (let y = 0; y < this.n; y++) for (let x = 0; x < this.n; x++) {
-      g.fillStyle(this.grid[y][x] ? 0xe8d0a0 : 0x5a4020, 1).fillRect(this.ox + x * this.cs - this.cs / 2, this.oy + y * this.cs - this.cs / 2, this.cs, this.cs);
-    }
-    // (the paths run along the even squares, so the middle has to be one: 4 on a 9×9 maze. It used to be 5, a wall.)
-    this.mid = Math.floor(this.n / 2) & ~1;
-    this.grid[this.mid][this.mid] = true;
-    this.goal = this.addEmoji(d.goalIcon, this.px(this.mid), this.py(this.mid), this.cs * 0.9).setDepth(4);
+    const n = this.n, cs = this.cs;
+    // (the paths run along the even squares, so the tomb in the middle is one: 4 on a 9×9 maze)
+    this.mid = Math.floor(n / 2) & ~1;
     this.home = { x: 0, y: 0 };
-    this.mumHome = { x: this.n - 1, y: this.n - 1 };
+    this.exit = { x: n - 1, y: n - 1 };
+    this.mumHome = { x: this.mid, y: this.mid };
+    this.mumStep = MUM_STEP / this.level;
+    // only mazes where a steady walker gets out before the Mummy can cut her off
+    for (let tries = 0; tries < 80; tries++) { this.grid = this.carve(); if (this.fair()) break; }
+    // the maze, with a stone frame and a doorway out at the bottom right
+    const g = this.add.graphics().setDepth(2);
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      g.fillStyle(this.grid[y][x] ? 0xe8d0a0 : 0x5a4020, 1).fillRect(this.px(x) - cs / 2, this.py(y) - cs / 2, cs, cs);
+    }
+    const L = this.ox - cs / 2, T = this.oy - cs / 2, R = L + n * cs, B = T + n * cs;
+    g.lineStyle(6, 0x3a2810, 1).lineBetween(L, T, R, T).lineBetween(L, T, L, B).lineBetween(R, T, R, B).lineBetween(L, B, R - cs, B);
+    // the tomb the Mummy climbs out of
+    g.fillStyle(0x8a6a3a, 1).fillRoundedRect(this.px(this.mid) - cs * 0.42, this.py(this.mid) - cs * 0.42, cs * 0.84, cs * 0.84, 6);
+    // the way out: a glowing doorway
+    this.exitGlow = this.add.circle(this.px(this.exit.x), this.py(this.exit.y), cs * 0.55, 0x8aff8a, 0.5).setDepth(3);
+    this.tweens.add({ targets: this.exitGlow, scale: 1.35, alpha: 0.15, duration: 700, yoyo: true, repeat: -1 });
+    this.goal = this.addEmoji(d.goalIcon ?? "🚪", this.px(this.exit.x), this.py(this.exit.y), cs * 0.9).setDepth(4);
+    label(this, this.px(this.exit.x) - 6, B + 14, "EXIT ⬆", 12, "#8aff8a");
+    label(this, L + 22, T - 14, "START", 11, "#ffe680");
+    // the glowing squares Heather can walk to
+    this.hintG = this.add.graphics().setDepth(3);
     this.pos = { ...this.home };
     this.mum = { ...this.mumHome };
-    this.hero = this.addHeather(this.px(0), this.py(0), this.cs * 1.05).setDepth(6);
-    this.chaser = this.addEmoji(d.chaser, this.px(this.mum.x), this.py(this.mum.y), this.cs * 1.05).setDepth(5);
-    this.swipes({ onSwipe: (dir) => this.move(dir), top: 190 });
-    this.buttons([["left", "⬅"], ["up", "⬆"], ["down", "⬇"], ["right", "➡"]], (dir) => this.move(dir), { y: H - 62, size: 70 });
-    this.mumIn = 2.2;
+    this.hero = this.addHeather(this.px(0), this.py(0), cs * 1.05).setDepth(6);
+    this.chaser = this.addEmoji(d.chaser, this.px(this.mum.x), this.py(this.mum.y), cs * 1.05).setDepth(5);
+    this.zzz = label(this, 0, 0, "💤", 16).setDepth(7);
+    label(this, W / 2, B + 44, "Get Heather to the 🚪 EXIT before the Mummy wakes up!\nTap a glowing square, swipe, or use the arrows.", 12, "#fff2c8");
+    this.swipes({ onSwipe: (dir) => this.walk(dir, 1), onTap: (p) => this.tapTo(p), top: 190 });
+    this.buttons([["left", "⬅"], ["up", "⬆"], ["down", "⬇"], ["right", "➡"]], (dir) => this.walk(dir, 1), { y: H - 62, size: 70 });
+    this.walkId = 0;
+    this.sleep();
+    this.drawHints();
   }
 
   px(x) { return this.ox + x * this.cs; }
   py(y) { return this.oy + y * this.cs; }
+  open(x, y) { return x >= 0 && y >= 0 && x < this.n && y < this.n && this.grid[y][x]; }
 
-  /** A maze on odd cells (true = open), carved by a random walk; the middle is open. */
+  /** The Mummy lies back down in his tomb for a moment. */
+  sleep() { this.mumIn = MUM_WAIT; this.awake = false; this.zzz.setVisible(true); }
+
+  /** Shortest-path steps back to (sx, sy) from everywhere: Map(key → the square one step closer). */
+  paths(sx, sy, grid = this.grid) {
+    const n = this.n, open = (x, y) => x >= 0 && y >= 0 && x < n && y < n && grid[y][x];
+    const prev = new Map([[sy * n + sx, null]]), q = [[sx, sy]];
+    while (q.length) {
+      const [x, y] = q.shift();
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const k = (y + dy) * n + x + dx;
+        if (open(x + dx, y + dy) && !prev.has(k)) { prev.set(k, [x, y]); q.push([x + dx, y + dy]); }
+      }
+    }
+    return prev;
+  }
+
+  /** Can someone who knows the way, taking a step every WALKER seconds, get out before the Mummy reaches her? */
+  fair() {
+    const n = this.n, e = this.exit, toExit = this.paths(e.x, e.y);
+    const route = [];
+    for (let c = toExit.get(this.home.y * n + this.home.x); c; c = toExit.get(c[1] * n + c[0])) route.push(c);
+    if (!route.length) return false;
+    let p = [this.home.x, this.home.y], mum = [this.mumHome.x, this.mumHome.y], walk = WALKER, mumIn = MUM_WAIT, i = 0;
+    for (let t = 0; t < 60; t += 0.01) {
+      walk -= 0.01; mumIn -= 0.01;
+      if (walk <= 0) { walk = WALKER; p = route[i++]; if (i === route.length) return true; }
+      if (mumIn <= 0) { mumIn = this.mumStep; mum = this.paths(p[0], p[1]).get(mum[1] * n + mum[0]) ?? mum; }
+      if (Math.abs(mum[0] - p[0]) + Math.abs(mum[1] - p[1]) <= 1) return false; // (too close: caught, or about to be)
+    }
+    return false;
+  }
+
+  /** A maze on the even squares (true = open), carved by a random walk, with extra gaps for loops. */
   carve() {
     const n = this.n, grid = Array.from({ length: n }, () => Array(n).fill(false));
     const stack = [[0, 0]];
@@ -394,55 +453,92 @@ export class RiftMazeScene extends RiftGame {
       grid[y + next[1]][x + next[0]] = true;
       stack.push([x + next[0], y + next[1]]);
     }
-    // a few extra openings so it's less of a dead end trap
-    for (let k = 0; k < n; k++) { const x = 1 + Math.floor(Math.random() * (n - 2)), y = 1 + Math.floor(Math.random() * (n - 2)); if ((x + y) % 2) grid[y][x] = true; }
+    // (each opens a wall between two paths: a loop, so there's a way around the Mummy)
+    for (let k = 0; k < n * 2; k++) { const x = 1 + Math.floor(Math.random() * (n - 2)), y = 1 + Math.floor(Math.random() * (n - 2)); if ((x + y) % 2) grid[y][x] = true; }
     return grid;
   }
 
-  open(x, y) { return x >= 0 && y >= 0 && x < this.n && y < this.n && this.grid[y][x]; }
+  /** How many open squares Heather could walk in a straight line that way. */
+  reach(dir) {
+    const [dx, dy] = STEPS[dir];
+    let k = 0;
+    while (this.open(this.pos.x + dx * (k + 1), this.pos.y + dy * (k + 1))) k += 1;
+    return k;
+  }
+
+  drawHints() {
+    const g = this.hintG.clear(), cs = this.cs;
+    if (this.ended) return;
+    for (const dir of Object.keys(STEPS)) {
+      const [dx, dy] = STEPS[dir];
+      for (let k = 1; k <= this.reach(dir); k++) {
+        const x = this.px(this.pos.x + dx * k), y = this.py(this.pos.y + dy * k);
+        g.fillStyle(0xffe680, 0.6).fillRoundedRect(x - cs / 2 + 3, y - cs / 2 + 3, cs - 6, cs - 6, 6).lineStyle(2, 0xffb02a, 0.9).strokeRoundedRect(x - cs / 2 + 3, y - cs / 2 + 3, cs - 6, cs - 6, 6);
+      }
+    }
+  }
+
+  /** A tap on a glowing square: walk straight there. */
+  tapTo(p) {
+    if (!this.running || this.ended) return;
+    const x = Math.round((p.x - this.ox) / this.cs), y = Math.round((p.y - this.oy) / this.cs);
+    if (x < 0 || y < 0 || x >= this.n || y >= this.n) return;
+    const dx = x - this.pos.x, dy = y - this.pos.y;
+    if ((dx && dy) || (!dx && !dy)) return tock();
+    const dir = dx > 0 ? "right" : dx < 0 ? "left" : dy > 0 ? "down" : "up";
+    const steps = Math.abs(dx + dy);
+    if (steps > this.reach(dir)) return tock();
+    this.walk(dir, steps);
+  }
+
+  /** Walk some squares one way, a step at a time (a new walk, or getting caught, stops it). */
+  walk(dir, steps) {
+    const id = ++this.walkId;
+    for (let k = 0; k < steps; k++) this.time.delayedCall(k * 110, () => { if (id === this.walkId) this.move(dir); });
+  }
 
   move(dir) {
     if (!this.running || this.ended) return;
-    const [dx, dy] = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] }[dir];
+    const [dx, dy] = STEPS[dir];
     if (!this.open(this.pos.x + dx, this.pos.y + dy)) return;
     this.pos.x += dx; this.pos.y += dy;
     step();
     this.tweens.add({ targets: this.hero, x: this.px(this.pos.x), y: this.py(this.pos.y), duration: 90 });
-    if (this.pos.x === this.mid && this.pos.y === this.mid) this.win("The Ankh!");
+    this.drawHints();
+    if (this.pos.x === this.exit.x && this.pos.y === this.exit.y) { this.hintG.clear(); return this.win("You found the way out!"); }
     this.checkCaught();
   }
 
   /** The chaser takes one step along the shortest path to Heather. */
   chase() {
-    const key = (x, y) => y * this.n + x;
-    const prev = new Map([[key(this.pos.x, this.pos.y), null]]);
-    const q = [[this.pos.x, this.pos.y]];
-    while (q.length) {
-      const [x, y] = q.shift();
-      if (x === this.mum.x && y === this.mum.y) break;
-      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-        if (this.open(x + dx, y + dy) && !prev.has(key(x + dx, y + dy))) { prev.set(key(x + dx, y + dy), [x, y]); q.push([x + dx, y + dy]); }
-      }
-    }
-    const nextStep = prev.get(key(this.mum.x, this.mum.y));
+    const nextStep = this.paths(this.pos.x, this.pos.y).get(this.mum.y * this.n + this.mum.x);
     if (nextStep) { this.mum = { x: nextStep[0], y: nextStep[1] }; this.tweens.add({ targets: this.chaser, x: this.px(this.mum.x), y: this.py(this.mum.y), duration: 160 }); }
     this.checkCaught();
   }
 
   checkCaught() {
     if (this.ended || this.mum.x !== this.pos.x || this.mum.y !== this.pos.y) return;
+    this.walkId += 1;
     if (this.hurt("The Mummy got you!")) return;
-    this.banner("Caught!", { size: 26, color: "#ff8a8a", ms: 500 });
+    this.banner("Caught! Back to the start", { size: 24, color: "#ff8a8a", ms: 700 });
     this.pos = { ...this.home }; this.mum = { ...this.mumHome };
-    this.hero.setPosition(this.px(0), this.py(0));
+    this.tweens.killTweensOf([this.hero, this.chaser]);
+    this.hero.setPosition(this.px(this.pos.x), this.py(this.pos.y));
     this.chaser.setPosition(this.px(this.mum.x), this.py(this.mum.y));
-    this.mumIn = 1.6;
+    this.sleep();
+    this.drawHints();
   }
 
-  start() {}
+  start() { this.banner("Find the way out! 🚪", { size: 26, y: 420, ms: 900, color: "#fff2c8" }); }
+
   tick(dt) {
     this.mumIn -= dt;
-    if (this.mumIn <= 0) { this.mumIn = 0.5 / this.level; this.chase(); }
+    if (!this.awake) {
+      this.zzz.setPosition(this.chaser.x + 16, this.chaser.y - 22 - Math.sin(this.clock * 3) * 4);
+      if (this.mumIn <= 0) { this.awake = true; this.zzz.setVisible(false); this.banner("The Mummy is awake!", { size: 20, y: 420, ms: 600, color: "#ff9a8a" }); }
+      return;
+    }
+    if (this.mumIn <= 0) { this.mumIn = this.mumStep; this.chase(); }
   }
 }
 
