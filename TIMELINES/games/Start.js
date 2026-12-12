@@ -56,29 +56,36 @@ export class RiftSuitScene extends RiftGame {
     this.world = this.add.container(0, 0).setDepth(5);
     this.offset = 0;
     this.drawHall();
-    // the clutter, then the parts tucked among it
+    // the parts and the clutter, each in its own spot: nothing sits on top of anything else
     this.things = [];
-    const spots = [];
-    for (let k = 0; k < 44; k++) spots.push({ x: 30 + Math.random() * (HALL_W - 60), y: 300 + Math.random() * 400 });
-    for (const s of spots) {
-      const e = pick(JUNK), size = 38 + Math.random() * 22;
-      const img = this.addEmoji(e, s.x, s.y, size).setAngle((Math.random() - 0.5) * 40);
-      this.world.add(img);
-      this.things.push({ x: s.x, y: s.y, r: size / 2, img, part: false });
-    }
+    const placed = [];
+    const spotFor = (r, xFrom = 30, xTo = HALL_W - 30) => {
+      for (let tries = 0; tries < 400; tries++) {
+        const x = xFrom + r + Math.random() * (xTo - xFrom - 2 * r), y = 310 + r + Math.random() * (400 - 2 * r);
+        if (placed.every((o) => Math.hypot(o.x - x, o.y - y) >= o.r + r + 8)) { placed.push({ x, y, r }); return { x, y }; }
+      }
+      return null; // (no room left: leave it out)
+    };
     this.parts = this.def.parts;
     this.found = new Set();
-    shuffle([...Array(6).keys()].map((k) => k)).forEach((slot, k) => {
+    // the parts first, one in each sixth of the hall, so they're spread along it
+    shuffle([...Array(6).keys()]).forEach((slot, k) => {
       const e = this.parts[k];
-      const x = (slot + 0.5) * (HALL_W / 6) + (Math.random() - 0.5) * 120, y = 320 + Math.random() * 360;
-      const img = this.addEmoji(e, x, y, 34).setAngle((Math.random() - 0.5) * 60).setAlpha(0.95);
-      this.world.addAt(img, 0); // (behind the clutter: partly hidden)
-      // a bit of clutter half over it
-      const cover = this.addEmoji(pick(JUNK), x + (Math.random() < 0.5 ? -16 : 16), y + 10, 40);
-      this.world.add(cover);
-      this.things.push({ x: x + (cover.x - x), y: y + 10, r: 18, img: cover, part: false });
-      this.things.push({ x, y, r: 22, img, part: e });
+      const at = spotFor(24, slot * (HALL_W / 6), (slot + 1) * (HALL_W / 6));
+      if (!at) return;
+      const img = this.addEmoji(e, at.x, at.y, 36).setAngle((Math.random() - 0.5) * 50).setAlpha(0.95);
+      this.world.add(img);
+      this.things.push({ x: at.x, y: at.y, r: 22, img, part: e });
     });
+    // then the clutter, in the spaces between
+    for (let k = 0; k < 44; k++) {
+      const size = 38 + Math.random() * 22;
+      const at = spotFor(size / 2);
+      if (!at) break;
+      const img = this.addEmoji(pick(JUNK), at.x, at.y, size).setAngle((Math.random() - 0.5) * 40);
+      this.world.add(img);
+      this.things.push({ x: at.x, y: at.y, r: size / 2, img, part: false });
+    }
     // the checklist: a silhouette of each part
     this.list = this.parts.map((e, k) => {
       const x = 48 + k * 59, y = H - 54;
