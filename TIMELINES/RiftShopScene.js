@@ -4,7 +4,7 @@
 // 🔑 Codes). Once owned: ▶ Play The End of All Things.
 
 import Phaser from "phaser";
-import { COLORS, GAME_WIDTH as W } from "../src/game/config.js";
+import { GAME_WIDTH as W } from "../src/game/config.js";
 import { FONT, addButton, addHomeButton, fitText } from "../src/game/ui/Common.js";
 import { addPastelBackdrop } from "../src/game/ui/Backdrop.js";
 import { addShopTabs } from "../src/game/ui/ShopTabs.js";
@@ -28,7 +28,6 @@ export default class RiftShopScene extends Phaser.Scene {
     addPastelBackdrop(this);
     addHomeButton(this, () => this.scene.start(this.back), "‹ Back", { big: true });
     addShopTabs(this, "RiftShopScene", this.back);
-    this.add.text(W / 2, 80, "🛒 Shop", { fontFamily: FONT, fontSize: "20px", fontStyle: "bold", color: COLORS.ink }).setOrigin(0.5);
     const off = onPackChange(() => this.scene.isActive() && this.scene.restart({ back: this.back }));
     this.events.once("shutdown", off);
 

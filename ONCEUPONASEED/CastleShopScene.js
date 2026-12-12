@@ -1,10 +1,10 @@
-// 🛒 Shop → 🏰 Castle: the Once Upon a Seed... pack. Before buying: what's in
+// 🛒 Shop → 📚 Story Bundle 1 → 🏰 Once Upon a Seed...: the castle pack. Before buying: what's in
 // it and a Buy button (an Apple in-app purchase in the iPhone app, Stripe
 // Checkout on the website; the website also takes the code in Settings →
 // 🔑 Codes). Once owned: ▶ Play CastleCrawl.
 
 import Phaser from "phaser";
-import { COLORS, GAME_WIDTH as W } from "../src/game/config.js";
+import { GAME_WIDTH as W } from "../src/game/config.js";
 import { FONT, addButton, addHomeButton, fitText } from "../src/game/ui/Common.js";
 import { addPastelBackdrop } from "../src/game/ui/Backdrop.js";
 import { addShopTabs } from "../src/game/ui/ShopTabs.js";
@@ -27,7 +27,6 @@ export default class CastleShopScene extends Phaser.Scene {
     addPastelBackdrop(this);
     addHomeButton(this, () => this.scene.start(this.back), "‹ Back", { big: true });
     addShopTabs(this, "CastleShopScene", this.back);
-    this.add.text(W / 2, 80, "🛒 Shop", { fontFamily: FONT, fontSize: "20px", fontStyle: "bold", color: COLORS.ink }).setOrigin(0.5);
     const off = onPackChange(() => this.scene.isActive() && this.scene.restart({ back: this.back }));
     this.events.once("shutdown", off);
 
