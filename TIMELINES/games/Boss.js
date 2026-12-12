@@ -262,7 +262,11 @@ export class RiftBossScene extends RiftGame {
         // (a wedge from the dragon's mouth; the warning shows where it starts)
         const f = clamp((z.t - z.warn) / z.fire, 0, 1), ang = z.t < z.warn ? z.from : z.from + (z.to - z.from) * f, len = 640, half = 0.2;
         const ox = this.bx, oy = this.by + 40;
-        if (z.t < z.warn) g.fillStyle(0x5aff5a, blinkOn ? 0.3 : 0.12).slice(ox, oy, len, ang - half, ang + half).fillPath();
+        if (z.t < z.warn) { // (the whole stretch it will burn, so you can get to the safe side)
+          const lo = Math.min(z.from, z.to) - half, hi = Math.max(z.from, z.to) + half;
+          g.fillStyle(0x5aff5a, blinkOn ? 0.22 : 0.08).slice(ox, oy, len, lo, hi).fillPath();
+          g.fillStyle(0x5aff5a, blinkOn ? 0.35 : 0.15).slice(ox, oy, len, ang - half, ang + half).fillPath();
+        }
         else if (firing) {
           g.fillStyle(0x2ad84a, 0.55).slice(ox, oy, len, ang - half, ang + half).fillPath();
           g.fillStyle(0xb8ffb0, 0.7).slice(ox, oy, len, ang - half * 0.4, ang + half * 0.4).fillPath();
@@ -350,8 +354,11 @@ export class RiftBossScene extends RiftGame {
 
   /** Dragonspresso's green fire breath: a cone of flame that sweeps across the arena. */
   atk_breath() {
+    // it only sweeps part of the way across (shown while it warns), so the far side is always safe
     const m = this.speed(), fromLeft = Math.random() < 0.5;
-    this.hazards.push({ kind: "breath", t: 0, warn: 0.8 / m, fire: 1.6 / Math.sqrt(m), from: fromLeft ? 0.25 : Math.PI - 0.25, to: fromLeft ? Math.PI - 0.25 : 0.25 });
+    const a = 0.25, b = Math.PI - 0.25, reach = (b - a) * (0.5 + Math.random() * 0.15);
+    const from = fromLeft ? a : b, to = fromLeft ? a + reach : b - reach;
+    this.hazards.push({ kind: "breath", t: 0, warn: 1.1 / m, fire: 1.3 / Math.sqrt(m), from, to });
     warn();
     return 2.8 / Math.sqrt(m) + 0.3;
   }
