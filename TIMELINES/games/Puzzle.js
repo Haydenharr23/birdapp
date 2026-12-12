@@ -681,11 +681,11 @@ export class RiftSpotScene extends RiftGame {
     this.bar = this.progressBar(152);
     this.timer = this.progressBar(178, 0xff9a6a);
     this.round = 0;
-    this.cols = 5; this.rows = 7;
-    this.cell = 70;
+    this.cols = 4; this.rows = 6;
+    this.cell = 80;
     this.mirrors = [];
     for (let r = 0; r < this.rows; r++) for (let c = 0; c < this.cols; c++) {
-      const x = W / 2 + (c - (this.cols - 1) / 2) * this.cell, y = 240 + r * this.cell;
+      const x = W / 2 + (c - (this.cols - 1) / 2) * this.cell, y = 250 + r * this.cell;
       this.add.rectangle(x, y, this.cell - 6, this.cell - 6, 0x2a2a4a).setStrokeStyle(2, 0xc8c8e8).setDepth(2);
       const img = this.addHeather(x, y, this.cell - 18).setDepth(3).setInteractive({ useHandCursor: true });
       img.baseScale = img.scale;
@@ -705,8 +705,8 @@ export class RiftSpotScene extends RiftGame {
     // how the rogue differs: first a lot, later only a little
     const kinds = ["flip", "late", "spin", "late", "slow", "late"];
     this.kind = kinds[(this.round - 1) % kinds.length];
-    this.offset = Math.max(0.35, 1.6 - this.round * 0.2);
-    this.limit = 10 / this.level;
+    this.offset = Math.max(0.6, 1.7 - this.round * 0.18);
+    this.limit = 14 / this.level;
     this.left = this.limit;
     this.live = true;
   }

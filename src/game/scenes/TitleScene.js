@@ -131,9 +131,8 @@ export default class TitleScene extends Phaser.Scene {
     this.time.delayedCall(FLASH_EVERY_MIN + Math.random() * FLASH_EVERY_RANGE, () => this.angryFlash());
   }
 
-  /** Swap to angry Heather for a moment — with a couple of flickers in and out — then back. The music turns scary while she's there. */
+  /** Swap to angry Heather for a moment — with a couple of flickers in and out — then back. (Silent: the music just keeps playing.) */
   angryFlash() {
-    scaryMusic(true, "flash");
     const show = (angry) => {
       this.angry.setVisible(angry);
       this.heather.setVisible(!angry);
@@ -145,7 +144,6 @@ export default class TitleScene extends Phaser.Scene {
     const end = FLASH_LENGTH;
     steps.push([end - 140, false], [end - 70, true], [end, false]);
     for (const [at, angry] of steps) this.time.delayedCall(at, () => show(angry));
-    this.time.delayedCall(end, () => scaryMusic(false, "flash"));
     this.time.delayedCall(end + 10, () => this.scheduleAngryFlash());
   }
 

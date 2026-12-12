@@ -689,17 +689,17 @@ export class RiftHopScene extends RiftGame {
         const was = path;
         path = clamp(path + (Math.random() < 0.5 ? 0 : Math.random() < 0.5 ? -1 : 1), 0, COLS - 1);
         const real = new Set([path, was]);
-        for (let c = 0; c < COLS; c++) if (Math.random() < 0.35) real.add(c);
+        for (let c = 0; c < COLS; c++) if (Math.random() < (d.extraReal ?? 0.35)) real.add(c);
         row.path = path;
         for (let c = 0; c < COLS; c++) {
           const isReal = real.has(c);
-          const fake = this.mode === "illusion" && !isReal && Math.random() < 0.75;
+          const fake = this.mode === "illusion" && !isReal && Math.random() < (d.fakes ?? 0.75);
           if (!isReal && !fake) continue;
           const color = this.mode === "crack" ? 0xeaf6ff : 0xc8d0ff;
           const t = this.add.rectangle(colX(c), y - 4, 60, 44, color, 0.95).setStrokeStyle(2, 0xffffff, 0.8);
           this.layer.add(t);
           // the illusion's tell: only real glass has a reflection in the water below
-          if (this.mode === "illusion" && isReal) this.layer.add(this.add.rectangle(colX(c), y + 26, 52, 10, 0xc8d0ff, 0.35));
+          if (this.mode === "illusion" && isReal) this.layer.add(this.add.rectangle(colX(c), y + 26, 52, 10, 0xc8d0ff, d.tell ?? 0.35));
           row.items.push({ c, real: isReal, sprite: t, cracked: false });
         }
       } else {
