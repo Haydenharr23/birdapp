@@ -20,6 +20,7 @@ export const TIMELINES_PRODUCT_ID = "com.fallingfeathers.game.atearthroughtimeli
 export const TIMELINES_WEB_PRICE = 6; // US$ on the website (Stripe)
 
 const secretId = (slug) => `secret:tl-${slug}`;
+const slugOf = (name) => String(name).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
 /**
  * The ten timelines, in order. Each one: its rift's colour, the artifact you
@@ -218,25 +219,75 @@ export const TIMELINE_SECRETS = [
   { slug: "royal-knight-heather", name: "Peasant Heather", look: ["🌾", "#c89a3a"], description: "No crown, no castle. Just a pitchfork and a dream.", found: "Brought the Crown of the Realm back from another Featherhold." },
   { slug: "void-walker-heather", name: "Void-Walker Heather", look: ["🌌", "#3a2a5a"], description: "She stared into the Void, and the Void blinked first.", found: "Brought the Heart of the Multiverse back from the Void." },
   { slug: "guardian-heather", name: "Ascended Multiverse Guardian Heather", look: ["✨", "#ffe680"], description: "The bravest little knight in every world.", found: "Saved the multiverse at the End of All Things." },
-  // the friend Heather meets in each timeline, who comes with her through its story and stays behind (WORLDS[].friend)
-  ...[
-    { slug: "tutankhawk", name: "Tutankhawk", world: 1, look: ["🦅", "#e8c25a"], description: "Boy-King of the Sands. Mummy issues." },
-    { slug: "squawkenstein", name: "Squawkenstein", world: 2, look: ["🧟", "#6ae84a"], description: "Stitched together from six vegetarians. All heart. Six of them, actually." },
-    { slug: "rehtaeh", name: "Rehtaeh", world: 3, look: ["🪞", "#d23a4a"], description: "Heather's reflection. The nice one." },
-    { slug: "julius-seedser", name: "Julius Seedser", world: 4, look: ["🏛️", "#c8a0ff"], description: "I came, I saw, I ate all the seeds." },
-    { slug: "archie-opteryx", name: "Archie-opteryx", world: 5, look: ["🦕", "#e8902a"], description: "The very first bird. Still working on the flying part." },
-    { slug: "sir-waddlesworth", name: "Sir Waddlesworth", world: 6, look: ["🐧", "#7ad8ff"], description: "Impeccable manners. Terrible balance." },
-    { slug: "pelicanna", name: "Pelicanna", world: 7, look: ["🛟", "#2ad8c8"], description: "Lifeguard on duty. Her beak holds three gallons of snacks." },
-    { slug: "chirp-exe", name: "CHIRP.exe", world: 8, look: ["🤖", "#ff2ad8"], description: "99% bird. 1% bugs." },
-    { slug: "rebel-canariana", name: "Rebel Canariana", world: 9, look: ["🏹", "#7ab84a"], description: "In this timeline, the princess saved herself." },
-    { slug: "twinkle", name: "Twinkle", world: 10, look: ["⭐", "#fff4b0"], description: "The last little star in the Void. Small, but she shines." },
-  ].map((f) => ({ ...f, bird: f.name, friend: true, found: `Met in ${["Ancient Egypt", "Monster World", "the Mirror Dimension", "Ancient Rome", "the Prehistoric World", "the Frozen World", "Water World", "Cyber World", "another Featherhold", "the Void"][f.world - 1]}, where they stayed behind.` })),
+  // her spirit guide, and the one who tore the multiverse (not Heathers)
+  { slug: "ghostly-witch", name: "Ye Ghostly Witch", bird: "Wednesday", look: ["👻", "#bfe8ff"], description: "Locked away no longer. Watching over you from every timeline.", found: "Finished the whole story of A Tear Through Timelines, to the very end." },
+  { slug: "the-entity", name: "The Entity", bird: "The Entity", look: ["🌑", "#1a1028"], description: "The end of all things. Defeated, and a little embarrassed about it.", found: "Replayed BIRDS, FLOCKSEMBLE for the first time." },
 ].map((s) => ({ bird: "Heather", ...s, id: secretId(s.slug), art: s.name, pack: TIMELINES, fixed: true }));
 export const GUARDIAN = "guardian-heather";
-/** The ten friends (secret birds of this pack), in timeline order. */
-export const TIMELINE_FRIENDS = TIMELINE_SECRETS.filter((s) => s.friend);
+export const GHOST_WITCH = "ghostly-witch";
+export const ENTITY = "the-entity";
+
+const petId = (slug, tier) => `pet:tl-${slug}:tl-${slug}:${tier}`;
+const WORLD_PLACES = ["Ancient Egypt", "Monster World", "the Mirror Dimension", "Ancient Rome", "the Prehistoric World", "the Frozen World", "Water World", "Cyber World", "another Featherhold", "the Void"];
+/**
+ * The pack's other skins (not secrets). Legendary: the ten friends, Ye Locked Away Witch, the bosses and
+ * the dinosaurs; rare: the monsters. Every one but the friends hatches from the Multiversal Egg (won by
+ * replaying levels); the friends come one at a time from replaying BIRDS, FLOCKSEMBLE.
+ * `bird`: the bird type it counts as in the Aviary (a pet bird, or its own name = "Other").
+ * (Evil Heather, the Beach Bird and the Village Baker wear other skins' pictures, so they aren't skins here.)
+ */
+export const TIMELINE_PET_SKINS = [
+  // the friend Heather meets in each timeline, who comes with her through its story and stays behind (WORLDS[].friend)
+  ...[
+    ["tutankhawk", "Pharaoh Friend", "Herbie", ["🦅", "#e8c25a"], "Boy-King of the Sands. Mummy issues."],
+    ["squawkenstein", "Monster-Hunter Friend", null, ["🧟", "#6ae84a"], "Stitched together from six vegetarians. All heart. Six of them, actually."],
+    ["rehtaeh", "Inverted Friend", "Espresso", ["🪞", "#d23a4a"], "Heather's reflection. The nice one."],
+    ["julius-seedser", "Gladiator Friend", "Canariana", ["🏛️", "#c8a0ff"], "I came, I saw, I ate all the seeds."],
+    ["archie-opteryx", "Dinosaur Friend", "TreeTrunks", ["🦕", "#e8902a"], "The very first bird. Still working on the flying part."],
+    ["sir-waddlesworth", "Frost-Bite Friend", "Pearl", ["🐧", "#7ad8ff"], "Impeccable manners. Terrible balance."],
+    ["pelicanna", "Birdkini Beach Friend", "Wednesday", ["🛟", "#2ad8c8"], "Lifeguard on duty. Her beak holds three gallons of snacks."],
+    ["chirp-exe", "Distorted Friend", "Maysilee", ["🤖", "#ff2ad8"], "99% bird. 1% bugs."],
+    ["rebel-canariana", "Peasant Friend", "Butterfly", ["🏹", "#7ab84a"], "In this timeline, the princess saved herself."],
+    ["twinkle", "Void-Walker Friend", "Puffin", ["⭐", "#fff4b0"], "The last little star in the Void. Small, but she shines."],
+  ].map(([slug, name, bird, look, description], k) => ({
+    slug, name, bird: bird ?? name, look, description, world: k + 1, friend: true, tier: "legendary", noEgg: true,
+    found: `Met in ${WORLD_PLACES[k]}. Replay BIRDS, FLOCKSEMBLE to bring a friend home.`,
+  })),
+  { slug: "locked-away-witch", name: "Ye Locked Away Witch", bird: "Wednesday", tier: "legendary", look: ["🔮", "#9be8ff"] },
+  // the bosses
+  ...[
+    ["Multiverse Alien", "Maysilee", "👾"], ["The Great Sphinx", "Heather", "🦁"], ["The Monster King", null, "🧌"],
+    ["Shattered Heather", "Heather", "🦹"], ["The War Elephant", null, "🐘"], ["T-Rex", null, "🦖"], ["Snow-Monster", "Espresso", "👹"],
+    ["The Kraken", "Puffin", "🦑"], ["MAINFRAME", "Heather", "🖥️"], ["Unbeaten Dragonspresso", "Espresso", "🐉"], ["The Shadow Avatar", "Canariana", "🌑"],
+  ].map(([name, bird, emoji]) => ({ slug: slugOf(name), name, bird: bird ?? name, tier: "legendary", boss: true, look: [emoji, "#9a6aff"] })),
+  // the dinosaurs (legendary) and the other monsters (rare)
+  ...[["Pterodactyl", "🦅"], ["Stegosaurus", "🦕"], ["Raptor", "🦖"], ["Mosasaurus", "🐊"]]
+    .map(([name, emoji]) => ({ slug: slugOf(name), name, bird: name, tier: "legendary", look: [emoji, "#e8902a"] })),
+  ...[["Mummy", "🧟"], ["Patrol Monster", "👹"], ["Bouncer", "👺"], ["Cyclops", "👁️"], ["Market Shopper", "🧍"], ["Rival Chariot Racer", "🐎"],
+    ["Marble Lion", "🦁"], ["Venus Flytrap", "🪴"], ["Frozen Monster", "👹"], ["Jellyfish", "🪼"], ["Giant Clam", "🐚"], ["Hermit Crab", "🦀"],
+    ["Security Drone", "🛸"], ["Falcon Mech", "🤖"], ["Raccoon Bandit", "🦝"], ["Gargoyle Knight", "🗿"], ["Shadow Echo", "👤"]]
+    .map(([name, emoji]) => ({ slug: slugOf(name), name, bird: name, tier: "rare", look: [emoji, "#6ae84a"] })),
+].map((s) => ({ ...s, id: petId(s.slug, s.tier), key: `pet-${petId(s.slug, s.tier)}`, skin: s.name, art: s.name, pack: TIMELINES, earned: true }));
+
+/**
+ * The Multiversal Egg: won by replaying any level (a mini-game or boss you've already beaten, or a whole
+ * timeline again). It hatches the pack's skins: everything above but the friends (never a secret).
+ */
+export const MULTIVERSAL_EGG = {
+  id: "multiversal", name: "Multiversal Egg", emoji: "🥚", pack: TIMELINES,
+  odds: { common: 0, uncommon: 0, rare: 70, legendary: 30 },
+};
+/** Old saves: the friends were secrets once (secret:tl-<slug>); they're legendary skins now. old id → new id. */
+export const OLD_FRIEND_IDS = Object.fromEntries(TIMELINE_PET_SKINS.filter((s) => s.friend).map((f) => [secretId(f.slug), f.id]));
+/** The ten friends (legendary skins of this pack), in timeline order. */
+export const TIMELINE_FRIENDS = TIMELINE_PET_SKINS.filter((s) => s.friend);
 /** The Heather skins. */
-export const TIMELINE_SKINS = TIMELINE_SECRETS.filter((s) => !s.friend);
+export const TIMELINE_SKINS = TIMELINE_SECRETS.filter((s) => s.bird === "Heather");
+/** Which friend replaying BIRDS, FLOCKSEMBLE gives (the Entity first, then the friends in timeline order), or null: you have them all. */
+export function nextFlockPrize(owned = []) {
+  if (!owned.includes(timelineId(ENTITY))) return ENTITY;
+  return TIMELINE_FRIENDS.find((f) => !owned.includes(f.id))?.slug ?? null;
+}
 /** A timeline's friend (n = 1–10). */
 export const friendOf = (n) => TIMELINE_FRIENDS.find((f) => f.world === n) ?? null;
 /**
@@ -245,15 +296,15 @@ export const friendOf = (n) => TIMELINE_FRIENDS.find((f) => f.world === n) ?? nu
  * BIRDSSEED pack's secret birds: their pictures are its own, by secret id).
  */
 export const ALLIES = [
-  ...TIMELINE_FRIENDS.map((f) => ({ id: f.id, name: f.name, look: f.look })),
+  ...TIMELINE_FRIENDS.map((f) => ({ id: f.id, slug: f.slug, name: f.name, look: f.look })),
   ...[["birda", "Super Birda", "#5ad85a"], ["birdgan", "Super Birdgan", "#ff9a3a"], ["birdyella", "Super Birdyella", "#4aa8ff"], ["birdchae", "Super Birdchae", "#ff7ad8"], ["birdon", "Super Birdon", "#ffe04a"],
     ["birdphia", "Super Birdphia", "#a06aff"],
     // the Fantastic Flock (BIRDSSEED/PackData.js FANTASTIC_FLOCK)
     ["invisibird", "Invisibird", "#9ad8ff"], ["birdly-torch", "Birdly Torch", "#ff7a2a"], ["stretchtastic", "Stretchtastic", "#4a7aff"], ["the-rock", "The Rock", "#c89a6a"]]
     .map(([slug, name, color]) => ({ id: `secret:bs-${slug}`, name, look: ["🦸", color], birdsseed: true })),
 ];
-export const allyById = (id) => ALLIES.find((a) => a.id === id || a.id === secretId(id)) ?? null;
-export const timelineItem = (slug) => TIMELINE_SECRETS.find((s) => s.slug === slug) ?? null;
+export const allyById = (id) => ALLIES.find((a) => a.id === id || a.id === secretId(id) || a.slug === id) ?? null;
+export const timelineItem = (slug) => TIMELINE_SECRETS.find((s) => s.slug === slug) ?? TIMELINE_PET_SKINS.find((s) => s.slug === slug) ?? null;
 export const timelineId = (slug) => timelineItem(slug)?.id ?? null;
 
 /** The characters' placeholder looks (TIMELINES/RiftArt.js): emoji on a disc. A picture in TIMELINES/Assets/ named like `art` replaces one. */
@@ -311,23 +362,23 @@ export function worldFinished(record, n, owned = []) {
   if (!r.done.includes(n)) r.done = [...r.done, n].sort((a, b) => a - b);
   r.at = { ...r.at, [n]: 0 };
   const w = worldInfo(n);
-  return { record: r, unlock: [w.skin, w.friend].filter((slug) => slug && !owned.includes(timelineId(slug))) };
+  return { record: r, unlock: [w.skin].filter((slug) => slug && !owned.includes(timelineId(slug))) };
 }
 
-/** The finale's last tale was read: the Guardian. */
+/** The finale's last tale was read (her jumpscare, and she becomes your spirit guide): the Guardian and Ye Ghostly Witch. */
 export function finaleFinished(record, owned = []) {
   const r = withDefaults(record);
   r.finale = true;
   r.finaleAt = 0;
-  return { record: r, unlock: owned.includes(timelineId(GUARDIAN)) ? [] : [GUARDIAN] };
+  return { record: r, unlock: [GUARDIAN, GHOST_WITCH].filter((slug) => !owned.includes(timelineId(slug))) };
 }
 
 /** What a saved record has earned that you don't have (e.g. a world finished on another device). */
 export function owedUnlocks(record, owned = []) {
   const r = withDefaults(record);
-  const slugs = r.done.flatMap((n) => [worldInfo(n).skin, worldInfo(n).friend].filter(Boolean));
+  const slugs = r.done.map((n) => worldInfo(n).skin).filter(Boolean);
   if (r.startDone) slugs.push(START_WORLD.skin); // (only for really finishing it: older saves can still go and play it)
-  if (r.finale) slugs.push(GUARDIAN);
+  if (r.finale) slugs.push(GUARDIAN, GHOST_WITCH);
   return slugs.filter((s) => !owned.includes(timelineId(s)));
 }
 

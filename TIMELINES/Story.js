@@ -670,7 +670,7 @@ export const TALES = {
     { who: "entity", text: "Alone at last, little bird.", do: "entity" },
     { who: null, text: "Then, all around Heather, the air rips open. One portal. Then five. Then dozens, in every color of every timeline, spinning open around her in a ring.", do: "portals" },
     { who: "ally", ally: "tutankhawk", text: "The Boy-King of the Sands answers the call!" },
-    { who: "ally", ally: "squawkenstein", text: "Squawkenstein here! Me bring all six hearts!" },
+    { who: "ally", ally: "squawkenstein", text: "Me here! Me bring all six hearts!" },
     { who: "ally", ally: "rehtaeh", text: "!ereh m'I …Sorry. I'm HERE!" },
     { who: "ally", ally: "julius-seedser", text: "Rome stands with you, Heather! No charge. …Seven percent." },
     { who: "ally", ally: "archie-opteryx", text: "I FLEW HERE! Okay, I fell through a portal. Same thing!" },
@@ -746,7 +746,7 @@ const FRIEND_LINES = {
     meetAt: 4,
     meet: [
       { who: null, text: "A small hawk in an enormous golden headdress pops up from behind a dune, spitting out sand.", do: "friend" },
-      { who: "friend", text: "HALT! Who dares wear the royal eyeliner without permission from Tutankhawk, Boy-King of the Sands?!" },
+      { who: "friend", text: "HALT! Who dares wear the royal eyeliner without permission from the Boy-King of the Sands?!" },
       { who: "heather", text: "The timeline dressed me. Take it up with management." },
       { who: "friend", text: "…Fine. You may be my royal bodyguard. That pyramid is my family's, and I'm not allowed in on my own. Mummy issues." },
       { who: "heather", text: "You and me both, your majesty. Stick close." },
@@ -765,7 +765,7 @@ const FRIEND_LINES = {
   2: {
     meet: [
       { who: null, text: "Something enormous lurches out of an alley: a bird stitched together from mismatched feathers, with a bolt through its neck and very kind eyes.", do: "friend" },
-      { who: "friend", text: "Hello! Me Squawkenstein. You smell like… outside. Me like outside." },
+      { who: "friend", text: "Hello! Me friend. You smell like… outside. Me like outside." },
       { who: "heather", text: "Hi, big guy. You're, uh… not going to eat me, are you?" },
       { who: "friend", text: "Me vegetarian. Also me made of six vegetarians." },
       { who: "heather", text: "That's the most comforting and most disturbing thing I've ever heard. Want to come along?" },
@@ -773,11 +773,11 @@ const FRIEND_LINES = {
     say: {
       2: "Me fit through pipe! …Me not fit through pipe. You go. Me cheer.",
       4: "Ooh! Bone music! Me have many bones. Which ones mine? …Don't answer.",
-      b: "King mean to Squawkenstein. King mean to everyone. Get him, tiny friend!",
+      b: "King mean to me. King mean to everyone. Get him, tiny friend!",
     },
     bye: [
-      { who: "friend", text: "You go home now? Squawkenstein stay. Somebody must be king now. …Me? ME king?!" },
-      { who: "heather", text: "King Squawkenstein the First. Long may you lurch." },
+      { who: "friend", text: "You go home now? Me stay. Somebody must be king now. …Me? ME king?!" },
+      { who: "heather", text: "Long live the king. Long may you lurch." },
       { who: "friend", text: "Goodbye, tiny friend. You live in my heart now. All six of them." },
     ],
   },
@@ -785,7 +785,7 @@ const FRIEND_LINES = {
     meetAt: 3,
     meet: [
       { who: null, text: "One of the mirror-Heathers doesn't step back into her glass. She waves. Heather didn't wave.", do: "friend" },
-      { who: "friend", text: "!olleH …Sorry. Hello! I'm Rehtaeh. Your reflection. The nice one, I promise." },
+      { who: "friend", text: "!olleH …Sorry. Hello! I'm your reflection. The nice one, I promise." },
       { who: "heather", text: "My reflection is nicer than me? That's just insulting." },
       { who: "friend", text: "Somebody had to be. Let me show you the way. Everything here is backward, but so am I, so it evens out." },
     ],
@@ -804,7 +804,7 @@ const FRIEND_LINES = {
     meetAt: 2,
     meet: [
       { who: null, text: "A plump pigeon in a toga sweeps out of a bakery, wearing a laurel made of breadsticks.", do: "friend" },
-      { who: "friend", text: "A gladiator! At last! I am Julius Seedser: senator, poet, and the best-fed bird in Rome. And I need a champion!" },
+      { who: "friend", text: "A gladiator! At last! I am a senator, a poet, and the best-fed bird in Rome. And I need a champion!" },
       { who: "heather", text: "For what? The breadstick-eating championship?" },
       { who: "friend", text: "I came, I saw, I ate them all. No! For the Emperor's Games! I'll be your manager. Ten percent." },
       { who: "heather", text: "Five." },
@@ -818,13 +818,13 @@ const FRIEND_LINES = {
     bye: [
       { who: "friend", text: "Rome will sing of you, Heather! I'll write the songs myself. Mostly about me, but you'll be in the chorus." },
       { who: "heather", text: "You're not coming?" },
-      { who: "friend", text: "Somebody has to run for Emperor! Vote Seedser: a breadstick in every beak!" },
+      { who: "friend", text: "Somebody has to run for Emperor! Vote for me: a breadstick in every beak!" },
     ],
   },
   5: {
     meet: [
       { who: null, text: "Something half-dinosaur, half-bird drops out of a tree, flapping wildly, and lands face-first at Heather's feet.", do: "friend" },
-      { who: "friend", text: "Ow. I'm FINE! Hi! I'm Archie! Archie-opteryx! The very first bird! Well, I'm trying to be. The flying part is going badly." },
+      { who: "friend", text: "Ow. I'm FINE! Hi! I'm the very first bird! Well, I'm trying to be. The flying part is going badly." },
       { who: "heather", text: "Wait. So you're my great-great-great… a-million-times grandpa?" },
       { who: "friend", text: "I'm a GRANDPA?! Nobody tells me anything! Teach me to fly, and I'll show you the way up the volcano!" },
     ],
@@ -834,15 +834,15 @@ const FRIEND_LINES = {
       b: "Great-Aunt Rexie gets really cranky before breakfast. And YOU look like breakfast!",
     },
     bye: [
-      { who: null, text: "Archie takes a run-up, flaps harder than he's ever flapped, and lifts off the ground. Just a little. Just for a second." },
+      { who: null, text: "The little dino-bird takes a run-up, flaps harder than he's ever flapped, and lifts off the ground. Just a little. Just for a second." },
       { who: "friend", text: "I FLEW! Did you see that?! That was FLYING! I'm going to teach EVERYONE!" },
-      { who: "heather", text: "Stay here and teach them, Grandpa Archie. The whole future's counting on you." },
+      { who: "heather", text: "Stay here and teach them, Grandpa. The whole future's counting on you." },
     ],
   },
   6: {
     meet: [
       { who: null, text: "A penguin in a tiny tailcoat skids across the ice, spins three times, and bows deeply. He falls over. He gets up. He bows again.", do: "friend" },
-      { who: "friend", text: "Sir Waddlesworth, at your service, madam. Do forgive the entrance. Ice is not my forte. Which is unfortunate, given… everything." },
+      { who: "friend", text: "At your service, madam. Do forgive the entrance. Ice is not my forte. Which is unfortunate, given… everything." },
       { who: "heather", text: "A penguin who can't skate?" },
       { who: "friend", text: "A penguin who has been asked that a thousand times. I know the way to the citadel, madam. Quietly. Very, very quietly." },
     ],
@@ -863,7 +863,7 @@ const FRIEND_LINES = {
       { who: null, text: "A pelican in a red swimsuit and sunglasses dives in after her, scoops her up in her enormous beak, and spits her out onto a rock.", do: "friend" },
       { who: "friend", text: "LIFEGUARD ON DUTY! You okay, hon? You were sinking like a pigeon. Which, to be fair, you are." },
       { who: "heather", text: "I was… handling it." },
-      { who: "friend", text: "Sure you were! I'm Pelicanna. You're entering the festival? Fabulous! I'll be your coach. My beak holds three gallons of snacks and a first-aid kit." },
+      { who: "friend", text: "Sure you were! You're entering the festival? Fabulous! I'll be your coach. My beak holds three gallons of snacks and a first-aid kit." },
     ],
     say: {
       2: "Sandcastles are all about the base, hon. Like friendships. And snacks.",
@@ -872,15 +872,15 @@ const FRIEND_LINES = {
     },
     bye: [
       { who: "friend", text: "Go save the world, hon! I've got a whole beach to watch. And a clownfish to have a word with." },
-      { who: "heather", text: "Thanks for fishing me out, Pelicanna." },
+      { who: "heather", text: "Thanks for fishing me out, coach." },
       { who: "friend", text: "Anytime! Wear a life jacket next time. Over the birdkini. It's a look!" },
     ],
   },
   8: {
     meet: [
       { who: null, text: "A tiny robot bird drops down from a drainpipe on a pair of whirring propellers and blinks two pixel eyes at her.", do: "friend" },
-      { who: "friend", text: "HELLO. I AM CHIRP.EXE. VERSION 0.9. I AM 99 PERCENT BIRD AND 1 PERCENT BUGS." },
-      { who: "heather", text: "Hi, CHIRP. You're adorable. Are you going to sell me out to the giant evil computer?" },
+      { who: "friend", text: "HELLO. I AM A FRIEND.EXE. VERSION 0.9. I AM 99 PERCENT BIRD AND 1 PERCENT BUGS." },
+      { who: "heather", text: "Hi, little guy. You're adorable. Are you going to sell me out to the giant evil computer?" },
       { who: "friend", text: "NEGATIVE. MAINFRAME DELETED MY FRIENDS. I WOULD LIKE TO DELETE MAINFRAME. WOULD YOU LIKE TO BE FRIENDS? Y/N" },
       { who: "heather", text: "Y. Definitely Y." },
     ],
@@ -918,8 +918,8 @@ const FRIEND_LINES = {
   10: {
     meet: [
       { who: null, text: "In the endless dark, something tiny flickers. A little bird made of starlight, no bigger than a seed, flutters up to Heather's beak.", do: "friend" },
-      { who: "friend", text: "Oh! Oh! Somebody's HERE! I'm Twinkle! I'm the last little star in the Void! Everyone else went out!" },
-      { who: "heather", text: "Hi, Twinkle. I'm Heather. Can you light the way?" },
+      { who: "friend", text: "Oh! Oh! Somebody's HERE! I'm the last little star in the Void! Everyone else went out!" },
+      { who: "heather", text: "Hi, little star. I'm Heather. Can you light the way?" },
       { who: "friend", text: "I can try! I'm only small. But I shine REALLY hard when I'm brave!" },
     ],
     say: {
@@ -929,7 +929,7 @@ const FRIEND_LINES = {
     },
     bye: [
       { who: "friend", text: "Go, Heather! I'll stay. Somebody has to be the first star when the Void lights up again!" },
-      { who: "heather", text: "Twinkle, no! It's collapsing!" },
+      { who: "heather", text: "No! It's collapsing!" },
       { who: "friend", text: "Then it's the perfect time to shine. Bye, Heather! Look up sometimes!" },
     ],
   },

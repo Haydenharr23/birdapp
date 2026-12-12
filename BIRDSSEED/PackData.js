@@ -133,7 +133,7 @@ export const PACK_SECRETS = [
   { id: BIRDCOLE, name: "Birdcole", bird: "Bird'dela", art: "Birdcole", description: "Every single night, i tweet that my feathers sitting right, I feel like birdcole", found: "Beat Super Bird'dela with the Fantastic Flock." },
   { id: SUPER_HEATHER, name: "Super Heather", bird: "Heather", art: "Super Heather", description: "The bird who saved BIRDSSEED.", found: "Beat Super Bird'dela with Heather in the Fantastic Flock." },
   ...Object.entries(FLOCK_LINES).map(([name, [description, id]]) => ({
-    id: `secret:bs-${id}`, name, bird: name, art: name, description,
+    id: `secret:bs-${id}`, name, bird: "Heather", art: name, description, // (the Fantastic Flock are all Heathers)
     found: "Won the Fantastic Flock again after getting Birdcole and Super Heather (one new member each win).",
   })),
   { id: "secret:bs-concussed", name: "Concussed", bird: "Concussed", art: "Concussed", description: "Ow.", found: `Lost Grand Birdano ${CONCUSSED_LOSSES} times.` },

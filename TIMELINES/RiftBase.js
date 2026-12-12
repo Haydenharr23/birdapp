@@ -16,7 +16,7 @@ import { Hearts } from "../src/game/ui/Feedback.js";
 import { isDevMode } from "../src/game/ui/Points.js";
 import { titleHeatherKey } from "../src/game/ui/HomeBirds.js";
 import { chime, tick, trill, warn } from "../src/game/ui/Sfx.js";
-import { advance, record } from "./Rift.js";
+import { advance, record, replayWon } from "./Rift.js";
 import { SPIRIT_CHANCE, SPIRIT_HELLOS, hintFor } from "./Hints.js";
 import { charKey, emojiTex, hasPicture, outfitKey } from "./RiftArt.js";
 import { START_GAMES, START_WORLD, WORLDS, gamesOf, tuning, worldInfo } from "./PackData.js";
@@ -223,7 +223,10 @@ export default class RiftGame extends Phaser.Scene {
     this.running = false;
     trill();
     this.banner(text, { color: "#ffe680", size: 38, ms: 1100 });
-    this.time.delayedCall(1500, () => advance(this, this.run));
+    // (a replay: a Multiversal Egg, and from BIRDS, FLOCKSEMBLE the Entity or a friend: Rift.js replayWon)
+    const { egg } = replayWon(this.run, this.def);
+    if (egg) this.time.delayedCall(700, () => this.banner("🥚 +1 Multiversal Egg!", { color: "#9be8ff", size: 22, ms: 1400, y: H / 2 + 70 }));
+    this.time.delayedCall(egg ? 2300 : 1500, () => advance(this, this.run));
   }
 
   /** Lost: try again, or back to the hall. */

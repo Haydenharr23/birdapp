@@ -17,7 +17,7 @@
 import { BARN_BIRDS, BIRDS, VARIANTS } from "./Birdination.js";
 import { BIRDSSEED_EGG, BIRDSSEED_SWAP_EGG, PACK, PACK_SECRETS } from "../../../BIRDSSEED/PackData.js";
 import { CASTLE_SECRETS } from "../../../ONCEUPONASEED/PackData.js";
-import { TIMELINE_SECRETS } from "../../../TIMELINES/PackData.js";
+import { MULTIVERSAL_EGG, TIMELINE_SECRETS } from "../../../TIMELINES/PackData.js";
 
 export const TIERS = ["common", "uncommon", "rare", "legendary"];
 export const TIER_INFO = {
@@ -87,7 +87,8 @@ export const swapEggOf = (item) => (item?.pack === PACK ? BIRDSSEED_SWAP_EGG : i
 /** Can this card be swapped (with enough copies)? Pet bird pictures and the packs' birds: no common birds, no secrets. */
 export const isSwappable = (item) => !!item && (item.pack ? item.pack === PACK : PET_BIRDS.includes(item.bird)) && item.tier !== "secret" && item.tier !== "common";
 // The pack egg: the BIRDSSEED Egg (BIRDSSEED/PackData.js, won in Grand Birdano) hatches only that pack's skins.
-// (Once Upon a Seed... has no egg: its skins are all won in CastleCrawl.)
+// (Once Upon a Seed... has no egg: its skins are all won in CastleCrawl. A Tear Through Timelines' Multiversal Egg
+// is won by replaying its levels: TIMELINES/PackData.js MULTIVERSAL_EGG.)
 /**
  * The Cracked Egg: won only for a perfect game (no mistakes) in a Quick shuffle (ui/Points.js earnPoints).
  * It isn't sold. Opened, it gives (CRACKED_ODDS): a common bird 25%, nothing 25%,
@@ -111,7 +112,7 @@ export function rollCracked(items, random = Math.random, opts) {
   }
   return { kind: "stars", stars: CRACKED_STARS };
 }
-export const ALL_EGGS = [...EGGS, ...BIRD_EGGS, ...SWAP_EGGS, BIRDSSEED_EGG, BIRDSSEED_SWAP_EGG, CRACKED_EGG];
+export const ALL_EGGS = [...EGGS, ...BIRD_EGGS, ...SWAP_EGGS, BIRDSSEED_EGG, BIRDSSEED_SWAP_EGG, MULTIVERSAL_EGG, CRACKED_EGG];
 
 /**
  * The Magic Egg: the 4th egg in the Aviary. It never sits in the Incubator

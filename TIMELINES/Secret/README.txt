@@ -15,17 +15,17 @@ The game swaps the placeholder for your picture straight away.
   Void-Walker Heather.png
   Ascended Multiverse Guardian Heather.png
 
-The friends Heather meets in each timeline (secret birds, also in this folder):
+The friends Heather meets in each timeline (legendary skins, also in this folder):
 
-  Tutankhawk.png         (Ancient Egypt)
-  Squawkenstein.png      (Monster World)
-  Rehtaeh.png            (Mirror Dimension)
-  Julius Seedser.png     (Ancient Rome)
-  Archie-opteryx.png     (Prehistoric World)
-  Sir Waddlesworth.png   (Frozen World)
-  Pelicanna.png          (Water World)
-  CHIRP.exe.png          (Cyber World)
-  Rebel Canariana.png    (Another Featherhold)
-  Twinkle.png            (The Void)
+  Pharaoh Friend.png          (Ancient Egypt)
+  Monster-Hunter Friend.png   (Monster World)
+  Inverted Friend.png         (Mirror Dimension)
+  Gladiator Friend.png        (Ancient Rome)
+  Dinosaur Friend.png         (Prehistoric World)
+  Frost-Bite Friend.png       (Frozen World)
+  Birdkini Beach Friend.png   (Water World)
+  Distorted Friend.png        (Cyber World)
+  Peasant Friend.png          (Another Featherhold)
+  Void-Walker Friend.png      (The Void)
 
 (Only the part before the brackets is the file name.)

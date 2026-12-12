@@ -5,7 +5,7 @@
 // TIMELINES/art/ that this file picks up. Until then everything is a drawn
 // placeholder, so the whole pack can be played now.
 
-import { CHARACTERS, TIMELINE_SECRETS, WORLDS } from "./PackData.js";
+import { CHARACTERS, TIMELINE_PET_SKINS, TIMELINE_SECRETS, WORLDS } from "./PackData.js";
 import { CASTLE_PETS } from "../ONCEUPONASEED/CastleArt.js";
 import { defineLazyPicture, lazyReady } from "../src/game/ui/LazyArt.js";
 
@@ -46,7 +46,7 @@ const borrowed = import.meta.env
 // Monsters that wear a bird's own picture (a pet or pack skin, by its texture key)
 const WEARS = {
   "Evil Heather": () => "pet-pet:heather:red-hot-heather:rare", // (the Red Hot Heather skin: "Unlockable Skins/Rare/Heather - Red Hot Heather.png")
-  "Beach Bird": () => `pet-${TIMELINE_SECRETS.find((f) => f.slug === "pelicanna")?.id}`, // (Water World's friend, Pelicanna)
+  "Beach Bird": () => TIMELINE_PET_SKINS.find((f) => f.slug === "pelicanna")?.key, // (Water World's friend: Birdkini Beach Friend)
   "Village Baker": () => CASTLE_PETS.find((p) => p.slug === "baker")?.key, // (Once Upon a Seed...'s Ye Olde Baker)
 };
 /**
@@ -167,6 +167,11 @@ export function placeholderUrl([emoji, color], { ring = "#1d1a14" } = {}) {
 export const TIMELINE_SECRET_ART = Object.fromEntries(TIMELINE_SECRETS
   .map((s) => [s.id, real[slug(s.art)] ?? placeholderUrl(s.look, { ring: "#b04ad8" })])
   .filter(([, url]) => url));
+
+/** The pack's skins (friends, Ye Locked Away Witch, bosses, monsters) with their picture URLs: the real picture, else a placeholder. */
+export const TIMELINE_PETS = TIMELINE_PET_SKINS
+  .map((s) => ({ ...s, url: real[slug(s.art)] ?? placeholderUrl(s.look, { ring: s.tier === "legendary" ? "#f2b81a" : "#1d1a14" }), placeholderArt: !real[slug(s.art)] }))
+  .filter((s) => s.url || !import.meta.env);
 
 /** A real picture added to TIMELINES/Assets (by name), or null. */
 export const assetUrl = (name) => real[slug(name)] ?? null;

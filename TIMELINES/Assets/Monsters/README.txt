@@ -26,4 +26,4 @@ The game swaps the placeholder for your picture straight away.
 
 (Only the part before the brackets is the file name.)
 
-These wear a bird's own picture instead: Evil Heather (Red Hot Heather), the Beach Bird (Pelicanna) and the Village Baker (Ye Olde Baker).
+These wear a bird's own picture instead: Evil Heather (Red Hot Heather), the Beach Bird (the Birdkini Beach Friend) and the Village Baker (Ye Olde Baker).

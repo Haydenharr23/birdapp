@@ -25,6 +25,7 @@ const PAINT = {
   "bird-canariana": { base: "#f7d82a" }, // yellow
   "bird-heather": { base: "#9a9a9e", crest: "#f5d23a", dot: "#f28a2a" }, // grey, cockatiel crest, one orange spot
   birdsseed: { base: "#ff2fa8", paw: "#000000" },
+  multiversal: { base: "#2a1a5a", spots: ["#9be8ff", "#ff9ad8", "#ffe680"] }, // the Multiversal Egg (A Tear Through Timelines): a night sky full of stars
   cracked: { base: "#efe2c4", spots: ["#c9b48a"], crack: true }, // the Cracked Egg (a perfect Quick shuffle): plain shell, a zig-zag crack // the BIRDSSEED Egg: bright pink with a black paw print
 };
 

@@ -15,7 +15,7 @@ import { setSetting } from "../src/game/ui/Settings.js";
 import { onPackChange, ownsPack } from "../BIRDSSEED/Owned.js";
 import { STORY_FONT, fit } from "./RiftBase.js";
 import { riftKey } from "./RiftArt.js";
-import { FINALE_GAMES, TIMELINES, TIMELINES_NAME, TIMELINES_WEB_PRICE, TIMELINE_FRIENDS, TIMELINE_SKINS, WORLDS, gamesOf } from "./PackData.js";
+import { FINALE_GAMES, TIMELINES, TIMELINES_NAME, TIMELINES_WEB_PRICE, TIMELINE_FRIENDS, TIMELINE_PET_SKINS, TIMELINE_SKINS, WORLDS, gamesOf } from "./PackData.js";
 
 const CARD = { x: 16, y: 104, w: W - 32, h: 700 };
 
@@ -49,7 +49,7 @@ export default class RiftShopScene extends Phaser.Scene {
       ["🌀", "Torn from her cage and dropped at the edge of existence, Heather must team up with an olde foe and get the Rift Engine running before every timeline goes dark."],
       ["🏛️", "Ten timelines to brave: Ancient Egypt, Monster World, Rome, the Prehistoric World, Water World, Cyber World, the Void and more."],
       ["🎲", `${gameCount} mini-games, a boss in every timeline, and a five-part showdown with the Entity that ends with all your friends in BIRDS, FLOCKSEMBLE.`],
-      ["✨", `${TIMELINE_SKINS.length} secret Heather skins, ${TIMELINE_FRIENDS.length} new friends to meet, and ten artifacts to bring home.`],
+      ["✨", `${TIMELINE_SKINS.length} secret Heather skins, ${TIMELINE_FRIENDS.length} friends, and ${TIMELINE_PET_SKINS.length - TIMELINE_FRIENDS.length} monster, dinosaur and boss skins from the Multiversal Egg.`],
     ];
     let y = CARD.y + 194;
     for (const [icon, line] of bullets) {

@@ -8,24 +8,58 @@
 
 import { getSettings, setSetting } from "../src/game/ui/Settings.js";
 import { getWallet, saveWallet } from "../src/game/ui/Points.js";
-import { unlockSecret } from "../src/game/ui/Secrets.js";
-import { FINALE_GAMES, FINALE_STEPS, START_GAMES, START_STEPS, TIMELINE_SECRETS, startFinished, emptyRecord, finaleFinished, gamesOf, owedUnlocks, timelineItem, withDefaults, worldFinished, worldInfo, worldSteps } from "./PackData.js";
+import { showUnlockBanner, unlockSecret } from "../src/game/ui/Secrets.js";
+import { grant } from "../src/game/logic/Collection.js";
+import { giveEggs } from "../src/game/logic/Wallet.js";
+import { fullCollection } from "../src/game/ui/PetArt.js";
+import { FINALE_GAMES, FINALE_STEPS, MULTIVERSAL_EGG, OLD_FRIEND_IDS, START_GAMES, START_STEPS, TIMELINE_SECRETS, TIMELINE_PET_SKINS, nextFlockPrize, startDone, startFinished, emptyRecord, finaleFinished, gamesOf, owedUnlocks, timelineItem, withDefaults, worldFinished, worldInfo, worldSteps } from "./PackData.js";
 
 export const record = () => withDefaults(getSettings().timelines);
 export const saveRecord = (r) => setSetting("timelines", withDefaults(r));
 
 const owned = () => getWallet().birds;
 
-/** Give these skins (by slug), each with its banner. */
+/** Give these skins (by slug), each with its banner: a secret, or one of the pack's skins (a friend). */
 export function grantTimelines(slugs = []) {
   for (const slug of slugs) {
     const item = timelineItem(slug);
-    if (item) unlockSecret(item.id);
+    if (!item) continue;
+    if (TIMELINE_SECRETS.includes(item)) { unlockSecret(item.id); continue; }
+    const { wallet, isNew } = grant(getWallet(), item.id);
+    if (!isNew) continue;
+    saveWallet(wallet);
+    const url = fullCollection({ all: true }).find((i) => i.id === item.id)?.url;
+    showUnlockBanner(item.friend ? "🌀 A friend came home!" : "🌀 New skin unlocked!", item.name, url);
   }
+}
+
+/** Is this run a replay (a level you've already beaten: from its pedestal, the whole story again, or the finale after the end)? */
+export function isReplay(run) {
+  if (!run) return false;
+  if (run.only || run.again) return true;
+  const r = record();
+  if (run.world === "finale") return !!r.finale;
+  if (run.world === "start") return startDone(r);
+  return r.done.includes(run.world);
+}
+
+/**
+ * A mini-game or boss was won. On a replay: a Multiversal Egg, and replaying BIRDS, FLOCKSEMBLE
+ * gives the Entity the first time, then a friend each time. Returns what was given: { egg, prize }.
+ */
+export function replayWon(run, def) {
+  if (!isReplay(run)) return { egg: false, prize: null };
+  saveWallet(giveEggs(getWallet(), MULTIVERSAL_EGG.id, 1));
+  const prize = def?.engine === "flock" ? nextFlockPrize(owned()) : null;
+  if (prize) grantTimelines([prize]);
+  return { egg: true, prize };
 }
 
 /** On start-up and in the hall: anything the record has earned that the wallet doesn't have. */
 export function checkTimelinesOwed() {
+  // (a friend that was a secret once, e.g. brought back by a cloud save: it's the friend's legendary skin now)
+  const w = getWallet();
+  if (w.birds.some((id) => OLD_FRIEND_IDS[id])) saveWallet({ ...w, birds: [...new Set(w.birds.map((id) => OLD_FRIEND_IDS[id] ?? id))] });
   const owed = owedUnlocks(record(), owned());
   if (owed.length) grantTimelines(owed);
 }
@@ -34,7 +68,7 @@ export function checkTimelinesOwed() {
 export function resetTimelines({ keepSkins = false } = {}) {
   setSetting("timelines", { ...emptyRecord(), recapSeen: record().recapSeen }); // (the recap stays skippable once read)
   if (keepSkins) return;
-  const ids = new Set(TIMELINE_SECRETS.map((s) => s.id));
+  const ids = new Set([...TIMELINE_SECRETS, ...TIMELINE_PET_SKINS].map((s) => s.id));
   const w = getWallet();
   saveWallet({ ...w, birds: w.birds.filter((id) => !ids.has(id)), cheated: (w.cheated || []).filter((id) => !ids.has(id)) });
 }

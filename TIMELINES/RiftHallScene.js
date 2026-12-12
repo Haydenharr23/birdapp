@@ -16,6 +16,7 @@ import { WHISPERS, WHISPERS_AFTER, WHISPERS_DONE } from "./Story.js";
 import { checkTimelinesOwed, enterWorld, grantTimelines, record, replayGame, replayWorld, saveRecord } from "./Rift.js";
 import { charKey, emojiTex, officialKey, riftKey } from "./RiftArt.js";
 import { STORY_FONT, fit, pick } from "./RiftBase.js";
+import { GAUNTLET_URL } from "../BIRDSSEED/PackArt.js";
 
 const WIN = { x: W / 2, top: 74, w: 200, h: 220 }; // the great window
 const WITCH = { x: W / 2 + 64, y: 300 };
@@ -43,6 +44,11 @@ export default class RiftHallScene extends Phaser.Scene {
     Object.assign(this, { panel: null, walking: false, whisperAt: 0, bubble: null });
   }
 
+  /** Bird'dela's gauntlet (BIRDSSEED/Assets), for the trophy shelf. */
+  preload() {
+    if (GAUNTLET_URL && !this.textures.exists("tl-gauntlet")) this.load.image("tl-gauntlet", GAUNTLET_URL);
+  }
+
   create() {
     this.input.enabled = true; // (goThrough turned it off on the way out)
     checkTimelinesOwed();
@@ -52,6 +58,7 @@ export default class RiftHallScene extends Phaser.Scene {
     addHomeButton(this, () => this.scene.start("HomeScene"), "‹ Home").setDepth(900);
     this.add.text(W - 14, 22, `${this.rec.done.length} / 10 ✨`, { fontFamily: FONT, fontSize: "15px", fontStyle: "bold", color: "#ffe680", backgroundColor: "#2a2038", padding: { x: 10, y: 6 } }).setOrigin(1, 0).setDepth(900);
     this.pedestals = WORLDS.map((w, k) => this.drawPedestal(w, k));
+    this.drawTrophy();
     this.drawFinale();
     if (!this.rec.startDone && !allArtifacts(this.rec)) this.drawEngineButton(); // (older saves can still play it, for Space-Suit Heather)
     // Heather, walking the hall
@@ -104,6 +111,25 @@ export default class RiftHallScene extends Phaser.Scene {
       this.witch.on("pointerdown", () => { this.hitSomething = true; this.whisper(); });
       this.tweens.add({ targets: this.witch, y: WITCH.y - 4, duration: 1800, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
     }
+  }
+
+  /** An easter egg: Bird'dela's gauntlet, on a little trophy shelf on the wall, as if someone brought it home from another adventure. */
+  drawTrophy() {
+    if (!this.textures.exists("tl-gauntlet")) return;
+    const x = 44, y = 250;
+    const g = this.add.graphics().setDepth(4);
+    g.fillStyle(0x000000, 0.35).fillEllipse(x, y + 34, 56, 8);
+    g.fillStyle(0x5a4030, 1).fillRect(x - 28, y + 24, 56, 8).fillStyle(0x3a2a20, 1).fillTriangle(x - 20, y + 32, x - 12, y + 32, x - 20, y + 44);
+    g.fillStyle(0x3a2a20, 1).fillTriangle(x + 20, y + 32, x + 12, y + 32, x + 20, y + 44);
+    const glow = this.add.circle(x, y, 26, 0xff2fa8, 0.18).setDepth(4);
+    this.tweens.add({ targets: glow, alpha: 0.05, scale: 1.25, duration: 1600, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+    const gauntlet = fit(this.add.image(x, y, "tl-gauntlet"), 46).setDepth(5).setInteractive({ useHandCursor: true });
+    gauntlet.on("pointerdown", () => {
+      this.hitSomething = true;
+      chime();
+      this.tweens.add({ targets: gauntlet, angle: { from: -12, to: 12 }, duration: 90, yoyo: true, repeat: 3, onComplete: () => gauntlet.setAngle(0) });
+      this.say(pick(["A pink gauntlet with six glowing gems… now how did that get here?", "Someone left a souvenir from another adventure. It still hums with BIRDSSEED magic.", "Don't snap your talons near that thing, Heather."]), true);
+    });
   }
 
   drawWindow(t) {

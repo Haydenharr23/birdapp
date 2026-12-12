@@ -6,6 +6,7 @@ import { FONT } from "./Common.js";
 import { getSettings, setSetting } from "./Settings.js";
 import { addPoints, emptyWallet, giveEggs, rewardFor } from "../logic/Wallet.js";
 import { CRACKED_EGG } from "../logic/Collection.js";
+import { OLD_FRIEND_IDS } from "../../../TIMELINES/PackData.js";
 import { BACKDROP_COLORS } from "./Backdrop.js";
 import { chime } from "./Sfx.js";
 import { recordWin } from "./Secrets.js";
@@ -169,6 +170,8 @@ const SKIN_RENAMES = [
   } },
   // the Ring-necked Pheasant moved from the common birds to Pearl's barn birds
   { version: 4, ids: { pheasant: "barn:pheasant" } },
+  // (version 5: A Tear Through Timelines' ten friends stopped being secrets: they're legendary skins now)
+  { version: 5, ids: OLD_FRIEND_IDS },
 ];
 
 /** On startup: move owned birds and choices over to renamed skins' new ids. */

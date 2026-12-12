@@ -35,7 +35,7 @@ import { APP_STORE } from "../Release.js";
 import { isPackCode, ownsPack, unlockPack } from "../../../BIRDSSEED/Owned.js";
 import { CASTLE, CASTLE_CODE } from "../../../ONCEUPONASEED/PackData.js";
 import { devCastle, resetCastleProgress } from "../../../ONCEUPONASEED/Castle.js";
-import { TIMELINES, TIMELINES_CODE } from "../../../TIMELINES/PackData.js";
+import { MULTIVERSAL_EGG, TIMELINES, TIMELINES_CODE } from "../../../TIMELINES/PackData.js";
 import { devRift, resetTimelines } from "../../../TIMELINES/Rift.js";
 
 const DEV_BIRDANO = ["grand birdano", "grandbirdano", "birdano", "birdsseed"];
@@ -78,7 +78,7 @@ export function runCode(text) {
   if (packEgg && ownsPack()) return startSecretGame(packEgg, scene) ? "" : "Try again in a moment.";
   // EGG (website only): one of every egg into the Incubator (each pack's egg too, once that pack is yours)
   if (code.replace(/[^a-z]/g, "") === "egg" && !APP_STORE) {
-    const eggs = [...EGGS, ...BIRD_EGGS, ...(ownsPack() ? [BIRDSSEED_EGG] : [])];
+    const eggs = [...EGGS, ...BIRD_EGGS, ...(ownsPack() ? [BIRDSSEED_EGG] : []), ...(ownsPack(TIMELINES) ? [MULTIVERSAL_EGG] : [])];
     saveWallet(eggs.reduce((w, e) => giveEggs(w, e.id), getWallet()));
     onChange?.();
     return `🥚 ${eggs.length} eggs are in the Aviary's Incubator: one of every kind!${ownsPack() ? "" : " (Get the BIRDSSEED pack for its egg too.)"}`;

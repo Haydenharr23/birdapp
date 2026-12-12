@@ -34,16 +34,34 @@ test("timelines: the instructions are touch only (it's an iPhone game)", () => {
   for (const g of all) assert.doesNotMatch(g.how, /\b(keys|keyboard|arrow keys|space ?bar|press [A-Z]\b|click)\b/i, g.title);
 });
 
-test("timelines: twelve Heather skins and ten friends, unique, all secrets of this pack", () => {
+test("timelines: twelve Heather skins, the ghost and the Entity are secrets; friends, witch, bosses and monsters are skins", () => {
   assert.equal(D.TIMELINE_SKINS.length, 12);
   assert.equal(D.TIMELINE_FRIENDS.length, 10);
-  assert.equal(new Set(D.TIMELINE_SECRETS.map((s) => s.id)).size, 22);
+  assert.equal(new Set(D.TIMELINE_SECRETS.map((s) => s.id)).size, 14);
   for (const s of D.TIMELINE_SECRETS) {
     assert.ok(s.id.startsWith("secret:tl-"), s.id);
-    assert.equal(s.bird, s.friend ? s.name : "Heather");
     assert.equal(s.pack, D.TIMELINES);
     assert.ok(s.name && s.description && s.found && s.look.length === 2, s.slug);
   }
+  assert.deepEqual(D.TIMELINE_SECRETS.filter((s) => s.bird !== "Heather").map((s) => s.name), ["Ye Ghostly Witch", "The Entity"]);
+  // the friends: named after their timeline's Heather, legendary, never hatched, each its own bird type
+  const friendBirds = ["Herbie", "Monster-Hunter Friend", "Espresso", "Canariana", "TreeTrunks", "Pearl", "Wednesday", "Maysilee", "Butterfly", "Puffin"];
+  D.TIMELINE_FRIENDS.forEach((f, k) => {
+    assert.equal(f.tier, "legendary");
+    assert.ok(f.noEgg && f.name.endsWith(" Friend"), f.name);
+    assert.equal(f.bird, friendBirds[k], f.name);
+  });
+  const by = (name) => D.TIMELINE_PET_SKINS.find((s) => s.name === name);
+  assert.equal(by("Ye Locked Away Witch").tier, "legendary");
+  for (const [name, bird] of [["Multiverse Alien", "Maysilee"], ["The Great Sphinx", "Heather"], ["Shattered Heather", "Heather"], ["MAINFRAME", "Heather"],
+    ["Snow-Monster", "Espresso"], ["Unbeaten Dragonspresso", "Espresso"], ["The Kraken", "Puffin"], ["The Shadow Avatar", "Canariana"], ["T-Rex", "T-Rex"]]) {
+    assert.equal(by(name)?.bird, bird, name);
+    assert.equal(by(name).tier, "legendary", name);
+  }
+  for (const n of ["Pterodactyl", "Stegosaurus", "Raptor", "Mosasaurus"]) assert.equal(by(n)?.tier, "legendary", n);
+  for (const n of ["Mummy", "Cyclops", "Jellyfish", "Shadow Echo"]) assert.equal(by(n)?.tier, "rare", n);
+  for (const n of ["Ankh of Life", "Evil Heather", "Beach Bird", "Village Baker"]) assert.ok(!by(n), `${n} isn't a skin`);
+  assert.equal(new Set(D.TIMELINE_PET_SKINS.map((s) => s.id)).size, D.TIMELINE_PET_SKINS.length);
   // a friend in every timeline, and every friend (and the BIRDSSEED birds) answers the witch's call
   for (const w of D.WORLDS) assert.equal(D.friendOf(w.n)?.slug, w.friend, `world ${w.n}`);
   assert.equal(D.ALLIES.length, 20);
@@ -52,6 +70,24 @@ test("timelines: twelve Heather skins and ten friends, unique, all secrets of th
   for (const n of ["Space-Suit Heather", "Pharaoh Heather", "Monster-Hunter Heather", "Inverted Heather", "Gladiator Heather", "Dinosaur Heather", "Frost-Bite Heather", "Birdkini Beach Heather", "Distorted Heather", "Peasant Heather", "Void-Walker Heather", "Ascended Multiverse Guardian Heather"]) {
     assert.ok(names.includes(n), n);
   }
+});
+
+test("timelines: replaying BIRDS, FLOCKSEMBLE gives the Entity first, then the friends in order", () => {
+  const owned = [];
+  assert.equal(D.nextFlockPrize(owned), D.ENTITY);
+  owned.push(D.timelineId(D.ENTITY));
+  for (const f of D.TIMELINE_FRIENDS) { assert.equal(D.nextFlockPrize(owned), f.slug); owned.push(f.id); }
+  assert.equal(D.nextFlockPrize(owned), null);
+});
+
+test("timelines: the Multiversal Egg hatches every pack skin but the friends, never a secret", async () => {
+  const C = await import("../src/game/logic/Collection.js");
+  const pool = C.eggPool(D.MULTIVERSAL_EGG, C.collection(D.TIMELINE_PET_SKINS));
+  assert.equal(pool.length, D.TIMELINE_PET_SKINS.length - 10);
+  assert.ok(pool.every((i) => !i.friend && i.tier !== "secret" && i.pack === D.TIMELINES));
+  assert.equal(C.eggById("multiversal"), D.MULTIVERSAL_EGG);
+  // (an old save's secret friend becomes the friend's skin)
+  assert.equal(D.OLD_FRIEND_IDS["secret:tl-tutankhawk"], D.TIMELINE_FRIENDS[0].id);
 });
 
 test("timelines: every tale the steps need exists, and every line is well formed", () => {
@@ -101,7 +137,7 @@ test("timelines: the rifts open one after another; the finale needs all ten", ()
     assert.ok(D.worldOpen(r, n), `world ${n}`);
     const out = D.worldFinished(r, n, got.map(D.timelineId));
     r = out.record;
-    assert.deepEqual(out.unlock, [D.WORLDS[n - 1].skin, D.WORLDS[n - 1].friend]);
+    assert.deepEqual(out.unlock, [D.WORLDS[n - 1].skin]); // (the friends come later: replaying BIRDS, FLOCKSEMBLE)
     got.push(...out.unlock);
     if (n < 10) assert.ok(!D.allArtifacts(r));
   }
@@ -110,14 +146,14 @@ test("timelines: the rifts open one after another; the finale needs all ten", ()
   assert.deepEqual(D.worldFinished(r, 3, got.map(D.timelineId)).unlock, []);
   const end = D.finaleFinished(r, got.map(D.timelineId));
   assert.ok(end.record.finale);
-  assert.deepEqual(end.unlock, [D.GUARDIAN]);
+  assert.deepEqual(end.unlock, [D.GUARDIAN, D.GHOST_WITCH]);
 });
 
 test("timelines: what a saved record has earned but the wallet lacks is owed", () => {
   const r = { ...D.emptyRecord(), done: [1, 2], finale: false };
-  assert.deepEqual(D.owedUnlocks(r, []), ["pharaoh-heather", "tutankhawk", "monster-hunter-heather", "squawkenstein"]);
-  assert.deepEqual(D.owedUnlocks(r, [D.timelineId("pharaoh-heather"), D.timelineId("tutankhawk")]), ["monster-hunter-heather", "squawkenstein"]);
-  assert.deepEqual(D.owedUnlocks({ ...r, done: D.WORLDS.map((w) => w.n), finale: true }, D.TIMELINE_SECRETS.filter((s) => s.slug !== D.GUARDIAN).map((s) => s.id)), [D.GUARDIAN]);
+  assert.deepEqual(D.owedUnlocks(r, []), ["pharaoh-heather", "monster-hunter-heather"]);
+  assert.deepEqual(D.owedUnlocks(r, [D.timelineId("pharaoh-heather")]), ["monster-hunter-heather"]);
+  assert.deepEqual(D.owedUnlocks({ ...r, done: D.WORLDS.map((w) => w.n), finale: true }, D.TIMELINE_SKINS.filter((s) => s.slug !== D.GUARDIAN).map((s) => s.id)), [D.GUARDIAN, D.GHOST_WITCH]);
   assert.deepEqual(D.owedUnlocks(undefined, []), []);
 });
 
