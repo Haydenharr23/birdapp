@@ -10,6 +10,7 @@ import { MORE_DRAW } from "./BirdArtMore.js";
 import { NEW_DRAW } from "./BirdArtNew.js";
 import { VARIANT_LOOKS } from "./BirdArtVariants.js";
 import { buildBarnTextures } from "./BirdArtBarn.js";
+import { defineLazyDrawing } from "./LazyArt.js";
 
 const DRAW = {
   // p: colour overrides for the colour morphs (ui/BirdArtVariants.js); p.wingMarks / p.bodyMarks draw extra markings
@@ -423,25 +424,17 @@ const DRAW = {
   },
 };
 
+/**
+ * Every drawn bird ("bn-<id>"), as a lazy texture (ui/LazyArt.js): drawn the first time it's shown, and let go
+ * again once nobody has for a while. (All ~140 at once came to 13 megapixels, kept for good.)
+ */
 export function buildBirdinationTextures(scene) {
   for (const bird of BIRDS) {
-    const key = `bn-${bird.id}`;
-    if (scene.textures.exists(key)) continue;
-    const tex = scene.textures.createCanvas(key, ART_SIZE, ART_SIZE);
-    const ctx = tex.getContext();
-    ctx.lineJoin = "round";
-    (DRAW[bird.id] ?? MORE_DRAW[bird.id] ?? NEW_DRAW[bird.id])(ctx);
-    tex.refresh();
+    defineLazyDrawing(scene.textures, `bn-${bird.id}`, ART_SIZE, ART_SIZE, (ctx) => (DRAW[bird.id] ?? MORE_DRAW[bird.id] ?? NEW_DRAW[bird.id])(ctx));
   }
   // colour morphs: the base bird's drawing in the morph's colours (BirdArtVariants.js)
   for (const v of VARIANTS) {
-    const key = `bn-${v.id}`;
-    if (scene.textures.exists(key)) continue;
-    const tex = scene.textures.createCanvas(key, ART_SIZE, ART_SIZE);
-    const ctx = tex.getContext();
-    ctx.lineJoin = "round";
-    (DRAW[v.base] ?? MORE_DRAW[v.base])(ctx, VARIANT_LOOKS[v.id]);
-    tex.refresh();
+    defineLazyDrawing(scene.textures, `bn-${v.id}`, ART_SIZE, ART_SIZE, (ctx) => (DRAW[v.base] ?? MORE_DRAW[v.base])(ctx, VARIANT_LOOKS[v.id]));
   }
   buildBarnTextures(scene); // Pearl's barn birds (BirdArtBarn.js)
   // Spotlight overlay: black everywhere except a soft-edged hole (radius 40 of 800)

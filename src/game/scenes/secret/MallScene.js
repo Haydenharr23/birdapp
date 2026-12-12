@@ -9,7 +9,9 @@
 import Phaser from "phaser";
 import { GAME_WIDTH } from "../../config.js";
 import { FONT } from "../../ui/Common.js";
-import { PETS, fullCollection } from "../../ui/PetArt.js";
+import { PETS, fullCollection, preloadPetArt } from "../../ui/PetArt.js";
+import { lazyReady } from "../../ui/LazyArt.js";
+import { addLoadBar } from "../../ui/Loading.js";
 import { chime, pop, rustle, whoosh } from "../../ui/Sfx.js";
 import SecretScene from "./SecretScene.js";
 
@@ -79,6 +81,15 @@ function buildMallArt(scene) {
 export default class MallScene extends SecretScene {
   constructor() { super("MallScene"); this.defaultSecret = "hh24"; }
 
+  /** A dozen Heather looks (and HH24 herself): their pictures load when you press play. */
+  preload() {
+    const heathers = Phaser.Utils.Array.Shuffle(PETS.filter((p) => p.bird === "Heather" && p.url)).slice(0, 12);
+    this.hh = fullCollection().find((i) => i.id === "secret:hh24");
+    this.mallLooks = heathers;
+    preloadPetArt(this, [...heathers, this.hh].filter(Boolean));
+    addLoadBar(this);
+  }
+
   create() {
     this.frame("HH24", { bg: 0x1a1a1a, color: "#f2f2f2", sub: "Remember who's in each bag" });
     if (this.renderer.type === Phaser.WEBGL) this.cameras.main.postFX.addColorMatrix().grayscale(1);
@@ -88,10 +99,10 @@ export default class MallScene extends SecretScene {
     buildMallArt(this);
     this.drawMall();
     // the Heathers: every Heather look that's loaded, in greyscale (the 10th round is HH24 herself)
-    this.looks = PETS.filter((p) => p.bird === "Heather" && this.textures.exists(p.key)).map((p) => greyKey(this, p.key));
+    this.looks = (this.mallLooks ?? []).filter((p) => lazyReady(this, p.key)).map((p) => greyKey(this, p.key));
     if (this.looks.length < 2) this.looks = [greyKey(this, this.textures.exists("heather") ? "heather" : "secret-placeholder")];
-    const hh = fullCollection().find((i) => i.id === "secret:hh24");
-    this.hhKey = hh?.key && this.textures.exists(hh.key) ? greyKey(this, hh.key) : this.looks[0];
+    const hh = this.hh;
+    this.hhKey = hh?.key && lazyReady(this, hh.key) ? greyKey(this, hh.key) : this.looks[0];
     this.info = this.add.text(GAME_WIDTH / 2, 156, "", { fontFamily: FONT, fontSize: "18px", fontStyle: "bold", color: "#f2f2f2", stroke: "#000", strokeThickness: 4 }).setOrigin(0.5).setDepth(50);
     // the corner box: who to find
     this.box = this.add.container(GAME_WIDTH - 74, 262).setDepth(60);

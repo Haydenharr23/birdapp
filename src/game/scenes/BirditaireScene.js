@@ -14,7 +14,8 @@ import { feedbackCorrect, feedbackWrong } from "../ui/Feedback.js";
 import { playJumpscare } from "../ui/Jumpscare.js";
 import { getSettings, setSetting } from "../ui/Settings.js";
 import { startQuickGame } from "../ui/QuickGame.js";
-import { buildCardTextures } from "../ui/CardArt.js";
+import { buildCardTextures, freeCardTextures, preloadCardImages } from "../ui/CardArt.js";
+import { addLoadBar } from "../ui/Loading.js";
 import { cardSlide, tick, trill } from "../ui/Sfx.js";
 import { SHADES, addPastelBackdrop, followBackdrop, tone } from "../ui/Backdrop.js";
 import { earnPoints, payoutText } from "../ui/Points.js";
@@ -51,6 +52,12 @@ export default class BirditaireScene extends Phaser.Scene {
 
   init(data) {
     this.quick = data?.quick ?? null;
+  }
+
+  preload() {
+    preloadCardImages(this); // (the cards load when you press play, and go again when you leave)
+    addLoadBar(this, "Shuffling the cards…");
+    this.events.once("shutdown", () => freeCardTextures(this));
   }
 
   create() {

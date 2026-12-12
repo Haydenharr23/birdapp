@@ -6,6 +6,7 @@ import { ART_SIZE, BARN_BIRDS } from "../logic/Birdination.js";
 import { circle, ellipse, eye, feet, fill, path, rng, speckle, tube } from "./BirdArtKit.js";
 import { MORE_DRAW } from "./BirdArtMore.js";
 import { drawButtonQuail } from "./BirdArtNew.js";
+import { defineLazyDrawing } from "./LazyArt.js";
 
 /** Straw on the barn floor, with a few loose stalks. */
 function straw(ctx, y = 262) {
@@ -174,14 +175,8 @@ const DRAW = {
 
 /** Draw every barn bird once ("bn-<id>"). */
 export function buildBarnTextures(scene) {
-  for (const bird of BARN_BIRDS) {
-    const key = `bn-${bird.id}`;
-    if (scene.textures.exists(key)) continue;
-    const tex = scene.textures.createCanvas(key, ART_SIZE, ART_SIZE);
-    const ctx = tex.getContext();
-    ctx.lineJoin = "round";
-    (DRAW[bird.id] ?? MORE_DRAW[bird.id])(ctx); // (the pheasant moved here from the common birds and keeps its drawing)
-    tex.refresh();
+  for (const bird of BARN_BIRDS) { // (lazy: drawn the first time it's shown, ui/LazyArt.js)
+    defineLazyDrawing(scene.textures, `bn-${bird.id}`, ART_SIZE, ART_SIZE, (ctx) => (DRAW[bird.id] ?? MORE_DRAW[bird.id])(ctx)); // (the pheasant moved here from the common birds and keeps its drawing)
   }
 }
 

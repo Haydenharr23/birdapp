@@ -72,3 +72,21 @@ export function whenArtReady(scene, go) {
     go();
   });
 }
+
+/**
+ * In a scene's preload(), after queueing its files: a "Loading…" bar while they come in (a game's own pictures
+ * load when you press play). Nothing shows if everything's already in.
+ */
+export function addLoadBar(scene, label = "Loading…") {
+  if (!scene.load.list.size) return;
+  const cx = GAME_WIDTH / 2, cy = GAME_HEIGHT / 2;
+  const parts = [
+    scene.add.rectangle(cx, cy, GAME_WIDTH, GAME_HEIGHT, 0x0d0b08, 0.35),
+    scene.add.text(cx, cy - 28, label, { fontFamily: FONT, fontSize: "22px", fontStyle: "bold", color: "#ffffff" }).setOrigin(0.5),
+    scene.add.rectangle(cx, cy + 14, 240, 14, 0xffffff, 0.25),
+  ];
+  const bar = scene.add.rectangle(cx - 120, cy + 14, 1, 14, 0xf2d16b).setOrigin(0, 0.5);
+  parts.push(bar);
+  scene.load.on("progress", (p) => { bar.width = Math.max(1, 240 * p); });
+  scene.load.once("complete", () => { for (const o of parts) o.destroy(); });
+}

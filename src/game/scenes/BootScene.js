@@ -13,12 +13,9 @@ import { initMusic } from "../ui/Music.js";
 import { initSfx } from "../ui/Sfx.js";
 import { buildSeedTextures } from "../ui/SeedArt.js";
 import { buildFruitTextures } from "../ui/FruitArt.js";
-import { prepareRetreatArt } from "./RetreatScene.js";
-import { buildFlockingTextures } from "./FlockingScene.js";
-import { buildColorFlockTextures } from "./ColorFlockScene.js";
-import { buildCardTextures } from "../ui/CardArt.js";
 import { buildBirdinationTextures } from "../ui/BirdArt.js";
-import { buildSecretPlaceholder, preloadPetArt } from "../ui/PetArt.js";
+import { buildSecretPlaceholder, defineLazyPets, preloadPetArt } from "../ui/PetArt.js";
+import { pinLazy } from "../ui/LazyArt.js";
 import { migrateSkinIds, removeCheatedBirds } from "../ui/Points.js";
 import { hideSplash, setSplash, startBackgroundLoad } from "../ui/Loading.js";
 import { homeBirds } from "../ui/HomeBirds.js";
@@ -43,9 +40,13 @@ export default class BootScene extends Phaser.Scene {
     // Only what the title screen needs loads here (the page's bar fills as it goes); the rest
     // (every other bird picture, Birditaire's cards...) loads behind the title screen: create() below
     this.load.on("progress", setSplash);
+    // Every bird picture is a lazy texture (ui/LazyArt.js): it loads when something first draws it, and is let
+    // go again once nobody has for a while. Only your title-screen birds load now, and stay in.
+    defineLazyPets(this);
     let titleBirds = [];
-    try { titleBirds = homeBirds().map((h) => h.item.id); } catch (e) { console.error(e); }
-    preloadPetArt(this, { only: titleBirds }); // (the birds flying past the title)
+    try { titleBirds = homeBirds().map((h) => h.item); } catch (e) { console.error(e); }
+    preloadPetArt(this, titleBirds); // (Heather in the middle, and the birds flying past)
+    pinLazy(titleBirds.map((i) => i.key));
     preloadPieceImages(this);
     // Bird + cage art (256×256, transparent background) — used by Preening, Birddoku and the home screen
     this.load.image("heather", "assets/images/preening/heather.png");
@@ -69,12 +70,11 @@ export default class BootScene extends Phaser.Scene {
     buildPieceTextures(this);
     initMusic(this.sound); // original background music (respects the Music setting)
     initSfx(this.sound); // Seed Rush's synthesized chirps and pops
-    buildSeedTextures(this); // Seed Rush's six treats + special markings, drawn in code
+    buildSeedTextures(this); // Seed Rush's six treats + special markings, drawn in code (Grand Birdano uses them too)
     buildFruitTextures(this); // Bubble Bird Pop's six fruit orbs, drawn in code
-    prepareRetreatArt(this); // Retreat's room, obstacles, hand and bookshelf
-    buildFlockingTextures(this); // Flocking's bush and empty nest
-    buildColorFlockTextures(this); // Color Flock's six patterned tiles
-    buildBirdinationTextures(this); // every Birdination bird + spotlight
+    buildBirdinationTextures(this); // every drawn bird, as lazy textures (drawn the first time one's shown)
+    // (each game's own art (Retreat's room, Flocking's bushes, Color Flock's tiles, Birditaire's cards, Cage
+    // Round Up's sky) is made or loaded when you press play, in that game's scene)
     buildSecretPlaceholder(this);
     // The title screen draws text in Pacifico and Creepster: wait until both
     // are loaded (or 2.5 s at most), so it never shows a plain fallback font
@@ -87,23 +87,7 @@ export default class BootScene extends Phaser.Scene {
       this.scene.launch("TitleScene");
       hideSplash();
       this.load.off("progress", setSplash);
-      startBackgroundLoad(this, (s) => loadTheRest(s), (s) => {
-        buildCardTextures(s); // Birditaire's 52 cards + back
-        s.scene.stop(); // (all loaded: this scene's job is done)
-      });
+      startBackgroundLoad(this, () => {}, (s) => s.scene.stop()); // (nothing left to load up front: this scene's job is done)
     });
   }
-}
-
-/** Everything the title screen doesn't need: loaded in the background (ui/Loading.js). */
-function loadTheRest(scene) {
-  preloadPetArt(scene); // every pet bird + secret picture ("Unlockable Skins", via src/assets/skins)
-  // Birditaire's photo cards: one folder per colour (suit), one file per rank
-  for (const suit of ["dark", "light", "orange", "yellow"]) {
-    ["ace", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "jack", "queen", "king"].forEach((rank, i) => {
-      scene.load.image(`card-src-${suit}-${i + 1}`, `assets/images/birditaire/${suit}/${rank}.png`);
-    });
-  }
-  // Cage Round Up background (1500×844 — pans sideways as Heather flies)
-  scene.load.image("cage-round-up-bg", "assets/images/cage-round-up/background.png");
 }

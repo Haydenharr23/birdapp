@@ -7,6 +7,7 @@
 // Building the star bird also hops down onto every match (swoopStarBird).
 import { GAME_BIRDS, birdName } from "../logic/Collection.js";
 import { defaultFirst, fullCollection } from "./PetArt.js";
+import { lazyCanvas } from "./LazyArt.js";
 import { getWallet } from "./Points.js";
 import { heatherHere, PIECE_GAMES, pieceKey } from "./Pieces.js";
 import { titleHeatherKey } from "./HomeBirds.js";
@@ -131,18 +132,34 @@ export function petLookName(item) {
   return look.toLowerCase().includes(item.bird.toLowerCase()) ? look : `${item.bird} · ${look}`;
 }
 
-export function buildPetQuizBirds(scene) {
+/** Every pet look the quiz can ask about (no pictures needed: names and tiers). */
+export function petQuizItems() {
+  return fullCollection().filter((i) => i.url && i.bird && ["uncommon", "rare", "legendary"].includes(i.tier) && !i.supporterOnly && !i.needsSecret);
+}
+
+/** Let go of the quiz's pet canvases (when you leave Birdination). */
+export function freePetQuizBirds(scene) {
+  for (const key of scene.textures.getTextureKeys()) if (key.startsWith("bn-pet-")) scene.textures.remove(key);
+}
+
+/**
+ * The quiz's pet birds. show: the quiz ids ("pet-<id>") that will be asked about this game: only those get
+ * their "bn-pet-" picture (their pet picture must be in: preloadPetArt in the scene's preload). The rest are
+ * just names, for the wrong answers.
+ */
+export function buildPetQuizBirds(scene, show = []) {
   const SIZE = 300;
   const owned = getWallet().birds;
-  const items = fullCollection().filter((i) => i.url && i.bird && ["uncommon", "rare", "legendary"].includes(i.tier) && !i.supporterOnly && !i.needsSecret && scene.textures.exists(i.key));
+  const items = petQuizItems();
   const out = [];
   for (const item of items) {
     const id = `pet-${item.id}`;
     const tex = `bn-${id}`;
-    if (!scene.textures.exists(tex)) {
+    const src = show.includes(id) && !scene.textures.exists(tex) ? lazyCanvas(scene, item.key) : null;
+    if (src) {
       const canvas = scene.textures.createCanvas(tex, SIZE, SIZE);
       const ctx = canvas.getContext();
-      const img = scene.textures.get(item.key).getSourceImage();
+      const img = src;
       const k = Math.min((SIZE * 0.92) / img.width, (SIZE * 0.92) / img.height);
       const w = img.width * k, h = img.height * k;
       ctx.drawImage(img, (SIZE - w) / 2, (SIZE - h) / 2, w, h);
@@ -151,6 +168,7 @@ export function buildPetQuizBirds(scene) {
     // the signature spot: the top quarter of the bird (usually the head)
     let top = SIZE, bottom = 0, left = SIZE, right = 0;
     try {
+      if (!scene.textures.exists(tex)) throw new Error("not shown"); // (only asked-about looks have a picture)
       const data = scene.textures.get(tex).getSourceImage().getContext("2d").getImageData(0, 0, SIZE, SIZE).data;
       for (let y = 0; y < SIZE; y += 3) for (let x = 0; x < SIZE; x += 3) {
         if (data[(y * SIZE + x) * 4 + 3] > 128) { top = Math.min(top, y); bottom = Math.max(bottom, y); left = Math.min(left, x); right = Math.max(right, x); }

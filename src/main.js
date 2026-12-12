@@ -5,6 +5,8 @@ import TitleScene from "./game/scenes/TitleScene.js";
 import { featherTransition } from "./game/ui/FeatherTransition.js";
 import { installTapHandling } from "./game/ui/Tap.js";
 import { RES, installHiDpi, installHiDpiInput } from "./game/ui/HiDpi.js";
+import { installLazyArt } from "./game/ui/LazyArt.js";
+import { installCrashReports } from "./game/ui/CrashReports.js";
 import { musicState } from "./game/ui/Music.js";
 import { installCodes } from "./game/ui/Codes.js";
 import { installDevMode } from "./game/ui/DevMode.js";
@@ -117,6 +119,8 @@ const game = new Phaser.Game({
 });
 
 installHiDpiInput(game);
+installLazyArt(game, Phaser); // bird pictures only take memory while they're on screen (ui/LazyArt.js)
+installCrashReports(game); // 🧯 crashes and code errors go to the Worker, for review (ui/CrashReports.js)
 installAudioKeeper(game); // the sound comes back after the background, a phone call or sitting idle (ui/AudioKeeper.js)
 installViewportGuard(game); // phones' browsers: no stray zoom or scroll, and re-fit when the visible area changes (ui/Viewport.js)
 installLive(game); // 🎮 friends can watch you, race you and join you (ui/Live.js)

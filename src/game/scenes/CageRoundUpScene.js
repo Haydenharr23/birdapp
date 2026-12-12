@@ -18,6 +18,7 @@ import { earnPoints, payoutText } from "../ui/Points.js";
 import { fitPiece, pieceKey } from "../ui/Pieces.js";
 import { mapFor, onMusicMap } from "../ui/Maps.js";
 import { miniBirdKey, secretLost, secretWon } from "../ui/SecretGames.js";
+import { addLoadBar } from "../ui/Loading.js";
 
 const BIRD_SIZE = 84; // Heather's picture, px
 const CAGE_SIZE = 170;
@@ -218,6 +219,12 @@ export default class CageRoundUpScene extends Phaser.Scene {
   /** The bird you fly: Birdrielle in her secret run, otherwise your Cage Round Up pick. */
   flyerKey() {
     return this.secretGame ? miniBirdKey(this, { secret: "secret:birdrielle", emoji: "😎", tint: "#e8a05a" }) : pieceKey(this, "roundup");
+  }
+
+  preload() {
+    // the sky (1500×844, pans sideways as Heather flies): loaded when you press play
+    if (!this.textures.exists("cage-round-up-bg")) this.load.image("cage-round-up-bg", "assets/images/cage-round-up/background.png");
+    addLoadBar(this);
   }
 
   create() {

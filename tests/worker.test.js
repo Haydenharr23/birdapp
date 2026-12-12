@@ -149,3 +149,51 @@ test("worker: serves the support and privacy pages and app-ads.txt", async () =>
   assert.equal(ads.status, 200);
   assert.match(await ads.text(), /^google\.com, pub-\d+, DIRECT, f08c47fec0942fa0/);
 });
+
+// 🧯 crash reports (worker/src/crash.js)
+const { cleanReport, crashPage } = await import("../worker/src/crash.js");
+
+function fakeDb() {
+  const rows = [];
+  return {
+    rows,
+    prepare(sql) {
+      return {
+        bind: (...args) => ({
+          run: async () => { if (/^INSERT/.test(sql)) rows.push({ at: args[0], kind: args[1], message: args[2], scene: args[3], ua: args[4], data: args[5] }); },
+        }),
+        all: async () => ({ results: [...rows].reverse() }),
+      };
+    },
+  };
+}
+
+test("crash: a report is kept, trimmed, and shows on the review page only with the key", async () => {
+  const db = fakeDb();
+  const cenv = { ...env, DB: db, CRASH_KEY: "letmein" };
+  const ccall = (path, init) => worker.fetch(new Request(`https://pay.example${path}`, { headers: { Origin: "https://game.example" }, ...init }), cenv);
+  const sent = await ccall("/crash", { method: "POST", body: JSON.stringify({ kind: "reload", message: "The page died on AviaryScene", scene: "AviaryScene", trail: ["TitleScene", "HomeScene", "AviaryScene"], ua: "iPhone", textures: { count: 600, mpx: 45 }, account: "secret" }) });
+  assert.equal(sent.status, 204);
+  assert.equal(db.rows.length, 1);
+  assert.equal(db.rows[0].scene, "AviaryScene");
+  assert.ok(!db.rows[0].data.includes("secret"), "only the known fields are kept");
+  assert.equal((await ccall("/crash", { method: "POST", body: JSON.stringify({ kind: "hack" }) })).status, 400);
+  assert.equal((await ccall("/crash", { method: "POST", body: "x".repeat(20000) })).status, 413);
+  assert.equal((await ccall("/crashes?key=wrong")).status, 404);
+  const page = await ccall("/crashes?key=letmein");
+  assert.equal(page.status, 200);
+  const html = await page.text();
+  assert.match(html, /The page died on AviaryScene/);
+  assert.match(html, /TitleScene → HomeScene → AviaryScene/);
+  // no key set: no page at all
+  const none = await worker.fetch(new Request("https://pay.example/crashes?key="), { ...env, DB: db });
+  assert.equal(none.status, 404);
+});
+
+test("crash: the review page escapes what reports say", () => {
+  const row = cleanReport({ kind: "error", message: "<script>alert(1)</script>", scene: "X", ua: "u", stack: "s" });
+  const html = crashPage([{ at: 0, ...row }]);
+  assert.ok(!html.includes("<script>alert"));
+  assert.equal(cleanReport({ kind: "nope" }), null);
+  assert.equal(cleanReport(null), null);
+});

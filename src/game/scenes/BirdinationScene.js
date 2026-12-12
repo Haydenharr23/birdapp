@@ -22,7 +22,10 @@ import { buildBirdinationTextures } from "../ui/BirdArt.js";
 import { chime, chirp, tick, trill, whoosh } from "../ui/Sfx.js";
 import { earnPoints, getWallet, payoutText, saveWallet } from "../ui/Points.js";
 import { answerDivination, birdinationUnlocked, quizBirds } from "../logic/Wallet.js";
-import { addPlayers, buildPetQuizBirds } from "../ui/Players.js";
+import { addPlayers, buildPetQuizBirds, freePetQuizBirds, petQuizItems } from "../ui/Players.js";
+import { preloadPetArt } from "../ui/PetArt.js";
+import { addLoadBar } from "../ui/Loading.js";
+import { lazyCanvas } from "../ui/LazyArt.js";
 
 const FRAME = 300; // on-screen size of the stage
 const FX = (GAME_WIDTH - FRAME) / 2;
@@ -48,6 +51,22 @@ export default class BirdinationScene extends Phaser.Scene {
     if (data) delete data.divination;
   }
 
+  /** The pet look(s) this game asks about: their pictures load now, when you press play. */
+  preload() {
+    this.petShow = [];
+    if (this.barn) return;
+    const items = petQuizItems();
+    if (this.divination) this.petShow = this.divination.id.startsWith("pet-") ? [this.divination.id] : [];
+    else {
+      // one round of a pet bird look you've unlocked: name the exact look (pickPetRounds)
+      const owned = getWallet().birds;
+      this.petShow = pickPetRounds(Math.random, items.filter((i) => owned.includes(i.id)).map((i) => ({ id: `pet-${i.id}`, tier: i.tier })));
+    }
+    preloadPetArt(this, items.filter((i) => this.petShow.includes(`pet-${i.id}`)));
+    addLoadBar(this);
+    this.events.once("shutdown", () => freePetQuizBirds(this));
+  }
+
   create() {
     if (this.barn) this.drawBarn();
     else {
@@ -66,17 +85,17 @@ export default class BirdinationScene extends Phaser.Scene {
       this.state = createGame({ order: [...ids, ids[0]], pool: BARN_BIRDS, spotTime: BARN_SPOT_TIME, rounds: BARN_TO_WIN + 2, toWin: BARN_TO_WIN });
     } else if (this.divination) {
       // (a pet look — uncommon or rare — needs the pet pictures in the quiz pool)
-      const pets = this.divination.id.startsWith("pet-") ? buildPetQuizBirds(this) : [];
+      const pets = this.divination.id.startsWith("pet-") ? buildPetQuizBirds(this, this.petShow) : [];
       this.state = createGame({ order: [this.divination.id], extra: pets });
       const known = this.divination.choices.filter((id) => birdIn(this.state, id));
       this.state.question.choices = known.length === this.divination.choices.length ? [...this.divination.choices] : this.state.question.choices;
     } else {
       // Ask about your own Aviary birds; top up with ones you haven't collected yet
       this.level = levelOf(getSettings().birdinationLevel);
-      // …plus one round of a pet bird look you've unlocked: name the exact look (pickPetRounds)
-      const pets = buildPetQuizBirds(this);
+      // …plus one round of a pet bird look you've unlocked (picked in preload(), so its picture could load)
+      const pets = buildPetQuizBirds(this, this.petShow);
       const owned = getWallet().birds;
-      const petOrder = pickPetRounds(Math.random, pets.filter((p) => p.owned)); // (only looks you have unlocked)
+      const petOrder = this.petShow.filter((id) => pets.some((p) => p.id === id && p.owned)); // (only looks you have unlocked)
       const order = Phaser.Utils.Array.Shuffle([...quizBirds(owned, BIRDS.map((b) => b.id), TOTAL_ROUNDS - petOrder.length), ...petOrder]);
       this.state = createGame({ order, level: this.level, extra: pets });
       // Now and then an axe turns up between two birds (the Pearl secret)
@@ -229,7 +248,7 @@ export default class BirdinationScene extends Phaser.Scene {
     this.alphaCache ??= {};
     if (!this.alphaCache[id]) {
       try {
-        this.alphaCache[id] = this.textures.get(`bn-${id}`).getContext().getImageData(0, 0, ART_SIZE, ART_SIZE).data;
+        this.alphaCache[id] = lazyCanvas(this, `bn-${id}`).getContext("2d").getImageData(0, 0, ART_SIZE, ART_SIZE).data; // (drawn now if it isn't yet: ui/LazyArt.js)
       } catch { return null; } // no pixel access: fall back to the signature spot
     }
     const data = this.alphaCache[id];

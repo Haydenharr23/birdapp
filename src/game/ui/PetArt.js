@@ -20,6 +20,7 @@ import { PACK_PETS, PACK_SECRET_ART } from "../../../BIRDSSEED/PackArt.js";
 import { ownsPack } from "../../../BIRDSSEED/Owned.js";
 import { CASTLE_PETS, CASTLE_SECRET_ART } from "../../../ONCEUPONASEED/CastleArt.js";
 import { TIMELINE_SECRET_ART } from "../../../TIMELINES/RiftArt.js";
+import { defineLazyPicture, lazyUrl, queueLazy } from "./LazyArt.js";
 
 // (import.meta.env only exists under Vite; the Node tests get no pictures)
 const files = import.meta.env
@@ -103,44 +104,24 @@ export function fullCollection({ all = false } = {}) {
     .map((item) => (item.tier === "secret" && secretArt[item.id] ? { ...item, key: `pet-${item.id}`, url: secretArt[item.id] } : item));
 }
 
-/**
- * Pet pictures are kept at PET_MAX px at most. The 512px files, all ~200 of them held at once, came to
- * ~200 MB of graphics memory (plus their decoded copies), and the Aviary (which draws nearly every one)
- * pushed phones over the edge: Safari reloaded the page. They're never drawn bigger than ~170px on screen.
- */
-const PET_MAX = 320;
-const petUrls = {}; // texture key → the picture's original URL (a shrunk copy is a canvas, with no .src)
-
 /** A pet picture's URL, for HTML pop-ups (null: none). */
 export function petPictureUrl(scene, key) {
-  if (petUrls[key]) return petUrls[key];
+  const url = lazyUrl(key);
+  if (url) return url;
   try { return scene.textures.get(key).getSourceImage().src ?? null; } catch { return null; }
 }
 
-function shrinkPet(scene, key) {
-  try {
-    const img = scene.textures.get(key).getSourceImage();
-    const k = PET_MAX / Math.max(img.width, img.height);
-    if (!(k < 1)) return;
-    const c = document.createElement("canvas");
-    c.width = Math.max(1, Math.round(img.width * k));
-    c.height = Math.max(1, Math.round(img.height * k));
-    const ctx = c.getContext("2d");
-    ctx.imageSmoothingQuality = "high";
-    ctx.drawImage(img, 0, 0, c.width, c.height);
-    scene.textures.remove(key); // (nothing shows it yet: this runs the moment it finishes loading)
-    scene.textures.addCanvas(key, c);
-  } catch (e) { console.error(e); }
+/**
+ * Every pet/secret picture, the packs' too (so buying one needs no reload), as a lazy texture (ui/LazyArt.js):
+ * it takes no memory until something draws it. Call once, as the game starts (BootScene).
+ */
+export function defineLazyPets(scene) {
+  for (const item of fullCollection({ all: true })) if (item.url) defineLazyPicture(scene.textures, item.key, item.url);
 }
 
-/** Load every pet/secret picture (call from BootScene.preload), the pack's too (so buying it needs no reload). */
-export function preloadPetArt(scene, { only = null } = {}) {
-  for (const item of fullCollection({ all: true })) {
-    if (!item.url || scene.textures.exists(item.key) || (only && !only.includes(item.id))) continue; // (already loaded at start-up)
-    petUrls[item.key] = item.url;
-    scene.load.once(`filecomplete-image-${item.key}`, () => shrinkPet(scene, item.key));
-    scene.load.image(item.key, item.url);
-  }
+/** In a scene's preload(): bring these birds' pictures in before create() (for code that reads their pixels). */
+export function preloadPetArt(scene, items) {
+  queueLazy(scene, items.filter((i) => i?.key).map((i) => i.key));
 }
 
 /** A ✨ placeholder for secrets that don't have a picture yet ("secret-placeholder"). */

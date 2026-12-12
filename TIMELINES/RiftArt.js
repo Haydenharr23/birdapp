@@ -6,6 +6,7 @@
 // placeholder, so the whole pack can be played now.
 
 import { CHARACTERS, TIMELINE_SECRETS, WORLDS } from "./PackData.js";
+import { lazyReady } from "../src/game/ui/LazyArt.js";
 
 // (import.meta.env only exists under Vite; the Node tests get no pictures)
 const files = import.meta.env
@@ -63,7 +64,7 @@ export function outfitKey(scene, skinSlug, baseKey) {
   }
   const key = `tl-outfit-${skinSlug}-${baseKey}`;
   if (scene.textures.exists(key)) return key;
-  const src = scene.textures.exists(baseKey) ? scene.textures.get(baseKey).getSourceImage() : null;
+  const src = lazyReady(scene, baseKey) ? scene.textures.get(baseKey).getSourceImage() : null; // (a bird picture that isn't loaded: her plain picture, ui/LazyArt.js)
   if (!src?.width) return baseKey;
   const S = 256, tex = scene.textures.createCanvas(key, S, S), ctx = tex.getContext();
   const sc = Math.min(S / src.width, S / src.height) * 0.92;

@@ -181,6 +181,25 @@ function drawBackCastle(ctx) {
   ctx.lineWidth = 2; ctx.strokeStyle = "#f2d16b"; roundRect(ctx, 10, 10, W - 20, H - 20, 6); ctx.stroke();
 }
 
+const RANKS = ["ace", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "jack", "queen", "king"];
+
+/** Birditaire's photo cards (one folder per colour, one file per rank): loaded in its preload(), when you press play. */
+export function preloadCardImages(scene) {
+  for (const suit of ["dark", "light", "orange", "yellow"]) {
+    RANKS.forEach((rank, i) => {
+      const key = `card-src-${suit}-${i + 1}`;
+      if (!scene.textures.exists(key)) scene.load.image(key, `assets/images/birditaire/${suit}/${rank}.png`);
+    });
+  }
+}
+
+/** Let go of the card photos and faces when you leave Birditaire (~6 megapixels). */
+export function freeCardTextures(scene) {
+  for (const key of scene.textures.getTextureKeys()) {
+    if (/^card-(src-|sl-)?(dark|light|orange|yellow)-\d+$/.test(key)) scene.textures.remove(key);
+  }
+}
+
 export function buildCardTextures(scene) {
   const make = (key, w, h, draw) => {
     if (scene.textures.exists(key)) return;
