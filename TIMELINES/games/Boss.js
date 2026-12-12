@@ -544,9 +544,12 @@ export class RiftCollideScene extends RiftGame {
       this.layer.add(this.add.text(W / 2, 480, ARROW[this.dir], { fontFamily: FONT, fontSize: "130px", color: k === "opposite" ? "#ff9a8a" : "#ffffff", stroke: "#000", strokeThickness: 8 }).setOrigin(0.5));
     } else if (k === "catch") {
       this.need = 3; this.prompt.setText("CATCH IT ×3!");
-      this.catcher = { x: W / 2, y: 480, vx: 260 * this.level, vy: 200 * this.level };
-      this.catchImg = this.addEmoji(w.artifact, W / 2, 480, 70).setInteractive({ useHandCursor: true });
-      this.catchImg.on("pointerdown", () => { if (!this.live) return; pop(); this.need -= 1; this.prompt.setText(`CATCH IT ×${this.need}!`); if (this.need <= 0) this.pass(); });
+      this.catcher = { x: W / 2, y: 480, vx: 175 * this.level, vy: 135 * this.level };
+      this.catchImg = this.addEmoji(w.artifact, W / 2, 480, 86);
+      // (a generous round target: a near miss still counts)
+      const r = Math.max(this.catchImg.width, this.catchImg.height) * 0.75;
+      this.catchImg.setInteractive({ hitArea: new Phaser.Geom.Circle(this.catchImg.width / 2, this.catchImg.height / 2, r), hitAreaCallback: Phaser.Geom.Circle.Contains, useHandCursor: true });
+      this.catchImg.on("pointerdown", () => { if (!this.live) return; pop(); this.need -= 1; this.catcher.vx *= 0.9; this.catcher.vy *= 0.9; this.prompt.setText(`CATCH IT ×${this.need}!`); if (this.need <= 0) this.pass(); });
       this.layer.add(this.catchImg);
     } else if (k === "dodge") {
       this.prompt.setText("DODGE!");
