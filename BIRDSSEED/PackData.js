@@ -111,7 +111,7 @@ export const encoreOpen = (owned = []) => DEBUT_IDS.every((id) => owned.includes
 // The Fantastic Flock: once you own Birdcole AND Super Heather, every Fantastic Flock win gives the next of these four.
 const FLOCK_LINES = {
   Invisibird: ["You can't see me. That's kind of the whole point.", "invisibird"],
-  "Birdly Torch": ["Flame on! (Mind the feathers.)", "birdly-torch"],
+  "Birdly Torch": ["Feather on! (Mind the feathers.)", "birdly-torch"],
   Stretchtastic: ["Can reach the top shelf. Can reach EVERY shelf.", "stretchtastic"],
   "The Rock": ["Rock solid. Ready to roll.", "the-rock"],
 };
