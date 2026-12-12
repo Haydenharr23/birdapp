@@ -80,7 +80,7 @@ export const HINTS = {
   "Seal the Rifts": "One long, straight slash. Wobbly slashes don't seal anything.",
   "Multiverse Debris": "Look up before every hop and aim for the widest piece of debris.",
   "Ten Worlds Collide": "Read the word at the top first. Then act. In that order.",
-  "BIRDS, FLOCKSEMBLE": "Swap a friend out before their last heart goes. Fresh friends hit hardest, and you're the armor that holds the line. (I'm proud of you, little knight.)",
+  "BIRDS, FLOCKSEMBLE": "Stay under him so your friends' shots land too. When the echoes come, light them first, then get back to it. (I'm proud of you, little knight.)",
 };
 
 /** The tip for any boss battle she hasn't a special one for. */

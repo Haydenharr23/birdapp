@@ -219,7 +219,7 @@ export const FINALE_GAMES = [
   { engine: "seal", title: "Seal the Rifts", how: "Monsters from every timeline are climbing out of the rifts! Slash your finger straight across a rift to seal it before its monster gets through.", seals: 14, foes: ["Mummy", "The Monster King", "Evil Heather", "Marble Lion", "T-Rex", "Raptor", "Snow-Monster", "Hermit Crab", "Falcon Mech", "Gargoyle Knight", "Raccoon Bandit"] },
   { engine: "hop", title: "Multiverse Debris", how: "Leap up the spinning debris of all ten timelines! Tap to hop, swipe to move sideways. Reach his core at the top!", mode: "debris", rows: 12 },
   { engine: "collide", title: "Ten Worlds Collide", how: "The Entity throws all ten timelines at you, one after another! Read each quick challenge at the top and do it fast: tap, swipe, mash or dodge." },
-  { engine: "flock", title: "BIRDS, FLOCKSEMBLE", how: "Drag to move, and hold to fire! Tap a friend along the bottom to swap them in. Each friend has 3 hearts, and once they're knocked out they're gone for good, and the next one steps through a portal. Heather's Guardian armor barely gets scratched.", boss: "The Entity", hp: 90, card: "heather" },
+  { engine: "flock", title: "BIRDS, FLOCKSEMBLE", how: "You're the Guardian! Drag to move and hold to fire, while three friends fight beside you and take turns stepping in. Beat the Entity's three phases, and when void echoes dim the screen, tap them to shine your light on them!", boss: "The Entity", hp: 300, card: "heather" },
 ];
 
 /** The skins: one secret Heather per timeline, and the Guardian for the finale. */
