@@ -13,7 +13,7 @@
 
 import { GAME_NAMES, secretById } from "../logic/Collection.js";
 import { SCENE_GAMES } from "./Secrets.js";
-import { PETS, fullCollection } from "./PetArt.js";
+import { PETS, fullCollection, petPictureUrl } from "./PetArt.js";
 import { unlockSecret } from "./Secrets.js";
 import { showDialog } from "./Common.js";
 import { showHatefulHeatherEgg, hideHatefulHeatherEgg } from "./Jumpscare.js";
@@ -145,7 +145,7 @@ const secretUrl = (id) => fullCollection().find((i) => i.id === id)?.url ?? null
 function petUrl(scene, bird) {
   const key = birdPicture(scene, bird);
   if (!key) return null;
-  try { return scene.textures.get(key).getSourceImage().src ?? null; } catch { return null; }
+  return petPictureUrl(scene, key);
 }
 
 /**
